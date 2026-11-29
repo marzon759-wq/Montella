@@ -37,3 +37,12 @@ bloodsea/bedrock/node_modules/
 bloodsea/bedrock/out/
 bloodsea/bedrock/tools/sim/bundle.mjs
 bloodsea/*.zip
+
+# Night Debt
+nightdebt/forge-*/build/
+nightdebt/forge-*/run/
+nightdebt/forge-*/.gradle/
+nightdebt/tools/__pycache__/
+nightdebt/*.zip
+nightdebt/*.mp4
+nightdebt/dist/

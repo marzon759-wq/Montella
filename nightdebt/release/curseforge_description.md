@@ -1,0 +1,114 @@
+# Night Debt: CurseForge page
+
+## Project name
+```
+Night Debt
+```
+
+## Summary (short description)
+```
+Every night you sleep through is kept under the world. A story horror mod with 5 acts, 3 endings, the Sleepless that moves only when you look away, and a vault of owed nights.
+```
+
+## Description
+```
+DON'T SLEEP. IT COUNTS.
+
+You wake up in a village with nobody in it. The doors are open and the fires are out. Someone tore the wool off every bed. On a wall, in red: "Don't sleep. It counts."
+
+Night Debt is a story-driven horror survival mod. Create a new world and the story begins by itself.
+
+THE IDEA
+Every night you skip by sleeping is not gone. It is stored in the Night Vault, far under the world. The more you sleep, the darker the sky gets, the closer the fog comes and the stranger the world feels.
+
+THE STORY (5 acts)
+- Prologue: a stripped village, writing on the wall. After your first sleep the sky is thinner, and a black pillar rises on the horizon.
+- Act 1, Broken Beds: find the camps of the Awake, the people who refused to sleep. Read their journals and learn about the Sealers, who locked the night under the ground because they feared the dark.
+- Act 2, Night Leak: Crack Shadows open. They are pieces of night standing in the field at noon. Inside them torches die, sound dies and monsters walk in daylight. Some hold a faded copy of a house you built, with your own Echo guarding the door.
+- Act 3, The Keeper: Ilmen, the last Sealer, waits under the pillar. He cannot die. He tells you whose nights are really down there.
+- Act 4, Sleepless: one night with the Sleepless. It has no eyelids and it moves only when you are not looking. Try to sleep, and it is standing at the head of your bed.
+- Act 5, Paying the Debt: go down into the Vault and live through every night you owe, one after another, awake. The more you slept, the more nights there are.
+
+THREE ENDINGS
+- Dawn: empty the vault and let the sun in.
+- The New Keeper: take Ilmen's keys and keep the night forever.
+- The Long Sleep: run, lie down and sleep... and wake up somewhere you have been before.
+
+MECHANICS
+- Night Debt counter: +1 for every night you sleep through. Fog, darker skies, warped sounds and more cracks come with it.
+- Wakefulness bar: stay up too long and you start to hear blocks breaking that nobody broke, and see things at the edge of your eye. Let it fill up and you pass out where you stand, and that counts too.
+- Seal Lanterns (lantern + night shard): set one inside a crack to close it. The Sleepless will not come near the light.
+- Night Stone, Night Shards, Sealer Tablets, journals, a Vault Key, and stripped Extinguished Beds.
+- The Awake trade a Dawn Tincture for a night shard. It pays back one night of your debt.
+- A nameless journal turns up in your bag. It has one page for every night you slept. You never picked it up.
+
+CREATURES (original models, animated with GeckoLib)
+- The Sleepless: unkillable, lidless, too tall. Every time you turn round it is caught in a new pose.
+- Ilmen: the Keeper, with a cracked porcelain mask, a staff and a seal lantern.
+- Echoes: smoky copies of who you used to be, guarding what you built.
+- Awake Villagers: red eyes, shaking hands, a candle that never goes out.
+
+ATMOSPHERE
+Distant bed creaks, stars at noon, an original soundtrack (day, night, dread and the Vault), cutscenes with typed dialogue, and its own title screen.
+
+Languages: English and Turkish.
+Requires GeckoLib. Forge 1.20.1 and 1.21.1.
+
+Made by krolasyon. Title screen: "by Kyvix Photo Editor" (Google Play: https://play.google.com/store/apps/details?id=com.kyvix.photoeditor)
+```
+
+## Turkish description (Açıklama, TR)
+```
+UYUMA. SAYIYOR.
+
+İçinde kimsenin olmadığı bir köyde uyanıyorsun. Kapılar açık, ocaklar sönmüş. Biri bütün yatakların yününü sökmüş. Bir duvarda kırmızıyla: "Uyuma. Sayıyor."
+
+Gece Borcu, hikâye odaklı bir korku-hayatta kalma modu. Yeni bir dünya aç, hikâye kendiliğinden başlar.
+
+FİKİR
+Uyuyarak atladığın her gece yok olmaz. Dünyanın çok altındaki Gece Mahzeni'nde saklanır. Ne kadar çok uyursan gökyüzü o kadar kararır, sis o kadar yaklaşır, dünya o kadar tuhaflaşır.
+
+HİKÂYE (5 bölüm)
+- Önsöz: yünleri sökülmüş bir köy, duvarda bir yazı. İlk uykudan sonra gökyüzü incelir, ufukta kara bir sütun yükselir.
+- 1. Bölüm, Kırık Yataklar: uyumayı reddeden Uyanıkların kamplarını bul. Günlüklerini oku. Karanlıktan korkup geceyi toprağın altına kilitleyen Mühürcüleri öğren.
+- 2. Bölüm, Gece Sızıntısı: Çatlak Gölgeler açılır. Öğlen vakti tarlanın ortasında duran gece parçalarıdır. İçlerinde meşaleler söner, ses ölür, canavarlar gün ışığında dolaşır. Bazılarında senin yaptığın bir evin solmuş kopyası vardır; kapısında kendi Yankın nöbet tutar.
+- 3. Bölüm, Bekçi: son Mühürcü İlmen sütunun dibinde bekliyor. Ölemez. Aşağıdaki gecelerin aslında kime ait olduğunu anlatır.
+- 4. Bölüm, Uykusuz: Uykusuz'la bir gece. Göz kapakları yok ve sadece sen bakmazken hareket eder. Uyumaya çalışırsan başucunda dikilir.
+- 5. Bölüm, Borcu Ödemek: Mahzene in ve borçlu olduğun her geceyi birbiri ardına, uyanık yaşa. Ne kadar çok uyuduysan o kadar çok gece var.
+
+ÜÇ SON
+- Şafak: mahzeni boşalt, güneşi içeri al.
+- Yeni Bekçi: İlmen'in anahtarlarını al, geceyi sonsuza dek koru.
+- Uzun Uyku: kaç, uzan ve uyu... ve daha önce bulunduğun bir yerde uyan.
+
+MEKANİKLER
+- Gece Borcu sayacı: uyuduğun her gece +1. Sis, kararan gökyüzü, bozulan sesler ve daha çok çatlak getirir.
+- Uyanıklık çubuğu: çok uzun uyanık kalırsan kimsenin kırmadığı blokların sesini duyar, gözünün ucunda olmayan şeyler görürsün. Dolarsa olduğun yerde bayılırsın; o da sayılır.
+- Mühür Fenerleri (fener + gece kırığı): bir çatlağın içine koy, kapansın. Uykusuz bu ışığa yaklaşmaz.
+- Gece Taşı, Gece Kırıkları, Mühürcü Tabletleri, günlükler, Mahzen Anahtarı ve yünü sökülmüş Sönmüş Yataklar.
+- Uyanıklar bir gece kırığına karşılık Şafak Tentürü verir; borcundan bir geceyi siler.
+- Çantanda isimsiz bir defter belirir. Uyuduğun her gece için bir sayfası vardır. Onu hiç almadın.
+
+VARLIKLAR (özgün modeller, GeckoLib animasyonlu)
+- Uykusuz: öldürülemez, göz kapaksız, fazla uzun. Her dönüşünde başka bir pozda yakalanır.
+- İlmen: çatlak porselen maskeli, asalı ve mühür fenerli Bekçi.
+- Yankılar: eskiden olduğun kişinin dumandan kopyaları; yaptığın yapıları korurlar.
+- Uyanık Köylüler: kırmızı gözler, titreyen eller, hiç sönmeyen bir mum.
+
+ATMOSFER
+Uzaktan gelen yatak gıcırtıları, öğlen vakti yıldızlar, özgün müzikler (gündüz, gece, dehşet ve Mahzen), yazılarak akan diyaloglu ara sahneler ve kendine özgü ana menü.
+
+Diller: İngilizce ve Türkçe.
+GeckoLib gerekir. Forge 1.20.1 ve 1.21.1.
+```
+
+## Tags / categories
+Adventure and RPG, Mobs, Magic (optional), Miscellaneous. Keywords: horror, story, sleep, night, cutscenes, geckolib.
+
+## Dependencies
+GeckoLib (required). Forge 1.20.1: GeckoLib 4.4.9 or newer. Forge 1.21.1: GeckoLib 4.8.x or newer.
+
+## Changelog 1.0.0
+```
+First release: 5 acts, 3 endings, 12 cutscenes, Night Debt and Wakefulness, Crack Shadows, the Sleepless, Ilmen, Echoes, Awake Villagers, the Night Vault, original music, English and Turkish.
+```

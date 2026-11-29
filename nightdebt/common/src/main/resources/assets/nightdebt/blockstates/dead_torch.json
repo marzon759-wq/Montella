@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "facing=east": {
+   "model": "nightdebt:block/dead_torch"
+  },
+  "facing=south": {
+   "model": "nightdebt:block/dead_torch"
+  },
+  "facing=west": {
+   "model": "nightdebt:block/dead_torch"
+  },
+  "facing=north": {
+   "model": "nightdebt:block/dead_torch"
+  }
+ }
+}

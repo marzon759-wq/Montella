@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="${loader_range}"
+license="All Rights Reserved"
+
+[[mods]]
+modId="nightdebt"
+version="${mod_version}"
+displayName="Night Debt"
+authors="krolasyon"
+logoFile="nightdebt_logo.png"
+credits="All music and sounds are original."
+description='''
+A story-driven horror survival mod. Every night you sleep through is not gone: it is kept in the Night Vault under
+the world. Sleep, and the sky gets darker, the fog closer, the world stranger.
+
+A stripped village, the journals of the Awake, Crack Shadows of night standing at noon, Ilmen the last Sealer at the
+foot of a black pillar, the Sleepless that moves only when you are not looking, and a vault of owed nights to live
+through, one after another. Five acts, three endings. Create a new world and the story begins by itself.
+'''
+
+[[dependencies.nightdebt]]
+    modId="forge"
+    mandatory=true
+    versionRange="${loader_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.nightdebt]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${mc_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.nightdebt]]
+    modId="geckolib"
+    mandatory=true
+    versionRange="${gecko_range}"
+    ordering="AFTER"
+    side="BOTH"

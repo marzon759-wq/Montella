@@ -1,0 +1,177 @@
+{
+ "creak": {
+  "sounds": [
+   {
+    "name": "nightdebt:creak1"
+   },
+   {
+    "name": "nightdebt:creak2"
+   },
+   {
+    "name": "nightdebt:creak3"
+   }
+  ],
+  "subtitle": "sub.nightdebt.creak"
+ },
+ "whisper": {
+  "sounds": [
+   {
+    "name": "nightdebt:whisper1"
+   },
+   {
+    "name": "nightdebt:whisper2"
+   }
+  ],
+  "subtitle": "sub.nightdebt.whisper"
+ },
+ "sleepless_step": {
+  "sounds": [
+   {
+    "name": "nightdebt:sl_step1"
+   },
+   {
+    "name": "nightdebt:sl_step2"
+   },
+   {
+    "name": "nightdebt:sl_step3"
+   }
+  ],
+  "subtitle": "sub.nightdebt.sleepless"
+ },
+ "sleepless_sting": {
+  "sounds": [
+   {
+    "name": "nightdebt:sl_sting1"
+   },
+   {
+    "name": "nightdebt:sl_sting2"
+   }
+  ]
+ },
+ "crack_hum": {
+  "sounds": [
+   {
+    "name": "nightdebt:crack_hum"
+   }
+  ]
+ },
+ "crack_open": {
+  "sounds": [
+   {
+    "name": "nightdebt:crack_open"
+   }
+  ]
+ },
+ "seal": {
+  "sounds": [
+   {
+    "name": "nightdebt:seal"
+   }
+  ]
+ },
+ "heartbeat": {
+  "sounds": [
+   {
+    "name": "nightdebt:heartbeat"
+   }
+  ]
+ },
+ "scrawl": {
+  "sounds": [
+   {
+    "name": "nightdebt:scrawl"
+   }
+  ]
+ },
+ "pillar_rise": {
+  "sounds": [
+   {
+    "name": "nightdebt:pillar_rise"
+   }
+  ]
+ },
+ "toll": {
+  "sounds": [
+   {
+    "name": "nightdebt:toll"
+   }
+  ]
+ },
+ "talk_blip": {
+  "sounds": [
+   {
+    "name": "nightdebt:talk1"
+   },
+   {
+    "name": "nightdebt:talk2"
+   },
+   {
+    "name": "nightdebt:talk3"
+   }
+  ]
+ },
+ "passout": {
+  "sounds": [
+   {
+    "name": "nightdebt:passout"
+   }
+  ]
+ },
+ "echo_glitch": {
+  "sounds": [
+   {
+    "name": "nightdebt:echo1"
+   },
+   {
+    "name": "nightdebt:echo2"
+   }
+  ]
+ },
+ "count": {
+  "sounds": [
+   {
+    "name": "nightdebt:count"
+   }
+  ]
+ },
+ "music_day": {
+  "sounds": [
+   {
+    "name": "nightdebt:music/day",
+    "stream": true
+   }
+  ]
+ },
+ "music_night": {
+  "sounds": [
+   {
+    "name": "nightdebt:music/night",
+    "stream": true
+   }
+  ]
+ },
+ "music_dread": {
+  "sounds": [
+   {
+    "name": "nightdebt:music/dread",
+    "stream": true
+   }
+  ]
+ },
+ "music_vault": {
+  "sounds": [
+   {
+    "name": "nightdebt:music/vault",
+    "stream": true
+   }
+  ]
+ },
+ "music_menu": {
+  "sounds": [
+   {
+    "name": "nightdebt:music/menu",
+    "stream": true
+   }
+  ]
+ }
+}

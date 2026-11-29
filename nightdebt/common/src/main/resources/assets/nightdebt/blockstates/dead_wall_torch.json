@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=east": {
+   "model": "nightdebt:block/dead_wall_torch",
+   "y": 0
+  },
+  "facing=south": {
+   "model": "nightdebt:block/dead_wall_torch",
+   "y": 90
+  },
+  "facing=west": {
+   "model": "nightdebt:block/dead_wall_torch",
+   "y": 180
+  },
+  "facing=north": {
+   "model": "nightdebt:block/dead_wall_torch",
+   "y": 270
+  }
+ }
+}
