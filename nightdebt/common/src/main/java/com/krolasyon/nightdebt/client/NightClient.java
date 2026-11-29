@@ -52,12 +52,13 @@ public final class NightClient {
 
     static boolean live() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && mc.player != null && ClientState.on && !(mc.screen instanceof CutScreen);
+        return mc.level != null && mc.player != null && ClientState.on;
     }
 
     static boolean inVault() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && mc.level.dimension() == Sets.VAULT;
+        if (mc.level == null || mc.player == null || !ClientState.vault || mc.level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return false;
+        return Sets.inVault(new net.minecraft.core.BlockPos(ClientState.vx, ClientState.vy, ClientState.vz), mc.player.getX(), mc.player.getY(), mc.player.getZ());
     }
 
     public static void tick() {

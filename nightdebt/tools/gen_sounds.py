@@ -245,7 +245,16 @@ def count():
     return norm(verb(voice + hum + click * 0.6, 1.2, 0.35, 2500), 0.85)
 
 
+def knock(seed):
+    """knuckles on a wooden wall, three times, from outside"""
+    r = np.random.default_rng(seed)
+    t = T(0.25)
+    hit = lp(r.normal(0, 1, len(t)), 900) * np.exp(-t * 60) + np.sin(2 * np.pi * (180 + r.random() * 30) * t) * np.exp(-t * 40)
+    return norm(verb(bp(hit, 80, 2500), 0.4, 0.15, 2500), 0.85)
+
+
 if __name__ == "__main__":
+    for i in range(2): write(knock(60 + i), f"knock{i + 1}")
     for i in range(3): write(creak(10 + i), f"creak{i + 1}")
     for i in range(2): write(whisper(20 + i), f"whisper{i + 1}")
     for i in range(3): write(sl_step(30 + i), f"sl_step{i + 1}")

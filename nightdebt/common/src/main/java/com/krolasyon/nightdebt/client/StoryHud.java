@@ -44,6 +44,10 @@ public final class StoryHud {
     public static void shake(int t) { shakeT = Math.max(shakeT, t); }
     public static void scare(int t) { scareT = Math.max(scareT, t); shake(t + 6); }
     public static void passout(int t) { passT = t; passLen = t; }
+
+    /** the screen goes to a colour and back */
+    static int fadeRgb, fadeIn, fadeHold, fadeOut, fadeT = -1;
+    public static void fade(int rgb, int in, int hold, int out) { fadeRgb = rgb; fadeIn = Math.max(1, in); fadeHold = hold; fadeOut = Math.max(1, out); fadeT = 0; }
     public static void act(int n) { if (n != actN) { actN = n; actT = 0; } }
     public static void title(String t, String s, String a) { titleKey = t; subKey = s; titleArg = a; titleT = 0; }
     public static void goal(boolean on, int x, int y, int z) { goalOn = on; gx = x + 0.5; gy = y; gz = z + 0.5; }
@@ -62,6 +66,7 @@ public final class StoryHud {
         if (shakeT > 0) shakeT--;
         if (scareT > 0) scareT--;
         if (passT > 0) passT--;
+        if (fadeT >= 0 && ++fadeT > fadeIn + fadeHold + fadeOut + 400) fadeT = -1;
     }
 
     /** camera shake offsets in degrees: {pitch, yaw, roll} */
@@ -75,7 +80,7 @@ public final class StoryHud {
     public static void render(GuiGraphics g, float pt, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        boolean cut = mc.screen instanceof CutScreen;
+        boolean cut = false;
         // the eyes first: tiredness closes in from the edges, and now and then the lids come down
         if (!cut && ClientState.on) {
             float tired = Mth.clamp((ClientState.wake - 60f) / 40f, 0, 1);
@@ -107,6 +112,13 @@ public final class StoryHud {
         if (passT > 0) {
             float k = passT > passLen - 30 ? (passLen - passT) / 30f : passT < 20 ? passT / 20f : 1f;
             g.fill(0, 0, w, h, argb(k, 0x000000));
+        }
+        if (fadeT >= 0) {
+            float ft = fadeT + pt;
+            float k = ft < fadeIn ? ft / fadeIn : ft < fadeIn + fadeHold ? 1f : 1f - (ft - fadeIn - fadeHold) / fadeOut;
+            // an ending's fade stays up until the ending's screen comes
+            if (fadeOut <= 1 && ft >= fadeIn) k = 1f;
+            if (k > 0) g.fill(0, 0, w, h, argb(Math.min(1f, k), fadeRgb));
         }
         if (cut || mc.options.hideGui) return;
         Font f = mc.font;

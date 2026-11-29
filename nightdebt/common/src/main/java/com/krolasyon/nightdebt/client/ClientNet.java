@@ -9,9 +9,8 @@ public final class ClientNet {
     public static void handle(Msg m) {
         Minecraft mc = Minecraft.getInstance();
         switch (m.type) {
-            case "ending" -> { CutScreen.release(); mc.setScreen(new EndingScreen(m.s("id"), m.i("seen"))); }
-            case "cut" -> mc.setScreen(new CutScreen(m.s("id"), m.d("x"), m.d("y"), m.d("z"), m.f("yaw")));
-            case "cut_end" -> CutScreen.release();
+            case "ending" -> { StoryHud.fadeT = -1; mc.setScreen(new EndingScreen(m.s("id"), m.i("seen"))); }
+            case "fade" -> StoryHud.fade(m.i("rgb"), m.i("in"), m.i("hold"), m.i("out"));
             case "choice" -> mc.setScreen(new ChoiceScreen(m.s("id"), m.i("secs")));
             case "obj" -> StoryHud.obj(m.s("key"), m.s("a"));
             case "say" -> StoryHud.say(m.s("key"));
@@ -28,6 +27,8 @@ public final class ClientNet {
                 ClientState.wake = m.f("wake");
                 ClientState.act = m.i("act");
                 ClientState.on = m.b("on");
+                ClientState.vault = m.b("vault");
+                ClientState.vx = m.i("vx"); ClientState.vy = m.i("vy"); ClientState.vz = m.i("vz");
                 if (ClientState.debt > before && before >= 0) NightClient.debtRose();
             }
             default -> {}

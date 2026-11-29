@@ -19,5 +19,5 @@ cd forge-1.21.1 && gradle build      # Java 21
 
 ## Test
 `NIGHTDEBT_AUTOTEST=story NIGHTDEBT_ENDING=dawn|keeper|sleep gradle runClient` plays the whole story by itself and
-takes screenshots. Other modes: `menu`, `creatures`. Commands: `/nightdebt stage <camps|seal|pillar|night|door|vault|final>`,
+takes screenshots. Other modes: `menu`, `creatures`. Commands: `/nightdebt stage <camps|seal|pillar|night|return|door|vault>`, `/nightdebt down`,
 `/nightdebt debt <n>`, `/nightdebt wake <n>`, `/nightdebt crack`, `/nightdebt house`.

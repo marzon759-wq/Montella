@@ -27,7 +27,9 @@ THE STORY (5 acts)
 - Act 2, Night Leak: Crack Shadows open. They are pieces of night standing in the field at noon. Inside them torches die, sound dies and monsters walk in daylight. Some hold a faded copy of a house you built, with your own Echo guarding the door.
 - Act 3, The Keeper: Ilmen, the last Sealer, waits under the pillar. He cannot die. He tells you whose nights are really down there.
 - Act 4, Sleepless: one night with the Sleepless. It has no eyelids and it moves only when you are not looking. Try to sleep, and it is standing at the head of your bed.
-- Act 5, Paying the Debt: go down into the Vault and live through every night you owe, one after another, awake. The more you slept, the more nights there are.
+- Act 5, Paying the Debt: the key opens the pillar. A stair winds down through the rock into the Vault under it. Live through every night you owe, one after another, awake. The more you slept, the more nights there are.
+
+NO CUTSCENES: the story never takes the camera away. It happens in your own world, in front of you: the wall writes itself while you look away, the pillar comes up while you watch, and Ilmen walks over and talks while you stand there.
 
 THREE ENDINGS
 - Dawn: empty the vault and let the sun in.
@@ -43,13 +45,13 @@ MECHANICS
 - A nameless journal turns up in your bag. It has one page for every night you slept. You never picked it up.
 
 CREATURES (original models, animated with GeckoLib)
-- The Sleepless: unkillable, lidless, too tall. Every time you turn round it is caught in a new pose.
-- Ilmen: the Keeper, with a cracked porcelain mask, a staff and a seal lantern.
-- Echoes: smoky copies of who you used to be, guarding what you built.
-- Awake Villagers: red eyes, shaking hands, a candle that never goes out.
+- The Sleepless: unkillable, lidless, too tall. Every time you turn round it is caught in a new pose. It puts out the torches it walks past, waits at the head of your bed, and grows with every night you owe.
+- Ilmen: the Keeper, with a cracked porcelain mask, a staff and a seal lantern. Before you meet him, you may see his lantern up on a far hill at night, watching you. It is gone when you get there.
+- Echoes: smoky copies of who you used to be, guarding what you built. At night one may walk exactly where you walked, a few seconds behind you, with your own footsteps, catching up.
+- Awake Villagers: red eyes, shaking hands, a candle that never goes out. At night one may knock on your wall and beg you not to sleep.
 
 ATMOSPHERE
-Distant bed creaks, stars at noon, an original soundtrack (day, night, dread and the Vault), cutscenes with typed dialogue, and its own title screen.
+Distant bed creaks, stars at noon, rotting ground around the cracks, an original soundtrack (day, night, dread and the Vault), typed dialogue, and its own title screen.
 
 Languages: English and Turkish.
 Requires GeckoLib. Forge 1.20.1 and 1.21.1.
@@ -74,7 +76,9 @@ HİKÂYE (5 bölüm)
 - 2. Bölüm, Gece Sızıntısı: Çatlak Gölgeler açılır. Öğlen vakti tarlanın ortasında duran gece parçalarıdır. İçlerinde meşaleler söner, ses ölür, canavarlar gün ışığında dolaşır. Bazılarında senin yaptığın bir evin solmuş kopyası vardır; kapısında kendi Yankın nöbet tutar.
 - 3. Bölüm, Bekçi: son Mühürcü İlmen sütunun dibinde bekliyor. Ölemez. Aşağıdaki gecelerin aslında kime ait olduğunu anlatır.
 - 4. Bölüm, Uykusuz: Uykusuz'la bir gece. Göz kapakları yok ve sadece sen bakmazken hareket eder. Uyumaya çalışırsan başucunda dikilir.
-- 5. Bölüm, Borcu Ödemek: Mahzene in ve borçlu olduğun her geceyi birbiri ardına, uyanık yaşa. Ne kadar çok uyuduysan o kadar çok gece var.
+- 5. Bölüm, Borcu Ödemek: anahtar sütunu açar. Kayanın içinden sarmal bir merdiven altındaki Mahzene iner. Borçlu olduğun her geceyi birbiri ardına, uyanık yaşa. Ne kadar çok uyuduysan o kadar çok gece var.
+
+ARA SAHNE YOK: hikâye kamerayı hiç elinden almaz. Her şey kendi dünyanda, gözünün önünde olur: sen başka yöne bakarken duvar kendini yazar, sütun sen izlerken yükselir, İlmen yanına yürür ve sen dururken konuşur.
 
 ÜÇ SON
 - Şafak: mahzeni boşalt, güneşi içeri al.
@@ -90,25 +94,25 @@ MEKANİKLER
 - Çantanda isimsiz bir defter belirir. Uyuduğun her gece için bir sayfası vardır. Onu hiç almadın.
 
 VARLIKLAR (özgün modeller, GeckoLib animasyonlu)
-- Uykusuz: öldürülemez, göz kapaksız, fazla uzun. Her dönüşünde başka bir pozda yakalanır.
-- İlmen: çatlak porselen maskeli, asalı ve mühür fenerli Bekçi.
-- Yankılar: eskiden olduğun kişinin dumandan kopyaları; yaptığın yapıları korurlar.
-- Uyanık Köylüler: kırmızı gözler, titreyen eller, hiç sönmeyen bir mum.
+- Uykusuz: öldürülemez, göz kapaksız, fazla uzun. Her dönüşünde başka bir pozda yakalanır. Yanından geçtiği meşaleleri söndürür, yatağının başucunda bekler ve borçlu olduğun her geceyle büyür.
+- İlmen: çatlak porselen maskeli, asalı ve mühür fenerli Bekçi. Onunla tanışmadan önce, gece uzak bir tepede fenerini kaldırmış seni izlerken görebilirsin. Oraya vardığında yoktur.
+- Yankılar: eskiden olduğun kişinin dumandan kopyaları; yaptığın yapıları korurlar. Gece biri, birkaç saniye arkandan tam senin yürüdüğün yerden, senin ayak seslerinle yürüyüp sana yetişebilir.
+- Uyanık Köylüler: kırmızı gözler, titreyen eller, hiç sönmeyen bir mum. Gece biri duvarını çalıp uyumaman için yalvarabilir.
 
 ATMOSFER
-Uzaktan gelen yatak gıcırtıları, öğlen vakti yıldızlar, özgün müzikler (gündüz, gece, dehşet ve Mahzen), yazılarak akan diyaloglu ara sahneler ve kendine özgü ana menü.
+Uzaktan gelen yatak gıcırtıları, öğlen vakti yıldızlar, çatlakların çevresinde çürüyen toprak, özgün müzikler (gündüz, gece, dehşet ve Mahzen), yazılarak akan diyaloglar ve kendine özgü ana menü.
 
 Diller: İngilizce ve Türkçe.
 GeckoLib gerekir. Forge 1.20.1 ve 1.21.1.
 ```
 
 ## Tags / categories
-Adventure and RPG, Mobs, Magic (optional), Miscellaneous. Keywords: horror, story, sleep, night, cutscenes, geckolib.
+Adventure and RPG, Mobs, Magic (optional), Miscellaneous. Keywords: horror, story, sleep, night, open world, geckolib.
 
 ## Dependencies
 GeckoLib (required). Forge 1.20.1: GeckoLib 4.4.9 or newer. Forge 1.21.1: GeckoLib 4.8.x or newer.
 
 ## Changelog 1.0.0
 ```
-First release: 5 acts, 3 endings, 12 cutscenes, Night Debt and Wakefulness, Crack Shadows, the Sleepless, Ilmen, Echoes, Awake Villagers, the Night Vault, original music, English and Turkish.
+First release: 5 acts, 3 endings, no cutscenes (the story plays out live in your world), Night Debt and Wakefulness, Crack Shadows, the Sleepless, Ilmen, Echoes, Awake Villagers, the Night Vault, original music, English and Turkish.
 ```

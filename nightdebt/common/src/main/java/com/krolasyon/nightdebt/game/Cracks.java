@@ -96,16 +96,37 @@ public final class Cracks {
         }
         if (c.age % 80 == 0) for (ServerPlayer p : l.players()) if (p.distanceToSqr(c) < (r + 16) * (r + 16))
             l.playSound(null, c.getX(), c.getY(), c.getZ(), ModSounds.get("crack_hum"), SoundSource.AMBIENT, 1.2f, 0.9f + l.random.nextFloat() * 0.1f);
+        // the ground round it rots: the grass dies, the flowers go, night stone comes up through the soil
+        if (c.age % 60 == 30) rot(l, c);
         // the dark's own come up into it, at noon too
         if (c.age % 300 == 150) {
             ServerPlayer p = (ServerPlayer) l.getNearestPlayer(c, 48);
-            if (p != null && !Story.inCut(p)) {
+            if (p != null && !Story.talking(p)) {
                 int have = l.getEntitiesOfClass(Mob.class, c.getBoundingBox().inflate(r), m -> m.getTags().contains("nightdebt_crack")).size();
                 if (have < 2 + Debt.debt(p) / 3) spawnInside(l, c, p);
             }
         }
         // left alone long enough, far from everyone, it sinks back
         if (c.age > 20 * 60 * 25 && l.getNearestPlayer(c, 160) == null) shut(c);
+    }
+
+    static void rot(ServerLevel l, CrackEntity c) {
+        float r = c.radius() * 1.4f;
+        for (int k = 0; k < 4; k++) {
+            double a = l.random.nextDouble() * Math.PI * 2, d = Math.sqrt(l.random.nextDouble()) * r;
+            int x = Mth.floor(c.getX() + Math.cos(a) * d), z = Mth.floor(c.getZ() + Math.sin(a) * d);
+            int y = Sets.height(l, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            BlockPos g = new BlockPos(x, y, z);
+            BlockState s = l.getBlockState(g);
+            BlockState above = l.getBlockState(g.above());
+            if (!above.isAir() && above.canBeReplaced()) l.setBlock(g.above(), Blocks.AIR.defaultBlockState(), 3);
+            if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.DIRT) || s.is(Blocks.PODZOL)) {
+                BlockState to = l.random.nextInt(10) == 0 ? ModBlocks.NIGHT_STONE.get().defaultBlockState()
+                        : l.random.nextBoolean() ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.ROOTED_DIRT.defaultBlockState();
+                l.setBlock(g, to, 3);
+            }
+        }
+        for (ServerPlayer p : l.players()) if (p.distanceToSqr(c) < (r + 6) * (r + 6) && c.age > 1200 && Story.once(p, "saw_rot")) Story.say(p, "think.rot");
     }
 
     static void spawnInside(ServerLevel l, CrackEntity c, ServerPlayer p) {
@@ -197,7 +218,7 @@ public final class Cracks {
     /** once a second, while the cracks are part of the story: keep as many open as the debt calls for */
     public static void director(ServerPlayer p) {
         ServerLevel l = p.serverLevel();
-        if (l.dimension() != net.minecraft.world.level.Level.OVERWORLD || Story.inCut(p)) return;
+        if (l.dimension() != net.minecraft.world.level.Level.OVERWORLD || Story.talking(p)) return;
         int want = Math.min(5, 1 + Debt.debt(p) / 2);
         int have = around(l, p.position(), 200).size();
         if (have >= want || l.random.nextInt(25) != 0) return;

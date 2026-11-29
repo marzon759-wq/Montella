@@ -134,6 +134,17 @@
    }
   ]
  },
+ "knock": {
+  "sounds": [
+   {
+    "name": "nightdebt:knock1"
+   },
+   {
+    "name": "nightdebt:knock2"
+   }
+  ],
+  "subtitle": "sub.nightdebt.knock"
+ },
  "music_day": {
   "sounds": [
    {

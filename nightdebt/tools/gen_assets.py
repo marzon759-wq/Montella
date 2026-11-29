@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Blocks, items and data of NIGHT DEBT: textures (painted here, some on the game's own templates so they sit right in
-the world), models, blockstates, loot, recipes, tags, the Vault dimension and the sounds list."""
+the world), models, blockstates, loot, recipes, tags and the sounds list."""
 import json, os, sys, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -289,28 +289,20 @@ def data():
     for folder in ("blocks", "block"):
         w(f"{D}/minecraft/tags/{folder}/mineable/pickaxe.json", {"replace": False, "values": ["nightdebt:night_stone", "nightdebt:seal_lantern"]})
         w(f"{D}/minecraft/tags/{folder}/mineable/axe.json", {"replace": False, "values": ["nightdebt:extinguished_bed"]})
-    # the Night Vault: always midnight, nothing under the floor but the dark
-    w(f"{N}/dimension_type/vault.json", {
-        "ultrawarm": False, "natural": False, "piglin_safe": False, "respawn_anchor_works": False, "bed_works": False, "has_raids": False,
-        "has_skylight": True, "has_ceiling": False, "coordinate_scale": 1.0, "ambient_light": 0.12, "fixed_time": 18000,
-        "logical_height": 256, "effects": "minecraft:overworld", "infiniburn": "#minecraft:infiniburn_overworld",
-        "min_y": 0, "height": 256, "monster_spawn_light_level": 0, "monster_spawn_block_light_limit": 0})
-    w(f"{N}/dimension/vault.json", {"type": "nightdebt:vault", "generator": {"type": "minecraft:flat", "settings": {
-        "layers": [{"block": "minecraft:air", "height": 1}], "biome": "minecraft:the_void", "features": False, "lakes": False, "structure_overrides": []}}})
 
 
 SOUNDS = {
     "creak": ["creak1", "creak2", "creak3"], "whisper": ["whisper1", "whisper2"], "sleepless_step": ["sl_step1", "sl_step2", "sl_step3"],
     "sleepless_sting": ["sl_sting1", "sl_sting2"], "crack_hum": ["crack_hum"], "crack_open": ["crack_open"], "seal": ["seal"],
     "heartbeat": ["heartbeat"], "scrawl": ["scrawl"], "pillar_rise": ["pillar_rise"], "toll": ["toll"], "talk_blip": ["talk1", "talk2", "talk3"],
-    "passout": ["passout"], "echo_glitch": ["echo1", "echo2"], "count": ["count"],
+    "passout": ["passout"], "echo_glitch": ["echo1", "echo2"], "count": ["count"], "knock": ["knock1", "knock2"],
 }
 MUSIC = ["day", "night", "dread", "vault", "menu"]
 
 
 def sounds_json():
     out = {}
-    subs = {"creak": "sub.nightdebt.creak", "whisper": "sub.nightdebt.whisper", "sleepless_step": "sub.nightdebt.sleepless"}
+    subs = {"knock": "sub.nightdebt.knock", "creak": "sub.nightdebt.creak", "whisper": "sub.nightdebt.whisper", "sleepless_step": "sub.nightdebt.sleepless"}
     for k, files in SOUNDS.items():
         e = {"sounds": [{"name": f"nightdebt:{f}"} for f in files]}
         if k in subs:

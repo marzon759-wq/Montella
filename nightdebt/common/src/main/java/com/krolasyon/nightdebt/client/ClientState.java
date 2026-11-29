@@ -4,7 +4,9 @@ package com.krolasyon.nightdebt.client;
 public final class ClientState {
     public static int debt, act;
     public static float wake;
-    public static boolean on;
+    public static boolean on, vault;
+    /** the vault's floor centre, under the pillar */
+    public static int vx, vy, vz;
 
     private ClientState() {}
 }

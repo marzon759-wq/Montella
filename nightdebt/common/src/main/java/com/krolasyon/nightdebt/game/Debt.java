@@ -37,7 +37,10 @@ public final class Debt {
     public static void addWake(ServerPlayer p, float n) { d(p).putFloat("wake", Math.max(0, Math.min(100, wake(p) + n))); }
 
     public static void sync(ServerPlayer p) {
-        Net.toPlayer(p, Msg.of("debt").i("debt", debt(p)).f("wake", wake(p)).i("act", Story.act(p)).b("on", Story.running(p)));
+        Msg m = Msg.of("debt").i("debt", debt(p)).f("wake", wake(p)).i("act", Story.act(p)).b("on", Story.running(p));
+        var v = Story.pos(p, "vault");
+        if (v != null) m.b("vault", true).i("vx", v.getX()).i("vy", v.getY()).i("vz", v.getZ());
+        Net.toPlayer(p, m);
     }
 
     /** a night was slept through */
@@ -66,7 +69,7 @@ public final class Debt {
     /** once a second for each player in the story */
     public static void tick(ServerPlayer p) {
         if (!Story.running(p)) return;
-        boolean counting = !Story.inCut(p) && !p.isSleeping() && p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD;
+        boolean counting = !Story.inVault(p) && !p.isSleeping() && p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD;
         if (counting) {
             float before = wake(p);
             addWake(p, WAKE_PER_SEC * (1 + 0.05f * debt(p)));

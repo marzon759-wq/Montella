@@ -48,8 +48,8 @@ public final class Endings {
     /** the seal broken: Ilmen is dust, the vault is empty, the pillar comes down, the sun comes up */
     public static void dawn(ServerPlayer p) {
         ServerLevel ow = p.server.overworld();
-        ServerLevel vault = p.server.getLevel(Sets.VAULT);
-        if (vault != null) for (IlmenEntity e : vault.getEntitiesOfClass(IlmenEntity.class, new AABB(Sets.VAULT_C).inflate(60))) e.discard();
+        BlockPos vc = Story.pos(p, "vault");
+        if (vc != null) for (IlmenEntity e : ow.getEntitiesOfClass(IlmenEntity.class, new AABB(vc).inflate(60))) e.discard();
         clearDark(p);
         BlockPos f = front(p);
         p.teleportTo(ow, f.getX() + 0.5, f.getY() + 0.1, f.getZ() + 4.5, 0f, 0f);
@@ -85,10 +85,11 @@ public final class Endings {
     /** you slept: a new village, the same writing, and the count starts again */
     public static void longSleep(ServerPlayer p) {
         clearDark(p);
-        ServerLevel vault = p.server.getLevel(Sets.VAULT);
-        if (vault != null) for (IlmenEntity e : vault.getEntitiesOfClass(IlmenEntity.class, new AABB(Sets.VAULT_C).inflate(60))) e.discard();
+        BlockPos vc = Story.pos(p, "vault");
+        if (vc != null) for (IlmenEntity e : p.server.overworld().getEntitiesOfClass(IlmenEntity.class, new AABB(vc).inflate(60))) e.discard();
         Story.st(p).putBoolean("looped", true);
         Story.st(p).putString("ending", "sleep");
+        Story.st(p).putString("stage", "done");
         screen(p, "sleep");
         // after the screen: a new morning somewhere else
         ENDING_THEN.put(p.getUUID(), () -> Story.start(p));
@@ -100,9 +101,6 @@ public final class Endings {
     public static void finish(ServerPlayer p) {
         Runnable r = ENDING_THEN.remove(p.getUUID());
         if (r != null) r.run();
-        else if (p.level().dimension() != Level.OVERWORLD) {
-            BlockPos f = front(p);
-            p.teleportTo(p.server.overworld(), f.getX() + 0.5, f.getY() + 0.1, f.getZ() + 0.5, 0f, 0f);
-        }
+
     }
 }

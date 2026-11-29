@@ -57,7 +57,7 @@ public final class MusicClient {
     public static void tick() {
         TitleMenu.check();
         Minecraft mc = Minecraft.getInstance();
-        boolean here = mc.level != null && mc.player != null && (ClientState.on || mc.screen instanceof CutScreen || NightClient.inVault());
+        boolean here = mc.level != null && mc.player != null && (ClientState.on || NightClient.inVault());
         if (dreadHold > 0) dreadHold--;
         String w = "";
         if (here) {

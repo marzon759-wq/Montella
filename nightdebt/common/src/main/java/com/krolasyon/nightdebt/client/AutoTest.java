@@ -37,7 +37,7 @@ public final class AutoTest {
     static void gate(String stage) {
         at += 1;
         cues.add(new Object[]{at, (Runnable) () -> log("gate " + stage + " passed"), (java.util.function.BooleanSupplier) () ->
-                stageNow().equals(stage) && !(Minecraft.getInstance().screen instanceof CutScreen) && !(Minecraft.getInstance().screen instanceof ChoiceScreen)});
+                stageNow().equals(stage) && !(Minecraft.getInstance().screen instanceof ChoiceScreen)});
     }
 
     static void cmd(String c) {
@@ -93,39 +93,38 @@ public final class AutoTest {
             cue(20, () -> Minecraft.getInstance().stop());
             return;
         }
-        // ---------------------------------------------------------------- the whole story
+        // ---------------------------------------------------------------- the whole story, played the way a player would
         String ending = System.getProperty("nightdebt.ending", "dawn");
-        cue(400, () -> { log("prologue"); cmd("effect give @s resistance 99999 4 true"); cmd("effect give @s saturation 99999 0 true"); });
-        watchCut("prologue", 6, 100);
-        cue(160, () -> shot("s_after_prologue"));
-        // sleep in the last bed: the server is told the night was slept through
+        cue(300, () -> { log("prologue"); cmd("effect give @s resistance 99999 4 true"); cmd("effect give @s saturation 99999 0 true"); });
+        cue(60, () -> shot("s_wake"));
+        // walk into a house: the stripped beds
+        cue(20, () -> server(p -> { var v = com.krolasyon.nightdebt.story.Story.pos(p, "village"); p.teleportTo(p.serverLevel(), v.getX() + 12.5, v.getY(), v.getZ() - 11.5, 90f, 20f); }));
+        cue(100, () -> shot("s_house"));
+        // turn away from the wall, then back: it has written itself
+        cue(20, () -> server(p -> { var v = com.krolasyon.nightdebt.story.Story.pos(p, "village"); p.teleportTo(p.serverLevel(), v.getX() - 2.5, v.getY(), v.getZ() - 10.5, -90f, 0f); }));
+        cue(200, () -> server(p -> { var v = com.krolasyon.nightdebt.story.Story.pos(p, "village"); p.teleportTo(p.serverLevel(), v.getX() - 2.5, v.getY(), v.getZ() - 11.5, 90f, 0f); }));
+        cue(60, () -> shot("s_wall"));
         gate("sleep");
-        cue(20, () -> { cmd("time set 13000"); server(p -> { com.krolasyon.nightdebt.game.Debt.slept(p); com.krolasyon.nightdebt.story.Story.onSlept(p); }); });
-        cue(20, () -> cmd("time set 1000"));
-        watchCut("pillar", 5, 90);
-        cue(200, () -> shot("s_act1"));
-        // the three camps: go to each and take the journal
+        cue(20, () -> shot("s_obj_sleep"));
+        cue(10, () -> { cmd("time set 13000"); server(p -> { com.krolasyon.nightdebt.game.Debt.slept(p); com.krolasyon.nightdebt.story.Story.onSlept(p); }); });
+        cue(10, () -> cmd("time set 1000"));
+        cue(240, () -> server(p -> { var pil = com.krolasyon.nightdebt.story.Story.pos(p, "pillar"); var v = com.krolasyon.nightdebt.story.Story.pos(p, "village");
+            float yaw = (float) Math.toDegrees(Math.atan2(-(pil.getX() - v.getX()), pil.getZ() - v.getZ()));
+            p.teleportTo(p.serverLevel(), v.getX() + 0.5, v.getY(), v.getZ() + 0.5, yaw, -12f); }));
+        cue(60, () -> shot("s_pillar_rising"));
+        cue(100, () -> shot("s_pillar_up"));
         gate("camps");
         for (int i = 0; i < 3; i++) {
             final int k = i;
             cue(40, () -> server(p -> {
-                var c = net.minecraft.core.BlockPos.of(com.krolasyon.nightdebt.story.Story.st(p).getLong("camp" + k));
+                var c = com.krolasyon.nightdebt.story.Story.pos(p, "camp" + k);
                 p.teleportTo(p.serverLevel(), c.getX() + 0.5, c.getY() + 0.2, c.getZ() + 4.5, 180f, 15f);
             }));
             cue(120, () -> shot("s_camp" + k));
             cue(10, () -> server(p -> p.getInventory().add(new net.minecraft.world.item.ItemStack(com.krolasyon.nightdebt.registry.ModItems.byName("journal_" + (k + 1))))));
-            if (k == 0) {
-                cue(40, () -> com.krolasyon.nightdebt.item.BookItem.OPEN.accept("journal_1", 0));
-                cue(40, () -> shot("s_journal"));
-                cue(10, () -> Minecraft.getInstance().setScreen(null));
-            }
         }
-        watchCut("sealers", 5, 95);
-        cue(60, () -> log("act2"));
-        watchCut("crack", 5, 100);
-        cue(60, () -> shot("s_act2"));
-        // seal three cracks: walk into the nearest, set a lantern down
         gate("seal");
+        cue(60, () -> shot("s_crack_opened"));
         for (int i = 0; i < 3; i++) {
             final int k = i;
             cue(60, () -> server(p -> {
@@ -134,59 +133,77 @@ public final class AutoTest {
                 com.krolasyon.nightdebt.entity.CrackEntity c = null;
                 for (var x : cs) if (x.b() == 0 && (c == null || x.distanceToSqr(p) < c.distanceToSqr(p))) c = x;
                 if (c == null) c = com.krolasyon.nightdebt.game.Cracks.open(l, p.getX() + 30, p.getZ(), false, p);
-                p.teleportTo(p.serverLevel(), c.getX() + 2, c.getY() + 0.5, c.getZ() + 2, 135f, 10f);
+                p.teleportTo(l, c.getX() + 2, c.getY() + 0.5, c.getZ() + 2, 135f, 10f);
                 log("crack " + k + " at " + c.blockPosition() + " house=" + c.house);
             }));
             cue(100, () -> shot("s_crack_in" + k));
             cue(10, () -> server(p -> {
                 var cs = com.krolasyon.nightdebt.game.Cracks.at(p.serverLevel(), p.position());
                 if (cs == null) { log("not in a crack!"); return; }
-                var at = cs.blockPosition().offset(1, 0, 1);
-                p.serverLevel().setBlock(at, com.krolasyon.nightdebt.registry.ModBlocks.SEAL_LANTERN.get().defaultBlockState(), 3);
+                p.serverLevel().setBlock(cs.blockPosition().offset(1, 0, 1), com.krolasyon.nightdebt.registry.ModBlocks.SEAL_LANTERN.get().defaultBlockState(), 3);
             }));
             cue(260, () -> log("sealed " + k));
         }
         gate("pillar");
-        cue(100, () -> shot("s_act3"));
-        cue(10, () -> server(p -> {
-            var st = com.krolasyon.nightdebt.story.Story.st(p);
-            var f = com.krolasyon.nightdebt.world.Sets.doorFront(net.minecraft.core.BlockPos.of(st.getLong("pillar")), net.minecraft.core.BlockPos.of(st.getLong("village")));
-            p.teleportTo(p.serverLevel(), f.getX() + 0.5, f.getY() + 0.2, f.getZ() + 0.5, 0f, 0f);
+        // walk up to the pillar; Ilmen comes to meet you and talks while you stand there
+        cue(20, () -> server(p -> {
+            var il = com.krolasyon.nightdebt.story.Story.ilmenAtPillar(p);
+            var dir = il.getLookAngle().multiply(1, 0, 1).normalize();
+            p.teleportTo(p.serverLevel(), il.getX() + dir.x * 10, il.getY(), il.getZ() + dir.z * 10, il.getYRot() + 180f, 0f);
         }));
-        watchCut("keeper", 9, 160);
-        cue(300, () -> shot("s_act4"));
-        // the night with the Sleepless: make it night, look away, look back
+        for (int i = 0; i < 6; i++) { final int k = i; cue(200, () -> shot("s_keeper_" + k)); }
         gate("night");
         cue(20, () -> cmd("time set 14000"));
         cue(200, () -> shot("s_night"));
         cue(10, () -> cmd("tp @s ~ ~ ~ ~180 0"));
         cue(80, () -> shot("s_night_turn"));
         cue(10, () -> server(p -> {
-            var bed = net.minecraft.core.BlockPos.of(com.krolasyon.nightdebt.story.Story.st(p).getLong("bed"));
+            var bed = com.krolasyon.nightdebt.story.Story.pos(p, "bed");
             com.krolasyon.nightdebt.story.Story.sleepBlocked(p, bed);
+            // stand at the foot of the bed, looking at its head
+            var sl = p.serverLevel().getEntitiesOfClass(com.krolasyon.nightdebt.entity.SleeplessEntity.class, new net.minecraft.world.phys.AABB(bed).inflate(4)).stream().findFirst();
+            sl.ifPresent(e -> { double dx = e.getX() - (bed.getX() + 0.5), dz = e.getZ() - (bed.getZ() + 0.5);
+                double d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
+                p.teleportTo(p.serverLevel(), bed.getX() + 0.5 - dx / d * 2.5, bed.getY(), bed.getZ() + 0.5 - dz / d * 2.5, (float) Math.toDegrees(Math.atan2(-dx, dz)), -15f); });
         }));
-        watchCut("bedhead", 3, 40);
-        cue(120, () -> cmd("time set 23100"));
-        cue(80, () -> shot("s_dawn"));
-        cue(20, () -> server(p -> {
-            var st = com.krolasyon.nightdebt.story.Story.st(p);
-            var f = com.krolasyon.nightdebt.world.Sets.doorFront(net.minecraft.core.BlockPos.of(st.getLong("pillar")), net.minecraft.core.BlockPos.of(st.getLong("village")));
-            p.teleportTo(p.serverLevel(), f.getX() + 0.5, f.getY() + 0.2, f.getZ() + 0.5, 0f, 0f);
+        cue(20, () -> shot("s_bedhead"));
+        cue(160, () -> cmd("time set 23100"));
+        gate("return");
+        cue(40, () -> server(p -> {
+            var il = com.krolasyon.nightdebt.story.Story.ilmenAtPillar(p);
+            p.teleportTo(p.serverLevel(), il.getX() + 6, il.getY(), il.getZ(), 90f, 0f);
         }));
-        watchCut("key", 5, 130);
+        for (int i = 0; i < 3; i++) { final int k = i; cue(200, () -> shot("s_key_" + k)); }
         gate("door");
-        cue(60, () -> server(com.krolasyon.nightdebt.story.Story::onDoor));
-        watchCut("vault", 4, 80);
-        cue(100, () -> shot("s_vault"));
+        cue(20, () -> server(p -> {
+            var f = com.krolasyon.nightdebt.world.Sets.doorFront(com.krolasyon.nightdebt.story.Story.pos(p, "pillar"), com.krolasyon.nightdebt.story.Story.pos(p, "village"));
+            p.teleportTo(p.serverLevel(), f.getX() + 0.5, f.getY(), f.getZ() + 0.5, 0f, 0f);
+            com.krolasyon.nightdebt.story.Story.onDoor(p);
+        }));
+        cue(100, () -> server(p -> {
+            var f = com.krolasyon.nightdebt.world.Sets.doorFront(com.krolasyon.nightdebt.story.Story.pos(p, "pillar"), com.krolasyon.nightdebt.story.Story.pos(p, "village"));
+            var pil = com.krolasyon.nightdebt.story.Story.pos(p, "pillar");
+            float yaw = (float) Math.toDegrees(Math.atan2(-(pil.getX() - f.getX()), pil.getZ() - f.getZ()));
+            p.teleportTo(p.serverLevel(), f.getX() + 0.5, f.getY(), f.getZ() + 0.5, yaw, 10f);
+        }));
+        cue(40, () -> shot("s_door_open"));
+        // the stairs: halfway down, then the bottom
+        cue(20, () -> server(p -> {
+            var pil = com.krolasyon.nightdebt.story.Story.pos(p, "pillar");
+            var c = com.krolasyon.nightdebt.story.Story.pos(p, "vault");
+            p.teleportTo(p.serverLevel(), pil.getX() + 0.5, c.getY() + 16, pil.getZ() - 6.5, 0f, 20f);
+        }));
+        cue(80, () -> shot("s_stairs_bottom"));
+        cue(10, () -> cmd("nightdebt down"));
         gate("waves");
-        // the nights: kill what comes, until the last
-        for (int i = 0; i < 12; i++) {
-            cue(200, () -> { cmd("kill @e[tag=nightdebt_wave]"); });
-            if (i == 1) cue(40, () -> shot("s_wave"));
+        cue(30, () -> shot("s_vault"));
+        for (int i = 0; i < 40; i++) {
+            cue(100, () -> cmd("kill @e[tag=nightdebt_wave]"));
+            if (i == 2) cue(20, () -> shot("s_wave"));
         }
-        // from here the test watches for the choice and the ending screen itself (see tick)
-        for (int i = 0; i < 30; i++) cue(100, () -> cmd("kill @e[tag=nightdebt_wave]"));
     }
+
+    static boolean sleptForEnding;
 
     static String stageNow() {
         Minecraft mc = Minecraft.getInstance();
@@ -226,9 +243,14 @@ public final class AutoTest {
             if (cs.id().equals("end")) { shot("s_choice_end"); cs.pickForTest(ending); }
             else if (cs.id().equals("believe") && clock % 40 == 0) { shot("s_choice_believe"); cs.pickForTest("believe"); }
         }
-        if (mc.screen instanceof CutScreen) {
-            if (++cutShots % 90 == 45 && at < clock) shot("c_late_" + clock);
+        // the long sleep: it ends when you lie down
+        if (ending.equals("sleep") && !sleptForEnding && stageNow().equals("long_sleep")) {
+            sleptForEnding = true;
+            shot("s_long_sleep");
+            cmd("time set 13000");
+            server(p -> { com.krolasyon.nightdebt.game.Debt.slept(p); com.krolasyon.nightdebt.story.Story.onSlept(p); });
         }
+        if (stageNow().startsWith("end_") && ++cutShots % 60 == 30) shot("s_" + stageNow() + "_" + cutShots);
         if (mc.screen instanceof EndingScreen es) {
             if (endT < 0) endT = clock;
             if (clock - endT == 260) shot("s_ending_screen");

@@ -20,10 +20,6 @@ public final class ClientSetup {
             net.minecraft.client.gui.screens.Screen n = TitleMenu.replace(e.getNewScreen());
             if (n != e.getNewScreen()) e.setNewScreen(n);
         });
-        // in a cutscene the body may stand anywhere: never paint the inside of a block over the picture
-        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderBlockScreenEffectEvent e) -> {
-            if (Minecraft.getInstance().screen instanceof CutScreen) e.setCanceled(true);
-        });
         MinecraftForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> {
             float[] k = StoryHud.shake((float) e.getPartialTick());
             if (k != null) {
@@ -33,8 +29,7 @@ public final class ClientSetup {
             }
         });
         MinecraftForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> {
-            if (CutScreen.fov > 0 && Minecraft.getInstance().screen instanceof CutScreen) e.setFOV(CutScreen.fov);
-            else if (AutoTest.zoom > 0) e.setFOV(AutoTest.zoom);
+            if (AutoTest.zoom > 0) e.setFOV(AutoTest.zoom);
         });
         MinecraftForge.EVENT_BUS.addListener((ViewportEvent.RenderFog e) -> {
             if (e.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) return;

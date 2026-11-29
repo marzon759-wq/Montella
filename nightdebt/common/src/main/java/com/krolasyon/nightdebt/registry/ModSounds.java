@@ -15,7 +15,7 @@ public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, NightDebt.MODID);
     public static final String[] NAMES = {
             "creak", "whisper", "sleepless_step", "sleepless_sting", "crack_hum", "crack_open", "seal", "heartbeat", "scrawl",
-            "pillar_rise", "toll", "talk_blip", "passout", "echo_glitch", "count",
+            "pillar_rise", "toll", "talk_blip", "passout", "echo_glitch", "count", "knock",
             "music_day", "music_night", "music_dread", "music_vault", "music_menu"};
     private static final Map<String, RegistryObject<SoundEvent>> MAP = new HashMap<>();
 

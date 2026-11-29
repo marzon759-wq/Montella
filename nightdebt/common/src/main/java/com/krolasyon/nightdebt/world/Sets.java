@@ -33,7 +33,6 @@ import java.util.function.IntConsumer;
 public final class Sets {
     private Sets() {}
 
-    public static final ResourceKey<Level> VAULT = ResourceKey.create(Registries.DIMENSION, Compat.rl("vault"));
 
     static void set(ServerLevel l, BlockPos p, BlockState s) { l.setBlock(p, s, 2); }
     static void set(ServerLevel l, int x, int y, int z, BlockState s) { l.setBlock(new BlockPos(x, y, z), s, 2); }
@@ -407,60 +406,130 @@ public final class Sets {
         return at.offset(0, 0, 5);
     }
 
-    // ================================================================== the Vault
-    public static final BlockPos VAULT_C = new BlockPos(0, 64, 0);
-    public static final BlockPos VAULT_ENTRY = new BlockPos(0, 65, -11);
+    // ================================================================== the Vault, under the pillar
+    /** where the vault's floor centre is: straight under the pillar, deep in the ground */
+    public static BlockPos vaultCenter(ServerLevel l, BlockPos pillar) {
+        return new BlockPos(pillar.getX(), Math.max(l.getMinBuildHeight() + 16, pillar.getY() - 64), pillar.getZ());
+    }
 
-    /** the Night Vault: a round floor and a lantern in the middle; around it, terraces of empty beds going down into the dark */
-    public static void vault(ServerLevel l) {
-        int cy = VAULT_C.getY();
-        for (int x = -44; x <= 44; x++)
-            for (int z = -44; z <= 44; z++) {
+    /** is a point inside the vault round this centre */
+    public static boolean inVault(BlockPos c, double x, double y, double z) {
+        double dx = x - c.getX() - 0.5, dz = z - c.getZ() - 0.5;
+        return dx * dx + dz * dz < 46 * 46 && y < c.getY() + 22 && y > c.getY() - 20;
+    }
+
+    /** where you stand at the foot of the stairs */
+    public static BlockPos vaultEntry(BlockPos c) { return c.offset(3, 1, -3); }
+
+    /** the ring of the stairwell, five wide, in order round it starting at the door */
+    static int[][] ring(Direction door) {
+        java.util.List<int[]> cells = new java.util.ArrayList<>();
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.max(Math.abs(x), Math.abs(z)) == 2) cells.add(new int[]{x, z});
+        cells.sort(java.util.Comparator.comparingDouble(c -> Math.atan2(c[1], c[0])));
+        int start = 0;
+        for (int k = 0; k < cells.size(); k++) if (cells.get(k)[0] == door.getStepX() * 2 && cells.get(k)[1] == door.getStepZ() * 2) start = k;
+        int[][] out = new int[cells.size()][];
+        for (int k = 0; k < cells.size(); k++) out[k] = cells.get((start + k) % cells.size());
+        return out;
+    }
+
+    /** the key turns: the door goes, and inside the pillar a stair winds down through the rock into the vault */
+    public static void openDoor(ServerLevel l, BlockPos p, BlockPos v) {
+        BlockPos c = vaultCenter(l, p);
+        if (!vaultBuilt(l, c)) vault(l, c);
+        Direction d = doorSide(p, v);
+        int top = p.getY() + 2, ceil = c.getY() + 22;
+        for (int y = ceil; y <= top; y++)
+            for (int x = -3; x <= 3; x++)
+                for (int z = -3; z <= 3; z++) {
+                    int m = Math.max(Math.abs(x), Math.abs(z));
+                    BlockState s = m == 3 ? ModBlocks.NIGHT_STONE.get().defaultBlockState() : m == 2 ? Blocks.AIR.defaultBlockState() : ModBlocks.NIGHT_STONE.get().defaultBlockState();
+                    if (m == 3 && Math.abs(x) == 3 && Math.abs(z) == 3 && y >= p.getY() - 3) continue;
+                    set(l, p.getX() + x, y, p.getZ() + z, s);
+                }
+        // the core goes on down through the vault to its floor
+        for (int y = c.getY() + 1; y < ceil; y++)
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) set(l, p.getX() + x, y, p.getZ() + z, ModBlocks.NIGHT_STONE.get().defaultBlockState());
+        // the doorway
+        for (int y = p.getY(); y <= p.getY() + 1; y++) {
+            set(l, p.getX() + d.getStepX() * 3, y, p.getZ() + d.getStepZ() * 3, Blocks.AIR.defaultBlockState());
+            set(l, p.getX() + d.getStepX() * 4, y, p.getZ() + d.getStepZ() * 4, Blocks.AIR.defaultBlockState());
+        }
+        set(l, p.getX() + d.getStepX() * 3, p.getY() - 1, p.getZ() + d.getStepZ() * 3, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState());
+        // the steps, round and round and down
+        int[][] r = ring(d);
+        int y = p.getY() - 1, k = 0;
+        while (y >= c.getY()) {
+            int[] cell = r[k % r.length];
+            set(l, p.getX() + cell[0], y, p.getZ() + cell[1], Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState());
+            // a soul torch on the core every so often, so it is never quite dark on the way down
+            if (k % 6 == 3 && (cell[0] == 0 || cell[1] == 0)) {
+                Direction f = Math.abs(cell[0]) > 0 ? (cell[0] > 0 ? Direction.EAST : Direction.WEST) : (cell[1] > 0 ? Direction.SOUTH : Direction.NORTH);
+                set(l, p.getX() + cell[0], y + 2, p.getZ() + cell[1], Blocks.SOUL_WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, f));
+            }
+            y--;
+            k++;
+        }
+        l.playSound(null, p.getX(), p.getY(), p.getZ(), com.krolasyon.nightdebt.registry.ModSounds.get("pillar_rise"), net.minecraft.sounds.SoundSource.BLOCKS, 3f, 1.4f);
+        NightDebt.LOG.info("[SETS] door opened at {}, vault at {}", p, c);
+    }
+
+    /** the Night Vault: a round floor and its lanterns; around it, terraces of empty beds going down into the dark */
+    public static void vault(ServerLevel l, BlockPos c) {
+        int cx = c.getX(), cy = c.getY(), cz = c.getZ();
+        for (int x = -47; x <= 47; x++)
+            for (int z = -47; z <= 47; z++) {
                 double d = Math.sqrt(x * x + z * z);
-                if (d > 44) continue;
-                if (d <= 15) {
-                    BlockState s = d < 3 ? Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState()
-                            : ((int) d % 4 == 0 ? Blocks.DEEPSLATE_TILES : Blocks.POLISHED_BLACKSTONE_BRICKS).defaultBlockState();
-                    if (d > 14) s = ModBlocks.NIGHT_STONE.get().defaultBlockState();
-                    set(l, x, cy, z, s);
-                    set(l, x, cy - 1, z, Blocks.DEEPSLATE.defaultBlockState());
+                if (d > 47) continue;
+                int ceil = cy + 22 - (int) (d * 0.28);
+                if (d > 44) {
+                    // seal it from the caves round it
+                    for (int y = cy - 20; y <= ceil + 1; y++) set(l, cx + x, y, cz + z, Blocks.DEEPSLATE.defaultBlockState());
                     continue;
                 }
-                // the terraces: each ring a step lower than the last
-                int ring = (int) ((d - 15) / 2.5);
-                int y = cy - 1 - ring;
-                set(l, x, y, z, Blocks.DEEPSLATE_TILES.defaultBlockState());
-                set(l, x, y - 1, z, Blocks.DEEPSLATE.defaultBlockState());
-                double fr = (d - 15) % 2.5;
-                if (fr > 0.9 && fr < 1.9) {
-                    // a bed every few steps round the ring, its head to the centre
-                    double ang = Math.atan2(z, x);
-                    if (((int) Math.floor(ang * d / 1.0)) % 2 == 0) {
+                int floor;
+                if (d <= 15) {
+                    BlockState s = ((int) d % 4 == 0 ? Blocks.DEEPSLATE_TILES : Blocks.POLISHED_BLACKSTONE_BRICKS).defaultBlockState();
+                    if (d > 14) s = ModBlocks.NIGHT_STONE.get().defaultBlockState();
+                    floor = cy;
+                    set(l, cx + x, cy, cz + z, s);
+                    set(l, cx + x, cy - 1, cz + z, Blocks.DEEPSLATE.defaultBlockState());
+                } else {
+                    int ring = (int) ((d - 15) / 2.5);
+                    floor = cy - 1 - ring;
+                    set(l, cx + x, floor, cz + z, Blocks.DEEPSLATE_TILES.defaultBlockState());
+                    for (int y = floor - 3; y < floor; y++) set(l, cx + x, y, cz + z, Blocks.DEEPSLATE.defaultBlockState());
+                }
+                for (int y = floor + 1; y <= ceil; y++) set(l, cx + x, y, cz + z, Blocks.AIR.defaultBlockState());
+                set(l, cx + x, ceil + 1, cz + z, Blocks.DEEPSLATE.defaultBlockState());
+                if (d > 15) {
+                    double fr = (d - 15) % 2.5;
+                    if (fr > 0.9 && fr < 1.9 && ((int) Math.floor(Math.atan2(z, x) * d)) % 2 == 0) {
                         Direction f = Math.abs(x) > Math.abs(z) ? (x > 0 ? Direction.WEST : Direction.EAST) : (z > 0 ? Direction.NORTH : Direction.SOUTH);
-                        set(l, x, y + 1, z, ModBlocks.EXTINGUISHED_BED.get().defaultBlockState().setValue(FacingBlock.FACING, f));
+                        set(l, cx + x, floor + 1, cz + z, ModBlocks.EXTINGUISHED_BED.get().defaultBlockState().setValue(FacingBlock.FACING, f));
                     }
                 }
             }
-        // the columns that hold up nothing
+        // the columns that hold up the ground
         for (int k = 0; k < 12; k++) {
             double a = k * Math.PI / 6;
             int x = (int) Math.round(Math.cos(a) * 12), z = (int) Math.round(Math.sin(a) * 12);
-            if (x == 0 && z < 0) continue;
-            for (int yy = 1; yy <= 9; yy++) set(l, x, cy + yy, z, ModBlocks.NIGHT_STONE.get().defaultBlockState());
-            set(l, x, cy + 10, z, Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState());
+            for (int yy = 1; yy <= 22; yy++) set(l, cx + x, cy + yy, cz + z, ModBlocks.NIGHT_STONE.get().defaultBlockState());
         }
-        // the lantern in the middle, on its stone
-        set(l, 0, cy + 1, 0, ModBlocks.NIGHT_STONE.get().defaultBlockState());
-        set(l, 0, cy + 2, 0, ModBlocks.SEAL_LANTERN.get().defaultBlockState());
-        NightDebt.LOG.info("[SETS] vault built");
+        // four lanterns round the foot of the stairs: the one place the Sleepless will not come
+        for (int[] o : new int[][]{{5, 0}, {-5, 0}, {0, 5}, {0, -5}}) {
+            set(l, cx + o[0], cy + 1, cz + o[1], ModBlocks.NIGHT_STONE.get().defaultBlockState());
+            set(l, cx + o[0], cy + 2, cz + o[1], ModBlocks.SEAL_LANTERN.get().defaultBlockState());
+        }
+        NightDebt.LOG.info("[SETS] vault built at {}", c);
     }
 
-    public static boolean vaultBuilt(ServerLevel l) { return l.getBlockState(VAULT_C.above(2)).is(ModBlocks.SEAL_LANTERN.get()); }
+    public static boolean vaultBuilt(ServerLevel l, BlockPos c) { return l.getBlockState(c.offset(5, 2, 0)).is(ModBlocks.SEAL_LANTERN.get()); }
 
-    /** a spot on the floor's edge, for something to come out of the dark */
-    public static BlockPos vaultEdge(ServerLevel l, int i) {
+    /** a spot on the floor's edge, for something to come up out of the dark */
+    public static BlockPos vaultEdge(ServerLevel l, BlockPos c, int i) {
         double a = i * 2.39996 + l.random.nextDouble() * 0.4;
-        double r = 13.0;
-        return new BlockPos(Mth.floor(Math.cos(a) * r), VAULT_C.getY() + 1, Mth.floor(Math.sin(a) * r));
+        double r = 13.5;
+        return new BlockPos(c.getX() + Mth.floor(Math.cos(a) * r), c.getY() + 1, c.getZ() + Mth.floor(Math.sin(a) * r));
     }
 }

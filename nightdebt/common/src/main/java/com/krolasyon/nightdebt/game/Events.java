@@ -31,7 +31,6 @@ public final class Events {
     public static void onClientMsg(ServerPlayer p, Msg m) {
         switch (m.type) {
             case "ending_done" -> Endings.finish(p);
-            case "cut_done" -> Story.onCutDone(p);
             case "pick" -> Story.onPick(p, m.s("id"), m.s("pick"));
             default -> {}
         }
@@ -59,12 +58,7 @@ public final class Events {
                     Cracks.open(p.serverLevel(), p.getX() + look.x * 24, p.getZ() + look.z * 24, true, p);
                     return 1;
                 }))
-                .then(Commands.literal("cut").then(Commands.argument("id", StringArgumentType.word())
-                        .executes(c -> {
-                            ServerPlayer p = c.getSource().getPlayerOrException();
-                            Story.playAt(p, StringArgumentType.getString(c, "id"), p.serverLevel(), p.position(), p.getYRot(), () -> {});
-                            return 1;
-                        }))));
+                .then(Commands.literal("down").executes(c -> { Story.goDown(c.getSource().getPlayerOrException()); return 1; })));
     }
 
     /** a new player in a new world wakes in the village at once: the story is the game */
@@ -92,7 +86,7 @@ public final class Events {
         var from = e.getOriginal().getPersistentData();
         var to = e.getEntity().getPersistentData();
         for (String k : from.getAllKeys()) if (k.startsWith("nightdebt")) to.put(k, from.get(k).copy());
-        if (e.isWasDeath()) to.putBoolean("nightdebt_died_in_vault", e.getOriginal().level().dimension() == Sets.VAULT);
+        if (e.isWasDeath()) to.putBoolean("nightdebt_died_in_vault", e.getOriginal() instanceof ServerPlayer op && Story.inVault(op));
     }
 
     @SubscribeEvent
