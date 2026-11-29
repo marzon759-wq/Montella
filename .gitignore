@@ -46,3 +46,4 @@ nightdebt/tools/__pycache__/
 nightdebt/*.zip
 nightdebt/*.mp4
 nightdebt/dist/
+nightdebt/forge-srv/

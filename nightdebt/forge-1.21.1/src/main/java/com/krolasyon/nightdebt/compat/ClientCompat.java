@@ -31,6 +31,7 @@ public final class ClientCompat {
                 com.krolasyon.nightdebt.client.StoryHud.render(e.getGuiGraphics(), e.getPartialTick(), e.getWindow().getGuiScaledWidth(), e.getWindow().getGuiScaledHeight()));
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent.Post e) -> clientTick());
         MinecraftForge.EVENT_BUS.addListener(ClientCompat::drawSky);
+        MinecraftForge.EVENT_BUS.addListener(ClientCompat::drawEyes);
     }
 
     static void clientTick() {
@@ -45,6 +46,40 @@ public final class ClientCompat {
 
     public static void vert(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float z, float r, float g, float b, float a, float u, float v, int light, float nx, float ny, float nz) {
         vc.addVertex(pose, x, y, z).setColor(r, g, b, a).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+    }
+
+    /** the players' change is drawn over their skins */
+    public static void addPlayerLayers(net.minecraftforge.client.event.EntityRenderersEvent.AddLayers e) {
+        for (var k : e.getSkins()) {
+            Object r = e.getPlayerSkin(k);
+            if (r instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr) pr.addLayer(new com.krolasyon.nightdebt.client.MutationLayer(pr));
+        }
+    }
+
+    /** draw a model with a texture over it (the mutation overlay) */
+    public static void renderModel(net.minecraft.client.model.EntityModel<?> model, PoseStack ps, VertexConsumer vc, int light) {
+        model.renderToBuffer(ps, vc, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+    }
+
+    /** eyes in the dark: little quads in the world, behind whatever is in front of them */
+    private static void drawEyes(net.minecraftforge.client.event.RenderLevelStageEvent e) {
+        if (e.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        float[] d = com.krolasyon.nightdebt.client.NightClient.eyeQuads(e.getCamera().getPosition(), e.getPartialTick());
+        if (d == null || d.length == 0) return;
+        Matrix4f m = e.getPoseStack();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+        RenderSystem.disableCull();
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < d.length; i += 7) quadVert(bb, m, d[i], d[i + 1], d[i + 2], d[i + 3], d[i + 4], d[i + 5], d[i + 6]);
+        BufferUploader.drawWithShader(bb.buildOrThrow());
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
     }
 
     static float[][] STARS;

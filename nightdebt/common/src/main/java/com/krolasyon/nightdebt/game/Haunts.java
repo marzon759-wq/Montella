@@ -63,9 +63,15 @@ public final class Haunts {
     // ================================================================== once a second
     public static void second(ServerPlayer p, String stage, boolean night) {
         sleepless(p, stage, night);
-        if (p.level().dimension() != Level.OVERWORLD || Story.inVault(p) || stage.startsWith("end")) return;
+        if (!Story.inHollow(p) || Story.inVault(p) || stage.startsWith("end")) return;
         int act = Story.act(p);
         ServerLevel l = p.serverLevel();
+        // the sleepwalkers come out at night
+        if (act >= 1 && night) sleepwalkers(p, l);
+        // something watching you from far off
+        if (act >= 1 && !Story.talking(p)) watcher(p, l, night);
+        // your name, at your ear
+        if (act >= 1 && night && l.random.nextInt(240) == 0) com.krolasyon.nightdebt.net.Net.toPlayer(p, com.krolasyon.nightdebt.net.Msg.of("whisper"));
         // an Echo on your trail: the nights you owe walk after you
         if (act >= 2 && night && Debt.debt(p) >= 2 && !Story.talking(p)) trailEcho(p, l);
         if (act >= 2 && night && p.tickCount % 600 < 20) guardEcho(p, l);
@@ -81,9 +87,9 @@ public final class Haunts {
         ServerLevel l = p.serverLevel();
         boolean vault = Story.inVault(p);
         boolean wanted = vault ? stage.equals("waves")
-                : night && l.dimension() == Level.OVERWORLD && Story.act(p) >= 4
+                : night && Story.inHollow(p) && Story.act(p) >= 4
                 && (stage.equals("night") || stage.equals("return") || stage.equals("door") || stage.equals("key") || stage.equals("descend"));
-        var have = l.getEntitiesOfClass(SleeplessEntity.class, p.getBoundingBox().inflate(150), e -> !e.scripted);
+        var have = l.getEntitiesOfClass(SleeplessEntity.class, p.getBoundingBox().inflate(150), e -> !e.scripted && !e.getTags().contains("nightdebt_watcher"));
         if (!wanted) {
             for (SleeplessEntity e : have) vanish(l, e);
             return;
@@ -112,8 +118,8 @@ public final class Haunts {
 
     /** you lie down, and it is standing at the head of the bed, bent over you */
     public static void bedhead(ServerPlayer p, BlockPos bed) {
-        if (Story.st(p).getLong("bedhead_t") > p.level().getGameTime() - 300) return;
-        Story.st(p).putLong("bedhead_t", p.level().getGameTime());
+        if (p.getPersistentData().getLong("nightdebt_bedhead") > p.level().getGameTime() - 300) return;
+        p.getPersistentData().putLong("nightdebt_bedhead", p.level().getGameTime());
         ServerLevel l = p.serverLevel();
         BlockState st = l.getBlockState(bed);
         Direction f = st.hasProperty(BedBlock.FACING) ? st.getValue(BedBlock.FACING) : p.getDirection();
@@ -229,6 +235,65 @@ public final class Haunts {
         });
         a.getPersistentData().putLong("nightdebt_until", l.getGameTime() + 20 * 30);
         NightDebt.LOG.info("[HAUNT] knock at {}", at);
+    }
+
+    // ================================================================== sleepwalkers
+    static void sleepwalkers(ServerPlayer p, ServerLevel l) {
+        int want = Math.min(7, 2 + Debt.debt(p));
+        int have = l.getEntitiesOfClass(SleepwalkerEntity.class, p.getBoundingBox().inflate(48)).size();
+        if (have >= want || l.random.nextInt(4) != 0) return;
+        double a = l.random.nextDouble() * Math.PI * 2, d = 22 + l.random.nextDouble() * 16;
+        int x = Mth.floor(p.getX() + Math.cos(a) * d), z = Mth.floor(p.getZ() + Math.sin(a) * d);
+        int y = Sets.height(l, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos at = new BlockPos(x, y, z);
+        if (!l.getFluidState(at.below()).isEmpty() || Math.abs(y - p.getY()) > 12 || l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at) > 6) return;
+        SleepwalkerEntity e = ModEntities.SLEEPWALKER.get().create(l);
+        if (e == null) return;
+        e.moveTo(x + 0.5, y, z + 0.5, l.random.nextFloat() * 360, 0);
+        l.addFreshEntity(e);
+        Story.card(p, "sleepwalker");
+    }
+
+    // ================================================================== watched
+    /** the Sleepless, far off at the edge of things, standing still and looking at you; it is gone when you go to it */
+    static void watcher(ServerPlayer p, ServerLevel l, boolean night) {
+        var have = l.getEntitiesOfClass(SleeplessEntity.class, p.getBoundingBox().inflate(90), e -> e.getTags().contains("nightdebt_watcher"));
+        long now = l.getGameTime();
+        for (SleeplessEntity e : have) {
+            boolean seen = SleeplessEntity.seenBy(p, e);
+            long seenFor = e.getPersistentData().getLong("nightdebt_seen");
+            if (seen) {
+                e.getPersistentData().putLong("nightdebt_seen", seenFor + 1);
+                if (seenFor == 0) l.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("heartbeat"), SoundSource.HOSTILE, 1f, 1f);
+            }
+            // looked at long enough, come too close, or kept waiting: it is simply not there any more
+            if (e.distanceToSqr(p) < 22 * 22 || seenFor > 3 || now > e.getPersistentData().getLong("nightdebt_until")) {
+                if (!seen) e.discard();
+                else e.getPersistentData().putLong("nightdebt_until", 0);
+            }
+        }
+        if (!have.isEmpty()) return;
+        int chance = night ? 90 : 260;
+        if (Story.act(p) >= 4 && night) return;
+        if (l.random.nextInt(chance) != 0) return;
+        Vec3 look = p.getViewVector(1f).multiply(1, 0, 1).normalize();
+        double a = Math.atan2(look.z, look.x) + (l.random.nextBoolean() ? 1 : -1) * (0.5 + l.random.nextDouble() * 0.4), d = 38 + l.random.nextDouble() * 18;
+        int x = Mth.floor(p.getX() + Math.cos(a) * d), z = Mth.floor(p.getZ() + Math.sin(a) * d);
+        int y = Sets.height(l, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (!l.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return;
+        SleeplessEntity e = ModEntities.SLEEPLESS.get().create(l);
+        if (e == null) return;
+        e.scripted = true;
+        e.addTag("nightdebt_watcher");
+        e.mutation(Debt.debt(p));
+        double yaw = Math.toDegrees(Math.atan2(p.getZ() - z, p.getX() - x)) - 90;
+        e.moveTo(x + 0.5, y, z + 0.5, (float) yaw, 0);
+        e.setYHeadRot((float) yaw);
+        e.setYBodyRot((float) yaw);
+        e.setAnim("idle");
+        e.getPersistentData().putLong("nightdebt_until", now + 20 * 30);
+        l.addFreshEntity(e);
+        Story.card(p, "watched");
     }
 
     // ================================================================== the lantern on the hill

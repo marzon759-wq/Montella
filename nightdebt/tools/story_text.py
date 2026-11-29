@@ -127,7 +127,7 @@ OBJ = {
     "explore": ("Look around the empty village.", "Boş köyün etrafına bak."),
     "sleep": ("When night falls, sleep in the last bed with wool (in the chapel).", "Gece olunca yünü duran son yatakta uyu (şapelde)."),
     "camps": ("Find the camps of the Awake and take their journals (%s/3).", "Uyanıkların kamplarını bul, günlüklerini al (%s/3)."),
-    "seal": ("Close the Crack Shadows: place a Seal Lantern inside one (%s/3). Lantern + Night Shard.", "Çatlak Gölgeleri kapat: içine bir Mühür Feneri koy (%s/3). Fener + Gece Kırığı."),
+    "seal": ("Close the Crack Shadows: place a Seal Lantern inside one (%s/%s). Lantern + Night Shard.", "Çatlak Gölgeleri kapat: içine bir Mühür Feneri koy (%s/%s). Fener + Gece Kırığı."),
     "pillar": ("Go to the black pillar.", "Kara sütuna git."),
     "listen": ("Listen to Ilmen. Stay close.", "İlmen'i dinle. Yakınında kal."),
     "survive": ("Survive the night. Do not sleep. Keep the Sleepless in sight.", "Geceyi atlat. Uyuma. Uykusuz'u gözünün önünde tut."),
@@ -245,6 +245,10 @@ PLAIN = {
     "hud.nightdebt.nosleep": ("You can't sleep. Something is waiting for your eyes to close.", "Uyuyamazsın. Bir şey gözlerinin kapanmasını bekliyor."),
     "hud.nightdebt.cold_bed": ("Cold. Someone took the wool.", "Soğuk. Biri yününü almış."),
     "hud.nightdebt.locked": ("Locked. It needs a key.", "Kilitli. Bir anahtar lazım."),
+    "hud.nightdebt.preparing": ("The Hollow is waking up...", "Oyuk uyanıyor..."),
+    "hud.nightdebt.debtup": ("NIGHT DEBT %s -> %s", "GECE BORCU %s -> %s"),
+    "hud.nightdebt.card_close": ("(this closes by itself)", "(kendiliğinden kapanır)"),
+    "entity.nightdebt.sleepwalker": ("Sleepwalker", "Uyurgezer"),
     "hud.nightdebt.talk": ("Ilmen is talking. Stay close.", "İlmen konuşuyor. Yakınında kal."),
     "hud.nightdebt.act": ("Act %s", "Bölüm %s"),
     "act.nightdebt.0": ("Prologue", "Önsöz"),
@@ -274,6 +278,79 @@ PLAIN = {
     "sub.nightdebt.creak": ("A bed creaks far away", "Uzakta bir yatak gıcırdıyor"),
     "sub.nightdebt.whisper": ("Something whispers", "Bir şey fısıldıyor"),
     "sub.nightdebt.sleepless": ("The Sleepless moves", "Uykusuz kıpırdıyor"),
+}
+
+
+# ------------------------------------------------------------------ explanation cards: (title, line1, line2, line3), en and tr
+CARDS = {
+    "start": (("NIGHT DEBT", "Every night you sleep through is not gone. It is kept, under this world.",
+               "Each one adds to the NIGHT DEBT (top right): the sky darkens, the things of the night grow, and so do you.",
+               "Read the objective at the top left. The marker at the top of the screen shows the way."),
+              ("GECE BORCU", "Uyuyarak geçirdiğin her gece yok olmaz. Bu dünyanın altında saklanır.",
+               "Her biri GECE BORCU'na eklenir (sağ üst): gökyüzü kararır, gecenin yaratıkları büyür, sen de değişirsin.",
+               "Sol üstteki görevi oku. Ekranın üstündeki işaret yolu gösterir.")),
+    "debt": (("THE FIRST NIGHT IS OWED", "You slept, and the Night Debt went up to 1. Look: the light is thinner.",
+              "Sleeping is the only way to rest (the Wakefulness bar), but every sleep costs a night.",
+              "Too long awake and you will see things, then pass out where you stand. That counts too."),
+             ("İLK GECE BORÇ YAZILDI", "Uyudun ve Gece Borcu 1 oldu. Bak: ışık incelmiş.",
+              "Dinlenmenin tek yolu uyumak (Uyanıklık çubuğu), ama her uyku bir geceye mal olur.",
+              "Çok uzun uyanık kalırsan hayal görürsün, sonra olduğun yerde bayılırsın. O da sayılır.")),
+    "mutation": (("YOU ARE CHANGING", "Your hands have started to shake. Look at your arms.",
+                  "The more nights you owe, the paler you get, the redder your eyes, the more the sun weakens you.",
+                  "The Awake can brew a Dawn Tincture from a night shard: it pays back one night."),
+                 ("DEĞİŞİYORSUN", "Ellerin titremeye başladı. Kollarına bak.",
+                  "Ne kadar çok gece borçlanırsan o kadar solarsın, gözlerin kızarır, güneş seni o kadar zayıflatır.",
+                  "Uyanıklar bir gece kırığından Şafak Tentürü yapar: bir geceyi geri öder.")),
+    "act1": (("ACT 1: BROKEN BEDS", "Some people here refused to sleep. They are camped outside the village.",
+              "Find their three camps (follow the marker) and take the journal from each chest.",
+              "Talk to the Awake (right-click). Read the journals (right-click)."),
+             ("1. BÖLÜM: KIRIK YATAKLAR", "Buradaki bazı insanlar uyumayı reddetti. Köyün dışında kamp kurdular.",
+              "Üç kamplarını bul (işareti takip et) ve her sandıktaki günlüğü al.",
+              "Uyanıklarla konuş (sağ tık). Günlükleri oku (sağ tık).")),
+    "act2": (("ACT 2: NIGHT LEAK", "The vault under the world is full, and pieces of night leak out: Crack Shadows.",
+              "Inside one, light and sound die. Close it: craft a Seal Lantern (lantern + night shard)",
+              "and place it inside the crack. The camps' chests have lanterns and shards."),
+             ("2. BÖLÜM: GECE SIZINTISI", "Dünyanın altındaki mahzen dolu, gece parçaları dışarı sızıyor: Çatlak Gölgeler.",
+              "İçlerinde ışık ve ses ölür. Kapatmak için Mühür Feneri yap (fener + gece kırığı)",
+              "ve çatlağın içine koy. Kampların sandıklarında fener ve kırık var.")),
+    "act3": (("ACT 3: THE KEEPER", "Every crack leaned toward the black pillar. Someone is waiting at its foot.",
+              "Walk up to him and listen. You can move while he talks; do not wander off.", ""),
+             ("3. BÖLÜM: BEKÇİ", "Her çatlak kara sütuna doğru eğiliyordu. Dibinde biri bekliyor.",
+              "Yanına git ve dinle. O konuşurken hareket edebilirsin; uzaklaşma.", "")),
+    "act4": (("ACT 4: SLEEPLESS", "Tonight the Sleepless hunts you. It only moves when no one is looking at it.",
+              "Keep it in sight. Seal Lanterns keep it away. Do not try to sleep.",
+              "Live until dawn, then go back to Ilmen."),
+             ("4. BÖLÜM: UYKUSUZ", "Bu gece Uykusuz seni avlıyor. Sadece kimse ona bakmazken hareket eder.",
+              "Gözünü ondan ayırma. Mühür Fenerleri onu uzak tutar. Uyumaya çalışma.",
+              "Şafağa kadar yaşa, sonra İlmen'e dön.")),
+    "act5": (("ACT 5: PAYING THE DEBT", "Under the pillar is the Night Vault. Go down the stairs.",
+              "Down there you live every night you owe, one after another. Each night: things come up the rows.",
+              "Survive every one. The four lanterns in the middle keep the Sleepless away."),
+             ("5. BÖLÜM: BORCU ÖDEMEK", "Sütunun altında Gece Mahzeni var. Merdivenlerden in.",
+              "Aşağıda borçlu olduğun her geceyi birbiri ardına yaşarsın. Her gece sıraların arasından bir şeyler çıkar.",
+              "Hepsinden sağ çık. Ortadaki dört fener Uykusuz'u uzak tutar.")),
+    "sleepwalker": (("SLEEPWALKERS", "Their eyes are sewn shut. They find you by sound.",
+                     "Running is loud. Crouch (Shift) and they walk right past you.", "The sun ends them."),
+                    ("UYURGEZERLER", "Gözleri dikili. Seni sesinden bulurlar.",
+                     "Koşmak gürültülüdür. Eğil (Shift) ve yanından geçip gitsinler.", "Güneş onları bitirir.")),
+    "sleepless": (("THE SLEEPLESS", "It cannot be hurt. It moves only while nobody looks at it.",
+                   "Every time you look back it is closer, in a new pose. Do not turn your back for long.",
+                   "Carry or place a Seal Lantern: it will not come into the light."),
+                  ("UYKUSUZ", "Ona zarar verilemez. Sadece kimse bakmazken hareket eder.",
+                   "Her dönüp baktığında biraz daha yakındır, başka bir pozda. Sırtını uzun süre dönme.",
+                   "Elinde ya da yerde bir Mühür Feneri tut: ışığa girmez.")),
+    "watched": (("YOU ARE BEING WATCHED", "Something stood far off and watched you.",
+                 "It will be there again, at the edge of your eye. It always is.", ""),
+                ("İZLENİYORSUN", "Uzakta bir şey durup seni izledi.",
+                 "Yine orada olacak, gözünün ucunda. Hep orada.", "")),
+}
+
+DEBTUP = {
+    1: ("The light is thinner. Bed creaks in the distance.", "Işık inceldi. Uzaklarda yatak gıcırtıları."),
+    2: ("Stars at noon. Your hands shake. More sleepwalkers.", "Öğlen vakti yıldızlar. Ellerin titriyor. Daha çok uyurgezer."),
+    3: ("Your eyes stop closing and the sun burns them. The Sleepless grows.", "Gözlerin kapanmıyor ve güneş onları yakıyor. Uykusuz büyüyor."),
+    4: ("The sun slows you. Echoes walk your trail. The fog comes closer.", "Güneş seni yavaşlatıyor. Yankılar izini sürüyor. Sis yaklaşıyor."),
+    5: ("You are more theirs than yours now.", "Artık kendinden çok onlarınsın."),
 }
 
 TICKS = lambda en, tr: int(34 + max(len(en), len(tr)) * 1.55)
@@ -310,6 +387,14 @@ def main():
         for i, (e, t) in enumerate(ls):
             en[f"ending.nightdebt.{k}.{i}"] = e
             tr[f"ending.nightdebt.{k}.{i}"] = t
+    for k, (e, t) in CARDS.items():
+        for lang, src in ((en, e), (tr, t)):
+            lang[f"card.nightdebt.{k}.title"] = src[0]
+            for i, line in enumerate(src[1:]):
+                lang[f"card.nightdebt.{k}.{i + 1}"] = line
+    for k, (e, t) in DEBTUP.items():
+        en[f"debtup.nightdebt.{k}"] = e
+        tr[f"debtup.nightdebt.{k}"] = t
     for k, (e, t) in PLAIN.items():
         en[k] = e
         tr[k] = t

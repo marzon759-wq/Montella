@@ -82,7 +82,8 @@ public final class NightClient {
         boolean isDay = day < 12500 || day > 23500;
         float daylight = isDay ? 1f : 0f;
         // the sky thins as the debt grows
-        float want = ClientState.on ? Math.min(0.62f, ClientState.debt * 0.075f) * daylight : 0f;
+        // the Hollow's own light is never quite right, and it gets worse with the debt
+        float want = ClientState.on ? Math.min(0.66f, 0.14f + ClientState.debt * 0.075f) * daylight : 0f;
         if (crack > 0) want = Math.max(want, 0.92f * crack);
         veil = Mth.approach(veil, want, 0.01f);
         // stars at noon, now and then
@@ -98,6 +99,8 @@ public final class NightClient {
         // the lids come down by themselves when you are this tired
         if (blinkT > 0) blinkT--;
         if (live() && ClientState.wake > 80 && --nextBlink <= 0) { blinkT = 8; nextBlink = 120 + R.nextInt(240); }
+        eyesTick(mc);
+        if (ClientState.on) heart(mc);
         if (!live() || inVault()) { clearFakes(); return; }
         // a bed creaks, far off
         if (ClientState.debt >= 1 && --nextCreak <= 0) {
@@ -178,6 +181,79 @@ public final class NightClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) for (int[] f : FAKES) mc.level.removeEntity(f[0], Entity.RemovalReason.DISCARDED);
         FAKES.clear();
+    }
+
+    // ------------------------------------------------------------------ eyes in the dark, and a heart that knows before you do
+    /** pairs of eyes: x, y, z, age, life, blink phase */
+    static final List<double[]> EYES = new ArrayList<>();
+    static int nextEyes = 400, beatT;
+
+    static void eyesTick(Minecraft mc) {
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 look = mc.player.getViewVector(1f);
+        for (int i = EYES.size() - 1; i >= 0; i--) {
+            double[] e = EYES.get(i);
+            e[3]++;
+            Vec3 to = new Vec3(e[0], e[1], e[2]).subtract(eye);
+            double d = to.length();
+            // look straight at them, or come close, and they are not there
+            if (e[3] > e[4] || d < 8 || look.dot(to.normalize()) > 0.985) EYES.remove(i);
+        }
+        if (!live() || inVault() || ClientState.act < 1) return;
+        long day = mc.level.getDayTime() % 24000L;
+        boolean dark = (day > 13000 && day < 23000) || mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, mc.player.blockPosition()) < 6;
+        if (!dark || --nextEyes > 0) return;
+        nextEyes = 300 + R.nextInt(500) - Math.min(250, ClientState.debt * 50);
+        for (int tries = 0; tries < 8; tries++) {
+            float yaw = mc.player.getYRot() + (R.nextBoolean() ? 1 : -1) * (35 + R.nextFloat() * 40);
+            double a = Math.toRadians(yaw + 90), d = 14 + R.nextDouble() * 16;
+            double x = mc.player.getX() + Math.cos(a) * d, z = mc.player.getZ() + Math.sin(a) * d;
+            int y = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            if (Math.abs(y - mc.player.getY()) > 10) continue;
+            var bp = net.minecraft.core.BlockPos.containing(x, y + 1, z);
+            if (mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, bp) > 4) continue;
+            EYES.add(new double[]{x, y + 1.5 + R.nextDouble() * 0.6, z, 0, 200 + R.nextInt(200), R.nextDouble() * 6});
+            break;
+        }
+    }
+
+    /** the eyes as little quads facing the camera: x, y, z, r, g, b, a per vertex, relative to the camera */
+    public static float[] eyeQuads(Vec3 cam, float pt) {
+        if (EYES.isEmpty()) return null;
+        float[] out = new float[EYES.size() * 2 * 4 * 7];
+        int o = 0;
+        for (double[] e : EYES) {
+            double age = e[3] + pt;
+            float fade = (float) Math.min(1, Math.min(age / 30.0, (e[4] - age) / 20.0));
+            // they blink, slowly
+            double bl = Math.sin(age * 0.05 + e[5]);
+            float open = bl > 0.96 ? 0.2f : 1f;
+            Vec3 c = new Vec3(e[0], e[1], e[2]).subtract(cam);
+            Vec3 f = c.normalize();
+            Vec3 right = new Vec3(-f.z, 0, f.x).normalize();
+            Vec3 up = right.cross(f).normalize();
+            for (int k = -1; k <= 1; k += 2) {
+                Vec3 m = c.add(right.scale(k * 0.16));
+                double hw = 0.07, hh = 0.045 * open;
+                double[][] corners = {{-hw, -hh}, {hw, -hh}, {hw, hh}, {-hw, hh}};
+                for (double[] q : corners) {
+                    Vec3 v = m.add(right.scale(q[0])).add(up.scale(q[1]));
+                    out[o++] = (float) v.x; out[o++] = (float) v.y; out[o++] = (float) v.z;
+                    out[o++] = 0.95f; out[o++] = 0.92f; out[o++] = 0.8f; out[o++] = 0.9f * fade;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** your heart speeds up before you have seen what is near */
+    static void heart(Minecraft mc) {
+        if (beatT > 0) { beatT--; return; }
+        var near = mc.level.getEntitiesOfClass(com.krolasyon.nightdebt.entity.SleeplessEntity.class, mc.player.getBoundingBox().inflate(20), e -> e.getId() >= 0);
+        if (near.isEmpty()) return;
+        double d = near.get(0).distanceTo(mc.player);
+        beatT = (int) Mth.clamp(d * 1.6, 9, 32);
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.get("heartbeat"), 1f, (float) Mth.clamp(1.4 - d / 30, 0.4, 1.2)));
     }
 
     // ------------------------------------------------------------------ fog

@@ -19,6 +19,8 @@ public final class ModEntities {
             .sized(0.6f, 2.0f).clientTrackingRange(10).updateInterval(2).fireImmune().build("echo"));
     public static final RegistryObject<EntityType<AwakeVillagerEntity>> AWAKE = ENTITIES.register("awake_villager", () -> EntityType.Builder.<AwakeVillagerEntity>of(AwakeVillagerEntity::new, MobCategory.MISC)
             .sized(0.6f, 2.0f).clientTrackingRange(10).updateInterval(2).build("awake_villager"));
+    public static final RegistryObject<EntityType<SleepwalkerEntity>> SLEEPWALKER = ENTITIES.register("sleepwalker", () -> EntityType.Builder.<SleepwalkerEntity>of(SleepwalkerEntity::new, MobCategory.MONSTER)
+            .sized(0.6f, 2.0f).clientTrackingRange(10).updateInterval(2).build("sleepwalker"));
     public static final RegistryObject<EntityType<CrackEntity>> CRACK = ENTITIES.register("crack", () -> EntityType.Builder.<CrackEntity>of(CrackEntity::new, MobCategory.MISC)
             .sized(1f, 1f).clientTrackingRange(16).updateInterval(10).fireImmune().build("crack"));
 
@@ -29,6 +31,7 @@ public final class ModEntities {
                 .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 4.0)
                 .add(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE, 0.2).build());
         e.put(AWAKE.get(), AwakeVillagerEntity.attributes(40, 0.22).build());
+        e.put(SLEEPWALKER.get(), SleepwalkerEntity.attributes(20, 0.2).add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 3.0).build());
     }
 
     private ModEntities() {}

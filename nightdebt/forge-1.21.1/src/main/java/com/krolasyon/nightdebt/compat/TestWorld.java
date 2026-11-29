@@ -20,4 +20,10 @@ public final class TestWorld {
         mc.createWorldOpenFlows().createFreshLevel(name, ls, new WorldOptions(20261129L, true, false),
                 r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).createWorldDimensions(), mc.screen);
     }
+
+    /** development: join a server */
+    public static void connect(String ip) {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new net.minecraft.client.gui.screens.TitleScreen(), mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(ip), new net.minecraft.client.multiplayer.ServerData("test", ip, net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null);
+    }
 }

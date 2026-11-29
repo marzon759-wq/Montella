@@ -34,6 +34,9 @@ public final class Sets {
     private Sets() {}
 
 
+    /** the Hollow: a world like ours, somewhere else, where the story happens */
+    public static final ResourceKey<Level> HOLLOW = ResourceKey.create(Registries.DIMENSION, Compat.rl("hollow"));
+
     static void set(ServerLevel l, BlockPos p, BlockState s) { l.setBlock(p, s, 2); }
     static void set(ServerLevel l, int x, int y, int z, BlockState s) { l.setBlock(new BlockPos(x, y, z), s, 2); }
 
@@ -60,6 +63,76 @@ public final class Sets {
         return l.getFluidState(new BlockPos(x, y - 1, z)).isEmpty();
     }
 
+    // ------------------------------------------------------------------ finding places, one try at a time (a server must never wait long)
+    /** the i-th place to try for the village, spiralling out from a point: it, if the land there is dry, or null */
+    public static BlockPos villageCandidate(ServerLevel l, BlockPos near, int i) {
+        int[] xz = spiral(near, i);
+        if (xz == null) return null;
+        int x = xz[0], z = xz[1];
+        // the biome first: it is known without making the land, so the sea is ruled out cheaply
+        if (wet(l, x, z) || wet(l, x + 16, z + 16) || wet(l, x - 16, z - 16) || wet(l, x + 16, z - 16) || wet(l, x - 16, z + 16)) return null;
+        return dry(l, x, z) && dry(l, x + 14, z + 14) && dry(l, x - 14, z - 14) && dry(l, x + 14, z - 14) && dry(l, x - 14, z + 14)
+                ? new BlockPos(x, ground(l, x, z), z) : null;
+    }
+
+    public static final int VILLAGE_TRIES = 3000;
+
+    /** the i-th point of a spiral round a place, out to about five hundred blocks */
+    static int[] spiral(BlockPos near, int i) {
+        int k = i;
+        for (int ring = 0; ring < 32; ring++) {
+            int n = Math.max(1, ring * 6);
+            if (k < n) {
+                int r = ring * 36;
+                double a = k * Math.PI * 2 / n + ring * 0.37;
+                return new int[]{near.getX() + (int) (Math.cos(a) * r), near.getZ() + (int) (Math.sin(a) * r)};
+            }
+            k -= n;
+        }
+        return null;
+    }
+
+    /** when there is no land to be had: above the water, on ground the village brings with it */
+    public static BlockPos landNear(ServerLevel l, BlockPos near) {
+        int y = Math.max(ground(l, near.getX(), near.getZ()), l.getSeaLevel() + 1);
+        return new BlockPos(near.getX(), y, near.getZ());
+    }
+
+    /** is the i-th try cheap to rule out (by the biome alone)? */
+    public static boolean cheapNo(ServerLevel l, BlockPos near, int i) {
+        int[] xz = spiral(near, i);
+        return xz == null || wet(l, xz[0], xz[1]);
+    }
+
+    /** sea, river or beach, by the biome alone (no land is made to find out) */
+    static boolean wet(ServerLevel l, int x, int z) {
+        var b = l.getBiome(new BlockPos(x, 64, z));
+        return b.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || b.is(net.minecraft.tags.BiomeTags.IS_RIVER) || b.is(net.minecraft.tags.BiomeTags.IS_BEACH)
+                || b.is(net.minecraft.tags.BiomeTags.IS_DEEP_OCEAN);
+    }
+
+    static final double[] CAMP_ANGLES = {0.6, 2.6, 4.4};
+
+    /** the camp i, try t: a dry spot round the village, or (after enough tries) wherever it is */
+    public static BlockPos campCandidate(ServerLevel l, BlockPos v, int i, int t) {
+        double a = CAMP_ANGLES[i] + t * 0.18 * (t % 2 == 0 ? 1 : -1), d = 46 + t * 5;
+        int x = v.getX() + (int) (Math.cos(a) * d), z = v.getZ() + (int) (Math.sin(a) * d);
+        if (t < 11 && wet(l, x, z)) return null;
+        if (t >= 11) return new BlockPos(x, Math.max(ground(l, x, z), l.getSeaLevel() + 1), z);
+        if (dry(l, x, z) && dry(l, x + 4, z + 4) && dry(l, x - 4, z - 4)) return new BlockPos(x, ground(l, x, z), z);
+        return null;
+    }
+
+    /** the pillar, try t */
+    public static BlockPos pillarCandidate(ServerLevel l, BlockPos v, int t) {
+        double a = -0.8 + t * 0.4;
+        int x = v.getX() + (int) (Math.cos(a) * 95), z = v.getZ() + (int) (Math.sin(a) * 95);
+        if (t < 15 && wet(l, x, z)) return null;
+        if (t >= 15) return new BlockPos(x, Math.max(ground(l, x, z), l.getSeaLevel() + 1), z);
+        if (dry(l, x, z) && dry(l, x + 6, z + 6) && dry(l, x - 6, z - 6)) return new BlockPos(x, ground(l, x, z), z);
+        return null;
+    }
+
     /** a dry place to put the village, as near the spawn as the land allows */
     public static BlockPos villageSite(ServerLevel l, BlockPos near) {
         for (int r = 0; r < 400; r += 16)
@@ -82,6 +155,12 @@ public final class Sets {
                 // soft at the edge: the land is only cut down to the clearing, never built up into a wall
                 for (int yy = y; yy < y + 24; yy++) set(l, wx, yy, wz, Blocks.AIR.defaultBlockState());
                 for (int yy = y - 4; yy < y - 1; yy++) set(l, wx, yy, wz, Blocks.DIRT.defaultBlockState());
+                // over water or a drop, the ground goes down until it meets something
+                for (int yy = y - 5; yy > y - 40; yy--) {
+                    BlockState below = l.getBlockState(new BlockPos(wx, yy, wz));
+                    if (!below.isAir() && below.getFluidState().isEmpty()) break;
+                    set(l, wx, yy, wz, Blocks.DIRT.defaultBlockState());
+                }
                 set(l, wx, y - 1, wz, (d > r - 2 && l.random.nextInt(3) == 0) ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState());
             }
     }
@@ -220,12 +299,12 @@ public final class Sets {
         for (int i = 0; i < 3; i++) {
             BlockPos best = null;
             for (int tries = 0; tries < 12 && best == null; tries++) {
-                double a = ang[i] + tries * 0.18 * (tries % 2 == 0 ? 1 : -1), d = 70 + tries * 6;
+                double a = ang[i] + tries * 0.18 * (tries % 2 == 0 ? 1 : -1), d = 46 + tries * 5;
                 int x = v.getX() + (int) (Math.cos(a) * d), z = v.getZ() + (int) (Math.sin(a) * d);
                 if (dry(l, x, z) && dry(l, x + 4, z + 4) && dry(l, x - 4, z - 4)) best = new BlockPos(x, ground(l, x, z), z);
             }
             if (best == null) {
-                int x = v.getX() + (int) (Math.cos(ang[i]) * 70), z = v.getZ() + (int) (Math.sin(ang[i]) * 70);
+                int x = v.getX() + (int) (Math.cos(ang[i]) * 46), z = v.getZ() + (int) (Math.sin(ang[i]) * 46);
                 best = new BlockPos(x, ground(l, x, z), z);
             }
             out[i] = best;
@@ -240,7 +319,11 @@ public final class Sets {
                 if (x * x + z * z > 30) continue;
                 for (int yy = y; yy < y + 8; yy++) set(l, x0 + x, yy, z0 + z, Blocks.AIR.defaultBlockState());
                 set(l, x0 + x, y - 1, z0 + z, l.random.nextInt(3) == 0 ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.PODZOL.defaultBlockState());
-                if (l.getBlockState(new BlockPos(x0 + x, y - 2, z0 + z)).isAir()) set(l, x0 + x, y - 2, z0 + z, Blocks.DIRT.defaultBlockState());
+                for (int yy = y - 2; yy > y - 30; yy--) {
+                    BlockState below = l.getBlockState(new BlockPos(x0 + x, yy, z0 + z));
+                    if (!below.isAir() && below.getFluidState().isEmpty()) break;
+                    set(l, x0 + x, yy, z0 + z, Blocks.DIRT.defaultBlockState());
+                }
             }
         // a lean-to of fence posts and slabs
         for (int x = -2; x <= 2; x += 4) for (int z = -3; z <= -1; z += 2) for (int yy = 0; yy < 3; yy++) set(l, x0 + x, y + yy, z0 + z, Blocks.SPRUCE_FENCE.defaultBlockState());
@@ -284,10 +367,10 @@ public final class Sets {
     public static BlockPos pillarSite(ServerLevel l, BlockPos v) {
         for (int k = 0; k < 16; k++) {
             double a = -0.8 + k * 0.4;
-            int x = v.getX() + (int) (Math.cos(a) * 130), z = v.getZ() + (int) (Math.sin(a) * 130);
+            int x = v.getX() + (int) (Math.cos(a) * 95), z = v.getZ() + (int) (Math.sin(a) * 95);
             if (dry(l, x, z) && dry(l, x + 6, z + 6) && dry(l, x - 6, z - 6)) return new BlockPos(x, ground(l, x, z), z);
         }
-        int x = v.getX() + 92, z = v.getZ() - 92;
+        int x = v.getX() + 67, z = v.getZ() - 67;
         return new BlockPos(x, ground(l, x, z), z);
     }
 

@@ -16,9 +16,9 @@ DON'T SLEEP. IT COUNTS.
 
 You wake up in a village with nobody in it. The doors are open and the fires are out. Someone tore the wool off every bed. On a wall, in red: "Don't sleep. It counts."
 
-Night Debt is a story-driven horror survival mod. Create a new world and the story begins by itself.
+Night Debt is a story-driven horror survival mod for 1 to 4 players. Create a new world (or open it to friends) and the story begins by itself, in THE HOLLOW: a world like ours, somewhere else, where nothing of ours walks at night. No zombies, no skeletons, no creepers: only the Hollow's own things.
 
-THE IDEA
+THE IDEA (explained in game, step by step)
 Every night you skip by sleeping is not gone. It is stored in the Night Vault, far under the world. The more you sleep, the darker the sky gets, the closer the fog comes and the stranger the world feels.
 
 THE STORY (5 acts)
@@ -43,8 +43,12 @@ MECHANICS
 - Night Stone, Night Shards, Sealer Tablets, journals, a Vault Key, and stripped Extinguished Beds.
 - The Awake trade a Dawn Tincture for a night shard. It pays back one night of your debt.
 - A nameless journal turns up in your bag. It has one page for every night you slept. You never picked it up.
+- YOU CHANGE: as the debt grows the players go pale, veins come up, eyes turn red, hands shake, and the sun starts to weaken you.
+- YOU ARE WATCHED: eyes open in the dark and close when you look; the Sleepless stands far off at the tree line; something whispers your name; your heart speeds up before you see what is near.
+- MULTIPLAYER: 2 to 4 players share one story, one debt and one vault. The first to answer a choice answers for everyone.
 
 CREATURES (original models, animated with GeckoLib)
+- Sleepwalkers: their eyes are sewn shut and they hunt by sound. Run and they hear you from far off; crouch and they walk right past, listening.
 - The Sleepless: unkillable, lidless, too tall. Every time you turn round it is caught in a new pose. It puts out the torches it walks past, waits at the head of your bed, and grows with every night you owe.
 - Ilmen: the Keeper, with a cracked porcelain mask, a staff and a seal lantern. Before you meet him, you may see his lantern up on a far hill at night, watching you. It is gone when you get there.
 - Echoes: smoky copies of who you used to be, guarding what you built. At night one may walk exactly where you walked, a few seconds behind you, with your own footsteps, catching up.
@@ -65,7 +69,7 @@ UYUMA. SAYIYOR.
 
 İçinde kimsenin olmadığı bir köyde uyanıyorsun. Kapılar açık, ocaklar sönmüş. Biri bütün yatakların yününü sökmüş. Bir duvarda kırmızıyla: "Uyuma. Sayıyor."
 
-Gece Borcu, hikâye odaklı bir korku-hayatta kalma modu. Yeni bir dünya aç, hikâye kendiliğinden başlar.
+Gece Borcu, 1-4 oyunculu, hikâye odaklı bir korku-hayatta kalma modu. Yeni bir dünya aç (ya da arkadaşlarına aç), hikâye kendiliğinden başlar; OYUK'ta: bizimkine benzeyen ama başka bir dünya, gece bizden hiçbir şeyin dolaşmadığı. Zombi, iskelet, creeper yok: sadece Oyuk'un kendi yaratıkları.
 
 FİKİR
 Uyuyarak atladığın her gece yok olmaz. Dünyanın çok altındaki Gece Mahzeni'nde saklanır. Ne kadar çok uyursan gökyüzü o kadar kararır, sis o kadar yaklaşır, dünya o kadar tuhaflaşır.
@@ -92,8 +96,12 @@ MEKANİKLER
 - Gece Taşı, Gece Kırıkları, Mühürcü Tabletleri, günlükler, Mahzen Anahtarı ve yünü sökülmüş Sönmüş Yataklar.
 - Uyanıklar bir gece kırığına karşılık Şafak Tentürü verir; borcundan bir geceyi siler.
 - Çantanda isimsiz bir defter belirir. Uyuduğun her gece için bir sayfası vardır. Onu hiç almadın.
+- SEN DEĞİŞİRSİN: borç büyüdükçe oyuncular solar, damarlar belirir, gözler kızarır, eller titrer ve güneş seni zayıflatmaya başlar.
+- İZLENİYORSUN: karanlıkta gözler açılır, bakınca kapanır; Uykusuz uzakta ağaçların dibinde durur; bir şey adını fısıldar; ne olduğunu görmeden kalbin hızlanır.
+- ÇOK OYUNCULU: 2-4 oyuncu tek hikâyeyi, tek borcu ve tek mahzeni paylaşır. Bir seçime ilk cevap veren herkes adına cevap verir.
 
 VARLIKLAR (özgün modeller, GeckoLib animasyonlu)
+- Uyurgezerler: gözleri dikilidir, seni sesinden bulurlar. Koşarsan uzaktan duyarlar; eğilirsen yanından geçip giderler, dinleyerek.
 - Uykusuz: öldürülemez, göz kapaksız, fazla uzun. Her dönüşünde başka bir pozda yakalanır. Yanından geçtiği meşaleleri söndürür, yatağının başucunda bekler ve borçlu olduğun her geceyle büyür.
 - İlmen: çatlak porselen maskeli, asalı ve mühür fenerli Bekçi. Onunla tanışmadan önce, gece uzak bir tepede fenerini kaldırmış seni izlerken görebilirsin. Oraya vardığında yoktur.
 - Yankılar: eskiden olduğun kişinin dumandan kopyaları; yaptığın yapıları korurlar. Gece biri, birkaç saniye arkandan tam senin yürüdüğün yerden, senin ayak seslerinle yürüyüp sana yetişebilir.
@@ -107,7 +115,7 @@ GeckoLib gerekir. Forge 1.20.1 ve 1.21.1.
 ```
 
 ## Tags / categories
-Adventure and RPG, Mobs, Magic (optional), Miscellaneous. Keywords: horror, story, sleep, night, open world, geckolib.
+Adventure and RPG, Mobs, Magic (optional), Miscellaneous. Keywords: horror, story, multiplayer, co-op, sleep, night, dimension, geckolib.
 
 ## Dependencies
 GeckoLib (required). Forge 1.20.1: GeckoLib 4.4.9 or newer. Forge 1.21.1: GeckoLib 4.8.x or newer.

@@ -77,6 +77,34 @@ public final class AutoTest {
             cue(20, () -> Minecraft.getInstance().stop());
             return;
         }
+        if (mode.contains("mp")) {
+            // a client on a real server: the story must have started there, and brought us into the Hollow
+            cue(200, () -> log("mp in " + Minecraft.getInstance().level.dimension().location()));
+            cue(20, () -> shot("mp_join"));
+            cue(1500, () -> shot("mp_later"));
+            cue(20, () -> { log("mp done in " + Minecraft.getInstance().level.dimension().location() + " on=" + ClientState.on + " act=" + ClientState.act); Minecraft.getInstance().stop(); });
+            return;
+        }
+        if (mode.contains("mut")) {
+            // the player changed: third person from the front, then your own arm; a sleepwalker at night
+            gate("intro");
+            cue(100, () -> { cmd("nightdebt debt 5"); cmd("time set 6000"); cmd("effect give @s resistance 99999 4 true"); });
+            // up in the open, on a block of glass, so nothing is between the camera and the face
+            cue(20, () -> server(p -> { var l = p.serverLevel(); var b = p.blockPosition().above(12);
+                l.setBlock(b, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                p.teleportTo(l, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5, 0f, 0f); }));
+            cue(300, () -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+            cue(60, () -> shot("mut_front"));
+            cue(10, () -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+            cue(10, () -> server(p -> p.getInventory().clearContent()));
+            cue(40, () -> shot("mut_arm"));
+            cue(10, () -> { cmd("time set 16000"); cmd("tp @s ~ ~ ~ 0 0"); cmd("summon nightdebt:sleepwalker ^ ^ ^5"); });
+            cue(80, () -> shot("mut_sleepwalker"));
+            cue(10, () -> cmd("summon nightdebt:sleepless ^3 ^ ^8"));
+            cue(60, () -> shot("mut_sleepless"));
+            cue(20, () -> Minecraft.getInstance().stop());
+            return;
+        }
         if (mode.contains("creatures")) {
             cue(200, () -> { cmd("gamerule doDaylightCycle false"); cmd("time set 6000"); cmd("gamemode creative"); cmd("kill @e[type=!player]"); });
             String[][] cs = {{"sleepless", "freeze_b"}, {"ilmen", ""}, {"echo", ""}, {"awake_villager", ""}};
@@ -106,7 +134,7 @@ public final class AutoTest {
         cue(60, () -> shot("s_wall"));
         gate("sleep");
         cue(20, () -> shot("s_obj_sleep"));
-        cue(10, () -> { cmd("time set 13000"); server(p -> { com.krolasyon.nightdebt.game.Debt.slept(p); com.krolasyon.nightdebt.story.Story.onSlept(p); }); });
+        cue(10, () -> { cmd("time set 13000"); server(p -> { com.krolasyon.nightdebt.game.Debt.nightSlept(p.server); com.krolasyon.nightdebt.story.Story.onSlept(p.server); }); });
         cue(10, () -> cmd("time set 1000"));
         cue(240, () -> server(p -> { var pil = com.krolasyon.nightdebt.story.Story.pos(p, "pillar"); var v = com.krolasyon.nightdebt.story.Story.pos(p, "village");
             float yaw = (float) Math.toDegrees(Math.atan2(-(pil.getX() - v.getX()), pil.getZ() - v.getZ()));
@@ -147,7 +175,7 @@ public final class AutoTest {
         gate("pillar");
         // walk up to the pillar; Ilmen comes to meet you and talks while you stand there
         cue(20, () -> server(p -> {
-            var il = com.krolasyon.nightdebt.story.Story.ilmenAtPillar(p);
+            var il = com.krolasyon.nightdebt.story.Story.ilmenAtPillar(p.server);
             var dir = il.getLookAngle().multiply(1, 0, 1).normalize();
             p.teleportTo(p.serverLevel(), il.getX() + dir.x * 10, il.getY(), il.getZ() + dir.z * 10, il.getYRot() + 180f, 0f);
         }));
@@ -170,7 +198,7 @@ public final class AutoTest {
         cue(160, () -> cmd("time set 23100"));
         gate("return");
         cue(40, () -> server(p -> {
-            var il = com.krolasyon.nightdebt.story.Story.ilmenAtPillar(p);
+            var il = com.krolasyon.nightdebt.story.Story.ilmenAtPillar(p.server);
             p.teleportTo(p.serverLevel(), il.getX() + 6, il.getY(), il.getZ(), 90f, 0f);
         }));
         for (int i = 0; i < 3; i++) { final int k = i; cue(200, () -> shot("s_key_" + k)); }
@@ -220,7 +248,8 @@ public final class AutoTest {
             if (mc.screen instanceof TitleScreen && ++menu > 40) {
                 if (mode.contains("menu")) { created = true; return; }
                 created = true;
-                TitleWorldStart.go();
+                if (mode.contains("mp")) TestWorld.connect("127.0.0.1:25565");
+                else TitleWorldStart.go();
             }
             if (mode.contains("menu") && created) {}
             return;
@@ -248,7 +277,7 @@ public final class AutoTest {
             sleptForEnding = true;
             shot("s_long_sleep");
             cmd("time set 13000");
-            server(p -> { com.krolasyon.nightdebt.game.Debt.slept(p); com.krolasyon.nightdebt.story.Story.onSlept(p); });
+            server(p -> { com.krolasyon.nightdebt.game.Debt.nightSlept(p.server); com.krolasyon.nightdebt.story.Story.onSlept(p.server); });
         }
         if (stageNow().startsWith("end_") && ++cutShots % 60 == 30) shot("s_" + stageNow() + "_" + cutShots);
         if (mc.screen instanceof EndingScreen es) {

@@ -445,6 +445,78 @@ def av_stare(t):
     return P
 
 
+# ============================================================================ a Sleepwalker
+def sw_arms(P, t, k=1.0):
+    """the arms out in front, as sleepwalkers' arms are, the fingers moving"""
+    for side, sg in SIDES:
+        P.r(f"arm_{side}", -78 * k + 3 * noise(t, sg * 3, 0.5), sg * 4 * k, -sg * 4 * k)
+
+
+@anim("sleepwalker", "idle", 6.0)
+def sw_idle(t):
+    P = Pose()
+    sw_arms(P, t, 0.85)
+    sway = math.sin(t / 6 * math.tau)
+    P.r("body", 2, 0, 3 * sway).r("head", 14 + 4 * noise(t, 2, 0.4), 6 * noise(t, 5, 0.3), -8 * sway)
+    P.r("hem", 0, 0, -2 * sway).r("cap", 4 * noise(t, 1, 0.6), 0, 6 * sway)
+    return P
+
+
+@anim("sleepwalker", "shuffle", 2.0)
+def sw_shuffle(t):
+    """short dragging steps, the feet hardly lifting, the head lolling forward"""
+    P = Pose()
+    a = t / 2.0 * math.tau
+    sw_arms(P, t)
+    for side, sg in SIDES:
+        s = math.sin(a + (0 if sg > 0 else math.pi))
+        P.r(f"leg_{side}", -16 * s, 0, 0)
+    P.r("body", 6, 4 * math.sin(a), 3 * math.sin(a)).p("root", 0, -0.25 * abs(math.cos(a)), 0)
+    P.r("head", 20 + 5 * math.sin(a * 2), 8 * math.sin(a * 0.5), -10 * math.sin(a))
+    P.r("hem", 4 * math.sin(a * 2), 0, -4 * math.sin(a)).r("cap", 8 * math.sin(a * 2), 0, 10 * math.sin(a))
+    return P
+
+
+@anim("sleepwalker", "listen", 3.0)
+def sw_listen(t):
+    """it stops, and turns its blind face toward a sound, and waits"""
+    P = Pose()
+    sw_arms(P, t, 0.6)
+    k = ramp(t, 0, 0.4)
+    P.r("head", -6 * k, 0, 32 * k + 2 * noise(t, 4, 2)).r("body", -3 * k, 0, 0)
+    P.r("cap", 0, 0, 12 * k)
+    return P
+
+
+@anim("sleepwalker", "grab", 0.8, loop=False)
+def sw_grab(t):
+    P = Pose()
+    k = ramp(t, 0, 0.15) * (1 - ramp(t, 0.45, 0.8))
+    for side, sg in SIDES:
+        P.r(f"arm_{side}", -78 - 25 * k, -sg * 18 * k, 0)
+    P.r("body", 18 * k).r("head", -10 * k).p("root", 0, 0, -1.5 * k)
+    return P
+
+
+@anim("sleepwalker", "wake", 1.2, loop=False, hold=True)
+def sw_wake(t):
+    """it heard you: the head jerks up, the mouth wide"""
+    P = Pose()
+    sw_arms(P, t)
+    k = ramp(t, 0, 0.12)
+    P.r("head", -30 * k + 3 * noise(t, 6, 6), 0, 0).r("body", -6 * k)
+    return P
+
+
+@anim("sleepwalker", "dissolve", 1.5, loop=False, hold=True)
+def sw_dissolve(t):
+    P = Pose()
+    k = ramp(t, 0, 1.4)
+    P.r("body", 30 * k).r("head", 40 * k)
+    P.s("root", 1 - 0.2 * k, 1 - 0.9 * k, 1 - 0.2 * k)
+    return P
+
+
 def build(creature):
     out = {"format_version": "1.8.0", "animations": {}}
     for name, (fn, length, loop, hold) in ANIMS[creature].items():

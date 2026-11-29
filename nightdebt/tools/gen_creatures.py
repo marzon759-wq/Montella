@@ -524,7 +524,120 @@ def awake_villager():
     return c
 
 
-CREATURES.update(sleepless=sleepless, ilmen=ilmen, echo=echo, awake_villager=awake_villager)
+# ============================================================================ a Sleepwalker
+def sleepwalker():
+    """someone who went to sleep and never stopped walking: a long stained nightgown, bare grey feet, a nightcap,
+    the eyes sewn shut with black thread, the mouth a little open, as if counting"""
+    def paint(mat, P, ao, N, tag):
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        n1 = fbm(x, y, z, 1.8, 371)
+        n2 = vnoise(x, y, z, 0.4, 372)
+        skin = ramp(0.6 * n1 + 0.4 * n2, [(0, "#6e7270"), (0.5, "#9aa09c"), (1, "#bcc2bc")])
+        gown = ramp(0.5 * n1 + 0.5 * vnoise(x * 0.4, y * 3, z * 0.4, 1, 373), [(0, "#4e4a42"), (0.5, "#7a7466"), (1, "#9a9484")])
+        # what it has walked through: mud at the hem, something darker down the front
+        mud = np.clip((8 - y) / 6, 0, 1) * (0.4 + 0.6 * n2)
+        gown = gown * (1 - mud[:, None] * 0.7) + np.array([[52, 40, 30]]) * mud[:, None] * 0.7
+        stain = np.clip((fbm(x, y, z, 3, 374) - 0.62) * 4, 0, 0.7) * (z < 0)
+        gown = gown * (1 - stain[:, None]) + np.array([[70, 30, 26]]) * stain[:, None]
+        cap = ramp(n2, [(0, "#5a5e78"), (1, "#8a8eaa")])
+        thread = np.array([[12, 10, 12]])
+        mouth = np.array([[20, 8, 10]])
+        out = skin
+        for m_, col in ((2, gown), (3, cap)):
+            out = np.where((mat == m_)[:, None], col, out)
+        out = np.where((mat == 4)[:, None], thread, out)
+        out = np.where((mat == 5)[:, None], mouth, out)
+        return shade(out, ao, 0.42)
+
+    c = Creature("sleepwalker", paint, 1024)
+    c.bone("root", (0, 0, 0))
+    c.bone("body", (0, 12.0, 0), "root")
+    c.bone("hem", (0, 12.0, 0), "body")
+    c.bone("neck", (0, 23.5, 0), "body")
+    c.bone("head", (0, 24.5, -0.3), "neck")
+    c.bone("cap", (0, 30.0, 0.2), "head")
+    for side, sx in (("l", 1), ("r", -1)):
+        c.bone(f"arm_{side}", (sx * 4.2, 22.0, 0), "body")
+        c.bone(f"leg_{side}", (sx * 1.7, 12.0, 0), "root")
+
+    def body(s):
+        X, Y, Z = P3(s)
+        chest = ellipsoid(s, (0, 19.5, 0), (3.6, 4.4, 2.2))
+        chest = smin(chest, capsule(s, (-3.9, 22.2, 0), (3.9, 22.2, 0), 1.1), 0.8)
+        folds = np.sin(np.arctan2(Z, X) * 7 + Y * 0.3) * 0.15
+        return chest + folds + (fbm(X, Y, Z, 1.0, 375) - 0.5) * 0.2, 2
+
+    def hem(s):
+        X, Y, Z = P3(s)
+        r = np.sqrt(X ** 2 + Z ** 2 * 1.5)
+        rad = 3.0 + np.clip(16 - Y, 0, 16) * 0.12
+        folds = np.sin(np.arctan2(Z, X) * 9 + Y * 0.2) * 0.3
+        d = r - rad - folds
+        bottom = 3.0 + vnoise(X * 0.7, 0, Z * 0.7, 1.0, 376) * 2.0
+        d = np.maximum(d, np.maximum(bottom - Y, Y - 16.5))
+        # a gown is not solid: hollow it so the legs show from below
+        d = np.maximum(d, -(r - rad + 0.6))
+        return d, 2
+
+    def neck(s):
+        return capsule(s, (0, 22.8, 0), (0, 25.0, -0.2), 0.9, 0.8), 1
+
+    def head(s):
+        X, Y, Z = P3(s)
+        h = ellipsoid(s, (0, 27.6, -0.3), (2.5, 3.0, 2.6))
+        h = smin(h, ellipsoid(s, (0, 25.8, -1.2), (1.6, 1.3, 1.6)), 0.8)
+        nose = capsule(s, (0, 27.6, -2.7), (0, 26.6, -3.1), 0.35, 0.3)
+        h = smin(h, nose, 0.3)
+        # the sewn eyes: shut lids, black thread across them
+        thread = 50.0
+        for sx in (1, -1):
+            h = ssub(h, ellipsoid(s, (sx * 1.0, 28.2, -2.65), (0.75, 0.35, 0.45)), 0.25)
+            for k in (-0.45, 0, 0.45):
+                thread = np.minimum(thread, box(s, (sx * 1.0 + k, 28.2, -2.45), (0.08, 0.45, 0.1)))
+        mouth = ellipsoid(s, (0, 25.6, -2.3), (0.55, 0.45, 0.35))
+        h = ssub(h, mouth, 0.2)
+        inner = ellipsoid(s, (0, 25.6, -2.0), (0.45, 0.35, 0.3))
+        d = union(h, thread, inner)
+        mat = np.where(thread <= d + 0.01, 4, np.where(inner <= d + 0.01, 5, 1))
+        return d, mat
+
+    def cap(s):
+        X, Y, Z = P3(s)
+        base = np.maximum(ellipsoid(s, (0, 29.2, 0.0), (2.75, 2.2, 2.85)), 28.6 - Y)
+        tail = chain(s, [(0, 31.0, 0.3), (0.6, 32.2, 1.6), (1.6, 31.6, 3.0), (2.2, 30.0, 3.4)], 1.3, 0.35)
+        bob = sphere(s, (2.2, 29.6, 3.4), 0.55)
+        return union(smin(base, tail, 0.5), bob), 3
+
+    c.part("body", (-5.4, 14.5, -2.8), (5.4, 23.8, 2.8), 0.3, body)
+    c.part("hem", (-6.0, 2.5, -5.0), (6.0, 17, 5.0), 0.3, hem)
+    c.part("neck", (-1.2, 22.0, -1.4), (1.2, 25.8, 1.2), 0.25, neck)
+    c.part("head", (-2.8, 24.2, -3.6), (2.8, 31, 2.6), 0.2, head)
+    c.part("cap", (-3.0, 28.2, -3.0), (3.4, 33.2, 4.2), 0.25, cap)
+    for side, sx in (("l", 1), ("r", -1)):
+        def arm(s, sx=sx):
+            X, Y, Z = P3(s)
+            # a thin bare arm hanging straight, a long-fingered hand at the end
+            d = capsule(s, (sx * 4.3, 21.8, 0), (sx * 4.5, 13.5, 0), 0.9, 0.65)
+            hand = ellipsoid(s, (sx * 4.5, 12.6, 0), (0.45, 1.0, 0.75))
+            for dz in (-0.45, -0.15, 0.15, 0.45):
+                hand = smin(hand, capsule(s, (sx * 4.5, 12.0, dz), (sx * 4.55, 10.0, dz * 1.1), 0.2, 0.13), 0.12)
+            sleeve = np.maximum(capsule(s, (sx * 4.3, 22.0, 0), (sx * 4.4, 18.5, 0), 1.25, 1.3), -(Y - 18.3))
+            sleeve = np.maximum(sleeve, -capsule(s, (sx * 4.3, 22.0, 0), (sx * 4.4, 17.5, 0), 0.95, 0.95))
+            d2 = union(smin(d, hand, 0.25), sleeve)
+            return d2, np.where(sleeve <= d2 + 0.01, 2, 1)
+
+        def leg(s, sx=sx):
+            X, Y, Z = P3(s)
+            d = capsule(s, (sx * 1.7, 12.0, 0), (sx * 1.7, 1.2, 0.1), 0.95, 0.7)
+            foot = capsule(s, (sx * 1.7, 0.6, 0.4), (sx * 1.7, 0.5, -1.8), 0.6, 0.5)
+            d = smin(d, foot, 0.4)
+            return np.maximum(d, -Y), 1
+        c.part(f"arm_{side}", (sx * 4.4 - 1.8, 9.2, -1.8), (sx * 4.4 + 1.8, 23.6, 1.8), 0.2, arm)
+        c.part(f"leg_{side}", (sx * 1.7 - 1.4, 0, -2.8), (sx * 1.7 + 1.4, 12.6, 1.5), 0.25, leg)
+    return c
+
+
+CREATURES.update(sleepless=sleepless, ilmen=ilmen, echo=echo, awake_villager=awake_villager, sleepwalker=sleepwalker)
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or list(CREATURES):

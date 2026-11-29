@@ -45,6 +45,25 @@ public final class StoryHud {
     public static void scare(int t) { scareT = Math.max(scareT, t); shake(t + 6); }
     public static void passout(int t) { passT = t; passLen = t; }
 
+    // ------------------------------------------------------------------ explanations, the debt going up, a name whispered
+    static String cardKey;
+    static int cardT = 999, debtFrom, debtTo, debtUpT = 999;
+    static String whisperText;
+    static int whisperT = 999;
+
+    public static void card(String key) { cardKey = key; cardT = 0; }
+    public static void debtUp(int from, int to) { debtFrom = from; debtTo = to; debtUpT = 0; }
+
+    public static void whisper() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        whisperText = mc.player.getName().getString() + "...";
+        whisperT = 0;
+        var look = mc.player.getViewVector(1f);
+        mc.level.playLocalSound(mc.player.getX() - look.x * 1.5, mc.player.getEyeY(), mc.player.getZ() - look.z * 1.5,
+                com.krolasyon.nightdebt.registry.ModSounds.get("whisper"), net.minecraft.sounds.SoundSource.HOSTILE, 1.2f, 0.8f, false);
+    }
+
     /** the screen goes to a colour and back */
     static int fadeRgb, fadeIn, fadeHold, fadeOut, fadeT = -1;
     public static void fade(int rgb, int in, int hold, int out) { fadeRgb = rgb; fadeIn = Math.max(1, in); fadeHold = hold; fadeOut = Math.max(1, out); fadeT = 0; }
@@ -55,6 +74,9 @@ public final class StoryHud {
     public static void tick() {
         objT++;
         clock++;
+        cardT++;
+        debtUpT++;
+        whisperT++;
         actT++;
         titleT++;
         if (sayKey != null) {
@@ -106,8 +128,14 @@ public final class StoryHud {
         }
         if (scareT > 0) {
             float k = scareT / 8f;
-            g.fill(0, 0, w, h, argb(Math.min(0.85f, k) * (clock % 2 == 0 ? 1f : 0.6f), 0x000000));
-            if (scareT > 4) g.fill(0, 0, w, h, argb(0.25f, 0x5A0000));
+            g.fill(0, 0, w, h, argb(Math.min(0.92f, k) * (clock % 2 == 0 ? 1f : 0.7f), 0x000000));
+            // its face, right there, for a moment
+            if (scareT > 2) {
+                int sz = (int) (Math.min(w, h) * (0.9f + 0.15f * (8 - Math.min(8, scareT)) / 8f));
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                g.blit(SCARE, (w - sz) / 2 + (clock % 3 - 1) * 3, (h - sz) / 2, sz, sz, 0, 0, 512, 512, 512, 512);
+            }
+            if (scareT > 4) g.fill(0, 0, w, h, argb(0.2f, 0x5A0000));
         }
         if (passT > 0) {
             float k = passT > passLen - 30 ? (passLen - passT) / 30f : passT < 20 ? passT / 20f : 1f;
@@ -122,6 +150,12 @@ public final class StoryHud {
         }
         if (cut || mc.options.hideGui) return;
         Font f = mc.font;
+        drawCard(g, f, w, h);
+        drawDebtUp(g, f, w, h);
+        if (whisperT < 70 && whisperText != null) {
+            float a = Math.min(1f, Math.min(whisperT / 6f, (70 - whisperT) / 15f));
+            subtitle(g, f, w, h - 100, "voice", whisperText, a * 0.8f);
+        }
         // the act title, when an act begins
         if (actT < 160 && actN >= 0) {
             float a = Math.min(1f, Math.min(actT / 25f, (160 - actT) / 30f));
@@ -150,7 +184,7 @@ public final class StoryHud {
         if (obj != null) {
             float a = Math.min(1f, objT / 20f);
             String head = I18n.get("hud.nightdebt.objective").toUpperCase();
-            String txt = I18n.get("obj.nightdebt." + obj, objArg);
+            String txt = I18n.get("obj.nightdebt." + obj, (Object[]) objArg.split("\\|"));
             List<FormattedCharSequence> ls = f.split(Component.literal(txt), 200);
             int bh = 14 + ls.size() * 10;
             g.fill(6, 6, 214, 10 + bh, argb(0.5f * a, 0x02020A));
@@ -268,6 +302,45 @@ public final class StoryHud {
             g.drawString(font, part, (w - font.width(l)) / 2, y, argb(a, 0xF0F0F4), false);
             y += 10;
         }
+    }
+
+    static final net.minecraft.resources.ResourceLocation SCARE = com.krolasyon.nightdebt.compat.Compat.rl("textures/gui/scare_face.png");
+
+    /** the explanation card: centred, a title and up to three lines, for twelve seconds */
+    static void drawCard(GuiGraphics g, Font f, int w, int h) {
+        if (cardKey == null || cardT > 300) return;
+        float a = Math.min(1f, Math.min(cardT / 12f, (300 - cardT) / 20f));
+        String title = I18n.get("card.nightdebt." + cardKey + ".title");
+        List<FormattedCharSequence> ls = new java.util.ArrayList<>();
+        int bw = Math.min(w - 40, 330);
+        for (int i = 1; i <= 3; i++) {
+            String k = "card.nightdebt." + cardKey + "." + i;
+            if (!I18n.exists(k) || I18n.get(k).isEmpty()) continue;
+            ls.addAll(f.split(Component.literal(I18n.get(k)), bw - 24));
+            ls.add(FormattedCharSequence.EMPTY);
+        }
+        int bh = 30 + ls.size() * 10;
+        int x = (w - bw) / 2, y = (int) (h * 0.14f);
+        g.fill(x, y, x + bw, y + bh, argb(0.82f * a, 0x04040C));
+        g.fill(x, y, x + bw, y + 2, argb(a, 0x6A70B8));
+        g.drawCenteredString(f, title, w / 2, y + 9, argb(a, 0xE8E6FF));
+        int yy = y + 24;
+        for (FormattedCharSequence l : ls) { g.drawCenteredString(f, l, w / 2, yy, argb(a, 0xD0D0E0)); yy += 10; }
+    }
+
+    /** the debt went up: by how much, and what it does */
+    static void drawDebtUp(GuiGraphics g, Font f, int w, int h) {
+        if (debtUpT > 200) return;
+        float a = Math.min(1f, Math.min(debtUpT / 10f, (200 - debtUpT) / 25f));
+        String head = I18n.get("hud.nightdebt.debtup", debtFrom, debtTo);
+        String what = I18n.get("debtup.nightdebt." + Math.max(1, Math.min(5, debtTo)));
+        int y = (int) (h * 0.5f);
+        g.pose().pushPose();
+        g.pose().translate(w / 2f, y, 0);
+        g.pose().scale(2f, 2f, 1f);
+        g.drawCenteredString(f, head, 0, 0, argb(a, 0xFF5050));
+        g.pose().popPose();
+        g.drawCenteredString(f, what, w / 2, y + 22, argb(a, 0xE0D8E8));
     }
 
     static int argb(float a, int rgb) { return ((int) (Math.max(0.02f, Math.min(1f, a)) * 255) << 24) | rgb; }

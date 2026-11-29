@@ -20,6 +20,10 @@ public final class ClientNet {
             case "dawn" -> StoryHud.dawn(m.i("secs"));
             case "act" -> StoryHud.act(m.i("n"));
             case "title" -> StoryHud.title(m.s("t"), m.s("s"), m.s("a"));
+            case "card" -> StoryHud.card(m.s("key"));
+            case "debtup" -> StoryHud.debtUp(m.i("from"), m.i("to"));
+            case "whisper" -> StoryHud.whisper();
+            case "choice_close" -> { if (mc.screen instanceof ChoiceScreen) mc.setScreen(null); }
             case "goal" -> StoryHud.goal(m.b("on"), m.i("x"), m.i("y"), m.i("z"));
             case "debt" -> {
                 int before = ClientState.debt;

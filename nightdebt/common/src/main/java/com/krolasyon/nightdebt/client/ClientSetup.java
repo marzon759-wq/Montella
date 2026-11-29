@@ -12,6 +12,8 @@ import net.minecraftforge.eventbus.api.IEventBus;
 public final class ClientSetup {
     private ClientSetup() {}
 
+    static final boolean[] IN_ARM = {false};
+
     public static void init(IEventBus bus) {
         ClientCompat.init(bus);
         com.krolasyon.nightdebt.item.BookItem.OPEN = (id, n) -> Minecraft.getInstance().setScreen(new JournalScreen(id, n));
@@ -60,11 +62,42 @@ public final class ClientSetup {
             if (tip != null && net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(e.getItemStack().getItem()).getNamespace().equals("nightdebt"))
                 e.getToolTip().add(Component.translatable(tip).withStyle(ChatFormatting.GRAY));
         });
+        // the players change: drawn over their skins, and over your own arms
+        bus.addListener(ClientCompat::addPlayerLayers);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderArmEvent e) -> {
+            var tex = MutationLayer.texture();
+            // drawing the arm ourselves fires this again: the inner call must let the game draw it
+            if (tex == null || IN_ARM[0]) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (!(mc.getEntityRenderDispatcher().getRenderer(e.getPlayer()) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr)) return;
+            boolean right = e.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+            IN_ARM[0] = true;
+            try {
+                if (right) pr.renderRightHand(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), e.getPlayer());
+                else pr.renderLeftHand(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), e.getPlayer());
+            } finally { IN_ARM[0] = false; }
+            var m = pr.getModel();
+            var vc = e.getMultiBufferSource().getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(tex));
+            var arm = right ? m.rightArm : m.leftArm;
+            var sleeve = right ? m.rightSleeve : m.leftSleeve;
+            arm.render(e.getPoseStack(), vc, e.getPackedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            sleeve.render(e.getPoseStack(), vc, e.getPackedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            e.setCanceled(true);
+        });
+        // and the hands shake
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderHandEvent e) -> {
+            int st = MutationLayer.stage();
+            if (st < 2) return;
+            long n = System.nanoTime();
+            float k = 0.004f * st + (ClientState.wake > 70 ? 0.01f : 0f);
+            e.getPoseStack().translate(Math.sin(n * 3.1e-8) * k + Math.sin(n * 9.7e-8) * k * 0.5, Math.sin(n * 2.3e-8) * k, 0);
+        });
         bus.addListener((net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(ModEntities.SLEEPLESS.get(), c -> new CreatureRenderer<>(c, "sleepless", 0.5f));
             e.registerEntityRenderer(ModEntities.ILMEN.get(), c -> new CreatureRenderer<>(c, "ilmen", 0.6f));
             e.registerEntityRenderer(ModEntities.AWAKE.get(), c -> new CreatureRenderer<>(c, "awake_villager", 0.45f));
             e.registerEntityRenderer(ModEntities.ECHO.get(), EchoRenderer::new);
+            e.registerEntityRenderer(ModEntities.SLEEPWALKER.get(), c -> new CreatureRenderer<>(c, "sleepwalker", 0.4f));
             e.registerEntityRenderer(ModEntities.CRACK.get(), CrackRenderer::new);
         });
     }

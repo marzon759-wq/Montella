@@ -134,18 +134,12 @@ public final class Cracks {
         double a = l.random.nextDouble() * Math.PI * 2;
         double x = c.getX() + Math.cos(a) * r * l.random.nextDouble(), z = c.getZ() + Math.sin(a) * r * l.random.nextDouble();
         int y = Sets.height(l, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
-        EntityType<? extends Mob> t = switch (l.random.nextInt(4)) {
-            case 0 -> EntityType.SKELETON;
-            case 1 -> EntityType.SPIDER;
-            case 2 -> ModEntities.ECHO.get();
-            default -> EntityType.ZOMBIE;
-        };
+        EntityType<? extends Mob> t = l.random.nextInt(3) == 0 ? ModEntities.ECHO.get() : ModEntities.SLEEPWALKER.get();
         Mob m = t.create(l);
         if (m == null) return;
         m.moveTo(x, y, z, l.random.nextFloat() * 360, 0);
         m.addTag("nightdebt_crack");
         m.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20 * 60 * 10, 0, false, false));
-        if (t == EntityType.SKELETON) m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.BOW));
         l.addFreshEntity(m);
         l.sendParticles(ParticleTypes.LARGE_SMOKE, x, y + 1, z, 12, 0.3, 0.6, 0.3, 0.01);
     }
@@ -209,7 +203,7 @@ public final class Cracks {
                 l.addFreshEntity(ie);
             }
             ServerPlayer p = (ServerPlayer) l.getNearestPlayer(c, 64);
-            if (p != null) Story.onSealed(p);
+            Story.onSealed(l.getServer());
         }
         NightDebt.LOG.info("[CRACK] shut at {} sealed={}", c.blockPosition(), sealed);
         c.discard();
@@ -218,7 +212,7 @@ public final class Cracks {
     /** once a second, while the cracks are part of the story: keep as many open as the debt calls for */
     public static void director(ServerPlayer p) {
         ServerLevel l = p.serverLevel();
-        if (l.dimension() != net.minecraft.world.level.Level.OVERWORLD || Story.talking(p)) return;
+        if (!Story.inHollow(p) || Story.talking(p)) return;
         int want = Math.min(5, 1 + Debt.debt(p) / 2);
         int have = around(l, p.position(), 200).size();
         if (have >= want || l.random.nextInt(25) != 0) return;

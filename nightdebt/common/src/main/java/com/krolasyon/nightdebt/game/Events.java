@@ -39,11 +39,11 @@ public final class Events {
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("nightdebt").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("start").executes(c -> { Story.start(c.getSource().getPlayerOrException()); return 1; }))
+                .then(Commands.literal("start").executes(c -> { Story.start(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("stage").then(Commands.argument("s", StringArgumentType.word())
                         .executes(c -> { Story.jump(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "s")); return 1; })))
                 .then(Commands.literal("debt").then(Commands.argument("n", IntegerArgumentType.integer(0, 99))
-                        .executes(c -> { Debt.setDebt(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n")); return 1; })))
+                        .executes(c -> { Debt.setDebt(c.getSource().getServer(), IntegerArgumentType.getInteger(c, "n")); return 1; })))
                 .then(Commands.literal("wake").then(Commands.argument("n", IntegerArgumentType.integer(0, 100))
                         .executes(c -> { ServerPlayer p = c.getSource().getPlayerOrException(); Debt.d(p).putFloat("wake", IntegerArgumentType.getInteger(c, "n")); Debt.sync(p); return 1; })))
                 .then(Commands.literal("crack").executes(c -> {
@@ -61,26 +61,29 @@ public final class Events {
                 .then(Commands.literal("down").executes(c -> { Story.goDown(c.getSource().getPlayerOrException()); return 1; })));
     }
 
-    /** a new player in a new world wakes in the village at once: the story is the game */
+    /** the first player in a new world starts the story; anyone who joins later is brought into it */
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Debt.sync(p);
         String test = System.getProperty("nightdebt.autotest", "");
-        if (!test.isEmpty() && !test.contains("story")) return;
-        var d = p.getPersistentData();
-        if (d.getBoolean("nightdebt_began") || d.contains("nightdebt_story")) {
-            // where the story left off
-            String obj = Story.st(p).getString("obj");
-            if (!obj.isEmpty()) Story.later(40, () -> Story.obj(p, obj, Story.st(p).getString("obj_a")));
-            Story.later(40, () -> Net0.act(p));
+        if (!test.isEmpty() && !test.contains("story") && !test.contains("mut")) return;
+        var s = p.server;
+        String stage = Story.stage(s);
+        // a world that was closed while the Hollow was still being made: make it again
+        if (stage.equals("preparing") && !Story.preparing()) stage = "";
+        if (stage.isEmpty()) {
+            Story.later(40, () -> { if (!p.hasDisconnected() && !Story.preparing() && (Story.stage(s).isEmpty() || Story.stage(s).equals("preparing"))) Story.start(s); else if (!p.hasDisconnected() && !Story.inHollow(p)) Story.join(p); });
             return;
         }
-        d.putBoolean("nightdebt_began", true);
-        Story.later(40, () -> { if (!p.hasDisconnected()) Story.start(p); });
+        if (Story.running(s) && !Story.inHollow(p)) Story.later(40, () -> { if (!p.hasDisconnected()) Story.join(p); });
+        else if (Story.running(s)) Story.later(40, () -> {
+            String obj = Story.world(s).getString("obj");
+            if (!obj.isEmpty()) Story.obj(p, obj, Story.world(s).getString("obj_a"));
+            Debt.sync(p);
+        });
     }
 
-    /** the story lives on the player: carry it over to the one who respawns */
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone e) {
         var from = e.getOriginal().getPersistentData();
@@ -96,8 +99,22 @@ public final class Events {
         if (d.getBoolean("nightdebt_died_in_vault")) {
             d.putBoolean("nightdebt_died_in_vault", false);
             p.server.execute(() -> Story.onVaultDeath(p));
+        } else if (Story.running(p.server) && !Story.inHollow(p)) {
+            // the Hollow does not let go of you that easily
+            p.server.execute(() -> Story.join(p));
         }
         Story.later(20, () -> Debt.sync(p));
+    }
+
+    /** only the Hollow's own things walk there: nothing of ours */
+    @SubscribeEvent
+    public static void onJoinLevel(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+        if (e.getLevel().isClientSide() || e.getLevel().dimension() != Sets.HOLLOW) return;
+        var en = e.getEntity();
+        if (en instanceof net.minecraft.world.entity.monster.Enemy) {
+            var id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(en.getType());
+            if (id != null && !id.getNamespace().equals(NightDebt.MODID)) e.setCanceled(true);
+        }
     }
 
     // ------------------------------------------------------------------ sleep
@@ -111,14 +128,15 @@ public final class Events {
         }
     }
 
-    /** the night was slept through: everyone who slept owes it */
+    /** the night was slept through in the Hollow: its time is the world's time, so the morning is made there; the world owes it */
     @SubscribeEvent
     public static void onSleepDone(SleepFinishedTimeEvent e) {
-        if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel l)) return;
-        for (ServerPlayer p : l.players()) if (p.isSleeping() && Story.running(p)) {
-            Debt.slept(p);
-            Story.later(5, () -> Story.onSlept(p));
-        }
+        if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel l) || l.dimension() != Sets.HOLLOW) return;
+        var s = l.getServer();
+        s.overworld().setDayTime(e.getNewTime());
+        if (!Story.running(s)) return;
+        Debt.nightSlept(s);
+        Story.later(5, () -> Story.onSlept(s));
     }
 
     // ------------------------------------------------------------------ hands on things
@@ -158,8 +176,6 @@ public final class Events {
         if (e.getEntity() instanceof ServerPlayer p) NightDebt.LOG.info("[DEATH] {} in {}", p.getName().getString(), p.level().dimension().location());
     }
 
-    /** small helper: tell the client which act it is (after a reload) */
-    static final class Net0 {
-        static void act(ServerPlayer p) { Debt.sync(p); }
-    }
+    @SubscribeEvent
+    public static void onServerStop(net.minecraftforge.event.server.ServerStoppedEvent e) { Story.reset(); }
 }
