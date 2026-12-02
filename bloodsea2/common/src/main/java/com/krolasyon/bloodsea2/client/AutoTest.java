@@ -118,6 +118,17 @@ public final class AutoTest {
             cue(20, () -> Minecraft.getInstance().stop());
             return;
         }
+        if (mode.contains("mp")) {
+            // on a dedicated server: the story starts by itself for whoever joins; a look round, then to the lights
+            cue(500, () -> shot("mp_join"));
+            cue(300, () -> shot("mp_join2"));
+            cue(5, () -> Minecraft.getInstance().player.connection.sendCommand("bloodsea2 stage lights"));
+            cue(500, () -> shot("mp_lights"));
+            cue(5, () -> Minecraft.getInstance().player.connection.sendCommand("bloodsea2 stage swallow"));
+            cue(900, () -> shot("mp_stomach"));
+            cue(20, () -> Minecraft.getInstance().stop());
+            return;
+        }
         if (mode.contains("beasts")) {
             cue(400, () -> cmd("bloodsea2 stage lights"));
             cue(200, () -> { cmd("gamemode survival"); cmd("effect give @s resistance 99999 4 true"); cmd("effect give @s saturation 99999 0 true"); });
@@ -291,7 +302,8 @@ public final class AutoTest {
             if (!created && mc.screen instanceof TitleScreen && ++menu > 40) {
                 created = true;
                 try {
-                    TestWorld.create("bloodsea2_test_" + System.currentTimeMillis() % 100000);
+                    if (mode.contains("mp")) TestWorld.connect("127.0.0.1:25565");
+                    else TestWorld.create("bloodsea2_test_" + System.currentTimeMillis() % 100000);
                 } catch (Throwable t) {
                     BloodSea2.LOG.error("[AUTOTEST] world creation failed", t);
                     mc.stop();
