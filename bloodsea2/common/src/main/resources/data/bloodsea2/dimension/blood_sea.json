@@ -1,0 +1,14 @@
+{
+ "type": "bloodsea2:blood_sea",
+ "generator": {
+  "type": "bloodsea2:blood_sea",
+  "biome_source": {
+   "type": "bloodsea2:regions",
+   "drift": "bloodsea2:drift",
+   "bones": "bloodsea2:bones",
+   "leviathan": "bloodsea2:leviathan",
+   "edge": "bloodsea2:edge",
+   "mirage": "bloodsea2:mirage"
+  }
+ }
+}

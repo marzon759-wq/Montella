@@ -1,0 +1,234 @@
+package com.krolasyon.bloodsea2.client;
+
+import com.krolasyon.bloodsea2.BloodSea2;
+import com.krolasyon.bloodsea2.compat.TestWorld;
+import com.krolasyon.bloodsea2.world.Regions;
+import com.krolasyon.bloodsea2.world.SeaShape;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Development only: with -Dbloodsea2.autotest=<mode> the client makes a world and plays it by itself.
+ *   tour      - pictures of every island, lighthouse, the wreck, the creatures
+ *   play      - the whole story, the way a player does it (right-clicks on the radio, the cans, the lamps), to an ending
+ *               (-Dbloodsea2.ending=shore|white|tide)
+ *   menu      - the title screen
+ */
+public final class AutoTest {
+    private static String mode = null;
+    private static int menu = 0, n = 0, at = 0;
+    private static boolean created = false;
+    private static final List<Object[]> cues = new ArrayList<>();
+    public static float zoom = -1;
+
+    private AutoTest() {}
+
+    public static void init() {
+        mode = System.getProperty("bloodsea2.autotest");
+        if (mode == null || mode.isEmpty()) { mode = null; return; }
+        BloodSea2.LOG.info("[AUTOTEST] {}", mode);
+        build();
+    }
+
+    static void cue(int delay, Runnable r) { at += delay; cues.add(new Object[]{at, r}); }
+
+    static void cmd(String c) {
+        Minecraft mc = Minecraft.getInstance();
+        var s = mc.getSingleplayerServer();
+        if (s == null || mc.player == null) return;
+        s.execute(() -> {
+            ServerPlayer p = s.getPlayerList().getPlayer(mc.player.getUUID());
+            if (p != null) s.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c);
+        });
+    }
+
+    static void shot(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        BloodSea2.LOG.info("[AUTOTEST] shot {} at {}", name, mc.player == null ? "-" : mc.player.position());
+        Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), c -> {});
+    }
+
+    static void tp(double x, double y, double z, float yaw, float pitch) {
+        cmd("execute in bloodsea2:blood_sea run tp @s " + x + " " + y + " " + z + " " + yaw + " " + pitch);
+    }
+
+    static void view(String name, double x, double y, double z, float yaw, float pitch, int time) {
+        cue(5, () -> cmd("time set " + time));
+        cue(5, () -> tp(x, y, z, yaw, pitch));
+        cue(160, () -> shot(name));
+    }
+
+    /** right-click a block the way a player does */
+    static void click(BlockPos b) {
+        Minecraft mc = Minecraft.getInstance();
+        var hit = new BlockHitResult(Vec3.atCenterOf(b), Direction.UP, b, false);
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    /** stand next to a block, look at it, right-click it */
+    static void goClick(String name, BlockPos b, int wait) {
+        cue(5, () -> tp(b.getX() + 1.5, b.getY(), b.getZ() + 0.5, 90, 30));
+        cue(wait, () -> { click(b); BloodSea2.LOG.info("[AUTOTEST] clicked {} at {}", name, b); });
+        cue(30, () -> shot("p_" + name));
+    }
+
+    static void state(String what) {
+        Minecraft mc = Minecraft.getInstance();
+        var s = mc.getSingleplayerServer();
+        if (s == null) return;
+        s.execute(() -> BloodSea2.LOG.info("[PLAYTEST] {}: stage={} lit={} oil(wreck)={} blood={}", what,
+                com.krolasyon.bloodsea2.story.Story.stage(s), com.krolasyon.bloodsea2.story.Story.litCount(s),
+                com.krolasyon.bloodsea2.story.Story.oil(s, "wreck"), ClientState.blood));
+    }
+
+    private static void build() {
+        at = 60;
+        if (mode.contains("tour")) {
+            cue(200, () -> cmd("gamemode spectator"));
+            view("t_wreck_isle", 30, 95, 70, 150, 30, 3000);
+            view("t_margaret", 22, 72, 52, 140, 18, 1000);
+            view("t_wheelhouse", 14.5, SeaShape.radioPos().getY() - 0.5, 36.5, -90, 15, 3000);
+            view("t_hold", -6, 61.5, 37.5, -90, 20, 3000);
+            view("t_lighthouse_wreck", 22, 80, -6, 135, 10, 13000);
+            view("t_lamproom", 4.5 + 2.5, SeaShape.lampY(Regions.WRECK) + 1.2, -26.5 + 2.5, 135, 25, 6000);
+            view("t_stair", 4.5, SeaShape.lampY(Regions.WRECK) - 12, -26.5 + 2.2, 0, 60, 6000);
+            view("t_bone_isle", 50, 100, -380, 135, 25, 3000);
+            view("t_bone_ground", 10, 78, -420, 200, 15, 1000);
+            view("t_reef", 470, 90, 200, 150, 25, 3000);
+            view("t_reef_close", 445, 68, 150, 160, 10, 23000);
+            view("t_eye_isle", -380, 100, 160, 110, 22, 3000);
+            view("t_eye_top", -405, 86, 125, 100, 8, 5000);
+            view("t_deep", 40, 90, 390, 160, 15, 3000);
+            view("t_night_wreck", 16, 74, 20, 200, 5, 18000);
+            cue(20, () -> {
+                cmd("bloodsea2 stage deep");
+            });
+            cue(200, () -> {});
+            view("t_beams", 0, 150, 160, 180, 15, 15000);
+            view("t_beams_day", 0, 120, 0, 180, 5, 4000);
+            cue(20, () -> Minecraft.getInstance().stop());
+            return;
+        }
+        if (mode.contains("play")) {
+            String ending = System.getProperty("bloodsea2.ending", "shore");
+            cue(400, () -> { state("woke"); shot("p_wake"); });
+            cue(300, () -> shot("p_wake2"));
+            // the radio
+            goClick("radio", SeaShape.radioPos(), 40);
+            cue(700, () -> { state("after radio"); shot("p_radio_after"); });
+            // the three cans on Wreck Isle
+            for (SeaShape.Oil o : SeaShape.OIL) if (o.isle().equals("wreck")) goClick("oil_" + o.x(), SeaShape.oilPos(o), 60);
+            cue(40, () -> state("three cans"));
+            goClick("lamp_wreck", SeaShape.lampPos(Regions.WRECK), 60);
+            cue(80, () -> { tp(14, SeaShape.lampY(Regions.WRECK) + 1, -16, 135, 10); });
+            cue(120, () -> { shot("p_lit_wreck"); state("lit wreck"); });
+            cue(900, () -> state("after anna"));
+            // the other islands: a look at each thing, then their cans and lamps
+            cue(5, () -> cmd("time set 3000"));
+            for (String isle : new String[]{"bone", "reef", "eye"}) {
+                Regions.Isle i = Regions.isle(isle);
+                cue(5, () -> tp(i.x() + 0.5, SeaShape.groundAt(i.x(), i.z()) + 1.2, i.z() + 0.5, 0, 0));
+                cue(400, () -> { shot("p_" + isle + "_arrive"); state("on " + isle); });
+                for (SeaShape.Oil o : SeaShape.OIL) if (o.isle().equals(isle)) goClick("oil_" + o.x(), SeaShape.oilPos(o), 60);
+                goClick("lamp_" + isle, SeaShape.lampPos(i), 60);
+                cue(200, () -> state("lit " + isle));
+            }
+            cue(400, () -> { shot("p_all_lit"); state("all lit"); });
+            cue(1400, () -> state("deep told"));
+            // to the Deep
+            cue(5, () -> tp(Regions.DEEP_X + 0.5, 64, Regions.DEEP_Z - 40.5, 0, 0));
+            cue(140, () -> shot("p_rising"));
+            cue(110, () -> shot("p_rising2"));
+            cue(60, () -> shot("p_roar"));
+            cue(500, () -> { shot("p_stomach_land"); state("in stomach"); });
+            cue(20, () -> cmd("bloodsea2 goto room"));
+            cue(120, () -> shot("p_white_room"));
+            cue(5, () -> {
+                Minecraft mc = Minecraft.getInstance();
+                for (var e : mc.level.entitiesForRendering())
+                    if (e instanceof com.krolasyon.bloodsea2.entity.ActorEntity a) {
+                        mc.gameMode.interact(mc.player, a, InteractionHand.MAIN_HAND);
+                        BloodSea2.LOG.info("[AUTOTEST] spoke to Elias");
+                    }
+            });
+            cue(80, () -> shot("p_elias"));
+            cue(5, () -> cmd("bloodsea2 goto heart"));
+            cue(160, () -> shot("p_heart"));
+            switch (ending) {
+                case "white" -> {
+                    cue(5, () -> cmd("bloodsea2 goto room"));
+                    cue(80, () -> click(com.krolasyon.bloodsea2.story.Stomach.roomPos()));
+                }
+                case "tide" -> {
+                    cue(5, () -> cmd("bloodsea2 blood 100"));
+                    cue(20, () -> {
+                        var s = Minecraft.getInstance().getSingleplayerServer();
+                        var w = com.krolasyon.bloodsea2.story.Story.world(s);
+                        tp(w.getInt("pool_x") + 0.5, w.getInt("pool_y") + 0.2, w.getInt("pool_z") + 0.5, 90, 0);
+                    });
+                }
+                default -> {
+                    cue(5, () -> cmd("item replace entity @s weapon.mainhand with bloodsea2:flame"));
+                    cue(20, () -> click(com.krolasyon.bloodsea2.story.Stomach.heartPos().west(3)));
+                    cue(5, () -> {
+                        BlockPos h = com.krolasyon.bloodsea2.story.Stomach.heartPos();
+                        for (int dx = -6; dx <= 0; dx++) {
+                            BlockPos q = h.offset(dx, 0, 0);
+                            if (Minecraft.getInstance().level.getBlockState(q).getBlock() == com.krolasyon.bloodsea2.registry.ModBlocks.HEART.get()) {
+                                click(q);
+                                break;
+                            }
+                        }
+                    });
+                }
+            }
+            cue(60, () -> shot("p_end_" + ending));
+            cue(200, () -> shot("p_end_" + ending + "_screen"));
+            cue(300, () -> shot("p_end_" + ending + "_screen2"));
+            cue(5, () -> { if (Minecraft.getInstance().screen instanceof EndingScreen es) es.keyPressed(256, 0, 0); });
+            cue(120, () -> { shot("p_after_" + ending); state("after ending"); });
+            cue(20, () -> Minecraft.getInstance().stop());
+        }
+    }
+
+    public static void tick() {
+        if (mode == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            if (mode.contains("menu")) {
+                if (mc.screen instanceof TitleScreen) {
+                    menu++;
+                    if (menu == 80) Screenshot.grab(mc.gameDirectory, "m_menu.png", mc.getMainRenderTarget(), c -> {});
+                    if (menu == 82 && mc.screen instanceof TitleMenu tm) tm.forceEye();
+                    if (menu == 150) Screenshot.grab(mc.gameDirectory, "m_menu_eye.png", mc.getMainRenderTarget(), c -> {});
+                    if (menu == 160) mc.stop();
+                }
+                return;
+            }
+            if (!created && mc.screen instanceof TitleScreen && ++menu > 40) {
+                created = true;
+                try {
+                    TestWorld.create("bloodsea2_test_" + System.currentTimeMillis() % 100000);
+                } catch (Throwable t) {
+                    BloodSea2.LOG.error("[AUTOTEST] world creation failed", t);
+                    mc.stop();
+                }
+            }
+            return;
+        }
+        n++;
+        for (Object[] c : cues) if ((int) c[0] == n) {
+            try { ((Runnable) c[1]).run(); } catch (Throwable t) { BloodSea2.LOG.error("[AUTOTEST] cue failed", t); }
+        }
+    }
+}

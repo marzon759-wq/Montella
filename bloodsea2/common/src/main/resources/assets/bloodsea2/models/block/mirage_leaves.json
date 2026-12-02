@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/leaves",
+ "textures": {
+  "all": "bloodsea2:block/mirage_leaves"
+ }
+}

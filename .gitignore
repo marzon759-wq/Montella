@@ -47,3 +47,8 @@ nightdebt/*.zip
 nightdebt/*.mp4
 nightdebt/dist/
 nightdebt/forge-srv/
+
+# Blood Sea II
+bloodsea2/tools/__pycache__/
+bloodsea2/tools/out/
+bloodsea2/tools/prev/
