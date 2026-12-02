@@ -223,7 +223,11 @@ public final class Stomach {
 
     static BlockPos chair() { return room().offset(0, 0, 0); }
 
-    static BlockPos heartCentre() { return at(HEART_X + 3, (int) Math.floor(cy(HEART_X)) + 2, (int) Math.floor(cz(HEART_X))); }
+    /** sitting on the chamber's floor, half sunk into it, so it can be reached */
+    static BlockPos heartCentre() {
+        BlockPos f = floorAt(null, HEART_X + 3, (int) Math.floor(cz(HEART_X)));
+        return f != null ? f.above(2) : at(HEART_X + 3, (int) Math.floor(cy(HEART_X)) - 6, (int) Math.floor(cz(HEART_X)));
+    }
 
     /** its heart: a great knot of red, veined, beating, with a pool of blood before it */
     static void heart(ServerLevel l) {
