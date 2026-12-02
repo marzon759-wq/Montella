@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#556}</style>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+// Bedrock geometry renderer: bones (pivot, rotation), cubes (origin, size, per-face uv, rotation around pivot).
+// Bedrock draws file +x as world -x: the whole model is mirrored on x here, as in the game.
+const P = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const W = P.w || 900, H = P.h || 600;
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(P.bg || 0x8aa0c8);
+scene.add(new THREE.AmbientLight(0xffffff, P.amb || 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(3, 10, 5); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(P.fov || 35, W / H, 0.1, 500);
+cam.position.set(...P.cam); cam.lookAt(...(P.look || [0, 0, 0]));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({color: P.floor || 0xbbbbbb}));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -0.01; if (!P.nofloor) scene.add(floor);
+const loader = new THREE.TextureLoader();
+const D = Math.PI / 180;
+async function load(u) { return (await fetch(u)).json(); }
+function faceUV(geom, face, f, tw, th) {
+  // BoxGeometry face order: +x, -x, +y, -y, +z, -z ; bedrock: east(+x) west up down south(+z) north
+  const names = ['east', 'west', 'up', 'down', 'south', 'north'];
+  const uv = geom.attributes.uv;
+  const fu = f[names[face]];
+  if (!fu) return;
+  const [u, v] = fu.uv, [uw, vh] = fu.uv_size;
+  const u0 = u / tw, u1 = (u + uw) / tw, v0 = 1 - v / th, v1 = 1 - (v + vh) / th;
+  const base = face * 4; // vertices: (0) top-left (1) top-right (2) bottom-left (3) bottom-right
+  uv.setXY(base, u0, v0); uv.setXY(base + 1, u1, v0); uv.setXY(base + 2, u0, v1); uv.setXY(base + 3, u1, v1);
+}
+async function addModel(spec) {
+  const g = (await load(spec.geo))['minecraft:geometry'][0];
+  const tw = g.description.texture_width, th = g.description.texture_height;
+  const tex = loader.load(spec.tex); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshLambertMaterial({map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide});
+  const root = new THREE.Group(); root.scale.set(-1 / 16, 1 / 16, 1 / 16);
+  const bones = {};
+  for (const b of g.bones) {
+    const grp = new THREE.Group(); grp.userData = b; bones[b.name] = grp;
+  }
+  for (const b of g.bones) {
+    const grp = bones[b.name];
+    const pose = (spec.pose || {})[b.name] || {};
+    const piv = b.pivot || [0, 0, 0];
+    // a bone: translate to pivot, rotate, translate back, then its pose offset
+    const inner = new THREE.Group();
+    grp.position.set(piv[0] + (pose.pos ? pose.pos[0] : 0), piv[1] + (pose.pos ? pose.pos[1] : 0), piv[2] + (pose.pos ? pose.pos[2] : 0));
+    const r = b.rotation || [0, 0, 0], pr = pose.rot || [0, 0, 0];
+    // Bedrock (as GeckoLib renders it): x mirrored, rotations (-x, -y, z) in the mirrored space = (-x, y, -z) here
+    grp.rotation.set(-(r[0] + pr[0]) * D, (r[1] + pr[1]) * D, -(r[2] + pr[2]) * D, 'ZYX');
+    inner.position.set(-piv[0], -piv[1], -piv[2]); grp.add(inner); grp.userData.inner = inner;
+    for (const c of b.cubes || []) {
+      const [sx, sy, sz] = c.size;
+      const geo = new THREE.BoxGeometry(Math.max(sx, 0.01), Math.max(sy, 0.01), Math.max(sz, 0.01));
+      for (let f = 0; f < 6; f++) faceUV(geo, f, c.uv || {}, tw, th);
+      const m = new THREE.Mesh(geo, mat);
+      const o = c.origin;
+      const holder = new THREE.Group();
+      const cp = c.pivot || [0, 0, 0];
+      holder.position.set(cp[0], cp[1], cp[2]);
+      const cr = c.rotation || [0, 0, 0];
+      holder.rotation.set(-cr[0] * D, cr[1] * D, -cr[2] * D, 'ZYX');
+      m.position.set(o[0] + sx / 2 - cp[0], o[1] + sy / 2 - cp[1], o[2] + sz / 2 - cp[2]);
+      holder.add(m); inner.add(holder);
+    }
+  }
+  for (const b of g.bones) {
+    const parent = b.parent ? bones[b.parent].userData.inner : root;
+    parent.add(bones[b.name]);
+  }
+  root.position.set(...(spec.at || [0, 0, 0]));
+  scene.add(root);
+}
+for (const s of P.models) await addModel(s);
+await new Promise(r => setTimeout(r, 400));
+renderer.render(scene, cam);
+document.title = 'done';
+</script></body></html>
