@@ -276,7 +276,20 @@ public final class Story {
         Blood.sync(p);
         later(5, () -> sendObj(p));
         if (n > 0) later(60, () -> say(p, "w.join"));
+        later(900, () -> app(p));
         pip(sea);
+    }
+
+    /** once per player, a quiet line in the chat with the app this is brought to you by (click to open) */
+    static void app(ServerPlayer p) {
+        if (p.hasDisconnected() || p.getPersistentData().getBoolean("bloodsea2_app")) return;
+        p.getPersistentData().putBoolean("bloodsea2_app", true);
+        String url = "https://play.google.com/store/apps/details?id=com.kyvix.photoeditor&hl=tr";
+        net.minecraft.network.chat.MutableComponent link = net.minecraft.network.chat.Component.translatable("bs2.app.link")
+                .withStyle(st -> st.withColor(0xE8B060).withUnderlined(true)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.OPEN_URL, url))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, net.minecraft.network.chat.Component.literal(url))));
+        p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("bs2.app.by").withStyle(st -> st.withColor(0x9A7A6A)).append(" ").append(link));
     }
 
     /** Pip is on the Margaret's deck, waiting, as she has been since the first game */

@@ -245,6 +245,8 @@ PLAIN = {
     "bs2.ending.label": ("Ending %s of %s", "Son %s / %s"),
     "bs2.ending.skip": ("ESC to skip", "Geçmek için ESC"),
     "bs2.wake.title": ("BLOOD SEA II", "KAN DENİZİ II"), "bs2.wake.sub": ("THE RED SHORE", "KIZIL KIYI"),
+    "bs2.app.by": ("Blood Sea II is brought to you by Kyvix Photo Editor.", "Blood Sea II, Kyvix Photo Editor'ın katkılarıyla."),
+    "bs2.app.link": ("[Open on Google Play]", "[Google Play'de aç]"),
     # menu
     "menu.bloodsea.start": ("Wake Up", "Uyan"), "menu.bloodsea.multiplayer": ("Other Survivors", "Diğer Kazazedeler"),
     "menu.bloodsea.settings": ("Settings", "Ayarlar"), "menu.bloodsea.quit": ("Let Go", "Bırak"),
