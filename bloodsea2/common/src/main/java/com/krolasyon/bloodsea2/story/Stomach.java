@@ -215,6 +215,12 @@ public final class Stomach {
 
     public static BlockPos heartPos() { return heartCentre(); }
 
+    /** the floor just in front of the heart */
+    public static BlockPos heartFront(ServerLevel l) {
+        BlockPos f = floorAt(l, HEART_X - 3, (int) cz(HEART_X) + 4);
+        return f == null ? heartCentre().west(5) : f;
+    }
+
     static BlockPos chair() { return room().offset(0, 0, 0); }
 
     static BlockPos heartCentre() { return at(HEART_X + 3, (int) Math.floor(cy(HEART_X)) + 2, (int) Math.floor(cz(HEART_X))); }

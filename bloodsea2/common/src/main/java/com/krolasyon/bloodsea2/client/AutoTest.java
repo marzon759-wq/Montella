@@ -154,6 +154,7 @@ public final class AutoTest {
             cue(140, () -> shot("p_rising"));
             cue(110, () -> shot("p_rising2"));
             cue(60, () -> shot("p_roar"));
+            cue(200, () -> cmd("bloodsea2 stage rise"));
             cue(500, () -> { shot("p_stomach_land"); state("in stomach"); });
             cue(20, () -> {
                 BlockPos r = com.krolasyon.bloodsea2.story.Stomach.roomPos();
@@ -171,9 +172,13 @@ public final class AutoTest {
             cue(80, () -> shot("p_elias"));
             cue(5, () -> cmd("bloodsea2 goto heart"));
             cue(160, () -> shot("p_heart"));
+            cue(5, () -> cmd("bloodsea2 goto heartfront"));
             cue(5, () -> {
+                var pl = Minecraft.getInstance().player;
                 BlockPos h = com.krolasyon.bloodsea2.story.Stomach.heartPos();
-                tp(h.getX() - 6.5, h.getY() - 1, h.getZ() + 0.5, -90, 0);
+                float yaw = (float) Math.toDegrees(Math.atan2(-(h.getX() + 0.5 - pl.getX()), h.getZ() + 0.5 - pl.getZ()));
+                pl.setYRot(yaw);
+                pl.setXRot(-10);
             });
             cue(40, () -> {
                 shot("p_heart_close");
@@ -197,11 +202,14 @@ public final class AutoTest {
                 }
                 default -> {
                     cue(5, () -> cmd("item replace entity @s weapon.mainhand with bloodsea2:flame"));
-                    cue(20, () -> click(com.krolasyon.bloodsea2.story.Stomach.heartPos().west(3)));
+
                     cue(5, () -> {
                         BlockPos h = com.krolasyon.bloodsea2.story.Stomach.heartPos();
-                        for (int dx = -6; dx <= 0; dx++) {
-                            BlockPos q = h.offset(dx, 0, 0);
+                        var pl = Minecraft.getInstance().player;
+                        java.util.List<BlockPos> cand = new java.util.ArrayList<>();
+                        for (BlockPos q : BlockPos.betweenClosed(h.offset(-5, -5, -5), h.offset(5, 5, 5))) cand.add(q.immutable());
+                        cand.sort(java.util.Comparator.comparingDouble(q -> q.distToCenterSqr(pl.getEyePosition())));
+                        for (BlockPos q : cand) {
                             if (Minecraft.getInstance().level.getBlockState(q).getBlock() == com.krolasyon.bloodsea2.registry.ModBlocks.HEART.get()) {
                                 click(q);
                                 BloodSea2.LOG.info("[AUTOTEST] clicked heart at {}", q);

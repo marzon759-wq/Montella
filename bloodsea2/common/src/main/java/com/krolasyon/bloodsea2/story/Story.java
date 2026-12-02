@@ -553,6 +553,7 @@ public final class Story {
                 deep(s);
             }
             case "swallow" -> { jump(p, "deep"); later(40, () -> Swallow.begin(s)); }
+            case "rise" -> { if (stage(s).equals("deep") && once(s, "rise")) Swallow.begin(s); }
             default -> {
                 if (st.startsWith("oil_")) for (int k = 0; k < 3; k++) giveOil(s, st.substring(4));
             }

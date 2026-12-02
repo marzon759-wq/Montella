@@ -51,7 +51,7 @@ public final class SeaEvents {
         c.then(Commands.literal("stage").requires(s -> s.hasPermission(2)).then(Commands.argument("name", StringArgumentType.word())
                 .executes(ctx -> { Story.jump(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "name")); return 1; })));
         c.then(Commands.literal("goto").requires(s -> s.hasPermission(2)).then(Commands.argument("isle", StringArgumentType.word())
-                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(new String[]{"wreck", "bone", "reef", "eye", "deep", "lamp_wreck", "lamp_bone", "lamp_reef", "lamp_eye", "radio", "stomach", "room", "heart"}, b))
+                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(new String[]{"wreck", "bone", "reef", "eye", "deep", "lamp_wreck", "lamp_bone", "lamp_reef", "lamp_eye", "radio", "stomach", "room", "heart", "heartfront"}, b))
                 .executes(ctx -> { go(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "isle")); return 1; })));
         c.then(Commands.literal("blood").requires(s -> s.hasPermission(2)).then(Commands.argument("v", IntegerArgumentType.integer(-100, 100))
                 .executes(ctx -> { var p = ctx.getSource().getPlayerOrException(); Blood.add(p, IntegerArgumentType.getInteger(ctx, "v") - Blood.level(p)); return 1; })));
@@ -102,6 +102,7 @@ public final class SeaEvents {
             case "stomach" -> Stomach.landing();
             case "room" -> Stomach.roomPos().above().south(3);
             case "heart" -> Stomach.heartPos().west(14);
+            case "heartfront" -> Stomach.heartFront(sea);
             default -> {
                 if (where.startsWith("lamp_")) {
                     Regions.Isle i = Regions.isle(where.substring(5));
