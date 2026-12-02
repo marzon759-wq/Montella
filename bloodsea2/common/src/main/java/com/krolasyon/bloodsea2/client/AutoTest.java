@@ -119,6 +119,53 @@ public final class AutoTest {
             cue(20, () -> Minecraft.getInstance().stop());
             return;
         }
+        if (mode.contains("beasts")) {
+            cue(400, () -> cmd("bloodsea2 stage lights"));
+            cue(200, () -> { cmd("gamemode survival"); cmd("effect give @s resistance 99999 4 true"); cmd("effect give @s saturation 99999 0 true"); });
+            cue(10, () -> cmd("time set 18000"));
+            cue(5, () -> tp(-12.5, SeaShape.groundAt(-12, -6) + 1, -6.5, 0, 5));
+            cue(60, () -> cmd("execute in bloodsea2:blood_sea run summon bloodsea2:drowned -12.5 " + (SeaShape.groundAt(-12, 6) + 1) + " 6.5"));
+            cue(80, () -> shot("b_drowned_back"));
+            cue(5, () -> cmd("bloodsea2 debug state 1"));
+            cue(30, () -> shot("b_drowned_call"));
+            cue(5, () -> tp(-12.5, SeaShape.groundAt(-12, 2) + 1, 2.0, 0, 5));
+            cue(14, () -> shot("b_drowned_turn"));
+            cue(12, () -> shot("b_drowned_turn2"));
+            cue(20, () -> shot("b_drowned_chase"));
+            cue(20, () -> shot("b_drowned_grab"));
+            cue(5, () -> cmd("kill @e[type=bloodsea2:drowned]"));
+            cue(10, () -> cmd("time set 3000"));
+            cue(5, () -> tp(0.5, SeaShape.groundAt(0, -400) + 1, -399.5, 180, 0));
+            cue(80, () -> cmd("bloodsea2 summon gatherer"));
+            cue(120, () -> shot("b_gatherer"));
+            cue(60, () -> shot("b_gatherer2"));
+            cue(5, () -> cmd("kill @e[type=bloodsea2:gatherer]"));
+            cue(5, () -> cmd("execute in bloodsea2:blood_sea run summon bloodsea2:raft 410.5 62.7 150.5"));
+            cue(5, () -> tp(410.5, 64, 150.5, 0, 10));
+            cue(20, () -> cmd("ride @s mount @e[type=bloodsea2:raft,limit=1,sort=nearest]"));
+            cue(120, () -> shot("b_hair"));
+            cue(60, () -> shot("b_hair2"));
+            cue(5, () -> { var pl = Minecraft.getInstance().player; pl.setYRot(pl.getYRot() + 180); });
+            cue(50, () -> shot("b_tide_mother"));
+            cue(30, () -> shot("b_tide_mother2"));
+            cue(30, () -> shot("b_tide_mother3"));
+            cue(5, () -> cmd("kill @e[type=bloodsea2:tide_mother]"));
+            cue(5, () -> cmd("dismount @s"));
+            cue(5, () -> cmd("time set 5000"));
+            cue(5, () -> tp(-420.5, SeaShape.groundAt(-420, 120) + 1, 120.5, 90, -25));
+            cue(1900, () -> shot("b_eye_horn"));
+            cue(90, () -> shot("b_eye_open"));
+            cue(60, () -> shot("b_marked"));
+            cue(200, () -> shot("b_marked2"));
+            cue(5, () -> cmd("bloodsea2 blood 60"));
+            cue(5, () -> cmd("time set 6000"));
+            cue(5, () -> tp(-3.5, SeaShape.groundAt(-4, 26) + 1, 26.5, 0, 20));
+            cue(60, () -> shot("b_blood60"));
+            cue(5, () -> cmd("bloodsea2 blood 100"));
+            cue(60, () -> shot("b_blood100"));
+            cue(20, () -> Minecraft.getInstance().stop());
+            return;
+        }
         if (mode.contains("play")) {
             String ending = System.getProperty("bloodsea2.ending", "shore");
             cue(400, () -> { state("woke"); shot("p_wake"); });

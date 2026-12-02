@@ -39,6 +39,12 @@ public final class Blood {
 
     public static int stage(float v) { return v >= 100 ? 4 : v >= 75 ? 3 : v >= 50 ? 2 : v >= 25 ? 1 : 0; }
 
+    /** development: set it outright, creative or not */
+    public static void set(ServerPlayer p, float v) {
+        d(p).putFloat("v", Math.max(0, Math.min(100, v)));
+        sync(p);
+    }
+
     public static void add(ServerPlayer p, float n) {
         if (p.isCreative() || p.isSpectator()) return;
         float before = level(p);

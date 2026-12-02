@@ -54,7 +54,7 @@ public final class SeaEvents {
                 .suggests((ctx, b) -> SharedSuggestionProvider.suggest(new String[]{"wreck", "bone", "reef", "eye", "deep", "lamp_wreck", "lamp_bone", "lamp_reef", "lamp_eye", "radio", "stomach", "room", "heart", "heartfront"}, b))
                 .executes(ctx -> { go(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "isle")); return 1; })));
         c.then(Commands.literal("blood").requires(s -> s.hasPermission(2)).then(Commands.argument("v", IntegerArgumentType.integer(-100, 100))
-                .executes(ctx -> { var p = ctx.getSource().getPlayerOrException(); Blood.add(p, IntegerArgumentType.getInteger(ctx, "v") - Blood.level(p)); return 1; })));
+                .executes(ctx -> { var p = ctx.getSource().getPlayerOrException(); Blood.set(p, IntegerArgumentType.getInteger(ctx, "v")); return 1; })));
         c.then(Commands.literal("summon").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("kind", StringArgumentType.word())
                         .suggests((ctx, b) -> SharedSuggestionProvider.suggest(new String[]{"wake", "gatherer", "caller", "changer", "leviathan", "drowned", "tide_mother"}, b))
