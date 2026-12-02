@@ -87,7 +87,7 @@ def bedrock(java, stomach=False):
     name, p = parse(java)
     ns, n = name.split(":")
     if ns == "bloodsea2":
-        if n == "mud_layer":
+        if n == "mud_layer" or (stomach and n == "edge_stone"):
             return None
         if n in LIGHT_PROPS:
             n = LIGHT_PROPS[n]
@@ -123,6 +123,10 @@ def bedrock(java, stomach=False):
         st = {"hanging": p.get("hanging") == "true"}
     elif n == "bone_block":
         st = {"pillar_axis": p.get("axis", "y"), "deprecated": 0}
+    elif n == "smooth_quartz":
+        st = {"pillar_axis": "y"}
+    elif n == "flower_pot":
+        st = {"update_bit": False}
     elif n == "weeping_vines":
         st = {"weeping_vines_age": 25}
     return (f"minecraft:{n}", st)
@@ -206,6 +210,7 @@ def main():
           f"export const TILES: {{ id: string; x: number; y: number; z: number; w: number; d: number; h: number }}[] = {json.dumps(tiles)};",
           f"export const STOMACH_TILES: {{ id: string; x: number; y: number; z: number; w: number; d: number; h: number }}[] = {json.dumps(stomach)};", ""]
     open(TS, "w").write("\n".join(ts))
+    json.dump({"places": places, "tiles": tiles, "stomach": stomach, "SEA_Y": SEA_Y}, open(os.path.join(ROOT, "tools", "sim", "places.json"), "w"))
     print("places and", len(tiles) + len(stomach), "tiles written")
 
 

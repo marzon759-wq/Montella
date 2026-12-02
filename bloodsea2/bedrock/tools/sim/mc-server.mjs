@@ -23,7 +23,7 @@ export class Entity {
     getRotation() { return { ...this.rot }; }
     getVelocity() { return { ...this.vel }; }
     setProperty(k, v) {
-        if (!this.typeId.startsWith("bloodsea:")) throw new Error("no property " + k);
+        if (!this.typeId.startsWith("bloodsea2:")) throw new Error("no property " + k);
         if (typeof v !== "number" && typeof v !== "boolean" && typeof v !== "string") throw new Error("bad property value " + v);
         this.props[k] = v;
     }
@@ -80,6 +80,7 @@ export class Player extends Entity {
         };
     }
     getGameMode() { return "survival"; }
+    sendMessage(m) { this.screen.push(["chat", JSON.stringify(m)]); }
     playSound(id, o) { self_sounds.add(id); }
 }
 const self_sounds = new Set();
@@ -87,7 +88,10 @@ export const SOUNDS = self_sounds;
 
 export class Dimension {
     constructor(id) { this.id = id; this.entities = new Map(); this.commands = []; }
-    near(loc) { const p = world._player; return !p || Math.hypot(loc.x - p.location.x, loc.z - p.location.z) < loadedRadius; }
+    near(loc) {
+        for (const a of AREAS.values()) if (loc.x >= a[0] - 16 && loc.x <= a[2] + 16 && loc.z >= a[1] - 16 && loc.z <= a[3] + 16) return true;
+        const p = world._player; return !p || Math.hypot(loc.x - p.location.x, loc.z - p.location.z) < loadedRadius;
+    }
     spawnEntity(t, loc) {
         if (!this.near(loc)) throw new Error("unloaded " + JSON.stringify(loc));
         for (const k of ["x", "y", "z"]) if (!isFinite(loc[k])) throw new Error("spawn NaN");
@@ -95,11 +99,13 @@ export class Dimension {
     }
     spawnItem(it, loc) { const e = new Entity("minecraft:item", this, loc); e.item = it; this.entities.set(e.id, e); return e; }
     spawnParticle(id, loc, vars) { if (!isFinite(loc.x)) throw new Error("particle NaN"); }
+    getTopmostBlock(loc) { return { location: { x: loc.x, y: 70, z: loc.z } }; }
+    getBlockFromRay() { return undefined; }
     playSound(id, loc, o) { if (!isFinite(loc.x)) throw new Error("sound NaN"); self_sounds.add(id); }
     getEntities(q = {}) {
         let l = [...this.entities.values()].filter(e => e.valid);
         if (q.type) l = l.filter(e => e.typeId === q.type);
-        if (q.families) l = l.filter(e => e.typeId.startsWith("bloodsea:"));
+        if (q.families) l = l.filter(e => e.typeId.startsWith("bloodsea2:"));
         if (q.tags) l = l.filter(e => q.tags.every(t => e.tags.has(t)));
         if (q.excludeTags) l = l.filter(e => !q.excludeTags.some(t => e.tags.has(t)));
         if (q.location && q.maxDistance !== undefined) l = l.filter(e => Math.hypot(e.location.x - q.location.x, e.location.y - q.location.y, e.location.z - q.location.z) <= q.maxDistance);
@@ -110,7 +116,8 @@ export class Dimension {
     getPlayers(q = {}) { return world._player ? [world._player].filter(p => !q.location || Math.hypot(p.location.x - q.location.x, p.location.z - q.location.z) <= (q.maxDistance ?? 1e9)) : []; }
     getBlock(loc) {
         if (!this.near(loc)) return undefined;
-        return { typeId: blocks.get(`${Math.floor(loc.x)},${Math.floor(loc.y)},${Math.floor(loc.z)}`) ?? "minecraft:air" };
+        const t = blocks.get(`${Math.floor(loc.x)},${Math.floor(loc.y)},${Math.floor(loc.z)}`) ?? "minecraft:air";
+        return { typeId: t, isAir: t === "minecraft:air", location: { x: Math.floor(loc.x), y: Math.floor(loc.y), z: Math.floor(loc.z) } };
     }
     runCommand(c) {
         this.commands.push(c);
@@ -123,9 +130,21 @@ export class Dimension {
         }
         const s = c.match(/^setblock (-?\d+) (-?\d+) (-?\d+) (\S+)/);
         if (s) blocks.set(`${s[1]},${s[2]},${s[3]}`, s[4]);
+        const ta = c.match(/^tickingarea add (-?\d+) (-?\d+) (-?\d+) (-?\d+) (-?\d+) (-?\d+) (\S+)/);
+        if (ta) AREAS.set(ta[7], [+ta[1], +ta[3], +ta[4], +ta[6]]);
+        const tr = c.match(/^tickingarea remove (\S+)/);
+        if (tr) AREAS.delete(tr[1]);
+        const st = c.match(/^structure load (\S+) (-?\d+) (-?\d+) (-?\d+)/);
+        if (st) { STRUCTS.push(st[1]); if (STRUCT_HOOK) STRUCT_HOOK(st[1], +st[2], +st[3], +st[4]); }
         return { successCount: 1 };
     }
 }
+
+export const STRUCTS = [];
+const AREAS = new Map();
+export let STRUCT_HOOK = undefined;
+export function onStructure(f) { STRUCT_HOOK = f; }
+export function setBlock(x, y, z, t) { blocks.set(`${x},${y},${z}`, t); }
 
 class Signal { constructor() { this.h = []; } subscribe(f) { this.h.push(f); return f; } fire(e) { for (const f of this.h) f(e); } }
 
@@ -139,9 +158,13 @@ export const world = {
     getTimeOfDay() { return this._time; },
     setTimeOfDay(t) { if (!Number.isInteger(t) || t < 0) throw new Error("bad time " + t); this._time = t; },
     getAbsoluteTime() { return this._abs; },
+    _dp: {},
+    getDynamicProperty(k) { return this._dp[k]; },
+    setDynamicProperty(k, v) { this._dp[k] = v; },
+    getDefaultSpawnLocation() { return { x: 3, y: 70, z: 5 }; },
     playMusic(id, o) { log("MUSIC", id); },
     stopMusic() { log("MUSIC stop"); },
-    afterEvents: { playerSpawn: new Signal(), itemUse: new Signal(), dataDrivenEntityTrigger: new Signal() },
+    afterEvents: { playerSpawn: new Signal(), itemUse: new Signal(), dataDrivenEntityTrigger: new Signal(), playerInteractWithBlock: new Signal() },
 };
 
 const intervals = [];

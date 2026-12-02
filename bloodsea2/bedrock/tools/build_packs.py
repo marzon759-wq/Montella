@@ -1,46 +1,44 @@
-"""Builds the Bedrock (PE) add-on of Blood Sea from the Java mod's assets.
+#!/usr/bin/env python3
+"""Builds the Bedrock (PE) add-on of Blood Sea II from the Java mod's assets.
 
-out/BP  behaviour pack: entities, blocks, items, the compiled story script
-out/RP  resource pack:  models, animations (driven by an int property), textures, sounds, language, the sky, the
-                        title screen (logo, panorama, splash)
-Run after `npx tsc` (which writes out/BP/scripts). Everything here is generated; nothing in out/ is edited by hand.
+out/BP  behaviour pack: entities, blocks, items, structures (from build_structures.py), the compiled story script
+out/RP  resource pack:  models, animations (driven by an int property), textures, sounds, language, the sky and fog,
+                        the title screen (logo, panorama of Wreck Isle and its lighthouse, splashes)
+Everything here is generated; nothing in out/ is edited by hand.
 """
-import json
-import math
-import os
-import re
-import shutil
-
+import json, math, os, shutil
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 JAVA = os.path.abspath(os.path.join(ROOT, "..", "common", "src", "main"))
-JA = os.path.join(JAVA, "resources", "assets", "bloodsea")
+JA = os.path.join(JAVA, "resources", "assets", "bloodsea2")
 OUT = os.path.join(ROOT, "out")
 BP = os.path.join(OUT, "BP")
 RP = os.path.join(OUT, "RP")
+NS = "bloodsea2"
 
 VERSION = [1, 0, 0]
-MIN_ENGINE = [1, 21, 0]
-BP_UUID, BP_DATA, BP_SCRIPT = "c1583f36-e379-474b-be00-7f0cb28006d3", "7e942757-ff2c-4e12-bfc7-b39b9dd1b265", "544bd25a-23ce-4506-a882-80d088e44e2c"
-RP_UUID, RP_RES = "2c0a622d-e5a4-40d4-9d30-52b820f3baab", "caa570b1-edf3-4c3a-b327-68d7df900a3b"
+MIN_ENGINE = [1, 21, 40]
+BP_UUID, BP_DATA, BP_SCRIPT = "6b1f6d0e-3a52-4f36-9a0e-2c7b1d9e4a11", "0f3c9a72-8d41-4b6e-a5c2-71e9d3b2f6a0", "9d2e4f1a-6c38-4b70-8e15-3a9f2c7d1b46"
+RP_UUID, RP_RES = "c4a81e3f-7b26-4d59-9f0a-5e3b8d2c6f17", "2e9b7c41-5f8d-4a36-b1e0-8c4d6a2f9e53"
 
-# entities: name -> (geometry ids, animations from which file, collision w/h)
+# entities: name -> (model, collision w/h)
 ANIMATED = {
     "raft": ("raft", (4.6, 0.7)),
     "elias": ("elias", (0.6, 1.8)),
-    "rescuer": ("elias", (0.6, 1.8)),
     "pip": ("pip", (0.5, 0.5)),
     "wake": ("wake", (2.0, 1.0)),
     "gatherer": ("gatherer", (1.4, 4.0)),
     "caller": ("caller", (0.9, 3.2)),
     "changer": ("changer", (0.9, 1.0)),
     "leviathan": ("leviathan", (6.0, 8.0)),
+    "drowned": ("drowned", (0.7, 2.3)),
+    "tide_mother": ("tide_mother", (3.0, 6.0)),
 }
-GIANTS = ["giant_skull", "giant_ribcage", "giant_ribcage_broken", "leviathan_head", "leviathan_segment", "leviathan_tail",
-          "leviathan_tail_end", "maw"]
+GIANTS = ["giant_skull", "giant_ribcage", "giant_ribcage_broken"]
+PROPS = ["skull", "skull_side", "skull_sunk", "ribs", "ribs_sunk", "hand", "spine", "heart"]
 
 
 def wjson(path, obj, compact=False):
@@ -57,127 +55,135 @@ def anim_names(model):
     return [k.split(".")[-1] for k in d["animations"]]
 
 
+def geo_id(model):
+    return f"geometry.{NS}.{model}"
+
+
+def anim_id(model, a):
+    return f"animation.{NS}.{model}.{a}"
+
+
 # ------------------------------------------------------------------ manifests
 def manifests():
     wjson(os.path.join(BP, "manifest.json"), {
         "format_version": 2,
-        "header": {"name": "Blood Sea §c(Behaviour)", "description": "A story-driven horror survival add-on. by krolasyon",
+        "header": {"name": "Blood Sea II: The Red Shore §c(Behaviour)", "description": "A story horror add-on for 1 to 4 players. by krolasyon",
                    "uuid": BP_UUID, "version": VERSION, "min_engine_version": MIN_ENGINE},
         "modules": [{"type": "data", "uuid": BP_DATA, "version": VERSION},
                     {"type": "script", "language": "javascript", "uuid": BP_SCRIPT, "entry": "scripts/main.js", "version": VERSION}],
-        "dependencies": [{"module_name": "@minecraft/server", "version": "1.11.0"},
-                         {"module_name": "@minecraft/server-ui", "version": "1.2.0"},
+        "dependencies": [{"module_name": "@minecraft/server", "version": "1.16.0"},
+                         {"module_name": "@minecraft/server-ui", "version": "1.3.0"},
                          {"uuid": RP_UUID, "version": VERSION}],
         "metadata": {"authors": ["krolasyon"]},
     })
     wjson(os.path.join(RP, "manifest.json"), {
         "format_version": 2,
-        "header": {"name": "Blood Sea §c(Resources)", "description": "Models, sounds, the red sky and the title screen of Blood Sea.",
+        "header": {"name": "Blood Sea II: The Red Shore §c(Resources)", "description": "Models, sounds, the red sky and the title screen of Blood Sea II.",
                    "uuid": RP_UUID, "version": VERSION, "min_engine_version": MIN_ENGINE},
         "modules": [{"type": "resources", "uuid": RP_RES, "version": VERSION}],
         "dependencies": [{"uuid": BP_UUID, "version": VERSION}],
         "metadata": {"authors": ["krolasyon"]},
     })
-    icon = Image.open(os.path.join(JAVA, "resources", "bloodsea_logo.png")).convert("RGB").resize((256, 256))
+    icon = Image.open(os.path.join(JAVA, "resources", "bloodsea2_logo.png")).convert("RGB").resize((256, 256))
     for p in (BP, RP):
         icon.save(os.path.join(p, "pack_icon.png"))
 
 
 # ------------------------------------------------------------------ models, animations, client entities
-def anim_controller(name, anims, blend=0.15):
+def anim_controller(anims, blend=0.15):
     states = {}
     for i, a in enumerate(anims):
-        tr = [{f"s{j}": f"q.property('bloodsea:anim') == {j}"} for j in range(len(anims)) if j != i]
+        tr = [{f"s{j}": f"q.property('{NS}:anim') == {j}"} for j in range(len(anims)) if j != i]
         states[f"s{i}"] = {"animations": [a], "transitions": tr, "blend_transition": blend}
     return {"initial_state": "s0", "states": states}
 
 
 def models():
     controllers = {}
-    os.makedirs(os.path.join(RP, "models", "entity"), exist_ok=True)
-    os.makedirs(os.path.join(RP, "animations"), exist_ok=True)
-    os.makedirs(os.path.join(RP, "textures", "entity", "bloodsea"), exist_ok=True)
-    for g in os.listdir(os.path.join(JA, "geo")):
-        # compact: some are megabytes of cubes
-        wjson(os.path.join(RP, "models", "entity", g), json.load(open(os.path.join(JA, "geo", g))), compact=True)
-    for a in os.listdir(os.path.join(JA, "animations")):
-        d = json.load(open(os.path.join(JA, "animations", a)))
-        wjson(os.path.join(RP, "animations", a), d, compact=True)
+    tdir = os.path.join(RP, "textures", "entity", NS)
+    os.makedirs(tdir, exist_ok=True)
+    used = set(m for m, _ in ANIMATED.values()) | set(GIANTS)
+    for m in used:
+        g = json.load(open(os.path.join(JA, "geo", f"{m}.geo.json")))
+        g["minecraft:geometry"][0]["description"]["identifier"] = geo_id(m)
+        wjson(os.path.join(RP, "models", "entity", f"{m}.geo.json"), g, compact=True)
+    for m in set(m for m, _ in ANIMATED.values()):
+        d = json.load(open(os.path.join(JA, "animations", f"{m}.animation.json")))
+        d["animations"] = {anim_id(m, k.split(".")[-1]): v for k, v in d["animations"].items()}
+        wjson(os.path.join(RP, "animations", f"{m}.animation.json"), d, compact=True)
     for t in os.listdir(os.path.join(JA, "textures", "entity")):
-        shutil.copy(os.path.join(JA, "textures", "entity", t), os.path.join(RP, "textures", "entity", "bloodsea", t))
+        shutil.copy(os.path.join(JA, "textures", "entity", t), os.path.join(tdir, t))
 
     for name, (model, _) in ANIMATED.items():
         anims = anim_names(model)
-        ctl = f"controller.animation.bloodsea.{name}"
-        controllers[ctl] = anim_controller(name, anims)
+        ctl = f"controller.animation.{NS}.{name}"
+        controllers[ctl] = anim_controller(anims)
         desc = {
-            "identifier": f"bloodsea:{name}",
+            "identifier": f"{NS}:{name}",
             "materials": {"default": "entity_alphatest"},
-            "textures": {"default": f"textures/entity/bloodsea/{name if name != 'rescuer' else 'rescuer'}"},
-            "geometry": {"default": f"geometry.bloodsea.{model}"},
-            "animations": {**{a: f"animation.{model}.{a}" for a in anims}, "ctrl": ctl},
+            "textures": {"default": f"textures/entity/{NS}/{model}"},
+            "geometry": {"default": geo_id(model)},
+            "animations": {**{a: anim_id(model, a) for a in anims}, "ctrl": ctl},
             "scripts": {"animate": ["ctrl"]},
             "render_controllers": ["controller.render.default"],
         }
-        if name in ("elias", "rescuer"):
-            desc["spawn_egg"] = {"base_color": "#2a2f3a", "overlay_color": "#8a1010"}
         wjson(os.path.join(RP, "entity", f"{name}.entity.json"), {"format_version": "1.10.0", "minecraft:client_entity": {"description": desc}})
-    wjson(os.path.join(RP, "animation_controllers", "bloodsea.animation_controllers.json"),
-          {"format_version": "1.10.0", "animation_controllers": controllers})
+    wjson(os.path.join(RP, "animation_controllers", f"{NS}.animation_controllers.json"), {"format_version": "1.10.0", "animation_controllers": controllers})
 
     # the giant dead: one entity, the shape chosen by a property
-    geos = {g: json.load(open(os.path.join(JA, "geo", f"{g}.geo.json")))["minecraft:geometry"][0]["description"]["identifier"] for g in GIANTS}
     wjson(os.path.join(RP, "entity", "giant.entity.json"), {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
-        "identifier": "bloodsea:giant", "materials": {"default": "entity_alphatest"},
-        "textures": {"default": "textures/entity/bloodsea/giant", "leviathan": "textures/entity/bloodsea/leviathan"},
-        "geometry": {g: geos[g] for g in GIANTS}, "render_controllers": ["controller.render.bloodsea.giant"]}}})
-    wjson(os.path.join(RP, "render_controllers", "bloodsea.render_controllers.json"), {"format_version": "1.8.0", "render_controllers": {
-        "controller.render.bloodsea.giant": {
+        "identifier": f"{NS}:giant", "materials": {"default": "entity_alphatest"},
+        "textures": {"default": f"textures/entity/{NS}/giant"},
+        "geometry": {g: geo_id(g) for g in GIANTS}, "render_controllers": [f"controller.render.{NS}.giant"]}}})
+    wjson(os.path.join(RP, "render_controllers", f"{NS}.render_controllers.json"), {"format_version": "1.8.0", "render_controllers": {
+        f"controller.render.{NS}.giant": {
             "arrays": {"geometries": {"Array.geo": [f"Geometry.{g}" for g in GIANTS]}},
-            "geometry": "Array.geo[q.property('bloodsea:kind')]",
-            "materials": [{"*": "Material.default"}],
-            "textures": ["Texture.default"]},
+            "geometry": f"Array.geo[q.property('{NS}:kind')]",
+            "materials": [{"*": "Material.default"}], "textures": ["Texture.default"]},
     }})
-    # the crate: a lashed barrel of cargo, made here
-    crate_model()
+    beam_model()
     watcher_model()
 
 
-def crate_model():
-    W, H = 64, 64
-    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    rng = np.random.default_rng(3)
-    a = np.zeros((H, W, 4), np.uint8)
-    for y in range(H):
-        for x in range(W):
-            stave = (x // 4) % 2
-            base = np.array([92, 64, 38]) if stave else np.array([110, 78, 46])
-            n = rng.normal(0, 8)
-            col = np.clip(base + n - (12 if y % 16 in (2, 13) else 0), 0, 255)
-            if y % 16 in (3, 12):
-                col = np.array([40, 36, 34])  # iron hoops
-            a[y, x] = [*col.astype(int), 255]
-    Image.fromarray(a, "RGBA").save(os.path.join(RP, "textures", "entity", "bloodsea", "crate.png"))
+def beam_model():
+    """a lighthouse beam: a long cone of light along +z, glowing; it sweeps round until all four are lit, then holds"""
+    W = 16
+    im = np.zeros((16, W, 4), np.uint8)
+    for x in range(W):
+        a = int(150 * (1 - x / W) ** 1.5) + 20
+        im[:, x] = [255, 225, 150, a]
+    os.makedirs(os.path.join(RP, "textures", "entity", NS), exist_ok=True)
+    Image.fromarray(im, "RGBA").save(os.path.join(RP, "textures", "entity", NS, "beam.png"))
+    cubes = []
+    L = 0
+    for k in range(12):
+        seg = 160 + k * 40
+        r = 4 + k * 14
+        cubes.append({"origin": [-r / 2, -r / 2, L], "size": [r, r, seg], "uv": {f: {"uv": [k * 16 // 12, 0], "uv_size": [1, 16]} for f in
+                                                                               ("north", "south", "east", "west", "up", "down")}})
+        L += seg
     geo = {"format_version": "1.12.0", "minecraft:geometry": [{
-        "description": {"identifier": "geometry.bloodsea.crate", "texture_width": 64, "texture_height": 64,
-                        "visible_bounds_width": 2, "visible_bounds_height": 2, "visible_bounds_offset": [0, 0.5, 0]},
-        "bones": [{"name": "root", "pivot": [0, 0, 0], "cubes": [
-            {"origin": [-6, 0, -6], "size": [12, 14, 12], "uv": [0, 0]},
-            {"origin": [-7, 3, -7], "size": [14, 1, 14], "uv": [0, 26], "inflate": 0.05},
-            {"origin": [-7, 10, -7], "size": [14, 1, 14], "uv": [0, 26], "inflate": 0.05}]}]}]}
-    wjson(os.path.join(RP, "models", "entity", "crate.geo.json"), geo)
-    wjson(os.path.join(RP, "animations", "crate.animation.json"), {"format_version": "1.8.0", "animations": {
-        "animation.crate.bob": {"loop": True, "bones": {"root": {
-            "position": [0, "math.sin(q.life_time * 70) * 1.2", 0], "rotation": ["math.sin(q.life_time * 50) * 6", 0, "math.cos(q.life_time * 40) * 5"]}}}}})
-    wjson(os.path.join(RP, "entity", "crate.entity.json"), {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
-        "identifier": "bloodsea:crate", "materials": {"default": "entity_alphatest"}, "textures": {"default": "textures/entity/bloodsea/crate"},
-        "geometry": {"default": "geometry.bloodsea.crate"}, "animations": {"bob": "animation.crate.bob"}, "scripts": {"animate": ["bob"]},
-        "render_controllers": ["controller.render.default"]}}})
+        "description": {"identifier": geo_id("beam"), "texture_width": W, "texture_height": 16,
+                        "visible_bounds_width": 400, "visible_bounds_height": 60, "visible_bounds_offset": [0, 0, 0]},
+        "bones": [{"name": "root", "pivot": [0, 0, 0], "cubes": cubes}]}]}
+    wjson(os.path.join(RP, "models", "entity", "beam.geo.json"), geo)
+    wjson(os.path.join(RP, "animations", "beam.animation.json"), {"format_version": "1.8.0", "animations": {
+        anim_id("beam", "sweep"): {"loop": True, "bones": {"root": {"rotation": [0, "q.anim_time * 32", 0]}}},
+        anim_id("beam", "hold"): {"loop": True, "bones": {"root": {"rotation": [0, 0, 0]}}}}})
+    ctl = f"controller.animation.{NS}.beam"
+    wjson(os.path.join(RP, "animation_controllers", "beam.animation_controllers.json"), {"format_version": "1.10.0", "animation_controllers": {
+        ctl: {"initial_state": "sweep", "states": {
+            "sweep": {"animations": ["sweep"], "transitions": [{"hold": f"q.property('{NS}:anim') == 1"}]},
+            "hold": {"animations": ["hold"], "transitions": [{"sweep": f"q.property('{NS}:anim') == 0"}]}}}}})
+    wjson(os.path.join(RP, "entity", "beam.entity.json"), {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": f"{NS}:beam", "materials": {"default": "entity_alphablend"},
+        "textures": {"default": f"textures/entity/{NS}/beam"}, "geometry": {"default": geo_id("beam")},
+        "animations": {"sweep": anim_id("beam", "sweep"), "hold": anim_id("beam", "hold"), "ctrl": ctl},
+        "scripts": {"animate": ["ctrl"]}, "render_controllers": ["controller.render.default"]}}})
 
 
 def watcher_model():
-    """the eye in the sun: a camera-facing particle the script re-makes along the sun's direction. Its picture is one of
-    eight frames (closed, a crack, ... wide open), chosen by variable.open the script passes in."""
+    """the eye in the sun: a camera-facing particle along the sun's direction, one of eight frames from shut to wide"""
     env = os.path.join(JA, "textures", "environment")
     sun = Image.open(os.path.join(env, "white_sun.png")).convert("RGBA").resize((256, 256))
     eye = Image.open(os.path.join(env, "watcher_eye.png")).convert("RGBA").resize((256, 256))
@@ -190,22 +196,14 @@ def watcher_model():
         f = sun.copy()
         h = int(128 * o)
         if h > 0:
-            band = eye.crop((0, 128 - h, 256, 128 + h))
-            f.alpha_composite(band, (0, 128 - h))
+            f.alpha_composite(eye.crop((0, 128 - h, 256, 128 + h)), (0, 128 - h))
             ph = max(2, min(int(256 * 0.31), int(h * 0.92)))
-            pp = pupil.resize((54, ph * 2))
-            f.alpha_composite(pp, (128 - 27, 128 - ph))
-        if k > 0:
-            d = ImageDraw.Draw(f)
-            cw = int(math.sqrt(max(0, 128 * 128 - h * h)))
-            for yy in (128 - h, 128 + h):
-                d.rectangle([128 - cw, yy - 1, 128 + cw, yy + 1], fill=(60, 8, 10, 230))
+            f.alpha_composite(pupil.resize((54, ph * 2)), (128 - 27, 128 - ph))
         atlas.paste(f, (256 * k, 0))
     os.makedirs(os.path.join(RP, "textures", "particle"), exist_ok=True)
-    atlas.save(os.path.join(RP, "textures", "particle", "bloodsea_watcher.png"))
+    atlas.save(os.path.join(RP, "textures", "particle", f"{NS}_watcher.png"))
     wjson(os.path.join(RP, "particles", "watcher.particle.json"), {"format_version": "1.10.0", "particle_effect": {
-        "description": {"identifier": "bloodsea:watcher",
-                        "basic_render_parameters": {"material": "particles_blend", "texture": "textures/particle/bloodsea_watcher"}},
+        "description": {"identifier": f"{NS}:watcher", "basic_render_parameters": {"material": "particles_blend", "texture": f"textures/particle/{NS}_watcher"}},
         "components": {
             "minecraft:emitter_rate_instant": {"num_particles": 1},
             "minecraft:emitter_lifetime_once": {"active_time": 0.05},
@@ -214,8 +212,19 @@ def watcher_model():
             "minecraft:particle_appearance_billboard": {
                 "size": ["variable.size", "variable.size"], "facing_camera_mode": "rotate_xyz",
                 "uv": {"texture_width": 256 * N, "texture_height": 256,
-                       "uv": [f"math.floor(math.clamp(variable.open, 0, 1) * {N - 1} + 0.5) * 256", 0], "uv_size": [256, 256]}},
-        }}})
+                       "uv": [f"math.floor(math.clamp(variable.open, 0, 1) * {N - 1} + 0.5) * 256", 0], "uv_size": [256, 256]}}}}})
+    # the glint of an oil can
+    wjson(os.path.join(RP, "particles", "glint.particle.json"), {"format_version": "1.10.0", "particle_effect": {
+        "description": {"identifier": f"{NS}:glint", "basic_render_parameters": {"material": "particles_add", "texture": "textures/particle/particles"}},
+        "components": {
+            "minecraft:emitter_rate_instant": {"num_particles": 4},
+            "minecraft:emitter_lifetime_once": {"active_time": 0.1},
+            "minecraft:emitter_shape_sphere": {"radius": 0.3, "direction": "outwards"},
+            "minecraft:particle_initial_speed": 0.3,
+            "minecraft:particle_lifetime_expression": {"max_lifetime": 1.0},
+            "minecraft:particle_appearance_billboard": {"size": [0.08, 0.08], "facing_camera_mode": "lookat_xyz",
+                                                       "uv": {"texture_width": 128, "texture_height": 128, "uv": [56, 88], "uv_size": [8, 8]}},
+            "minecraft:particle_appearance_tinting": {"color": [1.0, 0.85, 0.4, 1.0]}}}})
 
 
 # ------------------------------------------------------------------ behaviour entities
@@ -224,44 +233,43 @@ def still_actor(ident, w, h, props, extra=None, gravity=False):
         "minecraft:collision_box": {"width": w, "height": h},
         "minecraft:physics": {"has_gravity": gravity, "has_collision": gravity},
         "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
-        "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": False}]},
+        "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
         "minecraft:health": {"value": 1000, "max": 1000},
         "minecraft:persistent": {},
         "minecraft:fire_immune": {},
         "minecraft:knockback_resistance": {"value": 1.0},
-        "minecraft:type_family": {"family": ["bloodsea", ident.split(":")[1]]},
+        "minecraft:type_family": {"family": [NS, ident.split(":")[1]]},
         "minecraft:breathable": {"breathes_water": True, "breathes_air": True, "suffocate_time": 0, "total_supply": 1000},
     }
     if extra:
         comps.update(extra)
-    return {"format_version": "1.21.0", "minecraft:entity": {
+    return {"format_version": "1.21.40", "minecraft:entity": {
         "description": {"identifier": ident, "is_spawnable": False, "is_summonable": True, "is_experimental": False, "properties": props},
         "components": comps}}
 
 
 def touchable(e, event, text):
-    """a right-click (a tap) fires an entity event the script hears"""
     m = e["minecraft:entity"]
     m["components"]["minecraft:interact"] = {"interactions": [{
         "on_interact": {"filters": {"test": "is_family", "subject": "other", "value": "player"}, "event": event, "target": "self"},
         "interact_text": text, "swing": True}]}
-    m["component_groups"] = {"bloodsea:touched": {"minecraft:mark_variant": {"value": 1}}}
-    m["events"] = {event: {"add": {"component_groups": ["bloodsea:touched"]}}}
+    m["events"] = {event: {}}
     return e
 
 
 def behaviours():
-    anim_prop = lambda n: {"bloodsea:anim": {"type": "int", "range": [0, max(1, n)], "default": 0, "client_sync": True}}
+    anim_prop = lambda n: {f"{NS}:anim": {"type": "int", "range": [0, max(1, n)], "default": 0, "client_sync": True}}
     for name, (model, (w, h)) in ANIMATED.items():
         if name == "raft":
             continue
-        e = still_actor(f"bloodsea:{name}", w, h, anim_prop(len(anim_names(model))))
+        e = still_actor(f"{NS}:{name}", w, h, anim_prop(len(anim_names(model))))
         if name == "pip":
-            touchable(e, "bloodsea:petted", "action.interact.bloodsea.pet")
+            touchable(e, f"{NS}:petted", f"action.interact.{NS}.pet")
+        if name == "elias":
+            touchable(e, f"{NS}:spoken", f"action.interact.{NS}.speak")
         wjson(os.path.join(BP, "entities", f"{name}.json"), e)
-    # the raft: ridden and steered by the rower; anyone else on it stands on its deck
-    raft = still_actor("bloodsea:raft", 4.6, 0.7, anim_prop(2), gravity=True, extra={
-        "minecraft:rideable": {"seat_count": 1, "family_types": ["player"], "interact_text": "action.interact.bloodsea.oar",
+    raft = still_actor(f"{NS}:raft", 4.6, 0.7, anim_prop(2), gravity=True, extra={
+        "minecraft:rideable": {"seat_count": 1, "family_types": ["player"], "interact_text": f"action.interact.{NS}.oar",
                                "crouching_skip_interact": True, "controlling_seat": 0,
                                "seats": [{"position": [0, 0.75, -1.6], "lock_rider_rotation": 0}]},
         "minecraft:input_ground_controlled": {},
@@ -270,85 +278,170 @@ def behaviours():
         "minecraft:movement": {"value": 0.16},
         "minecraft:movement.basic": {},
         "minecraft:is_collidable": {},
-        "minecraft:conditional_bandwidth_optimization": {},
     })
     wjson(os.path.join(BP, "entities", "raft.json"), raft)
-    wjson(os.path.join(BP, "entities", "crate.json"), touchable(still_actor("bloodsea:crate", 1.0, 1.0, {}), "bloodsea:hauled",
-                                                                  "action.interact.bloodsea.crate"))
-    wjson(os.path.join(BP, "entities", "giant.json"), still_actor("bloodsea:giant", 1.0, 1.0,
-                                                                   {"bloodsea:kind": {"type": "int", "range": [0, len(GIANTS) - 1], "default": 0, "client_sync": True}}))
+    wjson(os.path.join(BP, "entities", "giant.json"), still_actor(f"{NS}:giant", 1.0, 1.0,
+                                                                   {f"{NS}:kind": {"type": "int", "range": [0, len(GIANTS) - 1], "default": 0, "client_sync": True}}))
+    beam = still_actor(f"{NS}:beam", 0.1, 0.1, anim_prop(1))
+    beam["minecraft:entity"]["components"]["minecraft:collision_box"] = {"width": 0.01, "height": 0.01}
+    wjson(os.path.join(BP, "entities", "beam.json"), beam)
 
 
 # ------------------------------------------------------------------ blocks and items
+def java_model_geo(model_path, name, materials):
+    """a Java block model's elements as a Bedrock block geometry; each face keeps its texture as a material instance"""
+    m = json.load(open(model_path))
+    tex = m.get("textures", {})
+    cubes = []
+    for el in m.get("elements", []):
+        f0, t0 = el["from"], el["to"]
+        uvs = {}
+        for face, fd in el["faces"].items():
+            key = fd.get("texture", "#t").lstrip("#")
+            if "uv" in fd:
+                u0, v0, u1, v1 = fd["uv"]
+            else:
+                if face in ("north", "south"):
+                    u0, v0, u1, v1 = f0[0], 16 - t0[1], t0[0], 16 - f0[1]
+                elif face in ("east", "west"):
+                    u0, v0, u1, v1 = f0[2], 16 - t0[1], t0[2], 16 - f0[1]
+                else:
+                    u0, v0, u1, v1 = f0[0], f0[2], t0[0], t0[2]
+            uvs[face] = {"uv": [u0, v0], "uv_size": [u1 - u0, v1 - v0], "material_instance": key}
+            materials.add((key, tex.get(key, "")))
+        cubes.append({"origin": [f0[0] - 8, f0[1], f0[2] - 8], "size": [t0[i] - f0[i] for i in range(3)], "uv": uvs})
+    return {"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": f"geometry.{NS}.{name}", "texture_width": 16, "texture_height": 16},
+        "bones": [{"name": "root", "pivot": [0, 0, 0], "cubes": cubes}]}]}
+
+
 def blocks_items():
-    def block(ident, tex, collision_h=16, opaque=True, light=0):
-        comps = {
-            "minecraft:collision_box": {"origin": [-8, 0, -8], "size": [16, collision_h, 16]} if collision_h else False,
-            "minecraft:destructible_by_mining": False,
-            "minecraft:destructible_by_explosion": False,
-            "minecraft:geometry": "minecraft:geometry.full_block",
-            "minecraft:material_instances": {"*": {"texture": tex, "render_method": "opaque" if opaque else "blend"}},
-        }
-        if light:
-            comps["minecraft:light_emission"] = light
-        return {"format_version": "1.21.0", "minecraft:block": {"description": {"identifier": ident, "menu_category": {"category": "nature"}},
-                                                                 "components": comps}}
-    wjson(os.path.join(BP, "blocks", "blood.json"), block("bloodsea:blood", "bloodsea_blood", collision_h=10))
-    wjson(os.path.join(BP, "blocks", "flesh.json"), block("bloodsea:flesh", "bloodsea_flesh"))
-    wjson(os.path.join(BP, "blocks", "bone_mud.json"), block("bloodsea:bone_mud", "bloodsea_bone_mud"))
-    wjson(os.path.join(BP, "blocks", "edge_stone.json"), block("bloodsea:edge_stone", "bloodsea_edge_stone"))
-    wjson(os.path.join(BP, "blocks", "lighthouse_lamp.json"), block("bloodsea:lighthouse_lamp", "bloodsea_lighthouse_lamp", light=15))
-    tb = os.path.join(RP, "textures", "blocks", "bloodsea")
+    tb = os.path.join(RP, "textures", "blocks", NS)
     os.makedirs(tb, exist_ok=True)
-    for n in ("blood_still", "flesh", "bone_mud", "edge_stone", "lighthouse_lamp", "lighthouse_wall"):
-        shutil.copy(os.path.join(JA, "textures", "block", f"{n}.png"), os.path.join(tb, f"{n}.png"))
-    wjson(os.path.join(RP, "textures", "terrain_texture.json"), {"resource_pack_name": "bloodsea", "texture_name": "atlas.terrain", "padding": 8,
-                                                                 "num_mip_levels": 4, "texture_data": {
-            "bloodsea_blood": {"textures": "textures/blocks/bloodsea/blood_still"},
-            "bloodsea_flesh": {"textures": "textures/blocks/bloodsea/flesh"},
-            "bloodsea_bone_mud": {"textures": "textures/blocks/bloodsea/bone_mud"},
-            "bloodsea_edge_stone": {"textures": "textures/blocks/bloodsea/edge_stone"},
-            "bloodsea_lighthouse_lamp": {"textures": "textures/blocks/bloodsea/lighthouse_lamp"}}})
+    terrain = {}
+
+    def tex(key, src):
+        dst = os.path.join(tb, os.path.basename(src))
+        shutil.copy(os.path.join(JA, "textures", "block", src + ".png"), dst + ".png" if not dst.endswith(".png") else dst)
+        terrain[f"{NS}_{key}"] = {"textures": f"textures/blocks/{NS}/{os.path.basename(src)}"}
+        return f"{NS}_{key}"
+
+    def block(ident, comps, states=None, perms=None, traits=None):
+        desc = {"identifier": f"{NS}:{ident}", "menu_category": {"category": "nature"}}
+        if states:
+            desc["states"] = states
+        if traits:
+            desc["traits"] = traits
+        b = {"format_version": "1.21.40", "minecraft:block": {"description": desc, "components": {
+            "minecraft:destructible_by_mining": False, "minecraft:destructible_by_explosion": False, **comps}}}
+        if perms:
+            b["minecraft:block"]["permutations"] = perms
+        wjson(os.path.join(BP, "blocks", f"{ident}.json"), b)
+
+    def cube(ident, src, collision=True, light=0, method="opaque", h=16):
+        t = tex(ident, src)
+        c = {"minecraft:geometry": "minecraft:geometry.full_block", "minecraft:material_instances": {"*": {"texture": t, "render_method": method}}}
+        if not collision:
+            c["minecraft:collision_box"] = False
+        elif h != 16:
+            c["minecraft:collision_box"] = {"origin": [-8, 0, -8], "size": [16, h, 16]}
+        if light:
+            c["minecraft:light_emission"] = light
+        block(ident, c)
+
+    cube("blood", "blood_still", h=10, method="blend")
+    for n in ("clot", "flesh", "edge_stone", "bone_mud", "lighthouse_wall"):
+        cube(n, n)
+    cube("lighthouse_lamp", "lighthouse_lamp", light=15)
+    cube("heart_flesh", "heart_flesh", light=5)
+    # the lamp: cold, or lit
+    t0, t1 = tex("lamp", "lamp"), tex("lamp_lit", "lamp_lit")
+    block("lamp", {"minecraft:geometry": "minecraft:geometry.full_block", "minecraft:material_instances": {"*": {"texture": t0, "render_method": "opaque"}},
+                   "minecraft:light_emission": 3},
+          states={f"{NS}:lit": [False, True]},
+          perms=[{"condition": f"q.block_state('{NS}:lit') == true",
+                  "components": {"minecraft:material_instances": {"*": {"texture": t1, "render_method": "opaque"}}, "minecraft:light_emission": 15}}])
+    # the clean water tank: a column of a barrel
+    ts, tt = tex("water_tank_side", "water_tank_side"), tex("water_tank_top", "water_tank_top")
+    block("water_tank", {"minecraft:geometry": "minecraft:geometry.full_block",
+                         "minecraft:material_instances": {"*": {"texture": ts, "render_method": "opaque"}, "up": {"texture": tt, "render_method": "opaque"},
+                                                          "down": {"texture": tt, "render_method": "opaque"}}})
+    # small model blocks: the oil can, the radio, and the props of bone
+    gm = os.path.join(RP, "models", "blocks")
+    for n, light in (("oil_can", 7), ("radio", 4)):
+        mats = set()
+        wjson(os.path.join(gm, f"{n}.geo.json"), java_model_geo(os.path.join(JA, "models", "block", f"{n}.json"), n, mats))
+        t = tex(n, n)
+        block(n, {"minecraft:geometry": f"geometry.{NS}.{n}", "minecraft:material_instances": {"*": {"texture": t, "render_method": "alpha_test"}},
+                  "minecraft:light_emission": light, "minecraft:collision_box": {"origin": [-4, 0, -4], "size": [8, 12, 8]},
+                  "minecraft:selection_box": {"origin": [-4, 0, -4], "size": [8, 12, 8]}})
+    rot = {"north": 0, "east": 270, "south": 180, "west": 90}
+    for n in PROPS:
+        mats = set()
+        wjson(os.path.join(gm, f"{n}.geo.json"), java_model_geo(os.path.join(JA, "models", "block", "prop", f"{n}.json"), n, mats))
+        mi = {"*": {"texture": tex("prop_bone", "prop/bone"), "render_method": "alpha_test"}}
+        for key, path in mats:
+            if path:
+                src = path.split(":")[1].replace("block/", "")
+                mi[key] = {"texture": tex("prop_" + os.path.basename(src), src), "render_method": "alpha_test"}
+        block(n, {"minecraft:geometry": f"geometry.{NS}.{n}", "minecraft:material_instances": mi,
+                  "minecraft:collision_box": False, "minecraft:selection_box": {"origin": [-8, 0, -8], "size": [16, 8, 16]}},
+              traits={"minecraft:placement_direction": {"enabled_states": ["minecraft:cardinal_direction"]}},
+              perms=[{"condition": f"q.block_state('minecraft:cardinal_direction') == '{d}'",
+                      "components": {"minecraft:transformation": {"rotation": [0, r, 0]}}} for d, r in rot.items()])
+    # her hair: standing, and lying on the blood
+    th = tex("hair", "hair")
+    wjson(os.path.join(gm, "hair.geo.json"), {"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": f"geometry.{NS}.hair", "texture_width": 16, "texture_height": 16},
+        "bones": [{"name": "root", "pivot": [0, 0, 0], "cubes": [
+            {"origin": [-8, 0, 0], "size": [16, 16, 0], "pivot": [0, 0, 0], "rotation": [0, 45, 0], "uv": {"north": {"uv": [0, 0], "uv_size": [16, 16]}, "south": {"uv": [0, 0], "uv_size": [16, 16]}}},
+            {"origin": [-8, 0, 0], "size": [16, 16, 0], "pivot": [0, 0, 0], "rotation": [0, -45, 0], "uv": {"north": {"uv": [0, 0], "uv_size": [16, 16]}, "south": {"uv": [0, 0], "uv_size": [16, 16]}}}]}]}]})
+    block("hair", {"minecraft:geometry": f"geometry.{NS}.hair", "minecraft:material_instances": {"*": {"texture": th, "render_method": "alpha_test", "face_dimming": False}},
+                   "minecraft:collision_box": False, "minecraft:selection_box": {"origin": [-6, 0, -6], "size": [12, 12, 12]}})
+    tm = tex("hair_mat", "hair_mat")
+    wjson(os.path.join(gm, "hair_mat.geo.json"), {"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": f"geometry.{NS}.hair_mat", "texture_width": 16, "texture_height": 16},
+        "bones": [{"name": "root", "pivot": [0, 0, 0], "cubes": [
+            {"origin": [-8, 0.25, -8], "size": [16, 0, 16], "uv": {"up": {"uv": [0, 0], "uv_size": [16, 16]}, "down": {"uv": [0, 0], "uv_size": [16, 16]}}}]}]}]})
+    block("hair_mat", {"minecraft:geometry": f"geometry.{NS}.hair_mat", "minecraft:material_instances": {"*": {"texture": tm, "render_method": "alpha_test"}},
+                       "minecraft:collision_box": False, "minecraft:selection_box": {"origin": [-8, 0, -8], "size": [16, 1, 16]}})
+    wjson(os.path.join(RP, "textures", "terrain_texture.json"), {"resource_pack_name": NS, "texture_name": "atlas.terrain", "padding": 8,
+                                                                 "num_mip_levels": 4, "texture_data": terrain})
     wjson(os.path.join(RP, "textures", "flipbook_textures.json"), [
-        {"flipbook_texture": "textures/blocks/bloodsea/blood_still", "atlas_tile": "bloodsea_blood", "ticks_per_frame": 3, "blend_frames": True}])
-    wjson(os.path.join(RP, "blocks.json"), {"format_version": [1, 1, 0], "bloodsea:blood": {"sound": "slime"}, "bloodsea:flesh": {"sound": "slime"},
-                                            "bloodsea:bone_mud": {"sound": "mud"}, "bloodsea:edge_stone": {"sound": "stone"},
-                                            "bloodsea:lighthouse_lamp": {"sound": "glass"}})
-    # the map
-    ti = os.path.join(RP, "textures", "items", "bloodsea")
+        {"flipbook_texture": f"textures/blocks/{NS}/blood_still", "atlas_tile": f"{NS}_blood", "ticks_per_frame": 3, "blend_frames": True},
+        {"flipbook_texture": f"textures/blocks/{NS}/heart_flesh", "atlas_tile": f"{NS}_heart_flesh", "ticks_per_frame": 5}])
+    snd = {"blood": "slime", "flesh": "slime", "clot": "slime", "heart_flesh": "slime", "bone_mud": "mud", "edge_stone": "stone",
+           "lighthouse_wall": "stone", "lighthouse_lamp": "glass", "lamp": "glass", "oil_can": "metal", "radio": "metal", "water_tank": "wood",
+           "hair": "grass", "hair_mat": "grass", **{p: "bone_block" for p in PROPS}}
+    wjson(os.path.join(RP, "blocks.json"), {"format_version": [1, 1, 0], **{f"{NS}:{k}": {"sound": v} for k, v in snd.items()}})
+
+    # items: the flare, the lighthouse flame, and the radio in your hand (tap: what to do now)
+    ti = os.path.join(RP, "textures", "items", NS)
     os.makedirs(ti, exist_ok=True)
-    shutil.copy(os.path.join(JA, "textures", "item", "sea_map.png"), os.path.join(ti, "sea_map.png"))
-    wjson(os.path.join(RP, "textures", "item_texture.json"), {"resource_pack_name": "bloodsea", "texture_name": "atlas.items",
-                                                              "texture_data": {"bloodsea_sea_map": {"textures": "textures/items/bloodsea/sea_map"}}})
-    # touch controls for phones: things in the hotbar you tap
-    from PIL import ImageDraw as _D
-    def icon(name, draw):
-        im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-        draw(_D.Draw(im))
-        im.save(os.path.join(ti, f"{name}.png"))
-    icon("ctl_oar", lambda d: (d.line([(6, 26), (24, 8)], fill=(120, 84, 48, 255), width=4), d.ellipse([20, 2, 30, 12], fill=(150, 108, 64, 255))))
-    icon("ctl_pip", lambda d: (d.ellipse([7, 10, 25, 28], fill=(20, 20, 24, 255)), d.polygon([(8, 13), (10, 3), (15, 11)], fill=(20, 20, 24, 255)),
-                               d.polygon([(24, 13), (22, 3), (17, 11)], fill=(20, 20, 24, 255)), d.ellipse([11, 15, 14, 18], fill=(200, 220, 40, 255)),
-                               d.ellipse([18, 15, 21, 18], fill=(200, 220, 40, 255))))
-    icon("ctl_skip", lambda d: (d.polygon([(5, 6), (16, 16), (5, 26)], fill=(230, 230, 230, 255)), d.polygon([(16, 6), (27, 16), (16, 26)], fill=(230, 230, 230, 255))))
-    tex = {"bloodsea_sea_map": {"textures": "textures/items/bloodsea/sea_map"}}
-    for n in ("ctl_oar", "ctl_pip", "ctl_skip"):
-        tex[f"bloodsea_{n}"] = {"textures": f"textures/items/bloodsea/{n}"}
-        wjson(os.path.join(BP, "items", f"{n}.json"), {"format_version": "1.21.0", "minecraft:item": {
-            "description": {"identifier": f"bloodsea:{n}", "menu_category": {"category": "items"}},
-            "components": {"minecraft:icon": f"bloodsea_{n}", "minecraft:max_stack_size": 1, "minecraft:glint": False,
-                           "minecraft:display_name": {"value": f"item.bloodsea.{n}"}}}})
-    wjson(os.path.join(RP, "textures", "item_texture.json"), {"resource_pack_name": "bloodsea", "texture_name": "atlas.items", "texture_data": tex})
-    wjson(os.path.join(BP, "items", "sea_map.json"), {"format_version": "1.21.0", "minecraft:item": {
-        "description": {"identifier": "bloodsea:sea_map", "menu_category": {"category": "items"}},
-        "components": {"minecraft:icon": "bloodsea_sea_map", "minecraft:max_stack_size": 1,
-                       "minecraft:display_name": {"value": "item.bloodsea.sea_map"}}}})
+    for n in ("flare", "flame"):
+        shutil.copy(os.path.join(JA, "textures", "item", f"{n}.png"), os.path.join(ti, f"{n}.png"))
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle([3, 5, 12, 14], fill=(52, 56, 50, 255))
+    d.rectangle([4, 7, 8, 10], fill=(230, 210, 140, 255))
+    d.line([(10, 5), (12, 0)], fill=(30, 30, 30, 255))
+    d.point([(6, 8)], fill=(180, 30, 20, 255))
+    im.save(os.path.join(ti, "radio.png"))
+    tex_items = {}
+    for n in ("flare", "flame", "radio"):
+        tex_items[f"{NS}_{n}"] = {"textures": f"textures/items/{NS}/{n}"}
+        wjson(os.path.join(BP, "items", f"{n}_item.json"), {"format_version": "1.21.40", "minecraft:item": {
+            "description": {"identifier": f"{NS}:{n}_item" if n == "radio" else f"{NS}:{n}", "menu_category": {"category": "items"}},
+            "components": {"minecraft:icon": f"{NS}_{n}", "minecraft:max_stack_size": 16 if n == "flare" else 1,
+                           "minecraft:display_name": {"value": f"item.{NS}.{n}" if n != "radio" else f"item.{NS}.radio_item"},
+                           "minecraft:use_modifiers": {"use_duration": 0.2, "movement_modifier": 1.0}}}})
+    wjson(os.path.join(RP, "textures", "item_texture.json"), {"resource_pack_name": NS, "texture_name": "atlas.items", "texture_data": tex_items})
 
 
 # ------------------------------------------------------------------ sounds
 def sounds():
     src = os.path.join(JA, "sounds")
-    dst = os.path.join(RP, "sounds", "bloodsea")
+    dst = os.path.join(RP, "sounds", NS)
     os.makedirs(os.path.join(dst, "music"), exist_ok=True)
     for f in os.listdir(src):
         if f.endswith(".ogg"):
@@ -357,64 +450,56 @@ def sounds():
         shutil.copy(os.path.join(src, "music", f), os.path.join(dst, "music", f))
     java = json.load(open(os.path.join(JA, "sounds.json")))
     defs = {}
-    loud = ("lev_", "gatherer_roar", "omen_bell", "wake_", "caller_scream", "watcher")
+    loud = ("lev_", "gatherer_roar", "omen_bell", "wake_", "caller_scream", "watcher", "horn", "tide_", "drowned_scream", "lamp_light", "radio")
     for k, v in java.items():
         files = []
         for s in v["sounds"]:
             if isinstance(s, dict):
-                files.append({"name": "sounds/bloodsea/" + s["name"].split(":", 1)[1], "stream": True})
+                files.append({"name": f"sounds/{NS}/" + s["name"].split(":", 1)[1], "stream": True})
             else:
-                files.append("sounds/bloodsea/" + s.split(":", 1)[1])
+                files.append(f"sounds/{NS}/" + s.split(":", 1)[1])
         if not files or not all(os.path.exists(os.path.join(RP, (f["name"] if isinstance(f, dict) else f) + ".ogg")) for f in files):
             continue
         cat = "music" if k.startswith("music_") else "hostile" if any(k.startswith(p) for p in loud) else "neutral"
         d = {"category": cat, "sounds": files}
         if cat != "music":
-            d["max_distance"] = 96 if any(k.startswith(p) for p in loud) else 32
-        defs[f"bloodsea.{k}"] = d
-    for k in ("talk_blip",):
-        defs[f"bloodsea.{k}"]["category"] = "ui"
+            d["max_distance"] = 128 if k == "horn" else 96 if any(k.startswith(p) for p in loud) else 32
+        defs[f"{NS}.{k}"] = d
+    if f"{NS}.talk_blip" in defs:
+        defs[f"{NS}.talk_blip"]["category"] = "ui"
     wjson(os.path.join(RP, "sounds", "sound_definitions.json"), {"format_version": "1.20.20", "sound_definitions": defs})
 
 
 # ------------------------------------------------------------------ language
-LANG_EXTRA = {
-    "en_us": {"item.bloodsea.ctl_oar": "Oar (tap: sit / stand)", "item.bloodsea.ctl_pip": "Call Pip (tap)", "item.bloodsea.ctl_skip": "Skip scene (tap)", "action.interact.bloodsea.oar": "Sit at the oar", "action.interact.bloodsea.pet": "Stroke Pip",
-              "action.interact.bloodsea.crate": "Pull it aboard", "item.bloodsea.sea_map": "Hand-drawn Map",
-              "entity.bloodsea:pip.name": "Pip", "entity.bloodsea:elias.name": "Elias", "entity.bloodsea:raft.name": "Raft",
-              "entity.bloodsea:wake.name": "Wake Follower", "entity.bloodsea:gatherer.name": "Bone Gatherer",
-              "entity.bloodsea:caller.name": "Name Caller", "entity.bloodsea:changer.name": "The Changer",
-              "entity.bloodsea:leviathan.name": "Leviathan", "entity.bloodsea:crate.name": "Floating Crate",
-              "entity.bloodsea:giant.name": "The Giant Dead", "entity.bloodsea:watcher.name": "The Watcher",
-              "entity.bloodsea:rescuer.name": "Fisherman",
-              "tile.bloodsea:blood.name": "Blood", "tile.bloodsea:flesh.name": "Flesh", "tile.bloodsea:bone_mud.name": "Ossuary Mud",
-              "tile.bloodsea:edge_stone.name": "Edge Stone", "tile.bloodsea:lighthouse_lamp.name": "Lighthouse Lamp",
-              "ui.bloodsea.welcome.title": "BLOOD SEA",
-              "ui.bloodsea.welcome.body": "A story-driven horror survival.\n\nYou wake face down on a raft in an endless sea of blood.\n\nFor the best experience: a new world, Normal difficulty, sound on.\n\n§7by Kyvix Photo Editor\n§7Google Play: play.google.com/store/apps/details?id=com.kyvix.photoeditor",
-              "ui.bloodsea.welcome.start": "Begin", "ui.bloodsea.map.title": "Hand-drawn Map",
-              "ui.bloodsea.map.close": "Fold the map", "ui.bloodsea.map.where": "You are in: %s\nDistance from the middle of the sea: %s\n\n%s",
-              "ui.bloodsea.map.dir": "%s lies %s, about %s blocks away.",
-              "dir.bloodsea.n": "north", "dir.bloodsea.ne": "north-east", "dir.bloodsea.e": "east", "dir.bloodsea.se": "south-east",
-              "dir.bloodsea.s": "south", "dir.bloodsea.sw": "south-west", "dir.bloodsea.w": "west", "dir.bloodsea.nw": "north-west",
-              "ui.bloodsea.ending.close": "Back to the sea", "ui.bloodsea.objective": "§c§lOBJECTIVE§r\n%s"},
-    "tr_tr": {"item.bloodsea.ctl_oar": "Kürek (dokun: otur / kalk)", "item.bloodsea.ctl_pip": "Pip'i çağır (dokun)", "item.bloodsea.ctl_skip": "Sahneyi geç (dokun)", "action.interact.bloodsea.oar": "Küreğe otur", "action.interact.bloodsea.pet": "Pip'i sev",
-              "action.interact.bloodsea.crate": "Sala çek", "item.bloodsea.sea_map": "Elle Çizilmiş Harita",
-              "entity.bloodsea:pip.name": "Pip", "entity.bloodsea:elias.name": "Elias", "entity.bloodsea:raft.name": "Sal",
-              "entity.bloodsea:wake.name": "Dümen Suyu Takipçisi", "entity.bloodsea:gatherer.name": "Kemik Toplayıcı",
-              "entity.bloodsea:caller.name": "İsim Çağıran", "entity.bloodsea:changer.name": "Değişen",
-              "entity.bloodsea:leviathan.name": "Leviathan", "entity.bloodsea:crate.name": "Yüzen Sandık",
-              "entity.bloodsea:giant.name": "Dev Ölü", "entity.bloodsea:watcher.name": "Gözcü",
-              "entity.bloodsea:rescuer.name": "Balıkçı",
-              "tile.bloodsea:blood.name": "Kan", "tile.bloodsea:flesh.name": "Et", "tile.bloodsea:bone_mud.name": "Kemik Çamuru",
-              "tile.bloodsea:edge_stone.name": "Kenar Taşı", "tile.bloodsea:lighthouse_lamp.name": "Fener Lambası",
-              "ui.bloodsea.welcome.title": "BLOOD SEA",
-              "ui.bloodsea.welcome.body": "Hikâye odaklı bir korku ve hayatta kalma macerası.\n\nSonsuz bir kan denizinde, bir salın üstünde yüzüstü uyanıyorsun.\n\nEn iyi deneyim için: yeni bir dünya, Normal zorluk, ses açık.\n\n§7by Kyvix Photo Editor\n§7Google Play: play.google.com/store/apps/details?id=com.kyvix.photoeditor",
-              "ui.bloodsea.welcome.start": "Başla", "ui.bloodsea.map.title": "Elle Çizilmiş Harita",
-              "ui.bloodsea.map.close": "Haritayı katla", "ui.bloodsea.map.where": "Bulunduğun yer: %s\nDenizin ortasına uzaklık: %s\n\n%s",
-              "ui.bloodsea.map.dir": "%s, %s yönünde, yaklaşık %s blok uzakta.",
-              "dir.bloodsea.n": "kuzey", "dir.bloodsea.ne": "kuzeydoğu", "dir.bloodsea.e": "doğu", "dir.bloodsea.se": "güneydoğu",
-              "dir.bloodsea.s": "güney", "dir.bloodsea.sw": "güneybatı", "dir.bloodsea.w": "batı", "dir.bloodsea.nw": "kuzeybatı",
-              "ui.bloodsea.ending.close": "Denize dön", "ui.bloodsea.objective": "§c§lGÖREV§r\n%s"},
+EXTRA = {
+    "en_us": {
+        f"action.interact.{NS}.oar": "Sit at the oar", f"action.interact.{NS}.pet": "Stroke Pip", f"action.interact.{NS}.speak": "Speak to him",
+        f"item.{NS}.radio_item": "Ship's Radio (tap: what now?)",
+        f"ui.{NS}.welcome.title": "BLOOD SEA II: THE RED SHORE",
+        f"ui.{NS}.welcome.body": "A story horror add-on for 1 to 4 players.\n\nThe Margaret went down in a storm of blood. You wake on the red sand beside her wreck.\n\nTap the Ship's Radio in your hotbar at any time to see what to do.\n\n§7Brought to you by §fKyvix Photo Editor§7 on Google Play:\n§eplay.google.com/store/apps/details?id=com.kyvix.photoeditor",
+        f"ui.{NS}.welcome.start": "Wake up",
+        f"ui.{NS}.radio.title": "THE RADIO", f"ui.{NS}.radio.close": "Put it away",
+        f"ui.{NS}.ending.close": "Back to the world",
+        f"hud.{NS}.oil": "§6%s picked up lamp oil: %s/3",
+        f"entity.{NS}:pip.name": "Pip", f"entity.{NS}:elias.name": "Elias", f"entity.{NS}:raft.name": "Raft",
+        f"entity.{NS}:drowned.name": "Drowned Sailor", f"entity.{NS}:tide_mother.name": "The Tide Mother", f"entity.{NS}:gatherer.name": "Bone Gatherer",
+        f"entity.{NS}:wake.name": "Wake Follower", f"entity.{NS}:caller.name": "Name Caller", f"entity.{NS}:changer.name": "The Changer",
+        f"entity.{NS}:leviathan.name": "Leviathan", f"entity.{NS}:giant.name": "Giant Bones", f"entity.{NS}:beam.name": "Lighthouse Beam",
+    },
+    "tr_tr": {
+        f"action.interact.{NS}.oar": "Küreğe otur", f"action.interact.{NS}.pet": "Pip'i sev", f"action.interact.{NS}.speak": "Onunla konuş",
+        f"item.{NS}.radio_item": "Gemi Telsizi (dokun: şimdi ne?)",
+        f"ui.{NS}.welcome.title": "KAN DENİZİ II: KIZIL KIYI",
+        f"ui.{NS}.welcome.body": "1-4 oyunculu bir hikâye korku eklentisi.\n\nMargaret bir kan fırtınasında battı. Enkazının yanında, kızıl kumda uyanıyorsun.\n\nNe yapacağını görmek için istediğin an envanterindeki Gemi Telsizi'ne dokun.\n\n§7Katkılarıyla: §fKyvix Photo Editor§7 (Google Play):\n§eplay.google.com/store/apps/details?id=com.kyvix.photoeditor",
+        f"ui.{NS}.welcome.start": "Uyan",
+        f"ui.{NS}.radio.title": "TELSİZ", f"ui.{NS}.radio.close": "Kaldır",
+        f"ui.{NS}.ending.close": "Dünyaya dön",
+        f"hud.{NS}.oil": "§6%s lamba yağı aldı: %s/3",
+        f"entity.{NS}:pip.name": "Pip", f"entity.{NS}:elias.name": "Elias", f"entity.{NS}:raft.name": "Sal",
+        f"entity.{NS}:drowned.name": "Boğulmuş Tayfa", f"entity.{NS}:tide_mother.name": "Gelgit Ana", f"entity.{NS}:gatherer.name": "Kemik Toplayıcı",
+        f"entity.{NS}:wake.name": "İz Takipçisi", f"entity.{NS}:caller.name": "İsim Çağıran", f"entity.{NS}:changer.name": "Değişken",
+        f"entity.{NS}:leviathan.name": "Leviathan", f"entity.{NS}:giant.name": "Dev Kemikler", f"entity.{NS}:beam.name": "Fener Işını",
+    },
 }
 
 
@@ -423,53 +508,48 @@ def language():
     os.makedirs(texts, exist_ok=True)
     for jl, bl in (("en_us", "en_US"), ("tr_tr", "tr_TR")):
         d = json.load(open(os.path.join(JA, "lang", f"{jl}.json")))
-        d.update(LANG_EXTRA[jl])
-        lines = []
+        out = {}
         for k, v in d.items():
-            v = v.replace("\n", "~LINEBREAK~")
-            lines.append(f"{k}={v}")
+            k2 = k
+            if k.startswith("block.bloodsea2."):
+                k2 = "tile.bloodsea2:" + k.split(".", 2)[2] + ".name"
+            elif k.startswith("item.bloodsea2."):
+                k2 = "item.bloodsea2:" + k.split(".", 2)[2]
+            out[k2] = v
+            out[k] = v
+        out.update(EXTRA[jl])
+        lines = [f"{k}={str(v).replace(chr(10), '~LINEBREAK~')}" for k, v in out.items()]
         open(os.path.join(texts, f"{bl}.lang"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
     wjson(os.path.join(texts, "languages.json"), ["en_US", "tr_TR"])
     wjson(os.path.join(texts, "language_names.json"), [["en_US", "English (US)"], ["tr_TR", "Türkçe (Türkiye)"]])
-    # the title screen's splash: the app it is brought to you by
-    wjson(os.path.join(RP, "splashes.json"), {"splashes": ["by Kyvix Photo Editor!", "Don't look at the sun.", "Never touch the blood."]})
+    wjson(os.path.join(RP, "splashes.json"), {"splashes": ["by Kyvix Photo Editor!", "Four lights. One shore.", "Don't follow the voices.",
+                                                           "Walk softly on the bone.", "When the horn sounds, hide."]})
 
 
-# ------------------------------------------------------------------ the sky, the fog, the colour of everything
+# ------------------------------------------------------------------ the sky, the fog
 def sky():
     env = os.path.join(RP, "textures", "environment")
     os.makedirs(env, exist_ok=True)
     sun = Image.open(os.path.join(JA, "textures", "environment", "white_sun.png")).convert("RGBA").resize((64, 64))
-    canvas = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    canvas.alpha_composite(sun)
-    canvas.save(os.path.join(env, "sun.png"))
+    sun.save(os.path.join(env, "sun.png"))
     moon = Image.open(os.path.join(JA, "textures", "environment", "blood_moon.png")).convert("RGBA").resize((32, 32))
     phases = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
     for i in range(4):
         for j in range(2):
             phases.paste(moon, (i * 32, j * 32))
     phases.save(os.path.join(env, "moon_phases.png"))
-    # red fog and red water everywhere in this world
-    fog = {"format_version": "1.16.100", "minecraft:fog_settings": {"description": {"identifier": "bloodsea:fog"}, "distance": {
-        "air": {"fog_start": 0.25, "fog_end": 0.95, "fog_color": "#4A0A0C", "render_distance_type": "render"},
-        "water": {"fog_start": 0, "fog_end": 6, "fog_color": "#3A0204", "render_distance_type": "fixed"}}}}
-    wjson(os.path.join(RP, "fogs", "bloodsea_fog.json"), fog)
-    biomes = ["default", "ocean", "deep_ocean", "plains", "forest", "desert", "taiga", "swampland", "river", "beach", "jungle", "savanna",
-              "mesa", "ice_plains", "cold_ocean", "warm_ocean", "lukewarm_ocean", "frozen_ocean", "deep_cold_ocean", "deep_warm_ocean",
-              "deep_lukewarm_ocean", "deep_frozen_ocean", "birch_forest", "roofed_forest", "extreme_hills", "mushroom_island",
-              "meadow", "grove", "snowy_slopes", "jagged_peaks", "frozen_peaks", "stony_peaks", "cherry_grove", "mangrove_swamp",
-              "dripstone_caves", "lush_caves", "deep_dark", "sunflower_plains", "flower_forest", "cold_taiga", "mega_taiga",
-              "savanna_plateau", "stone_beach", "cold_beach", "frozen_river", "bamboo_jungle", "jungle_edge", "pale_garden"]
-    wjson(os.path.join(RP, "biomes_client.json"), {"biomes": {b: {"fog_identifier": "bloodsea:fog", "water_surface_color": "#7A0A0C",
-                                                                  "water_fog_color": "#3A0204", "water_surface_transparency": 0.9} for b in biomes}})
+    wjson(os.path.join(RP, "fogs", f"{NS}_fog.json"), {"format_version": "1.16.100", "minecraft:fog_settings": {"description": {"identifier": f"{NS}:fog"}, "distance": {
+        "air": {"fog_start": 0.2, "fog_end": 0.9, "fog_color": "#4A0A0C", "render_distance_type": "render"},
+        "water": {"fog_start": 0, "fog_end": 6, "fog_color": "#3A0204", "render_distance_type": "fixed"}}}})
+    wjson(os.path.join(RP, "fogs", f"{NS}_fog_close.json"), {"format_version": "1.16.100", "minecraft:fog_settings": {"description": {"identifier": f"{NS}:fog_close"}, "distance": {
+        "air": {"fog_start": 2, "fog_end": 34, "fog_color": "#3A0406", "render_distance_type": "fixed"}}}})
 
 
 def title_screen():
+    """the title: the logo; behind it a panorama of the red sea, Wreck Isle with its lighthouse and the white sun"""
     ui = os.path.join(RP, "textures", "ui")
     os.makedirs(ui, exist_ok=True)
-    logo = Image.open(os.path.join(JA, "textures", "gui", "menu_logo.png")).convert("RGBA")
-    logo.save(os.path.join(ui, "title.png"))
-    # a panorama: the blood sea all round, the white sun low in the east, a raft far out
+    Image.open(os.path.join(JA, "textures", "gui", "menu_logo.png")).convert("RGBA").save(os.path.join(ui, "title.png"))
     N = 512
     faces = {0: (0, 0), 1: (90, 0), 2: (180, 0), 3: (270, 0), 4: (0, 90), 5: (0, -90)}
     rng = np.random.default_rng(8)
@@ -490,51 +570,55 @@ def title_screen():
         el = np.degrees(np.arcsin(np.clip(dy, -1, 1)))
         az = np.degrees(np.arctan2(wx, wz))
         img = np.zeros((N, N, 3))
-        # sky
         t = np.clip(el / 60, 0, 1)
         img[..., 0] = 90 * (1 - t) + 14 * t
         img[..., 1] = 10 * (1 - t) + 2 * t
         img[..., 2] = 12 * (1 - t) + 4 * t
-        # sun at az 40, el 14
-        sx, sy = 40, 14
+        sx, sy = 40, 16
         sv = np.array([math.sin(math.radians(sx)) * math.cos(math.radians(sy)), math.sin(math.radians(sy)), math.cos(math.radians(sx)) * math.cos(math.radians(sy))])
         dist = np.degrees(np.arccos(np.clip(wx * sv[0] + dy * sv[1] + wz * sv[2], -1, 1)))
         img[dist < 6] = [246, 240, 232]
         glow = np.exp(-(dist / 18) ** 2) * 80
         img[..., 0] += glow; img[..., 1] += glow * 0.7; img[..., 2] += glow * 0.6
-        # the sea below the horizon
         sea = el < 0
         depth = np.clip(-el / 30, 0, 1)
         wave = np.sin(az * 0.9 + (1 / np.maximum(0.02, -dy)) * 3.0) * 0.5 + 0.5
-        sr = 70 * (1 - depth) + 20 * depth + wave * 12 * (1 - depth)
-        img[..., 0] = np.where(sea, sr, img[..., 0])
+        img[..., 0] = np.where(sea, 70 * (1 - depth) + 20 * depth + wave * 12 * (1 - depth), img[..., 0])
         img[..., 1] = np.where(sea, 4 + wave * 2, img[..., 1])
         img[..., 2] = np.where(sea, 6, img[..., 2])
-        # the road of light under the sun
         road = sea & (np.abs(az - sx) < (2 + depth * 6)) & (wave > 0.55)
         img[road] = img[road] * 0.4 + np.array([230, 190, 170]) * 0.6
-        # a raft far out, a figure on it
-        rx = -30
-        raft = sea & (np.abs(az - rx) < 1.6) & (el > -1.2)
-        img[raft] = [18, 6, 6]
-        man = (np.abs(az - (rx + 0.5)) < 0.25) & (el >= 0) & (el < 1.4)
-        img[man] = [12, 4, 4]
+        # Wreck Isle on the horizon, its lighthouse, and the beam
+        ic, iw = -20, 22
+        hump = np.clip(1 - ((az - ic) / iw) ** 2, 0, 1) * 2.2
+        island = (el >= -0.4) & (el < hump) & (np.abs(az - ic) < iw)
+        img[island] = [12, 3, 4]
+        lh = (np.abs(az - (ic - 6)) < 0.7 - el * 0.03) & (el >= 0) & (el < 9)
+        band = ((el // 1.5) % 2 == 1)
+        img[lh & band] = [60, 10, 10]
+        img[lh & ~band] = [26, 20, 20]
+        lamp = (np.abs(az - (ic - 6)) < 0.9) & (el >= 9) & (el < 10.2)
+        img[lamp] = [255, 220, 150]
+        beam = (az > ic - 6) & (az < ic + 60) & (np.abs(el - (9.6 - (az - (ic - 6)) * 0.02)) < (0.4 + (az - (ic - 6)) * 0.05))
+        img[beam & ~island] = img[beam & ~island] * 0.6 + np.array([255, 215, 140]) * 0.4
         img += rng.normal(0, 2.5, img.shape)
         Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(ui, f"panorama_{i}.png"))
 
 
 def main():
-    if os.path.isdir(OUT):
-        keep = os.path.join(BP, "scripts")
-        tmp = None
-        if os.path.isdir(keep):
-            tmp = os.path.join(ROOT, ".scripts_keep")
-            shutil.rmtree(tmp, ignore_errors=True)
-            shutil.copytree(keep, tmp)
-        shutil.rmtree(OUT)
-        if tmp:
-            shutil.copytree(tmp, keep)
-            shutil.rmtree(tmp)
+    keep = os.path.join(BP, "scripts")
+    keep_s = os.path.join(BP, "structures")
+    tmp = {}
+    for k in (keep, keep_s):
+        if os.path.isdir(k):
+            t = os.path.join(ROOT, ".keep_" + os.path.basename(k))
+            shutil.rmtree(t, ignore_errors=True)
+            shutil.copytree(k, t)
+            tmp[k] = t
+    shutil.rmtree(OUT, ignore_errors=True)
+    for k, t in tmp.items():
+        shutil.copytree(t, k)
+        shutil.rmtree(t)
     os.makedirs(BP, exist_ok=True)
     os.makedirs(RP, exist_ok=True)
     manifests()
@@ -545,6 +629,17 @@ def main():
     language()
     sky()
     title_screen()
+    # the script's tables: every animation of every creature, with its length in ticks
+    anims = {}
+    for name, (model, _) in list(ANIMATED.items()) + [("beam", ("beam", None))]:
+        if name == "beam":
+            anims[name] = [["sweep", 20], ["hold", 20]]
+            continue
+        d = json.load(open(os.path.join(JA, "animations", f"{model}.animation.json")))
+        anims[name] = [[k.split(".")[-1], int(round(float(v.get("animation_length", 1)) * 20))] for k, v in d["animations"].items()]
+    open(os.path.join(ROOT, "src", "anims.gen.ts"), "w").write(
+        "// Generated by tools/build_packs.py: each creature's animations (name, length in ticks), in property order.\n"
+        f"export const ANIMS: Record<string, [string, number][]> = {json.dumps(anims)};\n")
     print("packs built in", OUT)
 
 

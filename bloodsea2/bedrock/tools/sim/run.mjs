@@ -1,87 +1,80 @@
-// Plays the whole story in the stand-in world: start, every stage, every cutscene, every choice, and each of the
-// four endings. Prints every warning the script makes and fails on any error.
-import { world, system, tick, addPlayer, LOG, SOUNDS } from "./mc-server.mjs";
-import { PICKS } from "./mc-server-ui.mjs";
+// Plays Blood Sea II's whole story in the stand-in world, the way a player does it (taps on the radio, the cans, the
+// lamps, Elias, the heart), to the ending asked for. Prints every warning the script makes and fails on any error.
+import { world, system, tick, addPlayer, LOG, SOUNDS, STRUCTS, onStructure, setBlock } from "./mc-server.mjs";
+import fs from "fs";
 
+const D = JSON.parse(fs.readFileSync(new URL("./places.json", import.meta.url)));
+const NS = "bloodsea2";
 const warnings = [];
-const origWarn = console.warn;
 console.warn = (...a) => { warnings.push(a.join(" ")); };
-
 await import(process.argv[2]);
-const run = process.argv[3] || "hope";
+const ending = process.argv[3] || "shore";
 
 const p = addPlayer();
-const st = () => JSON.parse(p.dp["bloodsea:st"] || "{}");
+const W = () => JSON.parse(world._dp[`${NS}:world`] || "{}");
+const P = () => JSON.parse(p.dp[`${NS}:p`] || "{}");
+const at = (q) => ({ x: q.x + W().ox, y: q.y, z: q.z + W().oz });
+// a structure set down puts its story blocks where the Java world had them
+onStructure((id) => {
+    const w = W();
+    const t = [...D.tiles, ...D.stomach].find(t => t.id === id);
+    const inside = (q) => q.x >= t.x && q.x < t.x + t.w && q.z >= t.z && q.z < t.z + t.d;
+    for (const o of D.places.oil) if (inside(o)) setBlock(o.x + w.ox, o.y, o.z + w.oz, `${NS}:oil_can`);
+    for (const [k, l] of Object.entries(D.places.lamps)) if (inside(l)) setBlock(l.x + w.ox, l.y, l.z + w.oz, `${NS}:lamp`);
+    if (inside(D.places.radio)) setBlock(D.places.radio.x + w.ox, D.places.radio.y, D.places.radio.z + w.oz, `${NS}:radio`);
+});
 async function ticks(n) { for (let i = 0; i < n; i++) { tick(); if (i % 10 === 0) await new Promise(r => setTimeout(r, 0)); } }
-const raft = () => world.getDimension().getEntities({ type: "bloodsea:raft" }).find(e => !e.tags.has("bloodsea_ghost"));
-function moveTo(x, z) {
-    const r = raft();
-    if (r) r.location = { x, y: r.location.y, z };
-    p.location = { x, y: 281.2, z };
-}
 async function until(cond, max, what) {
     for (let i = 0; i < max; i++) { if (cond()) return true; await ticks(20); }
-    throw new Error(`stuck waiting for ${what}; stage=${st().stage} t=${st().t}`);
+    throw new Error(`stuck waiting for ${what}; stage=${W().stage} placed=${Object.keys(W().placed || {}).length} at ${JSON.stringify(p.location)}`);
 }
-const stages = [];
-let last = "";
-const watch = setInterval(() => { const s = st().stage; if (s && s !== last) { stages.push(s); last = s; } }, 0);
+const use = (q, typeId) => world.afterEvents.playerInteractWithBlock.fire({ player: p, block: { typeId, location: at(q) } });
+const tp = (q) => { p.location = { ...at(q) }; };
 
 world.afterEvents.playerSpawn.fire({ player: p, initialSpawn: true });
-await until(() => ["oar", "rowing", "hungry"].includes(st().stage), 200, "oar");
-// CONTROLS TEST: the hotbar controls are there, and they work
-const held = p.inv.container.items.filter(Boolean).map(i => i.typeId);
-for (const id of ["bloodsea:ctl_oar", "bloodsea:sea_map", "bloodsea:ctl_pip", "bloodsea:ctl_skip"]) if (!held.includes(id)) throw new Error("missing control " + id);
-world.afterEvents.itemUse.fire({ source: p, itemStack: { typeId: "bloodsea:ctl_oar" } });
-const sat = !!p.ridingOn;
-world.afterEvents.itemUse.fire({ source: p, itemStack: { typeId: "bloodsea:ctl_oar" } });
-if (sat === !!p.ridingOn) throw new Error("oar control did nothing");
-world.afterEvents.itemUse.fire({ source: p, itemStack: { typeId: "bloodsea:ctl_pip" } });
-world.afterEvents.itemUse.fire({ source: p, itemStack: { typeId: "bloodsea:sea_map" } });
-console.log("controls ok:", held.join(", "));
-if (!p.ridingOn) p.ridingOn = raft();
-await until(() => st().stage === "hungry", 300, "hungry");
-const crate = world.getDimension().spawnEntity("bloodsea:crate", { x: p.location.x + 2, y: p.location.y, z: p.location.z });
-world.afterEvents.dataDrivenEntityTrigger.fire({ entity: crate, eventId: "bloodsea:hauled" });
-await until(() => st().stage === "day1", 50, "day1");
-// skip the next scene with the control once it starts
-let skipped = false;
-const skipper = setInterval(() => { if (!skipped && p.cameraCalls.length && p.effects.invisibility) { world.afterEvents.itemUse.fire({ source: p, itemStack: { typeId: "bloodsea:ctl_skip" } }); skipped = true; } }, 0);
-// stroke the cat once
-const pip = world.getDimension().getEntities({ type: "bloodsea:pip" })[0];
-if (!pip) throw new Error("no Pip");
-world.afterEvents.dataDrivenEntityTrigger.fire({ entity: pip, eventId: "bloodsea:petted" });
-await until(() => st().stage === "north", 2500, "north (through the night)");
-if (run !== "hope") {
-    // the other endings: straight to the last stretch
-    const dest = run === "hope2" ? "hope" : run;
-    system.afterEvents.scriptEventReceive.fire({ id: "bloodsea:stage", message: "dest_" + dest, sourceEntity: p });
-    const goal = { hope: [-1410, 0], accept: [0, -1380], courage: [1370, 0], fury: [0, 1880] }[dest];
-    moveTo(goal[0], goal[1]);
-    await until(() => st().stage === "done", 2500, "the end");
-} else {
-    moveTo(0, -300);
-    await until(() => st().stage === "north2", 300, "north2");
-    moveTo(0, -700);
-    await until(() => st().stage === "east0", 2500, "east0");
-    await until(() => st().stage === "east", 300, "east");
-    moveTo(700, 0);
-    await until(() => st().stage === "west", 1500, "west");
-    moveTo(-700, 0);
-    PICKS.next = 0;
-    await until(() => st().stage === "dest", 2500, "dest");
-    console.log("destination", st().dest);
-    const g2 = { hope: [-1410, 0], accept: [0, -1380], courage: [1370, 0], fury: [0, 1880] }[st().dest];
-    moveTo(g2[0], g2[1]);
-    await until(() => st().stage === "done", 3000, "the end");
+await until(() => W().stage === "wake", 50, "start");
+await until(() => W().placed && D.tiles.filter(t => t.id.includes(":wreck_")).every(t => W().placed[t.id]), 600, "wreck isle down");
+await until(() => Math.abs(p.location.y - D.SEA_Y) < 30 && !p.effects.blindness, 100, "landing on the beach");
+console.log("landed at", JSON.stringify(p.location), "items:", p.inv.container.items.filter(Boolean).map(i => i.typeId).join(","));
+tp(D.places.radio); use(D.places.radio, `${NS}:radio`);
+await until(() => W().obj === "oil", 200, "Anna's first call");
+for (const isle of ["wreck", "bone", "reef", "eye"]) {
+    tp({ x: D.places.isles[isle].x, y: D.places.isles[isle].g + 1, z: D.places.isles[isle].z });
+    await until(() => D.tiles.filter(t => t.id.includes(`:${isle}_`)).every(t => W().placed[t.id]), 900, isle + " down");
+    for (const o of D.places.oil.filter(o => o.isle === isle)) { tp(o); use(o, `${NS}:oil_can`); await ticks(10); }
+    if ((W().oil[isle] || 0) !== 3) throw new Error("oil on " + isle + ": " + W().oil[isle]);
+    tp(D.places.lamps[isle]); use(D.places.lamps[isle], `${NS}:lamp`);
+    await until(() => W().lit[isle], 20, isle + " lit");
+    console.log("lit", isle, "stage", W().stage);
+    await ticks(600);
 }
-await ticks(100);
-clearInterval(watch);
-console.warn = origWarn;
-const errors = warnings.filter(w => /failed|Error|error|undefined|NaN|not a function|cannot/i.test(w));
-console.log("run", run, "stages:", stages.join(" > "));
-console.log("forms shown:", PICKS.shown.length, " sounds used:", SOUNDS.size, " kills:", p.killed || 0);
-console.log("cuts:", warnings.filter(w => w.includes("begins")).map(w => w.split(" ")[2]).join(" "));
-if (errors.length) { console.log("ERRORS:\n" + [...new Set(errors)].slice(0, 40).join("\n")); process.exit(1); }
-console.log("OK");
-process.exit(0);
+await until(() => W().stage === "deep", 50, "deep");
+await until(() => W().obj === "deep", 400, "the deep's objective");
+const beams = world.getDimension().getEntities({ type: `${NS}:beam` });
+console.log("beams:", beams.length, beams.map(b => b.props[`${NS}:anim`] + "@" + Math.round(b.rot.y)).join(" "));
+tp({ x: D.places.deep.x, y: D.SEA_Y + 1, z: D.places.deep.z - 40 });
+await until(() => W().stage === "stomach", 600, "swallowed");
+console.log("in the stomach at", JSON.stringify(p.location));
+const elias = world.getDimension().getEntities({ type: `${NS}:elias` })[0];
+if (!elias) throw new Error("no Elias");
+tp(D.places.room); world.afterEvents.dataDrivenEntityTrigger.fire({ entity: elias, eventId: `${NS}:spoken` });
+if (W().elias !== 1) throw new Error("Elias did not answer");
+if (ending === "shore") {
+    const slot = p.inv.container.items.findIndex(i => i?.typeId === `${NS}:flame`);
+    if (slot < 0) throw new Error("no flame");
+    p.selectedSlotIndex = slot;
+    tp(D.places.heartFront); use(D.places.heart, `${NS}:heart_flesh`);
+} else if (ending === "white") {
+    tp(D.places.room); use(D.places.room, "minecraft:oak_stairs");
+} else {
+    world.afterEvents.playerSpawn.fire; // (keeps the import used)
+    p.dp[`${NS}:p`] = JSON.stringify({ ...P(), blood: 100 });
+    system.afterEvents.scriptEventReceive.fire({ sourceEntity: p, id: `${NS}:blood`, message: "100" });
+    tp({ x: D.places.pool.x + 0.5, y: D.places.pool.y + 0.2, z: D.places.pool.z + 0.5 });
+}
+await until(() => W().stage === "done", 300, "the ending");
+console.log("ENDING", W().ending, "stage", W().stage);
+const bad = warnings.filter(w => !w.includes("placed ") && !w.includes("stage ->") && !w.includes("ending "));
+console.log("structures loaded:", STRUCTS.length, " sounds:", SOUNDS.size, " warnings:", bad.length);
+for (const w of bad.slice(0, 20)) console.log("  WARN", w);
+process.exit(bad.length ? 1 : 0);
