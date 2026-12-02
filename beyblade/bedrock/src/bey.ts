@@ -37,6 +37,12 @@ export interface Bey {
     stadium?: { x: number; y: number; z: number; r: number };
     lastProps: Record<string, number | boolean>;
     clashCd: number;
+    /** the horizontal velocity the script wants; Bedrock's ground friction is undone every tick (see applyVel) */
+    vel: Vector3;
+    /** a vertical velocity to set this tick (special moves), else gravity is left alone */
+    vy?: number;
+    lastPos: Vector3;
+    wallCd: number;
 }
 
 export const beys = new Map<string, Bey>();
@@ -130,14 +136,12 @@ export function spawnBey(dim: Dimension, at: Vector3, kindId: string, track: str
     const b: Bey = {
         e, kind, kindIndex: ki, ownerId: owner?.id, track, tip, spin: max, max, state: 0, stateT: 0, age: 0, phase: Math.random() * 6,
         lastHeavy: -100, cooldown: kind.moves.map(() => 0), lastSpecial: -10000, buffUntil: 0, stun: 0, actn: 0, left: kind.left, stats,
-        lastProps: {}, clashCd: 0,
+        lastProps: {}, clashCd: 0, vel: v3(0, 0, 0), lastPos: at, wallCd: 0,
     };
     e.setDynamicProperty("beyblade:data", JSON.stringify({ kind: kind.id, track, tip, owner: owner?.id ?? "", max }));
     applyLook(b);
     beys.set(e.id, b);
-    if (vel) {
-        try { e.applyImpulse(vel); } catch { /* ignore */ }
-    }
+    if (vel) setVelocity(b, vel);
     playAction(b, "launch");
     sound(dim, "beyblade.launch", at, 1.4, 1);
     sound(dim, "beyblade.spin_loop", at, 0.6, 1);
@@ -157,7 +161,7 @@ export function adopt(e: Entity) {
     const b: Bey = {
         e, kind, kindIndex: KINDS.indexOf(kind), ownerId: d?.owner || undefined, track, tip, spin: max * 0.8, max, state: 0, stateT: 0, age: 40,
         phase: 0, lastHeavy: -100, cooldown: kind.moves.map(() => 0), lastSpecial: -10000, buffUntil: 0, stun: 0, actn: 0, left: kind.left, stats,
-        lastProps: {}, clashCd: 0,
+        lastProps: {}, clashCd: 0, vel: v3(0, 0, 0), lastPos: e.location, wallCd: 0,
     };
     if (!d) e.setDynamicProperty("beyblade:data", JSON.stringify({ kind: kind.id, track, tip, owner: "", max }));
     applyLook(b);
@@ -207,6 +211,40 @@ export function damageSpin(b: Bey, amount: number) {
     b.spin -= taken;
 }
 
+// ------------------------------------------------------------------ velocity
+/** sets the velocity a bey should have (y too); applied once at the end of its tick */
+export function setVelocity(b: Bey, v: Vector3) {
+    b.vel = v3(v.x, 0, v.z);
+    b.vy = v.y;
+}
+
+/** gives the entity the velocity the script wants, whatever friction did to it since the last tick */
+export function applyVel(b: Bey) {
+    if (b.state !== 0 || !b.e.isValid()) { b.vy = undefined; return; }
+    try {
+        const cur = b.e.getVelocity();
+        b.e.applyImpulse(v3(b.vel.x - cur.x, b.vy === undefined ? 0 : b.vy - cur.y, b.vel.z - cur.z));
+    } catch { /* ignore */ }
+    b.vy = undefined;
+}
+
+/** pushes any entity; a bey keeps the push in its own velocity */
+export function push(e: Entity, imp: Vector3) {
+    const b = beys.get(e.id);
+    if (b) {
+        b.vel = add(b.vel, v3(imp.x, 0, imp.z));
+        if (Math.abs(imp.y) > 0.005) {
+            if (b.vy !== undefined) b.vy += imp.y;
+            else try { e.applyImpulse(v3(0, imp.y, 0)); } catch { /* */ }
+        }
+        return;
+    }
+    try {
+        if (e.typeId === "minecraft:player") e.applyKnockback(imp.x, imp.z, hlen(imp) * 1.3, Math.max(0, imp.y));
+        else e.applyImpulse(imp);
+    } catch { /* ignore */ }
+}
+
 // ------------------------------------------------------------------ per tick
 export function tickBey(b: Bey, all: Bey[]) {
     const e = b.e;
@@ -235,11 +273,24 @@ export function tickBey(b: Bey, all: Bey[]) {
         }
         b.target = best?.e;
     }
-    // movement (velocity control by impulses)
-    let v: Vector3;
-    try { v = e.getVelocity(); } catch { return; }
-    const onGround = (e as any).isOnGround ?? true;
-    let nv = v3(v.x, 0, v.z);
+    // movement. The script keeps its own velocity (b.vel): Bedrock slows every entity on the ground to about half its
+    // speed each tick, so reading the velocity back would make beys crawl. applyVel() sets it again after the move code.
+    const pos = e.location;
+    const moved = hlen(sub(pos, b.lastPos));
+    const want = hlen(b.vel);
+    b.lastPos = pos;
+    let onGround = true;
+    try { onGround = e.isOnGround; } catch { /* */ }
+    if (b.wallCd > 0) b.wallCd--;
+    if (want > 0.12 && moved < want * 0.3 && b.age > 3 && !b.move && b.wallCd <= 0) {
+        // ran into a block: bounce off it like off a stadium wall
+        b.vel = mul(b.vel, -0.5);
+        b.wallCd = 8;
+        playAction(b, "hit_wall");
+        sound(dim, "beyblade.wall_hit", pos, 1, rnd(0.9, 1.1));
+        particle(dim, "beyblade:spark", add(pos, v3(0, 0.3, 0)));
+    }
+    let nv = v3(b.vel.x, 0, b.vel.z);
     if (b.move === undefined && b.stun <= 0) {
         if (onGround) nv = mul(nv, groundFriction(f));
         const spd = mulOf(b.stats.spd) * (0.55 + 0.45 * ratio);
@@ -280,7 +331,7 @@ export function tickBey(b: Bey, all: Bey[]) {
     const sp = hlen(nv);
     const cap = b.move ? 2.8 : 0.75;
     if (sp > cap) nv = mul(nv, cap / sp);
-    try { e.applyImpulse(v3(nv.x - v.x, 0, nv.z - v.z)); } catch { /* ignore */ }
+    b.vel = nv;
     // trail and tip effects
     if (sp > 0.25 && b.age % 2 === 0) particle(dim, "beyblade:trail", add(e.location, v3(0, 0.35, 0)), { color: colorOf(b.kind.base) });
     if (onGround && sp > 0.16 && b.age % 3 === 0) {
@@ -308,7 +359,7 @@ export function collide(all: Bey[]) {
             const pa = a.e.location, pb = o.e.location;
             if (Math.abs(pa.y - pb.y) > 0.7) continue;
             const d = hdist(pa, pb);
-            if (d >= 0.9 || d < 1e-4) continue;
+            if (d >= 1.0 || d < 1e-4) continue;
             resolve(a, o, d);
         }
     }
@@ -316,16 +367,15 @@ export function collide(all: Bey[]) {
 
 function resolve(a: Bey, o: Bey, d: number) {
     const n = norm(flat(sub(o.e.location, a.e.location)));
-    let va: Vector3, vb: Vector3;
-    try { va = a.e.getVelocity(); vb = o.e.getVelocity(); } catch { return; }
+    const va = a.vel, vb = o.vel;
     const rel = (va.x - vb.x) * n.x + (va.z - vb.z) * n.z;
-    const push = (0.9 - d) * 0.5 + 0.02;
+    const sep = (1.0 - d) * 0.5 + 0.02;
     const fight = isEnemy(a, o) && a.state === 0 && o.state === 0;
     // separate and bounce
     const ka = knockMul(tipFlags(a.tip)), kb = knockMul(tipFlags(o.tip));
-    const impulse = Math.max(0, rel) * 1.1 + push;
-    try { a.e.applyImpulse(mul(n, -impulse * ka)); } catch { /* */ }
-    try { o.e.applyImpulse(mul(n, impulse * kb)); } catch { /* */ }
+    const impulse = Math.max(0, rel) * 1.1 + sep;
+    push(a.e, mul(n, -impulse * ka));
+    push(o.e, mul(n, impulse * kb));
     if (!fight || a.clashCd > 0 || o.clashCd > 0) {
         if (fight && rel > -0.05) {
             damageSpin(a, 0.7 * attackMul(o));
@@ -407,6 +457,7 @@ export function defeat(b: Bey) {
         particle(dim, "beyblade:flash", add(b.e.location, v3(0, 0.4, 0)), { color: [1, 1, 1] });
         shake(dim, b.e.location, 0.5, 0.4, 20);
     }
+    b.vel = v3(0, 0, 0);
     try { b.e.clearVelocity(); } catch { /* ignore */ }
 }
 

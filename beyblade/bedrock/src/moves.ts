@@ -1,5 +1,5 @@
 import { Entity, EntityQueryOptions, Vector3, system } from "@minecraft/server";
-import { Bey, COOLDOWN_SCALE, OPENING_LOCK, RIVAL_GAP, beys, damageSpin, isEnemy, playAction, ratioOf } from "./bey";
+import { Bey, setVelocity, push as pushAny, COOLDOWN_SCALE, OPENING_LOCK, RIVAL_GAP, beys, damageSpin, isEnemy, playAction, ratioOf } from "./bey";
 import { colorOf, particle, ringOf, shake, sound } from "./fx";
 import { add, clamp, flat, hdist, hlen, mul, norm, rnd, sub, v3 } from "./util";
 import { Style, crater, field, pillar, shockwave, tornado } from "./world";
@@ -148,16 +148,11 @@ function hit(b: Bey, e: Entity, spin: number, hearts: number, push?: Vector3) {
         try { e.applyDamage(hearts, { cause: "entityAttack" as any, damagingEntity: b.e }); } catch { /* */ }
     }
     if (push) {
-        try { if (e.typeId === "minecraft:player") e.applyKnockback(push.x, push.z, hlen(push) * 1.5, push.y); else e.applyImpulse(push); } catch { /* */ }
+        pushAny(e, push);
     }
 }
 
-function setVel(b: Bey, v: Vector3) {
-    try {
-        const cur = b.e.getVelocity();
-        b.e.applyImpulse(v3(v.x - cur.x, v.y - cur.y, v.z - cur.z));
-    } catch { /* */ }
-}
+const setVel = setVelocity;
 
 function impact(b: Bey, style: Style, r: number, dmg: number) {
     const c = b.e.location;
@@ -280,7 +275,7 @@ export function tickMove(b: Bey) {
                 pillar(dim, c, 1, 2 + t * 0.15, "sand", t);
                 for (const e of enemies(b, 9)) {
                     const pull = norm(flat(sub(c, e.location)));
-                    try { if (e.typeId !== "minecraft:player") e.applyImpulse(mul(pull, 0.06)); } catch { /* */ }
+                    if (e.typeId !== "minecraft:player") pushAny(e, mul(pull, 0.06));
                 }
             } else if (t < 52) {
                 if (t === 24) sound(dim, "beyblade.inferno_tornado", c, 2, 1);

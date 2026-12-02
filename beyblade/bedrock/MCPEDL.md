@@ -48,7 +48,7 @@ Made by krolasyon. This is a fan-made add-on. Beyblade is a trademark of Takara 
 
 ## Installation
 ```
-1. Download Beyblade_Bedrock_v1.0.0.mcaddon and open it. Minecraft imports both packs.
+1. Download Beyblade_Bedrock_v1.0.1.mcaddon and open it. Minecraft imports both packs.
 2. Create a world (or edit one). Under Add-Ons, turn on "Beyblade Metal Fight (Behaviour)". The resource pack is added with it.
 3. Play! No experimental toggles are needed.
 

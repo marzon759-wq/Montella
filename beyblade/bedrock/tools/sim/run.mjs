@@ -46,8 +46,20 @@ p.rot = { x: 0, y: 0 };
 system.afterEvents.scriptEventReceive.fire({ id: "beyblade:rival", message: "ldrago", sourceEntity: p });
 await ticks(2);
 if (beys().length !== 2) fail("rival not spawned");
-let t = 0, clashes = 0, lastSpin;
-while (beys().length === 2 && beys().every(b => (b.props["beyblade:state"] ?? 0) === 0) && t < 2400) { await ticks(20); t += 20; }
+let t = 0, travelled = 0, minD = 99;
+let prev = beys().map(b => ({ ...b.location }));
+while (beys().length === 2 && beys().every(b => (b.props["beyblade:state"] ?? 0) === 0) && t < 2400) {
+    await ticks(1); t += 1;
+    const bs = beys();
+    if (bs.length === 2) {
+        bs.forEach((b, i) => { travelled += Math.hypot(b.location.x - prev[i].x, b.location.z - prev[i].z); });
+        prev = bs.map(b => ({ ...b.location }));
+        minD = Math.min(minD, Math.hypot(bs[0].location.x - bs[1].location.x, bs[0].location.z - bs[1].location.z));
+    }
+}
+console.log("beys moved", travelled.toFixed(1), "blocks in total, closest", minD.toFixed(2));
+if (travelled < t * 0.05) fail("beys hardly move (friction?)");
+if (minD > 1.0) fail("beys never met");
 console.log("battle over after", t, "ticks; states", beys().map(b => b.props["beyblade:state"]));
 if (t >= 2400) fail("battle never ended");
 await ticks(100);

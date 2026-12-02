@@ -1,3 +1,4 @@
+import { push } from "./bey";
 import { Block, BlockPermutation, Dimension, Entity, Vector3, system, world } from "@minecraft/server";
 import { particle, ringOf, shake, sound } from "./fx";
 import { add, clamp, hlen, mul, norm, rnd, sub, v3 } from "./util";
@@ -161,7 +162,7 @@ export function tornado(dim: Dimension, caster: Entity, c: Vector3, radius: numb
         if (e.typeId === "beyblade:bey") k *= 0.5;
         const imp = outward ? add(add(mul(dir, 0.35 * k), mul(tan, 0.2 * k)), v3(0, 0.15 * k, 0))
             : add(add(mul(dir, -0.1 * k), mul(tan, 0.3 * k)), v3(0, e.location.y < c.y + height * 0.8 ? 0.14 * k : 0, 0));
-        try { if (e.typeId !== "minecraft:player") e.applyImpulse(imp); else e.applyKnockback(imp.x, imp.z, hlen(imp) * 1.2, imp.y); } catch { /* ignore */ }
+        push(e, imp);
     }
     for (let i = 0; i < 5; i++) {
         const a = t * 0.45 + i * 1.256;
@@ -206,7 +207,7 @@ export function shockwave(dim: Dimension, caster: Entity, c: Vector3, radius: nu
         const d = hlen(rel);
         if (d < 0.01) continue;
         const k = 0.6 * (1 - d / radius);
-        try { if (e.typeId !== "minecraft:player") e.applyImpulse(v3(rel.x / d * k, 0.25 * k, rel.z / d * k)); else e.applyKnockback(rel.x / d, rel.z / d, k * 1.5, 0.3 * k); } catch { /* ignore */ }
+        push(e, v3(rel.x / d * k, 0.25 * k, rel.z / d * k));
     }
 }
 

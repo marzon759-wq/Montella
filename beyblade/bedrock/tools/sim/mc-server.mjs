@@ -190,8 +190,12 @@ export function tick() {
     for (const e of overworld.entities.values()) {
         if (!e.valid || e.typeId === "minecraft:player") continue;
         e.location = { x: e.location.x + e.vel.x, y: Math.max(GROUND, e.location.y + e.vel.y), z: e.location.z + e.vel.z };
-        if (e.location.y <= GROUND) e.vel.y = Math.max(0, e.vel.y); else e.vel.y -= 0.08;
+        const ground = e.location.y <= GROUND;
+        if (ground) e.vel.y = Math.max(0, e.vel.y); else e.vel.y -= 0.08;
         e.vel.y *= 0.98;
+        // Bedrock's friction: on the ground an entity keeps about half its speed each tick (block 0.6 x 0.91)
+        const f = ground ? 0.546 : 0.91;
+        e.vel.x *= f; e.vel.z *= f;
         for (const k of ["x", "y", "z"]) if (!isFinite(e.location[k])) throw new Error("entity NaN " + e.typeId);
     }
 }

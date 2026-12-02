@@ -9,4 +9,4 @@ The Bedrock (MCPE) port of the Java mod, built from the Java sources:
 - `tools/sim/` runs the script headless in a stand-in world (`./build.sh --sim`).
 - `tools/preview/` renders the Bedrock models with three.js (`python3 tools/preview/lineup.py <dir>`).
 
-Build: `npm install && ./build.sh --sim` -> `out/Beyblade_Bedrock_v1.0.0.mcaddon`. MCPEDL page text: `MCPEDL.md`.
+Build: `npm install && ./build.sh --sim` -> `out/Beyblade_Bedrock_v1.0.1.mcaddon`. MCPEDL page text: `MCPEDL.md`.

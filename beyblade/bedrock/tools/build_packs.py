@@ -26,7 +26,7 @@ OUT = os.path.join(ROOT, 'out')
 BP = os.path.join(OUT, 'BP')
 RP = os.path.join(OUT, 'RP')
 
-VERSION = [1, 0, 0]
+VERSION = [1, 0, 1]
 MIN_ENGINE = [1, 21, 0]
 BP_UUID, BP_DATA, BP_SCRIPT = 'a3f1c6e2-5b7d-4c2e-9e1a-6d2b8f4c1a71', '4e9b2d7c-1a3f-4b6e-8c5d-2f7a9e1b3c42', '7c2e9a4b-3d1f-4e8a-b6c5-9f2d1e7a4b13'
 RP_UUID, RP_RES = 'd5b8e3a1-7c2f-4a9e-8b1d-3e6f2a9c5d84', '2f6a1d9c-8e3b-4c7a-9d2e-5b1f8a3c6e95'
@@ -152,7 +152,7 @@ def bey_client(names):
             'pre_animation': [
                 "v.r = q.property('beyblade:ratio');",
                 "v.run = q.property('beyblade:state') == 0 || q.property('beyblade:state') == 2;",
-                "v.ang = math.mod((v.ang ?? 0) + q.delta_time * (v.run ? (720 + 1440 * v.r) : 0) * (q.property('beyblade:left') ? -1 : 1), 360);",
+                "v.ang = math.mod((v.ang ?? 0) + q.delta_time * (v.run ? (260 + 520 * v.r) : 0) * (q.property('beyblade:left') ? -1 : 1), 360);",
                 "v.prec = math.mod((v.prec ?? 0) + q.delta_time * (200 + 320 * (1 - v.r)), 360);",
                 "v.wob = q.property('beyblade:state') == 0 ? ((v.r < 0.4 ? 2.5 + (0.4 - v.r) / 0.4 * 17 : 1.2 + (1 - v.r) * 2.5)"
                 " * q.property('beyblade:steady') + q.property('beyblade:wob') * 18) : 0;",

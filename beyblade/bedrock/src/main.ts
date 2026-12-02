@@ -1,5 +1,5 @@
 import { Entity, EntityInventoryComponent, ItemStack, Player, system, world } from "@minecraft/server";
-import { Bey, adopt, beys, collide, kindByItem, recall, spawnBey, tickBey } from "./bey";
+import { Bey, adopt, applyVel, beys, collide, kindByItem, recall, spawnBey, tickBey } from "./bey";
 import { KINDS } from "./data.gen";
 import { rivalTick, tickDragons, tickMove, useMove } from "./moves";
 import { buildStadium, stadiumAt } from "./stadium";
@@ -124,6 +124,7 @@ system.runInterval(() => {
         if (!b.e.isValid() || !beys.has(b.e.id)) continue;
         tickMove(b);
         rivalTick(b);
+        applyVel(b);
     }
     collide(all.filter(b => b.e.isValid() && beys.has(b.e.id)));
     tickDragons();
