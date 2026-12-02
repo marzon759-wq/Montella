@@ -10,11 +10,10 @@ authors="krolasyon"
 logoFile="bloodsea2_logo.png"
 credits="Cat sounds: kerzoven (CC0), ignasd (CC0), macro (CC-BY 3.0) on freesound.org"
 description='''
-A story-driven horror survival mod. You wake face down on a raft in an endless sea of blood, with a black cat
-you have never seen and a hand-drawn map. Why are you here, and where is this?
-
-Eighteen cutscenes, choices that decide one of four endings, a real night under the Blood Moon, five creatures
-that cannot be killed, and a white sun that is not a sun. Create a new world and the story begins by itself.
+A story horror mod for 1 to 4 players. The Margaret went down in a storm of blood. You wake on the red sand beside
+her wreck, on an island in an endless sea of blood, and the ship's radio is crackling. A woman named Anna answers.
+Light the four lighthouses and she can bring you home. Each island has one thing guarding it, and one rule.
+No cutscenes: everything happens in the world, in front of you. Your Blood rises and you change. Three endings.
 '''
 
 [[dependencies.bloodsea2]]

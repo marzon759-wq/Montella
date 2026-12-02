@@ -1,8 +1,0 @@
-{
- "parent": "minecraft:block/cube_bottom_top",
- "textures": {
-  "top": "bloodsea2:block/mirage_grass_top",
-  "side": "bloodsea2:block/mirage_grass_side",
-  "bottom": "bloodsea2:block/mirage_sand"
- }
-}

@@ -11,10 +11,10 @@ rng = np.random.default_rng(31)
 
 def logo():
     W, H = 1024, 300
-    font = ImageFont.truetype(SERIF, 150)
+    font = ImageFont.truetype(SERIF, 128)
     mask = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(mask)
-    text = "BLOOD SEA"
+    text = "BLOOD SEA II"
     tw = d.textlength(text, font=font)
     d.text(((W - tw) / 2, 30), text, font=font, fill=255)
     m = np.array(mask).astype(float) / 255

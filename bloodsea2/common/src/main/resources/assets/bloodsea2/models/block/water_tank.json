@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "end": "bloodsea2:block/water_tank_top",
+  "side": "bloodsea2:block/water_tank_side"
+ }
+}

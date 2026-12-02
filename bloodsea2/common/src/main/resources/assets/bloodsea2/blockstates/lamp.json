@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=false": {
+   "model": "bloodsea2:block/lamp"
+  },
+  "lit=true": {
+   "model": "bloodsea2:block/lamp_lit"
+  }
+ }
+}
