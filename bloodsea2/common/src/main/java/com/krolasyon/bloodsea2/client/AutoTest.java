@@ -110,12 +110,11 @@ public final class AutoTest {
             view("t_eye_top", -405, 86, 125, 100, 8, 5000);
             view("t_deep", 40, 90, 390, 160, 15, 3000);
             view("t_night_wreck", 16, 74, 20, 200, 5, 18000);
-            cue(20, () -> {
-                cmd("bloodsea2 stage deep");
-            });
-            cue(200, () -> {});
-            view("t_beams", 0, 150, 160, 180, 15, 15000);
-            view("t_beams_day", 0, 120, 0, 180, 5, 4000);
+            cue(20, () -> cmd("bloodsea2 stage deep"));
+            cue(200, () -> cmd("gamemode spectator"));
+            view("t_beams", 0, 110, -60, 0, 12, 15000);
+            view("t_beams_cross", 0, 90, 300, 0, 8, 16000);
+            view("t_beams_day", 0, 100, 40, 0, 5, 4000);
             cue(20, () -> Minecraft.getInstance().stop());
             return;
         }
