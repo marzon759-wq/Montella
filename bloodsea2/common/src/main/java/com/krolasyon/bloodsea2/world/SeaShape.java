@@ -221,7 +221,7 @@ public final class SeaShape {
                 if (!beach && r < 0.12) put(col, g + 1, prop(pick(GROUND, x, z, S + 64), x, z, false));
                 else if (r < 0.03) put(col, g + 1, prop("skull_heap", x, z, false));
                 // spines standing out of the ground like fence posts
-                if (!beach && Noise.rand(x, z, S + 65) < 0.004) fill(col, g + 1, g + 3 + (int) (r * 40), Blocks.BONE_BLOCK.defaultBlockState());
+                if (!beach && Noise.rand(x, z, S + 65) < 0.0015) fill(col, g + 1, g + 2 + (int) (Noise.rand(x, z, S + 66) * 5), Blocks.BONE_BLOCK.defaultBlockState());
             }
             case REEF -> {
                 fill(col, SEA - 4, g - 1, st(ModBlocks.FLESH));
