@@ -146,12 +146,19 @@ public final class AutoTest {
             cue(400, () -> { shot("p_all_lit"); state("all lit"); });
             cue(1400, () -> state("deep told"));
             // to the Deep
-            cue(5, () -> tp(Regions.DEEP_X + 0.5, 64, Regions.DEEP_Z - 40.5, 0, 0));
+            cue(5, () -> cmd("execute in bloodsea2:blood_sea run summon bloodsea2:raft " + (Regions.DEEP_X + 0.5) + " 62.7 " + (Regions.DEEP_Z - 90.5)));
+            cue(5, () -> tp(Regions.DEEP_X + 0.5, 64, Regions.DEEP_Z - 90.5, 0, 0));
+            cue(20, () -> cmd("ride @s mount @e[type=bloodsea2:raft,limit=1,sort=nearest]"));
+            cue(20, () -> cmd("execute as @e[type=bloodsea2:raft,limit=1,sort=nearest] run tp @s ~ ~ " + (Regions.DEEP_Z - 40.5)));
+            cue(10, () -> shot("p_raft_deep"));
             cue(140, () -> shot("p_rising"));
             cue(110, () -> shot("p_rising2"));
             cue(60, () -> shot("p_roar"));
             cue(500, () -> { shot("p_stomach_land"); state("in stomach"); });
-            cue(20, () -> cmd("bloodsea2 goto room"));
+            cue(20, () -> {
+                BlockPos r = com.krolasyon.bloodsea2.story.Stomach.roomPos();
+                tp(r.getX() + 3.5, r.getY(), r.getZ() + 2.5, 135, 15);
+            });
             cue(120, () -> shot("p_white_room"));
             cue(5, () -> {
                 Minecraft mc = Minecraft.getInstance();
@@ -164,6 +171,11 @@ public final class AutoTest {
             cue(80, () -> shot("p_elias"));
             cue(5, () -> cmd("bloodsea2 goto heart"));
             cue(160, () -> shot("p_heart"));
+            cue(5, () -> {
+                BlockPos h = com.krolasyon.bloodsea2.story.Stomach.heartPos();
+                tp(h.getX() - 6.5, h.getY() - 1, h.getZ() + 0.5, -90, 0);
+            });
+            cue(40, () -> shot("p_heart_close"));
             switch (ending) {
                 case "white" -> {
                     cue(5, () -> cmd("bloodsea2 goto room"));

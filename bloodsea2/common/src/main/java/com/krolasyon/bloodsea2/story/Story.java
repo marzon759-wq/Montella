@@ -308,8 +308,7 @@ public final class Story {
             radio(s, "a.1", "a.2", "a.3", "a.4", "a.5", "a.6", "a.7");
             int t = length("a.1", "a.2", "a.3", "a.4", "a.5", "a.6", "a.7") + 20;
             later(t, () -> {
-                stage(s, "wake");
-                obj(s, "oil", "§e" + oil(s, "wreck") + "/3", null);
+                if (stage(s).equals("wake") && !lit(s, "wreck")) obj(s, "oil", "§e" + oil(s, "wreck") + "/3", null);
                 for (ServerPlayer q : players(s)) {
                     q.getInventory().add(new ItemStack(ModItems.FLARE.get(), 3));
                     card(q, "lighthouse");

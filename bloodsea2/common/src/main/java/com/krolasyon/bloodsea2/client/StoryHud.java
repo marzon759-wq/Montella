@@ -26,6 +26,7 @@ public final class StoryHud {
     static String titleKey, subKey, titleArg;
     static int titleT = 999;
     static boolean goalOn;
+    static int objBottom;
     static double gx, gy, gz;
 
     private StoryHud() {}
@@ -192,7 +193,9 @@ public final class StoryHud {
         if (obj != null && sea) {
             float a = Math.min(1f, objT / 20f);
             String head = I18n.get("hud.bs2.objective").toUpperCase();
-            String txt = I18n.get("obj.bs2." + obj, (Object[]) objArg.split("\\|"));
+            Object[] oa = objArg.split("\\|");
+            for (int i = 0; i < oa.length; i++) if (((String) oa[i]).startsWith("isle.")) oa[i] = I18n.get((String) oa[i]);
+            String txt = I18n.get("obj.bs2." + obj, oa);
             List<FormattedCharSequence> ls = new java.util.ArrayList<>();
             for (String part : txt.split("\n")) ls.addAll(f.split(Component.literal(part), 220));
             int bh = 14 + ls.size() * 10;
@@ -201,7 +204,8 @@ public final class StoryHud {
             g.drawString(f, head, 13, 10, argb(a, 0xC86060), false);
             int y = 22;
             for (FormattedCharSequence l : ls) { g.drawString(f, l, 13, y, argb(a, 0xEEE0DC), false); y += 10; }
-        }
+            objBottom = 10 + bh;
+        } else objBottom = 0;
         if (ClientState.on && sea) bloodBar(g, f, w, h);
         if (ClientState.flare > 0) g.drawString(f, "✦ " + I18n.get("hud.bs2.flare") + " " + (ClientState.flare / 20 + 1), w / 2 + 96, h - 20, 0xFFFFB060, false);
         if (goalOn && sea) marker(g, f, w, h, pt);
@@ -258,7 +262,7 @@ public final class StoryHud {
         float yaw = mc.player.getViewYRot(pt);
         double ang = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - yaw);
         int cx = w / 2 + (int) Mth.clamp(ang / 60.0 * (w * 0.3), -w * 0.3, w * 0.3);
-        int cy = obj != null ? 12 : 12;
+        int cy = cx - 10 < 236 && objBottom > 0 ? objBottom + 10 : 12;
         boolean ahead = Math.abs(ang) < 60;
         int col = ahead ? 0xFFF0C070 : 0xA0C09060;
         for (int i = 0; i < 5; i++) g.fill(cx - 4 + i, cy - i, cx + 5 - i, cy + i + 1, col);
