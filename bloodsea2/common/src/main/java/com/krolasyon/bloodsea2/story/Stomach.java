@@ -269,7 +269,7 @@ public final class Stomach {
             pip.walkToStory(new net.minecraft.world.phys.Vec3(room().getX() + 0.5, room().getY(), room().getZ() + 3.5));
         }
         BlockPos ch = room().offset(0, 0, -2);
-        ActorEntity e = Story.actor(l, ch.getX() + 0.5, ch.getY() + 0.05, ch.getZ() + 0.5, 90f, "sit");
+        ActorEntity e = Story.actor(l, ch.getX() + 0.5, ch.getY() + 0.8, ch.getZ() + 0.5, 90f, "sit");
         if (e != null) e.addTag("bloodsea2_elias");
         Story.obj(s, "stomach", "", at(HEART_X, (int) cy(HEART_X), (int) cz(HEART_X)));
         Story.later(80, () -> Story.lines(s, 20, "m.1", "m.2"));
@@ -354,6 +354,7 @@ public final class Stomach {
         if (!Story.stage(s).equals("stomach")) return false;
         Block b = p.level().getBlockState(pos).getBlock();
         if (b == ModBlocks.HEART.get()) {
+            BloodSea2.LOG.info("[STOMACH] heart touched by {} holding {}", p.getName().getString(), p.getMainHandItem());
             if (p.getMainHandItem().is(ModItems.FLAME.get()) || p.getOffhandItem().is(ModItems.FLAME.get())) {
                 Endings.begin(s, "shore", p);
             } else {

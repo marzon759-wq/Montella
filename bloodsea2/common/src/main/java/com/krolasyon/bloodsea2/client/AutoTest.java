@@ -175,7 +175,13 @@ public final class AutoTest {
                 BlockPos h = com.krolasyon.bloodsea2.story.Stomach.heartPos();
                 tp(h.getX() - 6.5, h.getY() - 1, h.getZ() + 0.5, -90, 0);
             });
-            cue(40, () -> shot("p_heart_close"));
+            cue(40, () -> {
+                shot("p_heart_close");
+                BlockPos h = com.krolasyon.bloodsea2.story.Stomach.heartPos();
+                StringBuilder b = new StringBuilder();
+                for (int dx = -8; dx <= 8; dx++) b.append(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(Minecraft.getInstance().level.getBlockState(h.offset(dx, 0, 0)).getBlock()).getPath()).append(' ');
+                BloodSea2.LOG.info("[AUTOTEST] heart row at {}: {}", h, b);
+            });
             switch (ending) {
                 case "white" -> {
                     cue(5, () -> cmd("bloodsea2 goto room"));
@@ -198,6 +204,7 @@ public final class AutoTest {
                             BlockPos q = h.offset(dx, 0, 0);
                             if (Minecraft.getInstance().level.getBlockState(q).getBlock() == com.krolasyon.bloodsea2.registry.ModBlocks.HEART.get()) {
                                 click(q);
+                                BloodSea2.LOG.info("[AUTOTEST] clicked heart at {}", q);
                                 break;
                             }
                         }
