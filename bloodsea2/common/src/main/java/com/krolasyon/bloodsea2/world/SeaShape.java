@@ -99,7 +99,7 @@ public final class SeaShape {
 
     public static final Oil[] OIL = {
             // Wreck Isle: in the hold of the Margaret, by the old campfire, in the shed under the lighthouse
-            new Oil("wreck", -3, 37), new Oil("wreck", -18, -8), new Oil("wreck", 19, -14),
+            new Oil("wreck", -3, 37), new Oil("wreck", -20, -12), new Oil("wreck", 19, -14),
             // Bone Isle: in the bone huts
             new Oil("bone", -28, -418), new Oil("bone", 30, -436), new Oil("bone", -6, -392),
             // the Hair Reef: on the outer islets
@@ -120,7 +120,9 @@ public final class SeaShape {
     /** the height an oil can stands at */
     public static int oilY(Oil o) {
         for (Hut h : HUTS) if (h.x() == o.x() && h.z() == o.z()) return base(h.x(), h.z()) + 1;
-        if (o.isle().equals("wreck") && Math.abs(o.x() - SHIP_X) <= SHIP_L) return holdFloor() + 1;
+        if (o.isle().equals("wreck") && Math.abs(o.x() - SHIP_X) <= SHIP_L && Math.abs(o.z() - SHIP_Z) <= 8) return holdFloor() + 1;
+        // the old camp's ground is levelled to its middle
+        if (d2(o.x(), o.z(), -18, -8) < 7) return base(-18, -8) + 1;
         int g = groundAt(o.x(), o.z());
         return (g == Integer.MIN_VALUE ? SEA : g) + 1;
     }

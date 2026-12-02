@@ -118,6 +118,22 @@ public final class AutoTest {
             cue(20, () -> Minecraft.getInstance().stop());
             return;
         }
+        if (mode.contains("reach")) {
+            cue(300, () -> {
+                var s = Minecraft.getInstance().getSingleplayerServer();
+                s.execute(() -> Reach.run(s));
+            });
+            cue(3000, () -> Minecraft.getInstance().stop());
+            return;
+        }
+        if (mode.contains("export")) {
+            cue(300, () -> {
+                var s = Minecraft.getInstance().getSingleplayerServer();
+                s.execute(() -> Export.run(s, new java.io.File(Minecraft.getInstance().gameDirectory, "export")));
+            });
+            cue(2400, () -> Minecraft.getInstance().stop());
+            return;
+        }
         if (mode.contains("mp")) {
             // on a dedicated server: the story starts by itself for whoever joins; a look round, then to the lights
             cue(500, () -> shot("mp_join"));

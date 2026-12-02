@@ -20,13 +20,22 @@ public final class Beams {
 
     public static float[] quads(Vec3 cam, float pt) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.level.dimension() != com.krolasyon.bloodsea2.game.SeaEvents.SEA || ClientState.beams == 0) return null;
+        if (mc.level == null || mc.level.dimension() != com.krolasyon.bloodsea2.game.SeaEvents.SEA || !ClientState.on) return null;
         java.util.List<float[]> out = new java.util.ArrayList<>();
         double t = (mc.level.getGameTime() + pt) / 20.0;
         float b = bendO + (bend - bendO) * pt;
         for (int i = 0; i < 4; i++) {
-            if ((ClientState.beams & (1 << i)) == 0 || ClientState.LAMPS[i] == null) continue;
+            if (ClientState.LAMPS[i] == null) continue;
             int[] l = ClientState.LAMPS[i];
+            if ((ClientState.beams & (1 << i)) == 0) {
+                // a dark lighthouse: only a dim red light at its top, seen through the fog, to steer by
+                Vec3 o = new Vec3(l[0] + 0.5, l[1] + 0.5, l[2] + 0.5).subtract(cam);
+                float r = (float) (1.2 + o.length() * 0.012);
+                int at = out.size();
+                glow(out, o, r, cam);
+                for (int k = at; k < out.size(); k++) { float[] q = out.get(k); q[3] = 0.9f; q[4] = 0.15f; q[5] = 0.1f; q[6] *= 0.5f + 0.15f * (float) Math.sin(t * 2 + i); }
+                continue;
+            }
             Vec3 o = new Vec3(l[0] + 0.5, l[1] + 0.5, l[2] + 0.5);
             // sweeping, or bent toward the crossing
             double sweep = t * 0.55 + i * 1.7;

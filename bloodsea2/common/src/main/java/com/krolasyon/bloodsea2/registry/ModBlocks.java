@@ -47,7 +47,7 @@ public final class ModBlocks {
             .strength(-1f, 3600000f).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> s.getValue(com.krolasyon.bloodsea2.block.LampBlock.LIT) ? 15 : 3)));
     // ---- the Red Shore
     public static final RegistryObject<Block> OIL_CAN = reg("oil_can", () -> new com.krolasyon.bloodsea2.block.ShapedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
-            .strength(-1f, 3600000f).sound(SoundType.LANTERN).noOcclusion(), 4, 0, 4, 12, 12, 12));
+            .strength(-1f, 3600000f).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> 7), 4, 0, 4, 12, 12, 12));
     public static final RegistryObject<Block> RADIO = reg("radio", () -> new com.krolasyon.bloodsea2.block.ShapedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
             .strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 4), 2, 0, 4, 14, 9, 12));
     public static final RegistryObject<Block> WATER_TANK = reg("water_tank", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)

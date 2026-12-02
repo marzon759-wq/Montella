@@ -506,6 +506,19 @@ public final class Story {
                 }
             }
         }
+        // the cans: any that should be there and are not (an older world) are put back; the ones left glint now and then
+        if (st.equals("wake") || st.equals("lights")) for (SeaShape.Oil o : SeaShape.OIL) {
+            if (taken(s, o)) continue;
+            BlockPos q = SeaShape.oilPos(o);
+            ServerPlayer near = null;
+            for (ServerPlayer p : players(s)) if (p.blockPosition().distSqr(q) < 48 * 48) near = p;
+            if (near == null) continue;
+            if (sea.getBlockState(q).getBlock() != ModBlocks.OIL_CAN.get()) {
+                sea.setBlock(q, ModBlocks.OIL_CAN.get().defaultBlockState(), 3);
+                if (!sea.getBlockState(q.above()).isAir()) sea.setBlock(q.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            if (s.getTickCount() % 60 == 0) sea.sendParticles(ParticleTypes.WAX_ON, q.getX() + 0.5, q.getY() + 0.9, q.getZ() + 0.5, 3, 0.2, 0.25, 0.2, 0.02);
+        }
         if (st.equals("wake") && !flag(s, "radio") && s.getTickCount() % 240 == 0) {
             // the radio on the wreck, crackling, a voice in the static
             BlockPos r = SeaShape.radioPos();

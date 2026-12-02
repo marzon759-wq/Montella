@@ -180,7 +180,7 @@ public final class SeaEvents {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         String test = System.getProperty("bloodsea2.autotest", "");
-        if (test.equals("tour") || test.equals("models")) return;
+        if (test.equals("tour") || test.equals("models") || test.equals("export") || test.equals("reach")) return;
         Story.onLogin(p);
     }
 

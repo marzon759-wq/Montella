@@ -198,6 +198,8 @@ public final class StoryHud {
             String txt = I18n.get("obj.bs2." + obj, oa);
             List<FormattedCharSequence> ls = new java.util.ArrayList<>();
             for (String part : txt.split("\n")) ls.addAll(f.split(Component.literal(part), 220));
+            String hint = islandHint(mc);
+            if (hint != null) ls.addAll(f.split(Component.literal("§7" + hint), 220));
             int bh = 14 + ls.size() * 10;
             g.fill(6, 6, 234, 10 + bh, argb(0.5f * a, 0x0A0202));
             g.fill(6, 6, 8, 10 + bh, argb(a, 0xA02020));
@@ -208,12 +210,23 @@ public final class StoryHud {
         } else objBottom = 0;
         if (ClientState.on && sea) bloodBar(g, f, w, h);
         if (ClientState.flare > 0) g.drawString(f, "✦ " + I18n.get("hud.bs2.flare") + " " + (ClientState.flare / 20 + 1), w / 2 + 96, h - 20, 0xFFFFB060, false);
-        if (goalOn && sea) marker(g, f, w, h, pt);
+        // no marker: the objective and the island's own hint say where to look
         if (sayKey != null) {
             float a = Math.min(1f, Math.min(sayT / 8f, (sayLen - sayT) / 10f));
             String txt = I18n.get("line.bs2." + sayKey);
             subtitle(g, f, w, h - 70, Lines.ALL.get(sayKey).speaker(), txt, a, typed(txt, Lines.ticks(sayKey), sayT + pt));
         }
+    }
+
+    /** on an island whose lamp is still dark: where its oil is */
+    static String islandHint(Minecraft mc) {
+        if (mc.player == null || obj == null || !(obj.equals("oil") || obj.equals("lights") || obj.equals("lamp"))) return null;
+        var r = com.krolasyon.bloodsea2.world.Regions.at(mc.player.getX(), mc.player.getZ());
+        var isles = com.krolasyon.bloodsea2.world.Regions.ISLES;
+        for (int i = 0; i < isles.length; i++)
+            if (isles[i].region() == r && (ClientState.beams & (1 << i)) == 0)
+                return I18n.get("obj.bs2.hint." + com.krolasyon.bloodsea2.world.Regions.key(r));
+        return null;
     }
 
     static void big(GuiGraphics g, Font f, int w, int y, String s, float scale, int col) {
