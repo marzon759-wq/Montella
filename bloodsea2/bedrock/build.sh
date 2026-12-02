@@ -14,4 +14,5 @@ rm -f ../BloodSea2_Bedrock.mcaddon
 mkdir -p pack && rm -rf pack/*
 cp -r BP "pack/Blood Sea II BP" && cp -r RP "pack/Blood Sea II RP"
 (cd pack && zip -qr ../../BloodSea2_Bedrock.mcaddon "Blood Sea II BP" "Blood Sea II RP")
+cd .. && python3 tools/build_world.py && cd out
 echo "built $(du -h ../BloodSea2_Bedrock.mcaddon | cut -f1) BloodSea2_Bedrock.mcaddon"
