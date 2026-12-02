@@ -25,9 +25,7 @@ public final class ModItems {
 
     public static final RegistryObject<Item> FLARE = ITEMS.register("flare", () -> new com.krolasyon.bloodsea2.item.FlareItem(new Item.Properties().stacksTo(16)));
     /** the lighthouse flame: the four lamps' fire, carried in a jar */
-    public static final RegistryObject<Item> FLAME = ITEMS.register("flame", () -> new Item(new Item.Properties().stacksTo(1).fireResistant()) {
-        @Override public boolean isFoil(ItemStack s) { return true; }
-    });
+    public static final RegistryObject<Item> FLAME = ITEMS.register("flame", () -> new Item(new Item.Properties().stacksTo(1).fireResistant()));
 
     static {
         for (RegistryObject<Block> b : ModBlocks.WITH_ITEM) ITEMS.register(b.getId().getPath(), () -> new BlockItem(b.get(), new Item.Properties()));
