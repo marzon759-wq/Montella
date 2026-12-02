@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Blood Sea's own title screen: a red sea under a white sun that sometimes opens, a raft far out on the swell, the
+ * The Blood Sea's own title screen: a red sea under a white sun that sometimes opens, Wreck Isle on the horizon with its lighthouse turning, the
  * dripping title, a short menu written like a ship's log - and in the corner, the app it is brought to you by.
  */
 public class TitleMenu extends TitleScreen {
@@ -175,13 +175,62 @@ public class TitleMenu extends TitleScreen {
             int half = (int) (sr * (0.25f + k * 0.9f) * (0.75f + 0.25f * Math.sin(t * 0.07 + i)));
             g.fill(sx - half, yy, sx + half, yy + 1, ((int) (70 * (1 - k)) << 24) | 0xFFD8C0);
         }
-        // a raft far out, rising and falling, a man standing on it
-        int rx = (int) (w * 0.36f), ry = horizon + (int) (h * 0.06f) + (int) (Math.sin(t * 0.05) * 2);
-        int rw = Math.max(18, w / 28);
-        g.fill(rx - rw / 2, ry, rx + rw / 2, ry + 3, 0xFF140406);
-        g.fill(rx - 1, ry - rw, rx, ry, 0xFF140406);
-        g.fill(rx, ry - rw + 1, rx + rw / 3, ry - rw / 2, 0xFF2A1A16);
-        g.fill(rx + rw / 4, ry - 7, rx + rw / 4 + 2, ry, 0xFF0E0204);
+        // Wreck Isle on the horizon: a low black hump, dead trees, the Margaret on her side, the lighthouse
+        int ix = (int) (w * 0.38f), iw = Math.max(60, (int) (w * 0.30f));
+        int iy = horizon + (int) (h * 0.035f);
+        for (int x = -iw / 2; x <= iw / 2; x++) {
+            float q = 1f - (float) (x * x) / (iw * iw / 4f);
+            int hh = (int) (Math.max(0, q) * h * 0.035f + Math.sin(x * 0.3) * 1.2);
+            g.fill(ix + x, iy - hh, ix + x + 1, iy + 2, 0xFF0C0204);
+        }
+        for (int k = 0; k < 5; k++) {
+            int tx = ix - iw / 3 + k * iw / 7, th = (int) (h * 0.025f) + (k % 2) * 4;
+            g.fill(tx, iy - th - (int) (h * 0.02f), tx + 1, iy - (int) (h * 0.015f), 0xFF0C0204);
+            g.fill(tx - 3 + (k % 2) * 3, iy - th - (int) (h * 0.02f) + 3, tx + 3, iy - th - (int) (h * 0.02f) + 4, 0xFF0C0204);
+        }
+        // the Margaret, keeled over on the beach, her snapped mast
+        int mx0 = ix + iw / 6, mw = Math.max(24, iw / 3);
+        for (int x = 0; x < mw; x++) {
+            int hh = (int) (Math.sin(Math.PI * x / mw) * mw * 0.16f);
+            g.fill(mx0 + x, iy - hh + (x * 3 / mw), mx0 + x + 1, iy + 1, 0xFF100305);
+        }
+        g.fill(mx0 + mw / 3, iy - (int) (mw * 0.55f), mx0 + mw / 3 + 1, iy - (int) (mw * 0.12f), 0xFF100305);
+        g.fill(mx0 + mw / 3 - 5, iy - (int) (mw * 0.45f), mx0 + mw / 3 + 6, iy - (int) (mw * 0.45f) + 1, 0xFF100305);
+        // the lighthouse, and its beam turning over the sea
+        int lhx = ix - iw / 8, lhh = (int) (h * 0.13f), lhb = iy - (int) (h * 0.03f);
+        int lt = lhb - lhh;
+        for (int y = lt; y < lhb; y++) {
+            int half = 2 + (y - lt) * 3 / Math.max(1, lhh);
+            boolean band = ((y - lt) * 6 / Math.max(1, lhh)) % 2 == 1;
+            g.fill(lhx - half, y, lhx + half + 1, y + 1, band ? 0xFF3A0A0A : 0xFF1A1414);
+        }
+        g.fill(lhx - 4, lt - 1, lhx + 5, lt, 0xFF0A0606);
+        g.fill(lhx - 1, lt - 6, lhx + 2, lt - 1, 0xFF0A0606);
+        double ang = t * 0.035;
+        float lit = 0.75f + 0.25f * (float) Math.sin(t * 0.3);
+        g.fill(lhx - 2, lt - 5, lhx + 3, lt - 1, ((int) (255 * lit) << 24) | 0xFFE0A0);
+        double cx = Math.cos(ang);
+        int len = (int) (w * 0.55f * Math.abs(cx)) + 8;
+        int dir = cx >= 0 ? 1 : -1;
+        float front = (float) Math.max(0.15, Math.sin(ang) * 0.5 + 0.6);
+        for (int s2 = 0; s2 < len; s2 += 2) {
+            float k = s2 / (float) len;
+            int half = 1 + (int) (k * h * 0.035f);
+            int a = (int) (70 * (1 - k) * front);
+            if (a <= 1) continue;
+            int bx = lhx + dir * s2, by2 = lt - 3 + (int) (k * h * 0.01f);
+            g.fill(bx, by2 - half, bx + 2, by2 + half, (a << 24) | 0xFFD890);
+        }
+        // when the sun is open, they are on the shore, all of them, looking at you
+        if (o > 0.3f) {
+            int alpha = (int) (Math.min(1f, (o - 0.3f) / 0.5f) * 255);
+            for (int k = 0; k < 7; k++) {
+                int fx = ix - iw / 2 + 6 + k * iw / 8 + (k % 3) * 3;
+                int fh = 7 + (k % 2) * 2;
+                g.fill(fx, iy - fh, fx + 2, iy, (alpha << 24) | 0x060000);
+                g.fill(fx - 1, iy - fh - 2, fx + 3, iy - fh, (alpha << 24) | 0x060000);
+            }
+        }
         // ash falling
         for (int i = 0; i < ash.length; i++) {
             float fx = (i * 0.618034f) % 1f;
@@ -207,7 +256,7 @@ public class TitleMenu extends TitleScreen {
         int bx = app.getX(), by = app.getY();
         g.blit(APP, bx + app.getWidth() - 20, by + 1, 18, 18, 0, 0, 128, 128, 128, 128);
         if (app.isHoveredOrFocused()) g.fill(bx, by + 19, bx + app.getWidth() - 24, by + 20, 0xFFB01818);
-        String v = "Blood Sea 1.0";
+        String v = "Blood Sea II: The Red Shore 1.0";
         g.drawString(font, v, 6, h - 12, 0x806A5A50, false);
         RenderSystem.disableBlend();
     }
