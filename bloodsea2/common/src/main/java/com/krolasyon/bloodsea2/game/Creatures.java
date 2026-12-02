@@ -44,7 +44,7 @@ public final class Creatures {
 
     private static final Map<UUID, Hunt> HUNTS = new HashMap<>();
     private static final Map<UUID, Integer> MARKED = new HashMap<>();
-    private static int eyeT = 0, eyeNext = 900, eyeOpen = 0;
+    private static int eyeT = 0, eyeNext = 25, eyeOpen = 0;
 
     /** called every 20 ticks for a player in the sea */
     public static void tick(ServerPlayer p, ServerLevel lvl) {
@@ -107,7 +107,7 @@ public final class Creatures {
         if (lvl == null || !Story.running(s)) return;
         List<ServerPlayer> onEye = new ArrayList<>();
         for (ServerPlayer p : Story.players(s)) if (Regions.at(p.getX(), p.getZ()) == Region.EYE && !p.isCreative()) onEye.add(p);
-        if (onEye.isEmpty()) { eyeT = 0; return; }
+        if (onEye.isEmpty()) { eyeT = 0; if (eyeNext < 99999) eyeNext = 25; return; }
         if (eyeOpen > 0) {
             eyeOpen--;
             for (ServerPlayer p : onEye) {

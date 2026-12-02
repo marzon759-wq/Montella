@@ -252,6 +252,7 @@ public final class Story {
         for (ServerPlayer p : s.getPlayerList().getPlayers()) arrive(p);
         later(120, () -> lines(s, 20, "w.1", "w.2"));
         later(120 + length("w.1", "w.2") + 30, () -> {
+            if (flag(s, "radio")) return;
             sayAll(s, "w.3");
             obj(s, "radio", "", SeaShape.radioPos());
         });
