@@ -76,7 +76,8 @@ public final class Reach {
         for (Regions.Isle i : Regions.ISLES) {
             String k = Regions.key(i.region());
             for (int cx = (i.x() - 90) >> 4; cx <= (i.x() + 90) >> 4; cx++) for (int cz = (i.z() - 90) >> 4; cz <= (i.z() + 90) >> 4; cz++) l.getChunk(cx, cz);
-            BlockPos mid = new BlockPos(i.x(), SeaShape.groundAt(i.x(), i.z()) + 1, i.z());
+            int sx = i == Regions.REEF ? i.x() + 14 : i.x();
+            BlockPos mid = new BlockPos(sx, SeaShape.groundAt(sx, i.z()) + 1, i.z());
             Set<BlockPos> w = walk(l, mid, i == Regions.REEF ? 30 : 90, 400000);
             BloodSea2.LOG.info("[REACH] {}: {} places to stand from the middle", k, w.size());
             for (SeaShape.Oil o : SeaShape.OIL) {
