@@ -176,7 +176,7 @@ public class TitleMenu extends TitleScreen {
             g.fill(sx - half, yy, sx + half, yy + 1, ((int) (70 * (1 - k)) << 24) | 0xFFD8C0);
         }
         // Wreck Isle on the horizon: a low black hump, dead trees, the Margaret on her side, the lighthouse
-        int ix = (int) (w * 0.38f), iw = Math.max(60, (int) (w * 0.30f));
+        int ix = (int) (w * 0.53f), iw = Math.max(60, (int) (w * 0.26f));
         int iy = horizon + (int) (h * 0.035f);
         for (int x = -iw / 2; x <= iw / 2; x++) {
             float q = 1f - (float) (x * x) / (iw * iw / 4f);
