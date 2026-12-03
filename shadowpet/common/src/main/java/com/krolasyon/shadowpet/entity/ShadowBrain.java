@@ -181,6 +181,9 @@ public final class ShadowBrain {
 
     public boolean busyUrgent() { return task != null && task.urgent(); }
 
+    /** an order from its owner waits only for things that must not be cut short (evolving, scouting, cowering) */
+    public boolean blocksOrders() { return busyUrgent() && !(task instanceof MeltHopTask); }
+
     public boolean isDark() { return dark; }
 
     void onAnimEnd(Anim done) {

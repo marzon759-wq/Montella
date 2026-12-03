@@ -211,7 +211,7 @@ public final class AutoTest {
             mem[3] = ch.asLong();
         }));
         cue(20, () -> cmd("shadowpet scout"));
-        cue(30, () -> shadow((p, s) -> check("scout_started", s.brain().taskName().equals("ScoutTask"), "task " + s.brain().taskName())));
+        cue(30, () -> shadow((p, s) -> check("scout_started", s.brain().taskName().equals("ScoutTask"), "task " + s.brain().taskName() + " bar " + com.krolasyon.shadowpet.game.Abilities.lastBar)));
         cue(10, () -> shot("scout_out"));
         waitFor(800, () -> { var p = player(); var s = p == null ? null : ShadowManager.get(p); return s != null && !s.brain().taskName().equals("ScoutTask"); });
         cue(10, () -> server(p -> {
@@ -238,7 +238,8 @@ public final class AutoTest {
         cue(10, () -> cmd("shadowpet protect"));
         cue(60, () -> server(p -> {
             var z = (Zombie) p.serverLevel().getEntity((int) mem[4]);
-            check("grip", z != null && z.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "");
+            check("grip", z != null && z.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
+                    z == null ? "no husk" : "dist " + String.format("%.1f", z.distanceTo(p)) + " target " + (z.getTarget() == p) + " task " + ShadowManager.get(p).brain().taskName() + " mode " + ShadowManager.get(p).mode());
             check("no_damage", z != null && z.getHealth() >= z.getMaxHealth(), z == null ? "" : "hp " + z.getHealth());
         }));
         cue(10, () -> shot("grip"));
@@ -252,7 +253,7 @@ public final class AutoTest {
         }));
         cue(10, () -> server(p -> {
             double moved = Math.hypot(p.getX() - mem[5], p.getZ() - mem[6]);
-            check("rescue", moved > 3 && !ShadowData.of(p).ready("rescue", p.level().getGameTime()), "moved " + String.format("%.1f", moved));
+            check("rescue", moved > 3 && !ShadowData.of(p).ready("rescue", p.level().getGameTime()), "moved " + String.format("%.1f", moved) + " hp " + p.getHealth() + " husk " + (p.serverLevel().getEntity((int) mem[4]) != null) + " stage " + ShadowData.of(p).stage());
         }));
         cue(5, () -> shot("rescue"));
         cue(10, () -> server(p -> {

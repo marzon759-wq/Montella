@@ -270,7 +270,7 @@ public final class Abilities {
         if (d.stage() < 2) { bar(o, "shadowpet.locked.awakened"); return; }
         long now = o.level().getGameTime();
         if (!d.ready("scout", now)) { o.displayClientMessage(Component.translatable("shadowpet.cooldown", time(d.remaining("scout", now))).withStyle(ChatFormatting.GRAY), true); return; }
-        if (s.brain().busyUrgent()) { bar(o, "shadowpet.busy"); return; }
+        if (s.brain().blocksOrders()) { bar(o, "shadowpet.busy"); return; }
         int range = ShadowConfig.SCOUT_RANGE.get() * (d.stage() >= 3 ? 3 : 2) / 2;
         Vec3 look = o.getLookAngle();
         Vec3 h = new Vec3(look.x, 0, look.z);
@@ -404,7 +404,11 @@ public final class Abilities {
         addXp(s, o, d, 1);
     }
 
+    /** the last action-bar message key (read by the dev autotest) */
+    public static String lastBar = "";
+
     static void bar(ServerPlayer o, String key) {
+        lastBar = key;
         o.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY), true);
     }
 }
