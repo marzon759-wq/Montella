@@ -44,14 +44,32 @@ public final class AutoTest {
         mode = System.getProperty("shadowpet.autotest");
         if (mode == null || mode.isEmpty()) { mode = null; return; }
         ShadowPet.LOG.info("[AUTOTEST] mode {}", mode);
+        video = mode.contains("video");
         build();
     }
 
-    private static void cue(int delay, Runnable r) { at += delay; cues.add(new Object[]{at, r}); }
+    private static void cue(int delay, Runnable r) { at += video ? delay * 2 : delay; cues.add(new Object[]{at, r}); }
 
     private static void log(String s) { ShadowPet.LOG.info("[AUTOTEST] {}", s); }
 
-    private static void check(String name, boolean ok, String detail) { ShadowPet.LOG.info("[AUTOTEST] CHECK {} {} {}", name, ok ? "PASS" : "FAIL", detail); }
+    private static void check(String name, boolean ok, String detail) {
+        ShadowPet.LOG.info("[AUTOTEST] CHECK {} {} {}", name, ok ? "PASS" : "FAIL", detail);
+        if (video) {
+            String line = (ok ? "\u00a7a\u2714 " : "\u00a7c\u2718 ") + name + (ok ? " PASS" : " FAIL") + (detail.isEmpty() ? "" : "\u00a77  " + detail);
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.getChat().addMessage(net.minecraft.network.chat.Component.literal(line)));
+        }
+    }
+
+    /** video mode: everything runs at half speed, with a caption in chat for each part */
+    private static boolean video;
+
+    private static void caption(String text) {
+        if (!video) return;
+        cue(1, () -> {
+            log("caption " + text);
+            Minecraft.getInstance().gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("\u00a76\u00a7l\u25b6 " + text));
+        });
+    }
 
     private static void cmd(String c) { server(p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c)); }
 
@@ -120,7 +138,7 @@ public final class AutoTest {
         cue(40, () -> log("waiting for world"));
         // ------------------------------------------------ set the scene: a flat stone floor at noon
         cue(220, () -> {
-            cmd("gamerule doDaylightCycle false"); cmd("gamerule doWeatherCycle false"); cmd("gamerule doMobSpawning false");
+            cmd("gamerule sendCommandFeedback false"); cmd("gamerule doDaylightCycle false"); cmd("gamerule doWeatherCycle false"); cmd("gamerule doMobSpawning false");
             cmd("time set 6000"); cmd("weather clear"); cmd("gamemode creative"); cmd("difficulty normal");
             cmd("effect give @s resistance 99999 4 true"); cmd("effect give @s saturation 99999 0 true");
         });
@@ -140,6 +158,7 @@ public final class AutoTest {
         cue(5, () -> server(p -> check("one_shadow", p.serverLevel().getEntities(com.krolasyon.shadowpet.registry.ModEntities.SHADOW.get(), e -> true).size() == 1, "")));
 
         // ------------------------------------------------ portraits, stage 1
+        caption("Gölgen doğdu: Temel Gölge ve hareketleri (el sallama, oturma, gerinme, işaret, korku...)");
         cue(10, () -> stage(Anim.NONE, 0));
         cue(60, () -> shot("s1_idle"));
         Anim[] poses = {Anim.WAVE, Anim.SIT, Anim.STRETCH, Anim.POINT, Anim.SCARED, Anim.TILT, Anim.BOW, Anim.HEAD_TURN, Anim.GUARD, Anim.SHIVER, Anim.CROUCH, Anim.MOURN};
@@ -156,6 +175,7 @@ public final class AutoTest {
         cue(5, () -> stage(Anim.FLAT, 200));
         cue(30, () -> shot("s1_flat"));
         // ------------------------------------------------ evolution
+        caption("Evrim: Uyanmış Gölge, sonra Kadim Gölge");
         cue(10, () -> { stage(Anim.NONE, 0); cmd("shadowpet admin @s stage 2"); });
         cue(40, () -> shot("evolve_mid"));
         cue(70, () -> shadow((p, s) -> check("stage2", s.stage() == 2 && ShadowData.of(p).stage() == 2, "")));
@@ -171,12 +191,14 @@ public final class AutoTest {
         cue(5, () -> stage(Anim.SPLIT, 60));
         cue(30, () -> shot("s3_split"));
         // ------------------------------------------------ night
+        caption("Gece: karanlıkta gölge güçlenir, gözleri parlar");
         cue(10, () -> { cmd("time set 18000"); stage(Anim.NONE, 0); });
         cue(60, () -> shot("s3_night"));
         cue(10, () -> { cmd("shadowpet admin @s stage 1"); stage(Anim.NONE, 0); });
         cue(40, () -> shot("s1_night"));
         cue(10, () -> { cmd("time set 6000"); cmd("shadowpet admin @s stage 3"); });
         // ------------------------------------------------ the menu
+        caption("Menü: sağ tık veya G tuşu");
         cue(20, () -> ClientSetup.openMenu());
         cue(30, () -> shot("menu"));
         cue(5, () -> Minecraft.getInstance().setScreen(null));
@@ -184,6 +206,7 @@ public final class AutoTest {
         if (mode.contains("shots")) { cue(20, () -> Minecraft.getInstance().stop()); return; }
 
         // ------------------------------------------------ following
+        caption("Takip: oyuncunun peşinden gelir, çok uzaklaşınca yanında yeniden belirir");
         cue(10, () -> { cmd("shadowpet follow"); cmd("gamemode survival"); });
         cue(40, () -> server(p -> p.teleportTo(p.serverLevel(), p.getX() + 8, p.getY(), p.getZ(), 180f, 30f)));
         cue(100, () -> shadow((p, s) -> check("follows", s.distanceTo(p) < 6, "dist " + String.format("%.1f", s.distanceTo(p)) + " task " + s.brain().taskName())));
@@ -192,17 +215,20 @@ public final class AutoTest {
         cue(60, () -> shadow((p, s) -> check("reforms_when_far", s.distanceTo(p) < 6, "dist " + String.format("%.1f", s.distanceTo(p)))));
         cue(5, () -> home(-4));
         // ------------------------------------------------ stay
+        caption("Bekle emri: yerinden kıpırdamaz; Takip Et ile geri gelir");
         cue(10, () -> { cmd("shadowpet stay"); shadow((p, s) -> { mem[0] = s.getX(); mem[1] = s.getZ(); }); });
         cue(10, () -> server(p -> p.teleportTo(p.serverLevel(), p.getX() + 9, p.getY(), p.getZ(), 180f, 30f)));
         cue(100, () -> shadow((p, s) -> check("stays", Math.abs(s.getX() - mem[0]) < 2 && Math.abs(s.getZ() - mem[1]) < 2, "moved " + String.format("%.1f", Math.hypot(s.getX() - mem[0], s.getZ() - mem[1])))));
         cue(5, () -> cmd("shadowpet follow"));
         cue(80, () -> shadow((p, s) -> check("follow_again", s.distanceTo(p) < 7, "dist " + String.format("%.1f", s.distanceTo(p)))));
         // ------------------------------------------------ vanish / appear
+        caption("Kaybol / Geri Gel");
         cue(10, () -> cmd("shadowpet vanish"));
         cue(40, () -> shadow((p, s) -> check("vanish", s.hidden() && s.isInvisible() && ShadowData.of(p).hidden(), "")));
         cue(10, () -> cmd("shadowpet appear"));
         cue(30, () -> shadow((p, s) -> check("appear", !s.hidden() && !s.isInvisible() && s.distanceTo(p) < 5, "dist " + String.format("%.1f", s.distanceTo(p)))));
         // ------------------------------------------------ item finder (Awakened and up)
+        caption("Eşya Bulucu: yerdeki elmasları gösterir, asla almaz veya kopyalamaz");
         cue(5, () -> home(0));
         cue(10, () -> server(p -> {
             ItemEntity it = new ItemEntity(p.serverLevel(), p.getX() + 7, p.getY() + 0.5, p.getZ() + 4, new ItemStack(Items.DIAMOND, 3));
@@ -213,6 +239,7 @@ public final class AutoTest {
         cue(80, () -> shadow((p, s) -> check("item_finder", s.brain().wasNoticed((int) mem[2]), "task " + s.brain().taskName() + " anim " + s.anim())));
         cue(30, () -> server(p -> { var e = p.serverLevel().getEntity((int) mem[2]); check("no_dupe", e instanceof ItemEntity ie && ie.getItem().getCount() == 3, ""); if (e != null) e.discard(); }));
         // ------------------------------------------------ scout: a chest down the road
+        caption("Gölge İzci: ileri koşar, etrafı tarar, sandığı bulup işaretler");
         cue(10, () -> home(8));
         cue(20, () -> server(p -> {
             var l = p.serverLevel();
@@ -233,6 +260,7 @@ public final class AutoTest {
         cue(10, () -> cmd("shadowpet scout"));
         cue(10, () -> server(p -> check("scout_cooldown", !ShadowManager.get(p).brain().taskName().equals("ScoutTask"), "")));
         // ------------------------------------------------ warning: a husk (does not burn at noon) behind you
+        caption("Uyarı Sistemi: arkadan gelen düşman");
         cue(10, () -> home(0));
         cue(10, () -> server(p -> {
             var l = p.serverLevel();
@@ -245,6 +273,7 @@ public final class AutoTest {
         cue(30, () -> shadow((p, s) -> check("warning", s.flag(ShadowEntity.F_ALERT) || !s.brain().taskName().equals("none"), "task " + s.brain().taskName())));
         cue(5, () -> shot("warning"));
         // ------------------------------------------------ protect: the grip
+        caption("Koru modu: Gölge Kavrama (yavaşlatır, hasar vermez)");
         cue(10, () -> cmd("shadowpet protect"));
         cue(60, () -> server(p -> {
             var z = (Zombie) p.serverLevel().getEntity((int) mem[4]);
@@ -254,6 +283,7 @@ public final class AutoTest {
         }));
         cue(10, () -> shot("grip"));
         // ------------------------------------------------ emergency rescue
+        caption("Acil Kurtarma: canın azken seni güvenli yere çeker");
         cue(10, () -> server(p -> {
             p.removeAllEffects();
             p.setHealth(5f);
@@ -276,11 +306,13 @@ public final class AutoTest {
         cue(10, () -> server(p -> check("rescue_cooldown", ShadowData.of(p).remaining("rescue", p.level().getGameTime()) + p.level().getGameTime() == (long) mem[8] && Math.hypot(p.getX() - mem[5], p.getZ() - mem[6]) < 3, "moved " + String.format("%.1f", Math.hypot(p.getX() - mem[5], p.getZ() - mem[6])))));
         cue(5, () -> server(p -> { var z = p.serverLevel().getEntity((int) mem[4]); if (z != null) z.discard(); p.setHealth(20f); }));
         // ------------------------------------------------ cannot be killed; comes back
+        caption("Ölümsüz: /kill işe yaramaz, silinirse geri gelir");
         cue(10, () -> { cmd("shadowpet follow"); cmd("kill @e[type=shadowpet:shadow]"); });
         cue(10, () -> shadow((p, s) -> check("unkillable", s.isAlive(), "")));
         cue(5, () -> shadow((p, s) -> { mem[7] = s.getId(); s.discard(); }));
         cue(120, () -> shadow((p, s) -> check("reforms_after_removal", s.isAlive() && s.getId() != (int) mem[7], "")));
         // ------------------------------------------------ save and load
+        caption("Kayıt: gölgenin hafızası oyuncu verisinde saklanır");
         cue(10, () -> server(p -> {
             ShadowData d = ShadowData.of(p);
             var tag = new net.minecraft.nbt.CompoundTag();
@@ -316,7 +348,7 @@ public final class AutoTest {
         clock++;
         if (clock == 1) {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            mc.options.hideGui = true;
+            mc.options.hideGui = !video;
         }
         while (!cues.isEmpty() && (int) cues.get(0)[0] <= clock) {
             Object[] c = cues.get(0);

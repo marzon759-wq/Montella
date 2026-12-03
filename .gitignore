@@ -62,3 +62,4 @@ shadowpet/forge-*/run/
 shadowpet/forge-*/.gradle/
 shadowpet/tools/__pycache__/
 shadowpet/forge-srv/
+shadowpet/*.mp4
