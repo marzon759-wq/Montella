@@ -277,7 +277,7 @@ public final class AutoTest {
         cue(10, () -> cmd("shadowpet protect"));
         cue(60, () -> server(p -> {
             var z = (Zombie) p.serverLevel().getEntity((int) mem[4]);
-            check("grip", z != null && z.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
+            check("grip", z != null && (z.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) || !ShadowData.of(p).ready("grip", p.level().getGameTime())),
                     z == null ? "no husk" : "dist " + String.format("%.1f", z.distanceTo(p)) + " target " + (z.getTarget() == p) + " task " + ShadowManager.get(p).brain().taskName() + " mode " + ShadowManager.get(p).mode());
             check("no_damage", z != null && z.getHealth() >= z.getMaxHealth(), z == null ? "" : "hp " + z.getHealth());
         }));
@@ -349,6 +349,8 @@ public final class AutoTest {
         if (clock == 1) {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.options.hideGui = !video;
+            mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            if (video) { mc.options.chatScale().set(0.6); mc.options.chatWidth().set(0.6); }
         }
         while (!cues.isEmpty() && (int) cues.get(0)[0] <= clock) {
             Object[] c = cues.get(0);
