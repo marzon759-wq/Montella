@@ -80,6 +80,19 @@ public final class ShadowData {
     public long remaining(String key, long now) { return Math.max(0, t.getLong("cd_" + key) - now); }
     public void setReady(String key, long at) { t.putLong("cd_" + key, at); }
 
+    /**
+     * Cooldowns are stored as game times. If this player's data meets a world whose clock is behind (a copied player
+     * file, a recreated world), they would look endless: anything further away than any cooldown can be is cleared.
+     */
+    public void sanitize(long now) {
+        long max = 86400L * 20 * 2;
+        for (String k : t.getAllKeys().toArray(new String[0]))
+            if (k.startsWith("cd_") && t.getLong(k) - now > max) t.remove(k);
+        if (markUntil() - now > max) { t.remove("markPos"); t.remove("markDim"); t.remove("markUntil"); }
+        long ks = t.getLong("kxStart");
+        if (ks > now) t.remove("kxStart");
+    }
+
     public void clearCooldowns() {
         for (String k : t.getAllKeys().toArray(new String[0])) if (k.startsWith("cd_")) t.remove(k);
     }

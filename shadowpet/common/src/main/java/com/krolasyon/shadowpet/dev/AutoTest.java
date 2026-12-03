@@ -76,6 +76,16 @@ public final class AutoTest {
 
     private static int waited;
 
+    /** every run starts from a fresh world, so nothing (cooldowns, experience) carries over from the last one */
+    private static void deleteOldWorld(java.nio.file.Path dir) {
+        if (!java.nio.file.Files.isDirectory(dir)) return;
+        try (var w = java.nio.file.Files.walk(dir)) {
+            w.sorted(java.util.Comparator.reverseOrder()).forEach(f -> f.toFile().delete());
+        } catch (java.io.IOException e) {
+            ShadowPet.LOG.warn("[AUTOTEST] could not delete the old test world", e);
+        }
+    }
+
     /** holds every later cue until the condition holds or max ticks pass */
     private static void waitFor(int max, java.util.function.BooleanSupplier cond) {
         at += 1;
@@ -278,6 +288,15 @@ public final class AutoTest {
             var fd = tag.getCompound("ForgeData").getCompound(ShadowData.KEY);
             check("saved", fd.getInt("stage") == 3 && fd.getInt("xp") == d.xp(), "stage " + fd.getInt("stage") + " xp " + fd.getInt("xp"));
         }));
+        cue(5, () -> server(p -> {
+            ShadowData d = ShadowData.of(p);
+            long now = p.level().getGameTime();
+            d.setReady("scout", now + 900_000_000L);
+            d.setReady("mark", now + 100);
+            d.sanitize(now);
+            check("stale_cooldown_cleared", d.ready("scout", now) && !d.ready("mark", now), "");
+            d.clearCooldowns();
+        }));
         cue(10, () -> server(p -> check("shadow_not_saved_in_world", !ShadowManager.get(p).shouldBeSaved(), "")));
         cue(40, () -> { log("done"); Minecraft.getInstance().stop(); });
     }
@@ -286,7 +305,11 @@ public final class AutoTest {
         if (mode == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (!created) {
-            if (mc.screen instanceof TitleScreen || mc.screen != null && mc.screen.getClass().getSimpleName().contains("AccessibilityOnboarding")) { created = true; TestWorld.create("shadowtest"); }
+            if (mc.screen instanceof TitleScreen || mc.screen != null && mc.screen.getClass().getSimpleName().contains("AccessibilityOnboarding")) {
+                created = true;
+                deleteOldWorld(mc.gameDirectory.toPath().resolve("saves").resolve("shadowtest"));
+                TestWorld.create("shadowtest");
+            }
             return;
         }
         if (mc.player == null || mc.level == null) return;

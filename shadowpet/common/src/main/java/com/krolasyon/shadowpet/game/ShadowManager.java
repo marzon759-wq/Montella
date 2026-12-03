@@ -149,6 +149,7 @@ public final class ShadowManager {
 
     public static void onLogin(ServerPlayer p) {
         ShadowData d = ShadowData.of(p);
+        d.sanitize(p.level().getGameTime());
         BlockPos m = d.markPos();
         long left = d.markUntil() - p.level().getGameTime();
         if (m != null && left > 0)
