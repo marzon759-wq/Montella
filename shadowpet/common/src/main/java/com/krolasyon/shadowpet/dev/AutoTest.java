@@ -29,7 +29,8 @@ import java.util.function.Consumer;
 /**
  * Development only, and inactive unless the game is started with -Dshadowpet.autotest=&lt;mode&gt;: makes a world,
  * puts the shadow through its poses and abilities, checks the results in the log ("[AUTOTEST] CHECK ...") and takes
- * screenshots. Modes: "full" (everything), "shots" (pictures only).
+ * screenshots. Modes: "full" (everything), "shots" (pictures only), "video" (with "full": half speed, captions),
+ * "promo" (pictures for the mod page, in a clearing of the real landscape).
  */
 public final class AutoTest {
     private AutoTest() {}
@@ -45,7 +46,7 @@ public final class AutoTest {
         if (mode == null || mode.isEmpty()) { mode = null; return; }
         ShadowPet.LOG.info("[AUTOTEST] mode {}", mode);
         video = mode.contains("video");
-        build();
+        if (mode.contains("promo")) promo(); else build();
     }
 
     private static void cue(int delay, Runnable r) { at += video ? delay * 2 : delay; cues.add(new Object[]{at, r}); }
@@ -333,6 +334,119 @@ public final class AutoTest {
         }));
         cue(10, () -> server(p -> check("shadow_not_saved_in_world", !ShadowManager.get(p).shouldBeSaved(), "")));
         cue(40, () -> { log("done"); Minecraft.getInstance().stop(); });
+    }
+
+    // ================================================================== promo pictures
+
+    /** puts the shadow at an offset from the clearing's centre, facing yaw, holding a pose */
+    private static void place(double dx, double dz, float yaw, Anim a, int ticks) {
+        shadow((p, s) -> {
+            s.brain().endTask();
+            s.setMode(Mode.STAY);
+            ShadowData d = ShadowData.of(p);
+            d.setMode(Mode.STAY);
+            BlockPos at = BlockPos.containing(mem[9] + dx, mem[10], mem[11] + dz);
+            d.setStay(at, p.level().dimension().location().toString());
+            s.moveTo(mem[9] + dx, mem[10], mem[11] + dz, yaw, 0f);
+            s.setYHeadRot(yaw);
+            s.yBodyRot = yaw;
+            if (a != Anim.NONE) s.brain().devPose(a, ticks);
+        });
+    }
+
+    private static void me(double dx, double dz, float yaw, float pitch) {
+        server(p -> p.teleportTo(p.serverLevel(), mem[9] + dx, mem[10], mem[11] + dz, yaw, pitch));
+    }
+
+    private static void camera(CameraType t) { Minecraft.getInstance().options.setCameraType(t); }
+
+    private static void promo() {
+        cue(40, () -> log("waiting for world"));
+        cue(220, () -> {
+            cmd("gamerule sendCommandFeedback false"); cmd("gamerule doDaylightCycle false"); cmd("gamerule doWeatherCycle false");
+            cmd("gamerule doMobSpawning false"); cmd("weather clear"); cmd("gamemode creative"); cmd("difficulty peaceful");
+        });
+        // a small grass clearing in the real landscape, around where the player stands
+        cue(20, () -> server(p -> {
+            var l = p.serverLevel();
+            BlockPos g = l.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition());
+            for (int x = -8; x <= 8; x++) for (int z = -10; z <= 8; z++) {
+                if (x * x + z * z * 0.8 > 80) continue;
+                l.setBlock(g.offset(x, -2, z), Blocks.DIRT.defaultBlockState(), 3);
+                l.setBlock(g.offset(x, -1, z), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+                for (int y = 0; y < 9; y++) l.setBlock(g.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+            }
+            mem[9] = g.getX() + 0.5; mem[10] = g.getY(); mem[11] = g.getZ() + 0.5;
+            p.teleportTo(l, mem[9], mem[10], mem[11], 180f, 5f);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+        }));
+        cue(60, () -> { cmd("shadowpet admin @s personality playful"); cmd("shadowpet admin @s stage 2"); });
+        cue(140, () -> {});
+
+        // 1. side by side, late afternoon
+        cue(5, () -> { cmd("time set 11300"); me(0, 0, 180f, 5f); camera(CameraType.THIRD_PERSON_FRONT); });
+        cue(5, () -> place(1.3, 0.2, 180f, Anim.NONE, 0));
+        cue(50, () -> shot("promo_01_together"));
+        // 2. it waves at you
+        cue(5, () -> { cmd("time set 2000"); camera(CameraType.FIRST_PERSON); me(0, 2, 180f, 4f); });
+        cue(5, () -> place(0, -1.4, 0f, Anim.WAVE, 80));
+        cue(22, () -> shot("promo_02_wave"));
+        // 3. sitting together at sunset
+        cue(5, () -> { cmd("time set 12400"); me(0, 0, 180f, 8f); camera(CameraType.THIRD_PERSON_FRONT); });
+        cue(5, () -> place(-1.3, 0.3, 180f, Anim.SIT, 200));
+        cue(40, () -> shot("promo_03_sunset"));
+        // 4. the Item Finder points at diamonds
+        cue(5, () -> { cmd("time set 5000"); cmd("shadowpet admin @s personality curious"); });
+        cue(20, () -> server(p -> {
+            ItemEntity it = new ItemEntity(p.serverLevel(), mem[9] + 2.5, mem[10] + 0.2, mem[11] - 4.5, new ItemStack(Items.DIAMOND, 4));
+            it.setPickUpDelay(32767);
+            it.setNoGravity(false);
+            p.serverLevel().addFreshEntity(it);
+            mem[2] = it.getId();
+        }));
+        cue(5, () -> { me(-0.5, 3, 175f, 25f); camera(CameraType.THIRD_PERSON_BACK); });
+        cue(5, () -> place(0.2, -2.6, -150f, Anim.POINT, 120));
+        cue(1, () -> shadow((p, s) -> s.setPointPos(BlockPos.containing(mem[9] + 2.5, mem[10], mem[11] - 4.5))));
+        cue(30, () -> shot("promo_04_item_finder"));
+        cue(5, () -> server(p -> { var e = p.serverLevel().getEntity((int) mem[2]); if (e != null) e.discard(); }));
+        // 5. a Shadow Mark on a chest
+        cue(5, () -> server(p -> {
+            BlockPos ch = BlockPos.containing(mem[9] + 1.5, mem[10], mem[11] - 6.5);
+            p.serverLevel().setBlock(ch, Blocks.CHEST.defaultBlockState(), 3);
+            com.krolasyon.shadowpet.game.Abilities.mark(p, ShadowData.of(p), ShadowManager.get(p), ch);
+        }));
+        cue(5, () -> { me(0, 3, 180f, 12f); camera(CameraType.THIRD_PERSON_BACK); });
+        cue(5, () -> place(-1.4, 1.6, 170f, Anim.NONE, 0));
+        cue(40, () -> shot("promo_05_mark"));
+        cue(5, () -> server(p -> p.serverLevel().setBlock(BlockPos.containing(mem[9] + 1.5, mem[10], mem[11] - 6.5), Blocks.AIR.defaultBlockState(), 3)));
+        // 6. Ancient, at night, among lanterns
+        cue(5, () -> { cmd("shadowpet admin @s personality mysterious"); cmd("shadowpet admin @s stage 3"); });
+        cue(150, () -> server(p -> {
+            var l = p.serverLevel();
+            int[][] spots = {{-3, -4}, {3, -5}, {-4, -1}, {4, -2}};
+            for (int[] sp : spots) l.setBlock(BlockPos.containing(mem[9] + sp[0], mem[10], mem[11] + sp[1]), Blocks.LANTERN.defaultBlockState(), 3);
+        }));
+        cue(5, () -> { cmd("time set 18000"); camera(CameraType.FIRST_PERSON); me(0, 1.5, 180f, 2f); });
+        cue(5, () -> place(0, -1.8, 0f, Anim.NONE, 0));
+        cue(60, () -> shot("promo_06_ancient_night"));
+        cue(5, () -> place(0, -1.8, 0f, Anim.LEVITATE, 120));
+        cue(45, () -> shot("promo_07_levitate"));
+        // 7. after-images, in daylight
+        cue(5, () -> { cmd("time set 4000"); me(0, 1.5, 180f, 2f); });
+        cue(5, () -> place(0, -1.8, 0f, Anim.SPLIT, 60));
+        cue(30, () -> shot("promo_08_split"));
+        // 8. evolving
+        cue(5, () -> { cmd("shadowpet admin @s stage 1"); cmd("time set 14500"); });
+        cue(40, () -> place(0, -1.8, 0f, Anim.NONE, 0));
+        cue(20, () -> cmd("shadowpet admin @s stage 2"));
+        cue(45, () -> shot("promo_09_evolve"));
+        // 9. the menu, over the landscape
+        cue(140, () -> { cmd("shadowpet admin @s stage 3"); cmd("time set 6000"); });
+        cue(150, () -> ClientSetup.openMenu());
+        cue(30, () -> shot("promo_10_menu"));
+        cue(5, () -> Minecraft.getInstance().setScreen(null));
+        cue(20, () -> { log("done"); Minecraft.getInstance().stop(); });
     }
 
     public static void tick() {
