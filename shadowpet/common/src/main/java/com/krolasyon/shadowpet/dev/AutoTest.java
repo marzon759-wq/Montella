@@ -270,7 +270,7 @@ public final class AutoTest {
             l.addFreshEntity(z);
             mem[4] = z.getId();
         }));
-        cue(30, () -> shadow((p, s) -> check("warning", s.flag(ShadowEntity.F_ALERT) || !s.brain().taskName().equals("none"), "task " + s.brain().taskName())));
+        cue(30, () -> shadow((p, s) -> check("warning", s.brain().lastWarn >= 0 && p.level().getGameTime() - s.brain().lastWarn < 200, "task " + s.brain().taskName() + " alert " + s.flag(ShadowEntity.F_ALERT))));
         cue(5, () -> shot("warning"));
         // ------------------------------------------------ protect: the grip
         caption("Koru modu: Gölge Kavrama (yavaşlatır, hasar vermez)");

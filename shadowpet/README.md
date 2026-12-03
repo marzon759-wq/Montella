@@ -236,7 +236,7 @@ All cooldowns can be configured. With `difficultyScaling` on they are ×0.5 on P
 Everything below was run in this repository's development setup, on **both** Forge 1.20.1 (47.4.10) and
 Forge 1.21.1 (52.1.0). It is reproducible: `SHADOWPET_AUTOTEST=full gradle runClient` in either `forge-*` folder
 starts a fresh world, drives the game and logs a `[AUTOTEST] CHECK <name> PASS/FAIL` line for each check. The last runs
-passed **27 of 27 checks on each version**.
+passed **25 of 25 checks on each version**.
 
 | Check | What was verified in the running game |
 |-------|----------------------------------------|
@@ -248,7 +248,7 @@ passed **27 of 27 checks on each version**.
 | vanish, appear | Vanish hides it (invisible, data remembers); Reappear brings it back beside the player |
 | item_finder, no_dupe | A dropped stack of diamonds is noticed and pointed at; the stack is still 3 afterwards (no duplication, no pickup) |
 | scout_started, scout_returned, scout_marked_chest, scout_cooldown | Scout runs ahead, comes back in 3–6 s, the report marks the chest that was placed out there, and a second Scout is refused while on cooldown |
-| warning | A husk walking up behind the player alerts the shadow (it turns to stare, guards or hides; the action-bar text itself was not read by the test) |
+| warning | A husk walking up behind the player triggers the shadow's warning (the alert is recorded; the action-bar text itself was not read by the test) |
 | grip, no_damage | In Protect mode a husk targeting the player gets Slowness; its health stays full (the shadow never damages) |
 | rescue, rescue_cooldown | An Ancient shadow pulls its owner (5 HP, hit by a mob) 10+ blocks to safety; a second near-death moment right after does nothing (cooldown) |
 | unkillable, reforms_after_removal | `/kill` does not kill it; when the entity is removed anyway a new one forms beside the player |

@@ -292,7 +292,11 @@ public final class ShadowBrain {
         }
     }
 
+    /** game time of the last warning (read by the dev autotest) */
+    public long lastWarn = -1;
+
     private void warn(ServerPlayer o, ShadowData d, Mob m, boolean urgent) {
+        lastWarn = s.level().getGameTime();
         s.setFlag(ShadowEntity.F_ALERT, true);
         alertTicks = 50;
         s.level().broadcastEntityEvent(s, ShadowEntity.EV_ALERT);
