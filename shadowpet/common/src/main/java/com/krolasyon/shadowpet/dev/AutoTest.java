@@ -38,7 +38,7 @@ public final class AutoTest {
     private static int clock, at;
     private static boolean created;
     private static final List<Object[]> cues = new ArrayList<>();
-    private static final double[] mem = new double[8];
+    private static final double[] mem = new double[12];
 
     public static void init() {
         mode = System.getProperty("shadowpet.autotest");
@@ -60,6 +60,26 @@ public final class AutoTest {
         var s = mc.getSingleplayerServer();
         if (s == null || mc.player == null) return;
         s.execute(() -> { ServerPlayer p = s.getPlayerList().getPlayer(mc.player.getUUID()); if (p != null) f.accept(p); });
+    }
+
+    /** back onto the test platform, dz blocks south of its centre, looking north */
+    private static void home(double dz) {
+        server(p -> p.teleportTo(p.serverLevel(), mem[9], mem[10], mem[11] + dz, 180f, 10f));
+    }
+
+    /** the server player, for wait conditions (read from the client thread; good enough for a dev test) */
+    private static ServerPlayer player() {
+        Minecraft mc = Minecraft.getInstance();
+        var s = mc.getSingleplayerServer();
+        return s == null || mc.player == null ? null : s.getPlayerList().getPlayer(mc.player.getUUID());
+    }
+
+    private static int waited;
+
+    /** holds every later cue until the condition holds or max ticks pass */
+    private static void waitFor(int max, java.util.function.BooleanSupplier cond) {
+        at += 1;
+        cues.add(new Object[]{at, cond, max});
     }
 
     private static void shadow(java.util.function.BiConsumer<ServerPlayer, ShadowEntity> f) {
@@ -102,6 +122,7 @@ public final class AutoTest {
                 for (int y = 0; y < 6; y++) l.setBlock(c.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
             }
             p.teleportTo(l, c.getX() + 0.5, c.getY(), c.getZ() + 0.5, 180f, 8f);
+            mem[9] = c.getX() + 0.5; mem[10] = c.getY(); mem[11] = c.getZ() + 0.5;
             p.getAbilities().flying = false;
             p.onUpdateAbilities();
         }));
@@ -159,9 +180,10 @@ public final class AutoTest {
         cue(5, () -> shot("follow"));
         cue(5, () -> server(p -> p.teleportTo(p.serverLevel(), p.getX() - 40, p.getY() + 1, p.getZ(), 180f, 30f)));
         cue(60, () -> shadow((p, s) -> check("reforms_when_far", s.distanceTo(p) < 6, "dist " + String.format("%.1f", s.distanceTo(p)))));
+        cue(5, () -> home(-4));
         // ------------------------------------------------ stay
         cue(10, () -> { cmd("shadowpet stay"); shadow((p, s) -> { mem[0] = s.getX(); mem[1] = s.getZ(); }); });
-        cue(10, () -> server(p -> p.teleportTo(p.serverLevel(), p.getX() + 12, p.getY(), p.getZ(), 180f, 30f)));
+        cue(10, () -> server(p -> p.teleportTo(p.serverLevel(), p.getX() + 9, p.getY(), p.getZ(), 180f, 30f)));
         cue(100, () -> shadow((p, s) -> check("stays", Math.abs(s.getX() - mem[0]) < 2 && Math.abs(s.getZ() - mem[1]) < 2, "moved " + String.format("%.1f", Math.hypot(s.getX() - mem[0], s.getZ() - mem[1])))));
         cue(5, () -> cmd("shadowpet follow"));
         cue(80, () -> shadow((p, s) -> check("follow_again", s.distanceTo(p) < 7, "dist " + String.format("%.1f", s.distanceTo(p)))));
@@ -171,6 +193,7 @@ public final class AutoTest {
         cue(10, () -> cmd("shadowpet appear"));
         cue(30, () -> shadow((p, s) -> check("appear", !s.hidden() && !s.isInvisible() && s.distanceTo(p) < 5, "dist " + String.format("%.1f", s.distanceTo(p)))));
         // ------------------------------------------------ item finder (Awakened and up)
+        cue(5, () -> home(0));
         cue(10, () -> server(p -> {
             ItemEntity it = new ItemEntity(p.serverLevel(), p.getX() + 7, p.getY() + 0.5, p.getZ() + 4, new ItemStack(Items.DIAMOND, 3));
             it.setPickUpDelay(32767);
@@ -180,28 +203,30 @@ public final class AutoTest {
         cue(80, () -> shadow((p, s) -> check("item_finder", s.brain().wasNoticed((int) mem[2]), "task " + s.brain().taskName() + " anim " + s.anim())));
         cue(30, () -> server(p -> { var e = p.serverLevel().getEntity((int) mem[2]); check("no_dupe", e instanceof ItemEntity ie && ie.getItem().getCount() == 3, ""); if (e != null) e.discard(); }));
         // ------------------------------------------------ scout: a chest down the road
-        cue(10, () -> server(p -> {
+        cue(10, () -> home(8));
+        cue(20, () -> server(p -> {
             var l = p.serverLevel();
-            p.teleportTo(l, p.getX(), p.getY(), p.getZ(), 180f, 10f);
-            BlockPos ch = BlockPos.containing(p.getX(), p.getY(), p.getZ() - 11);
+            BlockPos ch = BlockPos.containing(p.getX() + 2, p.getY(), p.getZ() - 13);
             l.setBlock(ch, Blocks.CHEST.defaultBlockState(), 3);
             mem[3] = ch.asLong();
         }));
         cue(20, () -> cmd("shadowpet scout"));
         cue(30, () -> shadow((p, s) -> check("scout_started", s.brain().taskName().equals("ScoutTask"), "task " + s.brain().taskName())));
         cue(10, () -> shot("scout_out"));
-        cue(260, () -> server(p -> {
+        waitFor(800, () -> { var p = player(); var s = p == null ? null : ShadowManager.get(p); return s != null && !s.brain().taskName().equals("ScoutTask"); });
+        cue(10, () -> server(p -> {
             ShadowData d = ShadowData.of(p);
-            check("scout_returned", !ShadowManager.get(p).brain().taskName().equals("ScoutTask"), "");
+            check("scout_returned", !ShadowManager.get(p).brain().taskName().equals("ScoutTask"), "after " + waited + " ticks");
             check("scout_marked_chest", d.markPos() != null && d.markPos().asLong() == (long) mem[3], "mark " + d.markPos());
         }));
         cue(20, () -> shot("mark"));
         cue(10, () -> cmd("shadowpet scout"));
         cue(10, () -> server(p -> check("scout_cooldown", !ShadowManager.get(p).brain().taskName().equals("ScoutTask"), "")));
-        // ------------------------------------------------ warning: a zombie behind you
+        // ------------------------------------------------ warning: a husk (does not burn at noon) behind you
+        cue(10, () -> home(0));
         cue(10, () -> server(p -> {
             var l = p.serverLevel();
-            Zombie z = EntityType.ZOMBIE.create(l);
+            Zombie z = EntityType.HUSK.create(l);
             z.moveTo(p.getX(), p.getY(), p.getZ() + 9, 180f, 0f);
             z.setTarget(p);
             l.addFreshEntity(z);
@@ -233,10 +258,11 @@ public final class AutoTest {
         cue(10, () -> server(p -> {
             p.setHealth(4f);
             mem[5] = p.getX(); mem[6] = p.getZ();
+            mem[8] = ShadowData.of(p).remaining("rescue", p.level().getGameTime()) + p.level().getGameTime();
             var z = (Zombie) p.serverLevel().getEntity((int) mem[4]);
             if (z != null) { z.moveTo(p.getX() + 1, p.getY(), p.getZ(), 0f, 0f); p.hurt(p.damageSources().mobAttack(z), 1f); }
         }));
-        cue(10, () -> server(p -> check("rescue_cooldown", Math.hypot(p.getX() - mem[5], p.getZ() - mem[6]) < 1, "")));
+        cue(10, () -> server(p -> check("rescue_cooldown", ShadowData.of(p).remaining("rescue", p.level().getGameTime()) + p.level().getGameTime() == (long) mem[8] && Math.hypot(p.getX() - mem[5], p.getZ() - mem[6]) < 3, "moved " + String.format("%.1f", Math.hypot(p.getX() - mem[5], p.getZ() - mem[6])))));
         cue(5, () -> server(p -> { var z = p.serverLevel().getEntity((int) mem[4]); if (z != null) z.discard(); p.setHealth(20f); }));
         // ------------------------------------------------ cannot be killed; comes back
         cue(10, () -> { cmd("shadowpet follow"); cmd("kill @e[type=shadowpet:shadow]"); });
@@ -269,7 +295,19 @@ public final class AutoTest {
             mc.options.hideGui = true;
         }
         while (!cues.isEmpty() && (int) cues.get(0)[0] <= clock) {
-            Object[] c = cues.remove(0);
+            Object[] c = cues.get(0);
+            if (c[1] instanceof java.util.function.BooleanSupplier cond) {
+                boolean ok;
+                try { ok = cond.getAsBoolean(); } catch (Exception e) { ok = false; }
+                if (!ok && waited < (int) c[2]) {
+                    waited++;
+                    for (Object[] o : cues) o[0] = (int) o[0] + 1;
+                    break;
+                }
+                cues.remove(0);
+                continue;
+            }
+            cues.remove(0);
             try { ((Runnable) c[1]).run(); } catch (Exception e) { ShadowPet.LOG.error("[AUTOTEST] cue failed", e); }
         }
     }

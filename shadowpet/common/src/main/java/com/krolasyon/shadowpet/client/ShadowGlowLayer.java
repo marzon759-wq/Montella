@@ -53,9 +53,11 @@ public class ShadowGlowLayer extends RenderLayer<ShadowEntity, ShadowModel> {
         }
         if (ShadowConfig.AURA.get() && (st >= 2 || dark)) {
             m.copyPropertiesTo(aura);
-            float a = (st == 1 ? 0.22f : st == 2 ? 0.4f : 0.55f) * (dark ? 1.3f : 1f) * fade;
+            // additive, so it must stay faint: a haze round the silhouette, never a coat of paint over it
+            boolean bright = e.flag(ShadowEntity.F_BRIGHT);
+            float a = (st == 1 ? 0.2f : st == 2 ? 0.3f : 0.3f) * (dark ? 1.4f : bright ? 0.55f : 1f) * fade;
             float r, g, b;
-            if (st >= 3) { r = 0.62f; g = 0.42f; b = 0.16f; } else { r = 0.25f + p.r * 0.2f; g = 0.12f + p.g * 0.12f; b = 0.45f + p.b * 0.2f; }
+            if (st >= 3) { r = 0.5f; g = 0.3f; b = 0.12f; } else { r = 0.25f + p.r * 0.2f; g = 0.12f + p.g * 0.12f; b = 0.45f + p.b * 0.2f; }
             float f = age * 0.01f;
             VertexConsumer av = buf.getBuffer(RenderType.energySwirl(AURA, f % 1f, (f * 0.5f) % 1f));
             ClientCompat.renderModel(aura, ps, av, FULL, OverlayTexture.NO_OVERLAY, r * a, g * a, b * a, 1f);
