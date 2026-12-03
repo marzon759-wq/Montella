@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="${loader_range}"
+license="All Rights Reserved"
+
+[[mods]]
+modId="shadowpet"
+version="${mod_version}"
+displayName="Shadow Pet"
+authors="krolasyon"
+logoFile="shadowpet_logo.png"
+credits="Sounds are reworked from Minecraft's own recordings."
+description='''
+Your shadow peels itself off the ground and stands up beside you.
+
+It follows you in its own way (on the side away from the sun, ahead of you in the dark), looks around, sits when you
+rest, waves when you look at it, points at things, hides behind blocks, warns you about what is creeping up behind you,
+crouches when you sneak and answers with a gesture of its own. Curious, Protective, Playful or Mysterious.
+
+It grows from a Basic Shadow to an Awakened one (Shadow Scout, Item Finder, Shadow Mark, Shadow Grip) and finally an
+Ancient one that can pull you out of mortal danger. Right-click it, or press G. One shadow per player, on any server.
+'''
+
+[[dependencies.shadowpet]]
+    modId="forge"
+    mandatory=true
+    versionRange="${loader_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.shadowpet]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${mc_range}"
+    ordering="NONE"
+    side="BOTH"

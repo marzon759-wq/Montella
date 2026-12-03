@@ -1,0 +1,56 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+}
+version = "${mc_version}-forge-${mod_version}"
+group = 'com.krolasyon.shadowpet'
+base { archivesName = 'shadowpet' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+minecraft {
+    mappings channel: 'official', version: mc_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            if (mc_version == '1.20.1') {
+                property 'mixin.env.remapRefMap', 'true'
+                property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            }
+            mods { shadowpet { source sourceSets.main } }
+        }
+        client {
+            if (System.getenv('SHADOWPET_AUTOTEST') != null) property 'shadowpet.autotest', System.getenv('SHADOWPET_AUTOTEST')
+            if (System.getenv('SHADOWPET_SIZE') != null) args '--width', System.getenv('SHADOWPET_SIZE').split('x')[0], '--height', System.getenv('SHADOWPET_SIZE').split('x')[1]
+        }
+        server {
+            if (System.getenv('SHADOWPET_AUTOTEST') != null) property 'shadowpet.autotest', System.getenv('SHADOWPET_AUTOTEST')
+            args '--nogui'
+        }
+    }
+}
+sourceSets.main {
+    java.srcDirs = ['../common/src/main/java', 'src/main/java']
+    resources.srcDirs = ['../common/src/main/resources', 'src/main/resources']
+}
+dependencies {
+    minecraft "net.minecraftforge:forge:${mc_version}-${forge_version}"
+}
+tasks.named('processResources', ProcessResources).configure {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    def props = [mod_version: mod_version, pack_format: pack_format, loader_range: loader_range, mc_range: mc_range]
+    inputs.properties props
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand props }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('jar', Jar).configure {
+    manifest { attributes(['Specification-Title': 'shadowpet', 'Implementation-Title': 'shadowpet', 'Implementation-Version': project.version]) }
+    if (mc_version == '1.20.1') finalizedBy 'reobfJar'
+}
+
+// Forge 1.20.6+ dev runs need classes and resources in one folder (from the official MDK)
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}
