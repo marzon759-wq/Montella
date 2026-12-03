@@ -284,6 +284,7 @@ public final class AutoTest {
         cue(10, () -> shot("grip"));
         // ------------------------------------------------ emergency rescue
         caption("Acil Kurtarma: canın azken seni güvenli yere çeker");
+        cue(5, () -> home(0));
         cue(10, () -> server(p -> {
             p.removeAllEffects();
             p.setHealth(5f);
@@ -301,7 +302,8 @@ public final class AutoTest {
             mem[5] = p.getX(); mem[6] = p.getZ();
             mem[8] = ShadowData.of(p).remaining("rescue", p.level().getGameTime()) + p.level().getGameTime();
             var z = (Zombie) p.serverLevel().getEntity((int) mem[4]);
-            if (z != null) { z.moveTo(p.getX() + 1, p.getY(), p.getZ(), 0f, 0f); p.hurt(p.damageSources().mobAttack(z), 1f); }
+            if (z != null) { z.moveTo(p.getX() + 1, p.getY(), p.getZ(), 0f, 0f); p.hurt(p.damageSources().mobAttack(z), 1f); z.discard(); }
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 200, 4));
         }));
         cue(10, () -> server(p -> check("rescue_cooldown", ShadowData.of(p).remaining("rescue", p.level().getGameTime()) + p.level().getGameTime() == (long) mem[8] && Math.hypot(p.getX() - mem[5], p.getZ() - mem[6]) < 3, "moved " + String.format("%.1f", Math.hypot(p.getX() - mem[5], p.getZ() - mem[6])))));
         cue(5, () -> server(p -> { var z = p.serverLevel().getEntity((int) mem[4]); if (z != null) z.discard(); p.setHealth(20f); }));
