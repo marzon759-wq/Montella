@@ -6,6 +6,14 @@ A Forge mod for **Minecraft 1.20.1** (Forge 47.x) and **Minecraft 1.21.1** (Forg
 Every player gets exactly one shadow. It walks with you in its own way, has a personality, grows through
 three stages and helps you, but never fights for you, never dies, and never creates items.
 
+| Basic | Awakened | Ancient |
+|-------|----------|---------|
+| ![Basic](screenshots/s1_idle.png) | ![Awakened](screenshots/s2_idle.png) | ![Ancient](screenshots/s3_idle.png) |
+| ![Waving](screenshots/s1_wave.png) | ![The menu](screenshots/menu.png) | ![Ancient at night](screenshots/s3_night.png) |
+
+*In-game screenshots from the automated test run (Forge 1.21.1). Others: [after-images](screenshots/s3_split.png),
+[a Shadow Mark on a chest the scout found](screenshots/mark.png).*
+
 ---
 
 ## Install
@@ -225,8 +233,59 @@ All cooldowns can be configured. With `difficultyScaling` on they are ×0.5 on P
 
 ## Tested
 
-TEST_RESULTS_PLACEHOLDER
+Everything below was run in this repository's development setup, on **both** Forge 1.20.1 (47.4.10) and
+Forge 1.21.1 (52.1.0). It is reproducible: `SHADOWPET_AUTOTEST=full gradle runClient` in either `forge-*` folder
+starts a fresh world, drives the game and logs a `[AUTOTEST] CHECK <name> PASS/FAIL` line for each check. The last runs
+passed **27 of 27 checks on each version**.
+
+| Check | What was verified in the running game |
+|-------|----------------------------------------|
+| spawned, one_shadow | The shadow rises next to a new player, owned by them; exactly one shadow exists |
+| stage2 | `/shadowpet admin … stage 2` evolves it (animation plays, data and entity agree) |
+| follows | After the player moves 8 blocks it walks after them and settles ~2 blocks away |
+| reforms_when_far | After the player is moved 40 blocks away it reforms beside them |
+| stays, follow_again | With Stay it does not move while the player walks off; with Follow it comes back |
+| vanish, appear | Vanish hides it (invisible, data remembers); Reappear brings it back beside the player |
+| item_finder, no_dupe | A dropped stack of diamonds is noticed and pointed at; the stack is still 3 afterwards (no duplication, no pickup) |
+| scout_started, scout_returned, scout_marked_chest, scout_cooldown | Scout runs ahead, comes back in 3–6 s, the report marks the chest that was placed out there, and a second Scout is refused while on cooldown |
+| warning | A husk walking up behind the player alerts the shadow (it turns to stare, guards or hides; the action-bar text itself was not read by the test) |
+| grip, no_damage | In Protect mode a husk targeting the player gets Slowness; its health stays full (the shadow never damages) |
+| rescue, rescue_cooldown | An Ancient shadow pulls its owner (5 HP, hit by a mob) 10+ blocks to safety; a second near-death moment right after does nothing (cooldown) |
+| unkillable, reforms_after_removal | `/kill` does not kill it; when the entity is removed anyway a new one forms beside the player |
+| saved | Stage and experience are in the player's saved data |
+| stale_cooldown_cleared | A cooldown further away than any cooldown can be is cleared on login; a normal one is kept |
+| shadow_not_saved_in_world | The shadow entity is never written into the world (no duplicates on reload) |
+
+Also checked:
+
+* **Screenshots** of every pose (wave, sit, stretch, point, scared, tilt, bow, head-turn, guard, shiver, crouch,
+  mourn, sink, lying flat), all three stages by day and night, the split after-images, the Shadow Mark column, the
+  menu, and the shadow following its owner. Looked at, and the aura was toned down after the first pass.
+* **Dedicated server (development):** both versions start with the mod and reach "Done" with no errors, so no client-only
+  class is loaded on a server.
+* **Release jars on real Forge servers:** `dist/shadowpet-1.20.1-forge-1.0.0.jar` on a Forge 1.20.1-47.4.10 server
+  and `dist/shadowpet-1.21.1-forge-1.0.0.jar` on a Forge 1.21.1-52.1.0 server, both installed with the official
+  installer. Both load, create their config, and register `/shadowpet` with all its sub-commands.
+* `gradle build` succeeds for both versions.
 
 ## Known limitations
 
-LIMITATIONS_PLACEHOLDER
+* **Multiplayer was not played with two real players.** One shadow per player, owner checks on every order and the
+  menu, and keeping each player's data separate are all in the code. They were only exercised with one player in a
+  singleplayer world, and on dedicated servers that started with no players connected.
+* **The release jars were started on servers, not in a client.** In-game play was tested from source in the
+  development client, which is the same code.
+* **Sounds were not heard.** The test machine has no audio device. The sound events are registered, and every vanilla
+  sound file they point to was checked to exist in both versions, but volume and pitch have not been judged by ear.
+* **Not covered by an automated check** (implemented, and seen only partly in screenshots):
+  * reactions to strange mobs, thunderstorms and lightning
+  * hiding behind blocks, sitting by your bed, the sneak gesture, reacting to being looked at
+  * the cross-dimension Stay
+* A shadow told to **Stay** only stands up again when its spot is loaded (someone nearby). Until then it is simply
+  not there, and it comes back on its own once the area loads.
+* The shadow does not ride boats or minecarts. When you ride something and get far away, it reforms beside you.
+* **Scout** only goes where a mob can walk. When there is no path in the direction you look, it says so
+  ("finds no way that way").
+* The **Item Finder** only notices items lying on the ground. It never looks into chests, and the Scout reports chests
+  without opening them.
+* Textures are original but simple: the body is drawn on the player model, in the owner's own model shape (wide or slim).
