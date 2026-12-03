@@ -133,7 +133,7 @@ public class ShadowEntity extends ShadowBase {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (brain != null && owner != null && !owner.isRemoved()) brain.tick(owner);
+        if (brain != null && owner != null && !owner.isRemoved() && !isNoAi()) brain.tick(owner);
     }
 
     // ------------------------------------------------------------------ it is a shadow: nothing touches it
