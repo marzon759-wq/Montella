@@ -286,21 +286,126 @@ def behaviours():
                                                                    {"bloodsea:kind": {"type": "int", "range": [0, len(GIANTS) - 1], "default": 0, "client_sync": True}}))
 
 
+# ------------------------------------------------------------------ the swell (the Java game's SeaSurface, as a model)
+# The same travelling waves as world/Waves.java, drawn as a sheet of tilted tiles that follows the player. The waves
+# are worked out from the sheet's place in the world, so they stay put while the sheet moves. Around the raft the blood
+# lies flat (as in the Java game), so nothing on its deck seems to sink.
+WAVES = [(0.82, 0.57, 0.25, 26.0, 0.0), (-0.35, 0.94, 0.14, 14.0, 1.7), (0.99, -0.14, 0.08, 7.3, 4.1)]
+SHEET_N, SHEET_CELL = 14, 3          # 14 x 14 tiles of 3 blocks: 42 blocks across
+SHEET_AMP = 0.85                     # a little lower than in Java: the blood blocks lie just under
+SHEET_LIFT = -0.05                   # the mean swell, below the entity (which sits on the raft's water line)
+
+
+def sea_surface():
+    import math as m
+    n, c = SHEET_N, SHEET_CELL
+    px = c * 16
+    bones, anim = [], {}
+    for i in range(n):
+        for j in range(n):
+            # the tile's centre, in blocks from the sheet's origin, in the world's x and z
+            wx = (i - n / 2 + 0.5) * c
+            wz = (j - n / 2 + 0.5) * c
+            name = f"t{i}_{j}"
+            # model x is the world's x; model z is the world's -z (Bedrock models face north)
+            mx, mz = wx * 16, -wz * 16
+            bones.append({"name": name, "pivot": [mx, 0, mz], "cubes": [{
+                "origin": [mx - px / 2 - 0.5, 0, mz - px / 2 - 0.5], "size": [px + 1, 0, px + 1],
+                "uv": {"up": {"uv": [0, 0], "uv_size": [px, px]}, "down": {"uv": [0, 0], "uv_size": [px, px]}}}]})
+            h, sx, sz = [], [], []
+            for (dx, dz, a, wl, ph) in WAVES:
+                k = 2 * m.pi / wl
+                om = m.sqrt(9.0 * k) * 0.55
+                # degrees, for Molang
+                arg = (f"({m.degrees(k * dx):.4f}*(v.px+{wx:.1f})+{m.degrees(k * dz):.4f}*(v.pz+{wz:.1f})"
+                       f"-{m.degrees(om):.4f}*v.t+{m.degrees(ph):.3f})")
+                h.append(f"{a * SHEET_AMP:.4f}*math.sin{arg}")
+                cc = f"{a * SHEET_AMP * k:.5f}*math.cos{arg}"
+                sx.append(f"{dx:.3f}*{cc}")
+                sz.append(f"{dz:.3f}*{cc}")
+            damp = f"math.clamp((math.max(math.abs({wx:.1f}-v.rx),math.abs({wz:.1f}-v.rz))-2.5)/7,0.12,1)"
+            anim[name] = {
+                "position": [0, f"(({'+'.join(h)})*{damp}-(1-{damp})*0.2+{SHEET_LIFT})*16", 0],
+                # tilt with the slope: +x rotation lifts the model's +z (the world's -z); +z rotation lowers +x
+                "rotation": [f"math.atan(-({'+'.join(sz)})*{damp})", 0, f"-math.atan(({'+'.join(sx)})*{damp})"]}
+    wjson(os.path.join(RP, "models", "entity", "sea_surface.geo.json"), {"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": "geometry.bloodsea.sea_surface", "texture_width": px, "texture_height": px * 32,
+                        "visible_bounds_width": n * c + 8, "visible_bounds_height": 4, "visible_bounds_offset": [0, 0, 0]},
+        "bones": bones}]}, compact=True)
+    wjson(os.path.join(RP, "animations", "sea_surface.animation.json"), {"format_version": "1.8.0", "animations": {
+        "animation.bloodsea.sea_surface": {"loop": True, "bones": anim}}}, compact=True)
+    # the colour of the Java swell: very dark red, brighter on the crests; the blood's own grain, slowly moving
+    src = Image.open(os.path.join(JA, "textures", "block", "blood_still.png")).convert("RGB")
+    fw = src.width
+    frames = src.height // fw
+    strip = Image.new("RGBA", (px, px * 32))
+    for f in range(32):
+        fr = src.crop((0, (f * frames // 32) * fw, fw, (f * frames // 32 + 1) * fw))
+        a = np.asarray(fr).astype(np.float32) / 255.0
+        lum = a.mean(axis=2)
+        lum = (lum - lum.min()) / max(1e-3, lum.max() - lum.min())
+        rgb = np.stack([0.16 + 0.30 * lum, 0.008 + 0.03 * lum, 0.014 + 0.025 * lum], axis=2)
+        tile = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).convert("RGBA").resize((fw, fw))
+        for x in range(0, px, fw):
+            for y in range(0, px, fw):
+                strip.paste(tile, (x, f * px + y))
+    strip.save(os.path.join(RP, "textures", "entity", "bloodsea", "sea_surface.png"))
+    wjson(os.path.join(RP, "entity", "sea_surface.entity.json"), {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "bloodsea:surface", "materials": {"default": "entity"},
+        "textures": {"default": "textures/entity/bloodsea/sea_surface"},
+        "geometry": {"default": "geometry.bloodsea.sea_surface"},
+        "scripts": {"pre_animation": ["v.t = q.life_time;", "v.px = q.position(0);", "v.pz = q.position(2);",
+                                      "v.rx = q.property('bloodsea:rx');", "v.rz = q.property('bloodsea:rz');"],
+                    "animate": ["swell"], "should_update_bones_and_effects_offscreen": True},
+        "animations": {"swell": "animation.bloodsea.sea_surface"},
+        "render_controllers": ["controller.render.bloodsea.surface"]}}})
+    wjson(os.path.join(RP, "render_controllers", "bloodsea_surface.render_controllers.json"), {"format_version": "1.8.0", "render_controllers": {
+        "controller.render.bloodsea.surface": {
+            "geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"],
+            "uv_anim": {"offset": [0.0, "math.mod(math.floor(q.life_time * 20 / 3), 32) / 32"], "scale": [1.0, "1 / 32"]},
+            "ignore_lighting": False}}})
+    far = 1000.0
+    e = {"format_version": "1.21.0", "minecraft:entity": {
+        "description": {"identifier": "bloodsea:surface", "is_spawnable": False, "is_summonable": True, "is_experimental": False,
+                        "properties": {"bloodsea:rx": {"type": "float", "range": [-far, far], "default": far, "client_sync": True},
+                                       "bloodsea:rz": {"type": "float", "range": [-far, far], "default": far, "client_sync": True}}},
+        "components": {
+            "minecraft:collision_box": {"width": 0.1, "height": 0.1},
+            "minecraft:physics": {"has_gravity": False, "has_collision": False},
+            "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
+            "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
+            "minecraft:health": {"value": 1000, "max": 1000},
+            "minecraft:fire_immune": {},
+            "minecraft:knockback_resistance": {"value": 1.0},
+            "minecraft:type_family": {"family": ["bloodsea", "inanimate"]},
+            "minecraft:breathable": {"breathes_water": True, "breathes_air": True, "suffocate_time": 0, "total_supply": 1000},
+            "minecraft:conditional_bandwidth_optimization": {},
+        }}}
+    wjson(os.path.join(BP, "entities", "surface.json"), e)
+
+
 # ------------------------------------------------------------------ blocks and items
 def blocks_items():
-    def block(ident, tex, collision_h=16, opaque=True, light=0):
+    def block(ident, tex, collision_h=16, opaque=True, light=0, geo="minecraft:geometry.full_block"):
         comps = {
             "minecraft:collision_box": {"origin": [-8, 0, -8], "size": [16, collision_h, 16]} if collision_h else False,
             "minecraft:destructible_by_mining": False,
             "minecraft:destructible_by_explosion": False,
-            "minecraft:geometry": "minecraft:geometry.full_block",
+            "minecraft:geometry": geo,
             "minecraft:material_instances": {"*": {"texture": tex, "render_method": "opaque" if opaque else "blend"}},
         }
         if light:
             comps["minecraft:light_emission"] = light
         return {"format_version": "1.21.0", "minecraft:block": {"description": {"identifier": ident, "menu_category": {"category": "nature"}},
                                                                  "components": comps}}
-    wjson(os.path.join(BP, "blocks", "blood.json"), block("bloodsea:blood", "bloodsea_blood", collision_h=10))
+    blood = block("bloodsea:blood", "bloodsea_blood", collision_h=10, geo="geometry.bloodsea.blood_layer")
+    blood["minecraft:block"]["components"]["minecraft:light_dampening"] = 0
+    blood["minecraft:block"]["components"]["minecraft:selection_box"] = {"origin": [-8, 0, -8], "size": [16, 10, 16]}
+    wjson(os.path.join(BP, "blocks", "blood.json"), blood)
+    wjson(os.path.join(RP, "models", "blocks", "blood_layer.geo.json"), {"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": "geometry.bloodsea.blood_layer", "texture_width": 16, "texture_height": 16},
+        "bones": [{"name": "layer", "pivot": [0, 0, 0], "cubes": [{"origin": [-8, 0, -8], "size": [16, 4, 16], "uv": {
+            f: {"uv": [0, 0], "uv_size": [16, 16 if f in ("up", "down") else 4]} for f in ("north", "south", "east", "west", "up", "down")}}]}]}]})
     wjson(os.path.join(BP, "blocks", "flesh.json"), block("bloodsea:flesh", "bloodsea_flesh"))
     wjson(os.path.join(BP, "blocks", "bone_mud.json"), block("bloodsea:bone_mud", "bloodsea_bone_mud"))
     wjson(os.path.join(BP, "blocks", "edge_stone.json"), block("bloodsea:edge_stone", "bloodsea_edge_stone"))
@@ -337,14 +442,20 @@ def blocks_items():
     icon("ctl_pip", lambda d: (d.ellipse([7, 10, 25, 28], fill=(20, 20, 24, 255)), d.polygon([(8, 13), (10, 3), (15, 11)], fill=(20, 20, 24, 255)),
                                d.polygon([(24, 13), (22, 3), (17, 11)], fill=(20, 20, 24, 255)), d.ellipse([11, 15, 14, 18], fill=(200, 220, 40, 255)),
                                d.ellipse([18, 15, 21, 18], fill=(200, 220, 40, 255))))
+    icon("ctl_row", lambda d: (d.line([(4, 28), (20, 12)], fill=(120, 84, 48, 255), width=4), d.ellipse([16, 6, 26, 16], fill=(150, 108, 64, 255)),
+                               d.polygon([(18, 2), (30, 2), (30, 14)], fill=(200, 30, 30, 255))))
     icon("ctl_skip", lambda d: (d.polygon([(5, 6), (16, 16), (5, 26)], fill=(230, 230, 230, 255)), d.polygon([(16, 6), (27, 16), (16, 26)], fill=(230, 230, 230, 255))))
     tex = {"bloodsea_sea_map": {"textures": "textures/items/bloodsea/sea_map"}}
-    for n in ("ctl_oar", "ctl_pip", "ctl_skip"):
+    for n in ("ctl_oar", "ctl_row", "ctl_pip", "ctl_skip"):
         tex[f"bloodsea_{n}"] = {"textures": f"textures/items/bloodsea/{n}"}
+        comps = {"minecraft:icon": f"bloodsea_{n}", "minecraft:max_stack_size": 1, "minecraft:glint": False,
+                 "minecraft:display_name": {"value": f"item.bloodsea.{n}"}}
+        if n == "ctl_row":
+            # held down: rowing goes on as long as the finger stays on the button
+            comps["minecraft:use_modifiers"] = {"use_duration": 3600, "movement_modifier": 1.0}
+            comps["minecraft:use_animation"] = "none"
         wjson(os.path.join(BP, "items", f"{n}.json"), {"format_version": "1.21.0", "minecraft:item": {
-            "description": {"identifier": f"bloodsea:{n}", "menu_category": {"category": "items"}},
-            "components": {"minecraft:icon": f"bloodsea_{n}", "minecraft:max_stack_size": 1, "minecraft:glint": False,
-                           "minecraft:display_name": {"value": f"item.bloodsea.{n}"}}}})
+            "description": {"identifier": f"bloodsea:{n}", "menu_category": {"category": "items"}}, "components": comps}})
     wjson(os.path.join(RP, "textures", "item_texture.json"), {"resource_pack_name": "bloodsea", "texture_name": "atlas.items", "texture_data": tex})
     wjson(os.path.join(BP, "items", "sea_map.json"), {"format_version": "1.21.0", "minecraft:item": {
         "description": {"identifier": "bloodsea:sea_map", "menu_category": {"category": "items"}},
@@ -386,7 +497,7 @@ def sounds():
 
 # ------------------------------------------------------------------ language
 LANG_EXTRA = {
-    "en_us": {"item.bloodsea.ctl_oar": "Oar (tap: sit / stand)", "item.bloodsea.ctl_pip": "Call Pip (tap)", "item.bloodsea.ctl_skip": "Skip scene (tap)", "action.interact.bloodsea.oar": "Sit at the oar", "action.interact.bloodsea.pet": "Stroke Pip",
+    "en_us": {"item.bloodsea.ctl_oar": "Oar (tap: sit / stand)", "item.bloodsea.ctl_pip": "Call Pip (tap)", "item.bloodsea.ctl_row": "Row (hold)", "item.bloodsea.ctl_skip": "Skip scene (tap)", "action.interact.bloodsea.oar": "Sit at the oar", "action.interact.bloodsea.pet": "Stroke Pip",
               "action.interact.bloodsea.crate": "Pull it aboard", "item.bloodsea.sea_map": "Hand-drawn Map",
               "entity.bloodsea:pip.name": "Pip", "entity.bloodsea:elias.name": "Elias", "entity.bloodsea:raft.name": "Raft",
               "entity.bloodsea:wake.name": "Wake Follower", "entity.bloodsea:gatherer.name": "Bone Gatherer",
@@ -404,7 +515,7 @@ LANG_EXTRA = {
               "dir.bloodsea.n": "north", "dir.bloodsea.ne": "north-east", "dir.bloodsea.e": "east", "dir.bloodsea.se": "south-east",
               "dir.bloodsea.s": "south", "dir.bloodsea.sw": "south-west", "dir.bloodsea.w": "west", "dir.bloodsea.nw": "north-west",
               "ui.bloodsea.ending.close": "Back to the sea", "ui.bloodsea.objective": "§c§lOBJECTIVE§r\n%s"},
-    "tr_tr": {"item.bloodsea.ctl_oar": "Kürek (dokun: otur / kalk)", "item.bloodsea.ctl_pip": "Pip'i çağır (dokun)", "item.bloodsea.ctl_skip": "Sahneyi geç (dokun)", "action.interact.bloodsea.oar": "Küreğe otur", "action.interact.bloodsea.pet": "Pip'i sev",
+    "tr_tr": {"item.bloodsea.ctl_oar": "Kürek (dokun: otur / kalk)", "item.bloodsea.ctl_pip": "Pip'i çağır (dokun)", "item.bloodsea.ctl_row": "Kürek çek (basılı tut)", "item.bloodsea.ctl_skip": "Sahneyi geç (dokun)", "action.interact.bloodsea.oar": "Küreğe otur", "action.interact.bloodsea.pet": "Pip'i sev",
               "action.interact.bloodsea.crate": "Sala çek", "item.bloodsea.sea_map": "Elle Çizilmiş Harita",
               "entity.bloodsea:pip.name": "Pip", "entity.bloodsea:elias.name": "Elias", "entity.bloodsea:raft.name": "Sal",
               "entity.bloodsea:wake.name": "Dümen Suyu Takipçisi", "entity.bloodsea:gatherer.name": "Kemik Toplayıcı",
@@ -546,6 +657,7 @@ def main():
     manifests()
     models()
     behaviours()
+    sea_surface()
     blocks_items()
     sounds()
     language()

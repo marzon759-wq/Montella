@@ -10,6 +10,8 @@ import { tickCreatures, directCreatures, alertAll } from "./creatures";
 import { tickWatcher, eye } from "./watcher";
 import { tickMusic } from "./music";
 import { tickOmens, forceOmen, tickRain, sweepGhosts } from "./omens";
+import { tickRowing, startRow, stopRow, stroke } from "./rowing";
+import { tickSurface, sweepSheets } from "./surface";
 import { tickStory, onJoin, onRespawn, onCrate, onPet, jump, resetStory, start, firstPerson, giveControls } from "./story";
 
 defineCuts();
@@ -26,8 +28,11 @@ system.runInterval(() => {
     tickWatcher(p => alertAll(p));
     tickRain();
     for (const p of world.getAllPlayers()) bloodTick(p, inCut(p));
+    // the blood is laid a little at a time, often, so the game never stops to lay a lot of it at once
+    if (ticks % 5 === 0) keepSea();
+    tickRowing();
+    tickSurface();
     if (ticks % 20 === 0) {
-        keepSea();
         tickMusic();
         for (const p of world.getAllPlayers()) {
             if (!active(p)) continue;
@@ -40,6 +45,7 @@ system.runInterval(() => {
         }
     }
     if (ticks % 200 === 0) sweepGhosts();
+    if (ticks === 40) sweepSheets();
     // the raft rows when it is rowed
     if (ticks % 5 === 0) for (const p of world.getAllPlayers()) {
         const r = raftOf(p);
@@ -70,8 +76,14 @@ world.afterEvents.itemUse.subscribe(ev => {
             break;
         }
         case "bloodsea:ctl_pip": callPip(p, onPet); break;
+        case "bloodsea:ctl_row": stroke(p); break;
     }
 });
+
+// the oar button, held
+world.afterEvents.itemStartUse.subscribe(ev => { if (ev.itemStack?.typeId === "bloodsea:ctl_row") startRow(ev.source as Player); });
+world.afterEvents.itemStopUse.subscribe(ev => { if (ev.itemStack?.typeId === "bloodsea:ctl_row") stopRow(ev.source as Player); });
+world.afterEvents.itemReleaseUse.subscribe(ev => { if (ev.itemStack?.typeId === "bloodsea:ctl_row") stopRow(ev.source as Player); });
 
 world.afterEvents.dataDrivenEntityTrigger.subscribe(ev => {
     const e: Entity = ev.entity;

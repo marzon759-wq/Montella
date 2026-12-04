@@ -11,6 +11,6 @@ for (const [stg, want] of [["wake", "oar"], ["ending", "ending"]]) {
     const cmds = world.getDimension().commands;
     const freed = cmds.includes("inputpermission set @s movement enabled") && cmds.includes("hud @s reset");
     const s = JSON.parse(p.dp["bloodsea:st"]).stage;
-    console.log(`reload in '${stg}': freed=${freed} stage now=${s}`, (freed && (s === want || s === "done")) ? "OK" : "FAIL");
+    console.log(`reload in '${stg}': freed=${freed} stage now=${s}`, (freed && (s === want || s === "done" || (want === "oar" && s === "rowing"))) ? "OK" : "FAIL");
 }
 process.exit(0);

@@ -3,7 +3,7 @@
 import { world, system, Player, Entity, Dimension, Vector3, GameMode, ItemStack, EntityInventoryComponent } from "@minecraft/server";
 import {
     SEA_Y, SURFACE, TOP, DRIFT_R, EDGE_R, THRONE, MAW, LIGHTHOUSE, overworld, local, st, save, active, later, sfx, cmd, particle,
-    rnd, flatDist, yawTo, setAnim,
+    rnd, flatDist, yawTo, setAnim, now,
 } from "./util";
 
 // ------------------------------------------------------------------ noise (the Java mod's, so the sea has the same shape)
@@ -69,7 +69,7 @@ export function keepSea(): void {
                 }
     }
     let n = 0;
-    while (QUEUE.length && n < 6) {
+    while (QUEUE.length && n < 2) {
         const [cx, cz] = QUEUE.shift()!;
         if (!layChunk(dim, cx, cz)) { DONE.delete(`${cx},${cz}`); }
         n++;
@@ -307,6 +307,8 @@ export function aboard(p: Player, r: Entity): void {
     later(2, () => { try { (r.getComponent("minecraft:rideable") as any)?.addRider(p); } catch { /* */ } });
 }
 
+const LIFTED = new Map<string, number>();
+
 /** the deck holds you up: anyone standing inside the raft's outline stays on its logs */
 export function deckSupport(p: Player): boolean {
     if (p.getComponent("minecraft:riding")) return false;
@@ -317,8 +319,10 @@ export function deckSupport(p: Player): boolean {
     const lx = dx * Math.cos(a) + dz * Math.sin(a), lz = -dx * Math.sin(a) + dz * Math.cos(a);
     if (Math.abs(lx) > 2.35 || Math.abs(lz) > 2.35) return false;
     const deck = r.location.y + TOP;
-    if (p.location.y < deck - 0.02 && p.location.y > deck - 2.0) {
-        try { p.teleport({ x: p.location.x, y: deck + 0.01, z: p.location.z }, { keepVelocity: false }); } catch { /* */ }
+    // only when they have really sunk through it, and not every tick: a body pulled back up every tick stutters
+    if (p.location.y < deck - 0.35 && p.location.y > deck - 2.0 && now() - (LIFTED.get(p.id) ?? -99) > 10) {
+        LIFTED.set(p.id, now());
+        try { p.teleport({ x: p.location.x, y: deck + 0.05, z: p.location.z }, { keepVelocity: true }); } catch { /* */ }
     }
     return p.location.y > deck - 2.0;
 }

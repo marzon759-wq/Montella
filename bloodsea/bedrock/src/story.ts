@@ -49,7 +49,7 @@ function choose(p: Player, id: string, then: (pick: string) => void): void {
 export function busy(p: Player): boolean { return inCut(p) || ASKING.has(p.id); }
 
 /** the touch controls in the hotbar (and the map): oar, map, call Pip, skip a scene. They stay in their slots. */
-const CONTROLS: [number, string][] = [[0, "bloodsea:ctl_oar"], [1, "bloodsea:sea_map"], [2, "bloodsea:ctl_pip"], [8, "bloodsea:ctl_skip"]];
+const CONTROLS: [number, string][] = [[0, "bloodsea:ctl_oar"], [1, "bloodsea:ctl_row"], [2, "bloodsea:sea_map"], [3, "bloodsea:ctl_pip"], [8, "bloodsea:ctl_skip"]];
 function giveMap(p: Player): void {
     const inv = p.getComponent("minecraft:inventory") as EntityInventoryComponent;
     const c = inv?.container;

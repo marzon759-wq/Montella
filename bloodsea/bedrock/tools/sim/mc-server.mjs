@@ -141,7 +141,7 @@ export const world = {
     getAbsoluteTime() { return this._abs; },
     playMusic(id, o) { log("MUSIC", id); },
     stopMusic() { log("MUSIC stop"); },
-    afterEvents: { playerSpawn: new Signal(), itemUse: new Signal(), dataDrivenEntityTrigger: new Signal() },
+    afterEvents: { playerSpawn: new Signal(), itemUse: new Signal(), itemStartUse: new Signal(), itemStopUse: new Signal(), itemReleaseUse: new Signal(), dataDrivenEntityTrigger: new Signal() },
 };
 
 const intervals = [];
