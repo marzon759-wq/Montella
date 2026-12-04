@@ -71,6 +71,7 @@ export function giveControls(p: Player): void { giveMap(p); }
 // ------------------------------------------------------------------ starting
 export function onJoin(p: Player): void {
     const s = st(p);
+    later(5, () => { if (p.isValid()) unfreeze(p); });
     if (active(p)) { later(40, () => resume(p)); return; }
     if (s.began || s.stage === "done") return;
     later(30, () => welcome(p, () => start(p)));
@@ -109,9 +110,25 @@ export function start(p: Player): void {
     later(20, () => tryLay(0));
 }
 
+/** whatever a scene does to a player, undone: a scene cut off by the game closing must not leave you frozen,
+ *  unseen, without your hud or with the camera somewhere else */
+export function unfreeze(p: Player): void {
+    if (inCut(p)) return;
+    cmd(p, "inputpermission set @s movement enabled");
+    cmd(p, "inputpermission set @s camera enabled");
+    cmd(p, "hud @s reset");
+    try { p.removeEffect("invisibility"); p.removeEffect("resistance"); p.removeEffect("slow_falling"); } catch { /* */ }
+    try { p.camera.clear(); } catch { /* */ }
+}
+
 /** back to where the story was (a reload, a rejoin) */
 function resume(p: Player): void {
     if (!p.isValid() || inCut(p)) return;
+    unfreeze(p);
+    const s = st(p);
+    // a scene that was playing when the game closed: the story goes on from where that scene would have left it
+    if (s.stage === "wake") { giveMap(p); obj(p, "oar"); stage(p, "oar"); }
+    if (s.stage === "ending") { const dest = s.dest ?? "hope"; later(60, () => ending(p, dest)); }
     const r = ensureRaft(p);
     if (r) aboard(p, r);
     if (!getPip(p) && !st(p).pip_gone) makePip(p);

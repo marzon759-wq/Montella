@@ -97,6 +97,8 @@ class Creature:
 
     def part(self, bone, lo, hi, vs, fn, tag=None, ao=7):
         """voxels of size vs (px) inside the box lo..hi (px) wherever fn(space) gives d < 0; fn returns (d, mat)"""
+        # a lighter model (for Bedrock on phones): the same shapes in bigger voxels
+        vs = vs * float(os.environ.get("CKIT_VS_SCALE", "1"))
         self.parts.append((bone, lo, hi, vs, fn, tag, ao))
 
     # ------------------------------------------------------------------ build

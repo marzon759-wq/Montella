@@ -3,3 +3,4 @@ out/
 .scripts_keep/
 *.mcaddon
 *.mcpack
+*.mcworld

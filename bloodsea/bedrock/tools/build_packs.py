@@ -105,6 +105,13 @@ def models():
         wjson(os.path.join(RP, "animations", a), d, compact=True)
     for t in os.listdir(os.path.join(JA, "textures", "entity")):
         shutil.copy(os.path.join(JA, "textures", "entity", t), os.path.join(RP, "textures", "entity", "bloodsea", t))
+    # phones: the lighter models (the same shapes in bigger voxels, made by gen_creatures.py with CKIT_VS_SCALE)
+    lod = os.path.join(ROOT, "tools", "lod")
+    if os.path.isdir(os.path.join(lod, "geo")):
+        for g in os.listdir(os.path.join(lod, "geo")):
+            wjson(os.path.join(RP, "models", "entity", g), json.load(open(os.path.join(lod, "geo", g))), compact=True)
+        for t in os.listdir(os.path.join(lod, "textures", "entity")):
+            shutil.copy(os.path.join(lod, "textures", "entity", t), os.path.join(RP, "textures", "entity", "bloodsea", t))
 
     for name, (model, _) in ANIMATED.items():
         anims = anim_names(model)
@@ -224,7 +231,7 @@ def still_actor(ident, w, h, props, extra=None, gravity=False):
         "minecraft:collision_box": {"width": w, "height": h},
         "minecraft:physics": {"has_gravity": gravity, "has_collision": gravity},
         "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
-        "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": False}]},
+        "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
         "minecraft:health": {"value": 1000, "max": 1000},
         "minecraft:persistent": {},
         "minecraft:fire_immune": {},
@@ -430,7 +437,6 @@ def language():
             lines.append(f"{k}={v}")
         open(os.path.join(texts, f"{bl}.lang"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
     wjson(os.path.join(texts, "languages.json"), ["en_US", "tr_TR"])
-    wjson(os.path.join(texts, "language_names.json"), [["en_US", "English (US)"], ["tr_TR", "Türkçe (Türkiye)"]])
     # the title screen's splash: the app it is brought to you by
     wjson(os.path.join(RP, "splashes.json"), {"splashes": ["by Kyvix Photo Editor!", "Don't look at the sun.", "Never touch the blood."]})
 

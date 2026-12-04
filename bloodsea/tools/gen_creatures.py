@@ -16,7 +16,7 @@ from ckit import Creature, fbm, vnoise, ramp
 from vox import sphere, ellipsoid, capsule, box, union, smooth_union, cut, chain, arc
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-A = os.path.join(HERE, "../common/src/main/resources/assets/bloodsea")
+A = os.environ.get("CKIT_OUT") or os.path.join(HERE, "../common/src/main/resources/assets/bloodsea")
 
 
 def smin(a, b, k):

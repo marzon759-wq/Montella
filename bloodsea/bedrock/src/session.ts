@@ -119,6 +119,8 @@ export class Session {
         SESSIONS.delete(this.p.id);
         this.cleanup(restore);
         console.warn(`[bloodsea] cut ${this.cut.id} ends`);
+        // a player who left in the middle of it: the story picks the scene up again when they come back
+        if (!this.p.isValid()) return;
         try { this.then(); } catch (e) { console.warn("[bloodsea] after cut: " + e); }
     }
 

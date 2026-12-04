@@ -521,7 +521,6 @@ def language():
         lines = [f"{k}={str(v).replace(chr(10), '~LINEBREAK~')}" for k, v in out.items()]
         open(os.path.join(texts, f"{bl}.lang"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
     wjson(os.path.join(texts, "languages.json"), ["en_US", "tr_TR"])
-    wjson(os.path.join(texts, "language_names.json"), [["en_US", "English (US)"], ["tr_TR", "Türkçe (Türkiye)"]])
     wjson(os.path.join(RP, "splashes.json"), {"splashes": ["by Kyvix Photo Editor!", "Four lights. One shore.", "Don't follow the voices.",
                                                            "Walk softly on the bone.", "When the horn sounds, hide."]})
 
