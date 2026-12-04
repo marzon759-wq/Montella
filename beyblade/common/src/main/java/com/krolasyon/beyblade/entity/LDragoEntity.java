@@ -4,6 +4,7 @@ import com.krolasyon.beyblade.compat.V;
 
 import com.krolasyon.beyblade.registry.ModItems;
 import com.krolasyon.beyblade.registry.ModSounds;
+import com.krolasyon.beyblade.world.WorldImpact;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -34,7 +35,23 @@ public class LDragoEntity extends BeybladeEntity {
    public static final int DR_METEOR = 3;
    public static final int DR_CLAW = 4;
    public static final int DR_ROAR = 5;
-   public static final int[] DR_DURATION = new int[]{0, 0, 100, 130, 54, 84};
+   public static final int[] DR_DURATION = new int[]{0, 0, 100, 170, 54, 84};
+   // Dragon Emperor Soaring Destruction, as in the anime: a ring of fire on the ground that bursts into a wall of
+   // flames, a column of fire shooting into the sky with L-Drago rising inside it, the fire dragon drawn in the sky,
+   // then the spiralling dive like a fire tornado and the explosion.
+   public static final int SD_RING = 6;
+   public static final int SD_ERUPT = 26;
+   public static final int SD_RISE = 30;
+   public static final int SD_SKY = 62;
+   public static final int SD_DIVE = 104;
+   public static final double SD_HEIGHT = 22.0;
+   public int blastTime = -1000;
+   public int sdShake;
+   public double blastX;
+   public double blastY;
+   public double blastZ;
+   private double sdX;
+   private double sdZ;
    public static final int[] DR_COOLDOWN = new int[]{0, 600, 500, 700, 400, 900};
    public static final int AWAKEN_TICKS = 200;
    @Nullable
@@ -303,103 +320,7 @@ public class LDragoEntity extends BeybladeEntity {
 
             return true;
          case 3:
-            if (t < 8) {
-               this.setDeltaMovement(this.getDeltaMovement().multiply(0.5, 1.0, 0.5));
-               return true;
-            } else {
-               if (t == 8) {
-                  this.play((SoundEvent)ModSounds.DRAGON_RISE.get(), 2.0F, 1.0F);
-                  Px.send(sl, ParticleTypes.LAVA, this.getX(), this.getY() + 0.2, this.getZ(), 12, 0.5, 0.1, 0.5, 0.0);
-               }
-
-               if (t < 44) {
-                  if (t == 30) {
-                     this.play((SoundEvent)ModSounds.METEOR_CHARGE.get(), 2.0F, 1.0F);
-                  }
-
-                  this.hover(16.0, t < 30 ? 0.22 : 0.3);
-                  return true;
-               } else {
-                  if (t == 44) {
-                     Vec3 aim = this.target != null ? this.target.position() : new Vec3(this.getX(), this.abilityBaseY, this.getZ());
-                     Vec3 d = aim.subtract(this.position());
-                     if (d.lengthSqr() < 1.0E-4) {
-                        d = new Vec3(0.0, -1.0, 0.0);
-                     }
-
-                     this.setNoGravity(true);
-                     this.setDeltaMovement(d.normalize().scale(2.2));
-                     this.diving = true;
-                     this.play((SoundEvent)ModSounds.DRAGON_ROAR.get(), 1.6F, 1.3F);
-                  }
-
-                  if (this.diving && this.target != null && this.target.isAlive()) {
-                     Vec3 d = this.target.position().add(0.0, 0.3, 0.0).subtract(this.position());
-                     if (d.lengthSqr() > 1.0E-4) {
-                        this.setDeltaMovement(d.normalize().scale(2.2));
-                     }
-                  }
-
-                  if (this.diving && this.target instanceof BeybladeEntity tb && this.target.distanceToSqr(this) < 3.24) {
-                     this.diving = false;
-                     this.grabbed = tb;
-                     this.grabStart = t;
-                     tb.stun(40);
-                     tb.damageSpin(60.0F * this.powerMul(), this);
-                     this.play((SoundEvent)ModSounds.CLASH_HEAVY.get(), 2.5F, 0.6F);
-                     this.play((SoundEvent)ModSounds.DRAGON_ROAR.get(), 2.0F, 0.9F);
-                     this.level().broadcastEntityEvent(this, (byte)73);
-                     this.level().broadcastEntityEvent(tb, (byte)61);
-                  }
-
-                  if (this.grabbed != null) {
-                     int g = t - this.grabStart;
-                     if (!this.grabbed.isAlive()) {
-                        this.grabbed = null;
-                        this.setNoGravity(false);
-                        return true;
-                     } else {
-                        if (g < 16) {
-                           this.setNoGravity(true);
-                           this.setDeltaMovement(0.0, 0.55 * (1.0 - (double)g / 16.0) + 0.1, 0.0);
-                        } else if (g < 20) {
-                           this.setDeltaMovement(0.0, 0.0, 0.0);
-                        } else {
-                           this.setDeltaMovement(0.0, -1.9, 0.0);
-                           if (g == 20) {
-                              this.play((SoundEvent)ModSounds.METEOR_CHARGE.get(), 2.0F, 1.4F);
-                           }
-                        }
-
-                        this.grabbed.setNoGravity(true);
-                        this.grabbed.setPos(this.getX(), this.getY() - 0.75, this.getZ());
-                        this.grabbed.setDeltaMovement(this.getDeltaMovement());
-                        this.grabbed.hurtMarked = true;
-                        boolean landed = g > 20 && (this.grabbed.onGround() || this.onGround() || this.verticalCollision || g > 38);
-                        if (landed) {
-                           this.grabbed.setNoGravity(false);
-                           this.grabbed.damageSpin(280.0F * this.powerMul(), this);
-                           this.grabbed.shockwave(this, 1.0);
-                           this.grabbed = null;
-                           this.setNoGravity(false);
-                           this.meteorImpact(owner);
-                           this.abilityTicks = Math.max(this.abilityTicks, DR_DURATION[3] - 18);
-                        }
-
-                        return true;
-                     }
-                  } else {
-                     if (this.diving && (this.onGround() || this.verticalCollision || this.horizontalCollision || t > 64)) {
-                        this.diving = false;
-                        this.setNoGravity(false);
-                        this.meteorImpact(owner);
-                        this.abilityTicks = Math.max(this.abilityTicks, DR_DURATION[3] - 18);
-                     }
-
-                     return true;
-                  }
-               }
-            }
+            return this.soaringDestruction(sl, t, owner);
          case 4:
             if (this.target != null && this.target.isAlive()) {
                this.setNoGravity(t < 50);
@@ -505,6 +426,129 @@ public class LDragoEntity extends BeybladeEntity {
       return new Vec3(d.x * c - d.z * s, d.y, d.x * s + d.z * c).normalize();
    }
 
+   private boolean soaringDestruction(ServerLevel sl, int t, @Nullable Player owner) {
+      if (t == 1) {
+         this.sdX = this.getX();
+         this.sdZ = this.getZ();
+         this.play((SoundEvent)ModSounds.CHARGE.get(), 1.8F, 0.8F);
+      }
+      Vec3 v = this.getDeltaMovement();
+      Vec3 center = new Vec3(this.sdX, this.abilityBaseY, this.sdZ);
+      if (t < SD_RING) {
+         this.setDeltaMovement(v.multiply(0.5, 1.0, 0.5));
+         return true;
+      }
+      if (t < SD_RISE) {
+         // circle the spot fast, drawing a ring of fire on the ground
+         if (t == SD_RING) {
+            this.play((SoundEvent)ModSounds.FIRE_BREATH.get(), 2.0F, 0.8F);
+         }
+         double a = (t - SD_RING) * 0.3 * this.spinDir();
+         double r = t < SD_ERUPT ? 2.8 : 2.8 * (1.0 - (t - SD_ERUPT) / 4.0);
+         Vec3 want = center.add(Math.cos(a) * r, 0.0, Math.sin(a) * r);
+         Vec3 to = flat(want.subtract(this.position())).scale(0.55);
+         if (to.length() > 1.3) {
+            to = to.normalize().scale(1.3);
+         }
+         this.setDeltaMovement(to.x, v.y, to.z);
+         Px.send(sl, ParticleTypes.FLAME, this.getX(), this.getY() + 0.15, this.getZ(), 4, 0.15, 0.05, 0.15, 0.01);
+         WorldImpact.field(sl, this.position(), 1.0, WorldImpact.Style.FIRE, 1);
+         if (t == SD_ERUPT) {
+            // the ring bursts into a wall of flames
+            this.play((SoundEvent)ModSounds.INFERNO_TORNADO.get(), 2.5F, 0.8F);
+            this.play((SoundEvent)ModSounds.CRATER.get(), 1.5F, 1.2F);
+            WorldImpact.shockwave(sl, this, center, 5.5);
+            for (Entity e : this.enemiesWithin(9.0)) {
+               if (e.position().distanceTo(center) < 4.0) {
+                  this.burn(e, owner, 40.0F, 4.0F);
+               }
+            }
+         }
+         return true;
+      }
+      if (t < SD_SKY) {
+         // up the column of fire
+         if (t == SD_RISE) {
+            this.play((SoundEvent)ModSounds.SKY_LAUNCH.get(), 2.5F, 0.8F);
+            this.play((SoundEvent)ModSounds.DRAGON_RISE.get(), 2.5F, 1.0F);
+         }
+         if (t == SD_RISE + 14) {
+            this.play((SoundEvent)ModSounds.DRAGON_ROAR.get(), 2.5F, 1.2F);
+         }
+         this.hover(SD_HEIGHT, 0.22);
+         Vec3 to = flat(center.subtract(this.position())).scale(0.2);
+         this.setDeltaMovement(to.x, this.getDeltaMovement().y, to.z);
+         WorldImpact.pillar(sl, center, 2.2, Math.min(SD_HEIGHT + 4.0, (t - SD_RISE) * 1.2 + 4.0), WorldImpact.Style.FIRE, t);
+         for (Entity e : this.enemiesWithin(SD_HEIGHT + 6.0)) {
+            if (flat(e.position().subtract(center)).length() < 2.6 && e.getY() > center.y - 1.0) {
+               this.burn(e, owner, 3.0F, t % 10 == 0 ? 2.0F : 0.0F);
+            }
+         }
+         return true;
+      }
+      if (t < SD_DIVE) {
+         // high in the sky over the rival, the dragon drawn behind it
+         if (t == SD_SKY + 4) {
+            this.play((SoundEvent)ModSounds.DRAGON_ROAR.get(), 3.0F, 0.8F);
+         }
+         if (t == SD_DIVE - 14) {
+            this.play((SoundEvent)ModSounds.METEOR_CHARGE.get(), 2.5F, 1.0F);
+            this.play((SoundEvent)ModSounds.DRAGON_ROAR.get(), 2.5F, 1.05F);
+         }
+         this.hover(SD_HEIGHT, 0.25);
+         Vec3 over = this.target != null && this.target.isAlive() ? this.target.position() : center;
+         Vec3 to = flat(over.subtract(this.position())).scale(0.12);
+         if (to.length() > 0.7) {
+            to = to.normalize().scale(0.7);
+         }
+         this.setDeltaMovement(to.x, this.getDeltaMovement().y, to.z);
+         Px.send(sl, ParticleTypes.FLAME, this.getX(), this.getY() + 0.3, this.getZ(), 3, 0.4, 0.4, 0.4, 0.02);
+         return true;
+      }
+      if (t == SD_DIVE) {
+         this.setNoGravity(true);
+         this.diving = true;
+         this.play((SoundEvent)ModSounds.METEOR_DIVE.get(), 3.0F, 0.9F);
+         this.play((SoundEvent)ModSounds.INFERNO_TORNADO.get(), 2.5F, 1.1F);
+      }
+      if (this.diving) {
+         // the corkscrew dive, a fire tornado from the sky to the rival
+         Vec3 aim = this.target != null && this.target.isAlive() ? this.target.position().add(0.0, 0.3, 0.0) : new Vec3(this.getX(), this.abilityBaseY, this.getZ());
+         Vec3 d = aim.subtract(this.position());
+         double dist = d.length();
+         Vec3 dir = dist < 1.0E-3 ? new Vec3(0.0, -1.0, 0.0) : d.scale(1.0 / dist);
+         // slow at first, then faster and faster, like the anime
+         this.setDeltaMovement(dir.scale(Math.min(Math.min(1.5, 0.35 + (t - SD_DIVE) * 0.085), Math.max(0.6, dist))));
+         Px.send(sl, ParticleTypes.FLAME, this.getX(), this.getY() + 0.4, this.getZ(), 8, 0.5, 0.5, 0.5, 0.05);
+         Px.send(sl, ParticleTypes.LAVA, this.getX(), this.getY() + 0.4, this.getZ(), 1, 0.2, 0.2, 0.2, 0.0);
+         boolean hit = this.target != null && this.target.isAlive() && dist < 1.7;
+         if (hit || (t > SD_DIVE + 3 && (this.onGround() || this.verticalCollision || this.horizontalCollision)) || t > SD_DIVE + 36) {
+            this.diving = false;
+            this.setNoGravity(false);
+            if (hit && this.target instanceof BeybladeEntity tb) {
+               tb.damageSpin(300.0F * this.powerMul(), this);
+               tb.shockwave(this, 1.2);
+            }
+            this.meteorImpact(owner);
+            this.play((SoundEvent)ModSounds.CRATER.get(), 3.0F, 0.7F);
+            // the mushroom cloud rises while the move ends
+            this.abilityTicks = Math.max(this.abilityTicks, DR_DURATION[3] - 44);
+         }
+      }
+      return true;
+   }
+
+   private void burn(Entity e, @Nullable Player owner, float spin, float hearts) {
+      if (e instanceof BeybladeEntity b) {
+         b.damageSpin(spin * this.powerMul(), this);
+      } else if (e instanceof LivingEntity l) {
+         V.ignite(l, 4);
+         if (hearts > 0.0F) {
+            l.hurt(this.damageSources().indirectMagic(this, owner), hearts);
+         }
+      }
+   }
+
    private void clawHit(@Nullable Player owner, float spin, boolean upper) {
       if (this.target != null && !(this.target.distanceToSqr(this) > 10.240000000000002)) {
          Vec3 side = flat(this.target.position().subtract(this.position()));
@@ -602,6 +646,16 @@ public class LDragoEntity extends BeybladeEntity {
          case 74:
             this.reviveTime = this.tickCount;
             break;
+         case 65:
+            // where the dive hit: the mushroom cloud stays there
+            if (this.clientAbility == DR_METEOR) {
+               this.blastTime = this.tickCount;
+            }
+            this.blastX = this.getX();
+            this.blastY = this.getY();
+            this.blastZ = this.getZ();
+            super.handleEntityEvent(id);
+            break;
          default:
             super.handleEntityEvent(id);
       }
@@ -654,24 +708,26 @@ public class LDragoEntity extends BeybladeEntity {
             }
             break;
          case 3:
-            if (at >= 8.0F) {
-               for (int i = 0; i < 4; i++) {
+            if (at >= SD_RISE && at < SD_DIVE) {
+               // embers falling from the dragon in the sky
+               for (int i = 0; i < 3; i++) {
                   Px.add(
                      lv,
-                     (ParticleOptions)(i % 2 == 0 ? ParticleTypes.FLAME : EMBER),
-                     this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
-                     this.getY() + this.random.nextDouble() * 0.6,
-                     this.getZ() + (this.random.nextDouble() - 0.5) * 0.6,
+                     (ParticleOptions)(i == 0 ? ParticleTypes.FLAME : EMBER),
+                     this.getX() + (this.random.nextDouble() - 0.5) * 8.0,
+                     this.getY() + (this.random.nextDouble() - 0.3) * 8.0,
+                     this.getZ() + (this.random.nextDouble() - 0.5) * 8.0,
                      0.0,
-                     at < 44.0F ? -0.15 : 0.1,
+                     -0.12,
                      0.0
                   );
                }
-
-               if (at >= 44.0F) {
-                  Px.add(lv, ParticleTypes.LAVA, this.getX(), this.getY() + 0.4, this.getZ(), 0.0, 0.0, 0.0);
+            } else if (at >= SD_DIVE && this.getY() - this.yo < -0.2) {
+               for (int i = 0; i < 4; i++) {
+                  Px.add(lv, ParticleTypes.FLAME, this.getX() + (this.random.nextDouble() - 0.5) * 0.8, this.getY() + 0.4, this.getZ() + (this.random.nextDouble() - 0.5) * 0.8, 0.0, 0.25, 0.0);
                }
             }
+            break;
          case 4:
          default:
             break;

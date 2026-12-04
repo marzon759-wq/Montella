@@ -15,24 +15,30 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
- * L-Drago's dragon as a real 3D creature: a long Eastern dragon built every frame along a spline - a scaled,
- * tapering serpent body with dorsal fins and four clawed legs, a lofted crocodile head with horns, glowing eyes,
- * whiskers and a jaw that opens to roar fire. A glow shell around it gives the spirit look.
+ * L-Drago's dragon as a real 3D creature, the fire dragon of the anime: a long Eastern dragon built every frame along
+ * a spline - a glowing orange serpent body with a crest of flames down its back and four clawed legs, a lofted
+ * crocodile head with swept-back horns, a white-hot eye and whiskers, a huge mane of flames streaming back from the
+ * head, a flaming tail tuft and fire licking off the whole body. A glow shell around it gives the spirit look.
  *
- * The caller gives the spine (head first) in render space; {@link #coil} makes the usual path: the dragon winds
- * around its bey in a rising spiral with its head reared up.
+ * The caller gives the spine (head first) in render space. Paths: {@link #coil} (wound round its bey, head reared),
+ * {@link #rise} (climbing a fire column), {@link #sky} (the S / figure-eight it draws in the sky) and
+ * {@link #corkscrew} (the spiralling dive).
  */
 public final class DragonSpirit {
    private static final ResourceLocation SCALES = V.rl("librabeyblade", "textures/fx/dragon_scales.png");
    private static final ResourceLocation WHITE = V.rl("librabeyblade", "textures/fx/white.png");
    private static final int FULL = 15728880;
    private static final int SIDES = 14;
-   // colours: dark crimson back, red flanks, gold belly, magenta glow
-   private static final float[] BACK = {0.42F, 0.02F, 0.08F};
-   private static final float[] FLANK = {0.95F, 0.12F, 0.16F};
-   private static final float[] BELLY = {1.0F, 0.62F, 0.22F};
-   private static final float[] GLOW = {1.0F, 0.18F, 0.38F};
-   private static final float[] HORN = {1.0F, 0.88F, 0.6F};
+   // colours: a dragon of fire - deep orange-red back, bright orange flanks, yellow belly, orange glow
+   private static final float[] BACK = {0.86F, 0.2F, 0.03F};
+   private static final float[] FLANK = {1.0F, 0.47F, 0.06F};
+   private static final float[] BELLY = {1.0F, 0.84F, 0.32F};
+   private static final float[] GLOW = {1.0F, 0.4F, 0.05F};
+   private static final float[] HORN = {1.0F, 0.9F, 0.55F};
+   // flame colours, from the white-hot root to the red tip
+   private static final float[] F_ROOT = {1.0F, 0.95F, 0.7F};
+   private static final float[] F_MID = {1.0F, 0.6F, 0.1F};
+   private static final float[] F_TIP = {0.9F, 0.18F, 0.02F};
    private static final Vec3 LIGHT = new Vec3(0.3, 0.9, 0.3).normalize();
 
    private DragonSpirit() {
@@ -68,6 +74,64 @@ public final class DragonSpirit {
          p[i] = q;
       }
       return p;
+   }
+
+   /** Climbing a fire column: head at {@code head}, the body hanging below it and swimming from side to side. */
+   public static Vec3[] rise(int n, Vec3 head, float t, double length) {
+      Vec3[] p = new Vec3[n];
+      for (int i = 0; i < n; i++) {
+         double s = (double)i / (n - 1);
+         double a = (0.5 + 1.6 * s) * Math.min(1.0, s * 4.0);
+         p[i] = head.add(Math.sin(t * 0.32 - s * 9.0) * a, -s * length, Math.cos(t * 0.27 - s * 7.0) * a * 0.6);
+      }
+      return p;
+   }
+
+   /**
+    * The dragon in the sky, as in the anime: its body drawn into a tall S / figure-eight, head on top looking down,
+    * tail flicking up at the end. {@code right} and {@code up} span the plane of the shape (face it to the camera),
+    * {@code w} and {@code h} its size.
+    */
+   public static Vec3[] sky(int n, Vec3 center, Vec3 right, Vec3 up, float t, double w, double h) {
+      Vec3[] p = new Vec3[n];
+      Vec3 depth = right.cross(up).normalize();
+      for (int i = 0; i < n; i++) {
+         double s = (double)i / (n - 1);
+         double th = Math.PI * (0.08 + 1.8 * s);
+         // lemniscate of Gerono: an 8 standing up; head at the top
+         double x = Math.sin(2.0 * th) * 0.5 * w + Math.sin(t * 0.11 + s * 8.0) * 0.35;
+         double y = Math.cos(th) * 0.5 * h + Math.sin(t * 0.09 + s * 6.0) * 0.3;
+         double z = Math.sin(th * 1.5 + t * 0.05) * w * 0.18;
+         p[i] = center.add(right.scale(x)).add(up.scale(y)).add(depth.scale(z));
+      }
+      return p;
+   }
+
+   /** The dive: head first along {@code dir}, the body trailing behind it in a widening, turning spiral. */
+   public static Vec3[] corkscrew(int n, Vec3 head, Vec3 dir, float t, double length, double radius) {
+      Vec3 d = dir.normalize();
+      Vec3 u = Math.abs(d.y) > 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+      u = u.subtract(d.scale(u.dot(d))).normalize();
+      Vec3 v = d.cross(u).normalize();
+      Vec3[] p = new Vec3[n];
+      for (int i = 0; i < n; i++) {
+         double s = (double)i / (n - 1);
+         double ph = s * Math.PI * 3.5 + t * 0.45;
+         double r = radius * Math.pow(s, 0.8);
+         p[i] = head.subtract(d.scale(s * length)).add(u.scale(Math.cos(ph) * r)).add(v.scale(Math.sin(ph) * r));
+      }
+      return p;
+   }
+
+   /** Blends two spines (same length) for a smooth change of pose. */
+   public static Vec3[] blend(Vec3[] a, Vec3[] b, float f) {
+      f = Mth.clamp(f, 0.0F, 1.0F);
+      f = f * f * (3.0F - 2.0F * f);
+      Vec3[] o = new Vec3[a.length];
+      for (int i = 0; i < a.length; i++) {
+         o[i] = a[i].lerp(b[i], f);
+      }
+      return o;
    }
 
    // ------------------------------------------------------------------ render
@@ -143,7 +207,6 @@ public final class DragonSpirit {
       head(vc, null, m, nm, spine[0], fwd, hup, hs, alpha, jaw, t);
       // legs, fins, horns and teeth on the plain white texture
       VertexConsumer wv = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
-      fins(wv, m, nm, spine, tan, nor, rad, alpha, t);
       legs(wv, m, nm, spine, tan, nor, bin, rad, alpha, t, size);
       head(null, wv, m, nm, spine[0], fwd, hup, hs, alpha, jaw, t);
       horns(wv, m, nm, spine[0], fwd, hup, hs, alpha);
@@ -155,10 +218,21 @@ public final class DragonSpirit {
       VertexConsumer ev = Fx.buf(buf, Fx.FLARE);
       float blink = 0.85F + 0.15F * Mth.sin(t * 0.7F);
       for (int sd = -1; sd <= 1; sd += 2) {
+         // the white-hot eye of the anime, in a yellow halo
          Vec3 e = eyeBase.add(side.scale(0.2 * size * sd));
-         Fx.billboard(ev, pose, cam, e.x, e.y, e.z, 0.3F * hs, t * 3.0F, Fx.c(1.0F, 0.85F, 0.2F, 1.6F * alpha * blink));
+         Fx.billboard(ev, pose, cam, e.x, e.y, e.z, 0.42F * hs, t * 3.0F, Fx.c(1.0F, 0.8F, 0.2F, 1.3F * alpha * blink));
+         Fx.billboard(ev, pose, cam, e.x, e.y, e.z, 0.2F * hs, -t * 5.0F, Fx.c(1.0F, 1.0F, 1.0F, 1.8F * alpha));
       }
       whiskers(buf, m, spine[0], fwd, hup, side, hs, alpha, t);
+      // fire: the crest down the back, the mane, the tail tuft and flames licking off the body
+      VertexConsumer fv = Fx.buf(buf, Fx.WISP);
+      crest(fv, m, spine, tan, nor, rad, alpha, t);
+      mane(fv, m, spine[0], fwd, hup, side, hs, alpha, t);
+      tailTuft(fv, m, spine, tan, nor, bin, rad, size, alpha, t);
+      VertexConsumer lv = Fx.buf(buf, Fx.FLARE);
+      licks(lv, pose, cam, spine, nor, bin, rad, size, alpha, t);
+      Fx.billboard(lv, pose, cam, spine[0].x + hup.x * 0.3 * hs, spine[0].y + hup.y * 0.3 * hs, spine[0].z + hup.z * 0.3 * hs, 3.2F * hs, t * 2.0F,
+         Fx.c(1.0F, 0.45F, 0.08F, 0.5F * alpha));
       if (fire > 0.01F) {
          breath(buf, pose, cam, spine[0].add(fwd.scale(1.1 * hs)), fwd, hs, fire * alpha, t);
       }
@@ -230,25 +304,103 @@ public final class DragonSpirit {
       }
    }
 
-   /** Triangular dorsal fins along the back, two sided. */
-   private static void fins(VertexConsumer vc, Matrix4f m, Matrix3f nm, Vec3[] sp, Vec3[] tan, Vec3[] nor, float[] rad, float alpha, float t) {
-      int n = sp.length;
-      for (int i = 4; i < n - 4; i += 3) {
-         float s = (float)i / (n - 1);
-         Vec3 base = sp[i].add(nor[i].scale(rad[i] * 0.92));
-         Vec3 back = sp[i + 2].add(nor[i + 2].scale(rad[i + 2] * 0.92));
-         float h = rad[i] * (0.75F + 0.15F * Mth.sin(t * 0.3F + i));
-         Vec3 tip = base.add(nor[i].scale(h)).add(tan[i].scale(rad[i] * 1.2));
-         float[] cb = Fx.c(BACK[0], BACK[1], BACK[2], 1.4F);
-         float[] ct = Fx.c(1.0F, 0.3F, 0.5F, 1.0F);
-         Vec3 nside = tan[i].cross(nor[i]).normalize();
-         for (int side = 0; side < 2; side++) {
-            Vec3 nn = side == 0 ? nside : nside.scale(-1.0);
-            vtx(vc, m, nm, base, cb, alpha, 0.0F, 0.0F, nn);
-            vtx(vc, m, nm, side == 0 ? tip : back, side == 0 ? ct : cb, alpha, 0.0F, 1.0F, nn);
-            vtx(vc, m, nm, side == 0 ? back : tip, side == 0 ? cb : ct, alpha, 1.0F, 1.0F, nn);
-            vtx(vc, m, nm, base, cb, alpha, 1.0F, 0.0F, nn);
+   /**
+    * One flame tongue: two crossed ribbons from {@code base} along {@code dir}, curling with {@code up} and flickering,
+    * white-yellow at the root fading through orange to red at the tip (additive).
+    */
+   static void tongue(VertexConsumer vc, Matrix4f m, Vec3 base, Vec3 dir, Vec3 up, double len, double width, float alpha, float t, float phase) {
+      Vec3 d = dir.normalize();
+      Vec3 a1 = d.cross(up);
+      a1 = a1.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : a1.normalize();
+      Vec3 a2 = d.cross(a1).normalize();
+      int K = 6;
+      Vec3[] c = new Vec3[K + 1];
+      for (int k = 0; k <= K; k++) {
+         double f = (double)k / K;
+         double wob = Math.sin(t * 0.55 + phase + f * 4.0) * 0.18 * f * len;
+         c[k] = base.add(d.scale(f * len)).add(up.scale(f * f * 0.35 * len)).add(a1.scale(wob)).add(a2.scale(Math.cos(t * 0.4 + phase * 1.3 + f * 3.0) * 0.1 * f * len));
+      }
+      for (int rib = 0; rib < 2; rib++) {
+         Vec3 ax = rib == 0 ? a1 : a2;
+         for (int k = 0; k < K; k++) {
+            double f0 = (double)k / K;
+            double f1 = (double)(k + 1) / K;
+            double w0 = width * Math.sin(Math.PI * Math.min(1.0, 0.15 + f0)) * (1.0 - f0 * 0.75);
+            double w1 = width * Math.sin(Math.PI * Math.min(1.0, 0.15 + f1)) * (1.0 - f1 * 0.75);
+            float[] c0 = fireCol((float)f0, alpha * (1.0F - (float)f0 * 0.55F));
+            float[] c1 = fireCol((float)f1, alpha * (1.0F - (float)f1 * 0.9F));
+            Vec3 p0 = c[k].add(ax.scale(w0)), p1 = c[k].subtract(ax.scale(w0)), p2 = c[k + 1].subtract(ax.scale(w1)), p3 = c[k + 1].add(ax.scale(w1));
+            float v0 = (float)f0 - t * 0.08F + phase, v1 = (float)f1 - t * 0.08F + phase;
+            Fx.quad(vc, m, f3(p0), f3(p3), f3(p2), f3(p1), 0.0F, v0, 1.0F, v1, c0, c1);
          }
+      }
+   }
+
+   private static float[] f3(Vec3 p) {
+      return new float[]{(float)p.x, (float)p.y, (float)p.z};
+   }
+
+   private static float[] fireCol(float f, float k) {
+      float[] c = f < 0.35F ? lerp(F_ROOT, F_MID, f / 0.35F) : lerp(F_MID, F_TIP, (f - 0.35F) / 0.65F);
+      return new float[]{c[0] * k, c[1] * k, c[2] * k};
+   }
+
+   /** The crest: flames along the back, leaning back and up, tallest over the shoulders. */
+   private static void crest(VertexConsumer vc, Matrix4f m, Vec3[] sp, Vec3[] tan, Vec3[] nor, float[] rad, float alpha, float t) {
+      int n = sp.length;
+      for (int i = 2; i < n - 3; i += 2) {
+         float s = (float)i / (n - 1);
+         Vec3 base = sp[i].add(nor[i].scale(rad[i] * 0.8));
+         Vec3 dir = tan[i].scale(1.0).add(nor[i].scale(0.75));
+         double len = rad[i] * (2.0 + 1.2 * Mth.sin(t * 0.3F + i)) * (s < 0.3F ? 1.4 : 1.0);
+         tongue(vc, m, base, dir, nor[i], len, rad[i] * 0.55, alpha, t, i * 0.9F);
+      }
+   }
+
+   /** The mane: a crown of long flames streaming back and up from the head (the anime close-up). */
+   private static void mane(VertexConsumer vc, Matrix4f m, Vec3 neck, Vec3 fwd, Vec3 up, Vec3 side, float size, float alpha, float t) {
+      Vec3 root = neck.add(fwd.scale(0.2 * size)).add(up.scale(0.22 * size));
+      // (side, up, back, length, width)
+      double[][] sp = {{0.0, 1.0, 0.7, 2.1, 0.3}, {-0.5, 0.9, 0.8, 1.9, 0.27}, {0.5, 0.9, 0.8, 1.9, 0.27}, {-0.95, 0.55, 0.8, 1.6, 0.24},
+         {0.95, 0.55, 0.8, 1.6, 0.24}, {-0.25, 1.2, 0.35, 1.5, 0.22}, {0.25, 1.2, 0.35, 1.5, 0.22}, {-1.1, 0.1, 0.7, 1.3, 0.2},
+         {1.1, 0.1, 0.7, 1.3, 0.2}, {0.0, 0.5, 1.0, 2.4, 0.28}, {-0.7, 0.3, 1.0, 2.0, 0.22}, {0.7, 0.3, 1.0, 2.0, 0.22},
+         {-1.2, -0.35, 0.5, 1.0, 0.17}, {1.2, -0.35, 0.5, 1.0, 0.17}};
+      for (int i = 0; i < sp.length; i++) {
+         double[] q = sp[i];
+         Vec3 b = root.add(side.scale(q[0] * 0.28 * size)).add(up.scale(q[1] * 0.12 * size));
+         Vec3 dir = side.scale(q[0]).add(up.scale(q[1])).add(fwd.scale(-q[2] * 1.6));
+         float pulse = 1.0F + 0.12F * Mth.sin(t * 0.7F + i * 1.7F);
+         tongue(vc, m, b, dir, up, q[3] * size * pulse, q[4] * size, alpha * 1.1F, t, i * 1.37F);
+      }
+      // cheek flames sweeping back along the jaw
+      for (int sd = -1; sd <= 1; sd += 2) {
+         Vec3 b = neck.add(fwd.scale(0.55 * size)).add(side.scale(0.34 * size * sd)).add(up.scale(-0.05 * size));
+         tongue(vc, m, b, fwd.scale(-1.0).add(side.scale(0.6 * sd)), up, 0.9 * size, 0.14 * size, alpha, t, sd * 2.1F);
+      }
+   }
+
+   /** A fan of flames at the end of the tail. */
+   private static void tailTuft(VertexConsumer vc, Matrix4f m, Vec3[] sp, Vec3[] tan, Vec3[] nor, Vec3[] bin, float[] rad, float size, float alpha, float t) {
+      int n = sp.length;
+      Vec3 b = sp[n - 2];
+      for (int k = -2; k <= 2; k++) {
+         Vec3 dir = tan[n - 2].add(bin[n - 2].scale(k * 0.35)).add(nor[n - 2].scale(0.2 + Math.abs(k) * 0.1));
+         tongue(vc, m, b, dir, nor[n - 2], (1.5 - Math.abs(k) * 0.2) * size, 0.22 * size, alpha, t, k * 1.9F + 7.0F);
+      }
+   }
+
+   /** Flames licking off the body and the glow of fire around it. */
+   private static void licks(VertexConsumer vc, PoseStack pose, Quaternionf cam, Vec3[] sp, Vec3[] nor, Vec3[] bin, float[] rad, float size, float alpha, float t) {
+      int n = sp.length;
+      for (int i = 1; i < n - 1; i++) {
+         float ph = i * 2.39F;
+         double a = ph + t * 0.05;
+         float life = ((t * 0.09F + i * 0.37F) % 1.0F);
+         Vec3 dir = nor[i].scale(Math.cos(a)).add(bin[i].scale(Math.sin(a)));
+         Vec3 p = sp[i].add(dir.scale(rad[i] * (0.9 + life * 0.9))).add(0.0, life * 0.6 * size, 0.0);
+         float sz = rad[i] * (1.6F - life) * 1.5F;
+         float[] c = fireCol(life, alpha * (1.0F - life) * 0.9F);
+         Fx.billboard(vc, pose, cam, p.x, p.y, p.z, sz, t * 4.0F + i * 40.0F, c);
       }
    }
 

@@ -45,6 +45,10 @@ public final class LDragoFx {
       int ab = e.clientAbility;
       float at = e.abilityAge(partial);
       boolean buffOn = e.isShielded();
+      if (ab == LDragoEntity.DR_METEOR) {
+         soaringDragon(e, at, t, partial, ex, ey, ez, pose, buf, cam);
+         return;
+      }
       if (ab == 0 && !buffOn) {
          return;
       }
@@ -147,6 +151,10 @@ public final class LDragoFx {
       float ia = t - (float)e.impactTime;
       if (ia >= 0.0F && ia < 34.0F) {
          meteorImpact(ia, t, pose, buf, cam);
+      }
+      float bl = t - (float)e.blastTime;
+      if (bl >= 0.0F && bl < 80.0F) {
+         mushroom(bl, t, e.blastX - ex, e.blastY - ey, e.blastZ - ez, pose, buf, cam);
       }
 
       int ab = e.clientAbility;
@@ -295,57 +303,240 @@ public final class LDragoFx {
       }
    }
 
+   // ------------------------------------------------------------------ Dragon Emperor Soaring Destruction
+   private static final float[] FIRE_Y = new float[]{1.0F, 0.85F, 0.35F};
+   private static final float[] FIRE_R = new float[]{0.9F, 0.15F, 0.02F};
+
+   /** the fire dragon through the move: up the column, drawn as an S in the sky, then the corkscrew dive */
+   private static void soaringDragon(LDragoEntity e, float at, float t, float partial, double ex, double ey, double ez, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
+      if (at < LDragoEntity.SD_RISE - 2) {
+         return;
+      }
+      boolean hit = e.blastTime > e.clientAbilityStart;
+      float alpha = Mth.clamp((at - LDragoEntity.SD_RISE + 2) / 8.0F, 0.0F, 1.0F);
+      if (hit) {
+         alpha *= Mth.clamp(1.0F - (t - e.blastTime) / 10.0F, 0.0F, 1.0F);
+      }
+      if (alpha <= 0.01F) {
+         return;
+      }
+      int n = 46;
+      Vec3 head = new Vec3(0.0, 0.55, 0.0);
+      Entity tg = e.level().getEntity(e.getTargetId());
+      Vec3 target = tg == null ? null : new Vec3(Mth.lerp(partial, tg.xo, tg.getX()) - ex, Mth.lerp(partial, tg.yo, tg.getY()) - ey + 0.5, Mth.lerp(partial, tg.zo, tg.getZ()) - ez);
+      // rising
+      Vec3[] rise = DragonSpirit.rise(n, head.add(0.0, 0.4, 0.0), t, Math.min(17.0, (at - LDragoEntity.SD_RISE) * 0.9 + 4.0));
+      // the S in the sky, facing the camera, standing above L-Drago
+      Vector3f r = new Quaternionf(cam).transform(new Vector3f(1.0F, 0.0F, 0.0F));
+      Vec3 right = new Vec3(r.x, 0.0, r.z);
+      right = right.lengthSqr() < 1.0E-4 ? new Vec3(1.0, 0.0, 0.0) : right.normalize();
+      Vec3[] sky = DragonSpirit.sky(n, new Vec3(0.0, 11.0, 0.0), right, new Vec3(0.0, 1.0, 0.0), t, 16.0, 24.0);
+      Vec3[] spine;
+      float size;
+      float jaw;
+      float fire = 0.0F;
+      Vec3 look = target;
+      if (at < LDragoEntity.SD_SKY - 6) {
+         spine = rise;
+         size = 1.6F;
+         jaw = 0.35F;
+         look = head.add(0.0, 10.0, 0.0);
+      } else if (at < LDragoEntity.SD_DIVE) {
+         float f = (at - (LDragoEntity.SD_SKY - 6)) / 14.0F;
+         spine = DragonSpirit.blend(rise, sky, f);
+         size = Mth.lerp(Mth.clamp(f, 0.0F, 1.0F), 1.6F, 3.4F);
+         float roar = Mth.clamp(1.0F - Math.abs(at - (LDragoEntity.SD_SKY + 14)) / 10.0F, 0.0F, 1.0F);
+         float roar2 = Mth.clamp(1.0F - Math.abs(at - (LDragoEntity.SD_DIVE - 10)) / 6.0F, 0.0F, 1.0F);
+         jaw = Math.max(0.25F + 0.1F * Mth.sin(t * 0.3F), Math.max(roar, roar2));
+         fire = roar2 * 0.6F;
+      } else {
+         Vec3 vel = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
+         Vec3 dir = vel.lengthSqr() > 0.01 ? vel.normalize() : (target != null ? target.subtract(head) : new Vec3(0.0, -1.0, 0.0));
+         if (dir.lengthSqr() < 1.0E-4) {
+            dir = new Vec3(0.0, -1.0, 0.0);
+         }
+         Vec3[] dive = DragonSpirit.corkscrew(n, head, dir, t, 18.0, 3.4);
+         spine = DragonSpirit.blend(sky, dive, (at - LDragoEntity.SD_DIVE) / 6.0F);
+         size = 2.6F;
+         jaw = 0.85F;
+         fire = 0.5F;
+         look = head.add(dir.scale(5.0));
+      }
+      DragonSpirit.render(pose, buf, cam, spine, size, t, alpha, jaw, fire, look);
+      if (at >= LDragoEntity.SD_SKY - 6 && at < LDragoEntity.SD_DIVE + 4) {
+         // the sky glows with it
+         VertexConsumer vc = Fx.buf(buf, Fx.FLARE);
+         Fx.billboard(vc, pose, cam, 0.0, 11.0, 0.0, 40.0F, t * 0.3F, k(ORANGE, 0.35F * alpha));
+      }
+   }
+
+   /** A ring of fire on the ground (from angle a0 to a1), its flames {@code h} high. */
+   private static void flameRing(MultiBufferSource buf, Matrix4f m, double cx, double cy, double cz, double r, double a0, double a1, double h, float t, float alpha) {
+      if (alpha <= 0.01F || Math.abs(a1 - a0) < 1.0E-3) {
+         return;
+      }
+      VertexConsumer vc = Fx.buf(buf, Fx.WISP);
+      int segs = Math.max(2, (int)(Math.abs(a1 - a0) / (Math.PI * 2.0) * 48.0));
+      for (int layer = 0; layer < 2; layer++) {
+         double rr = r * (layer == 0 ? 1.0 : 0.82);
+         double hh = h * (layer == 0 ? 1.0 : 0.7);
+         for (int i = 0; i < segs; i++) {
+            double b0 = a0 + (a1 - a0) * i / segs;
+            double b1 = a0 + (a1 - a0) * (i + 1) / segs;
+            double h0 = hh * (0.75 + 0.25 * Math.sin(t * 0.7 + i * 1.3 + layer));
+            double h1 = hh * (0.75 + 0.25 * Math.sin(t * 0.7 + (i + 1) * 1.3 + layer));
+            float u0 = (float)i / segs * 6.0F, u1 = (float)(i + 1) / segs * 6.0F;
+            float[] p0 = {(float)(cx + Math.cos(b0) * rr), (float)cy, (float)(cz + Math.sin(b0) * rr)};
+            float[] p1 = {(float)(cx + Math.cos(b0) * rr), (float)(cy + h0), (float)(cz + Math.sin(b0) * rr)};
+            float[] p2 = {(float)(cx + Math.cos(b1) * rr), (float)(cy + h1), (float)(cz + Math.sin(b1) * rr)};
+            float[] p3 = {(float)(cx + Math.cos(b1) * rr), (float)cy, (float)(cz + Math.sin(b1) * rr)};
+            Fx.quad(vc, m, p0, p1, p2, p3, u0, -t * 0.06F, u1, 1.0F - t * 0.06F, k(new float[]{1.0F, 0.5F, 0.08F}, 1.1F * alpha), k(FIRE_R, 0.6F * alpha));
+         }
+      }
+   }
+
    private static void meteor(LDragoEntity e, float at, float t, double bx, double by, double bz, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
       Matrix4f m = pose.last().pose();
-      if (at < 14.0F) {
-         float f = at < 8.0F ? Mth.clamp(at / 4.0F, 0.0F, 1.0F) : 1.0F - (at - 8.0F) / 6.0F;
-         VertexConsumer vc = Fx.buf(buf, Fx.WISP);
-         Fx.ring(vc, m, 0.04F, 0.0F, 1.8F, 40, k(ORANGE, 1.2F * f), k(CRIMSON, 0.1F * f), 3.0F, t * 0.1F);
-         vc = Fx.buf(buf, Fx.FLARE);
-         Fx.billboard(vc, pose, cam, 0.0, 0.2, 0.0, 2.2F * f, t * 8.0F, k(ORANGE, f));
+      Vec3 world = e.position();
+      if (at < 2.0F) {
+         e.sdShake = 0;
       }
-
-      if (at >= 8.0F && at < 46.0F) {
-         float f = at < 44.0F ? 1.0F : 1.0F - (at - 44.0F) / 2.0F;
+      // 1. the ring of fire drawn on the ground, bursting into a wall of flames
+      if (at >= LDragoEntity.SD_RING && at < LDragoEntity.SD_RISE + 18) {
+         double sweep = Math.min(Math.PI * 2.0, (at - LDragoEntity.SD_RING) * 0.3);
+         double h;
+         float a;
+         if (at < LDragoEntity.SD_ERUPT) {
+            h = 1.1;
+            a = 1.0F;
+         } else {
+            float f = at - LDragoEntity.SD_ERUPT;
+            h = 1.1 + easeOut(f / 5.0F) * 5.5;
+            a = Mth.clamp(1.0F - (f - 8.0F) / 14.0F, 0.0F, 1.0F);
+         }
+         double start = -Math.PI * 0.5;
+         flameRing(buf, m, bx, by + 0.02, bz, 2.8, start, start + sweep * e.spinDir(), h, t, a);
+         if (at >= LDragoEntity.SD_ERUPT && at < LDragoEntity.SD_ERUPT + 16) {
+            float f = (at - LDragoEntity.SD_ERUPT) / 16.0F;
+            VertexConsumer vc = Fx.buf(buf, Fx.WISP);
+            for (int i = 0; i < 18; i++) {
+               double ang = i * Math.PI * 2.0 / 18.0;
+               Vec3 base = new Vec3(bx + Math.cos(ang) * 2.8, by, bz + Math.sin(ang) * 2.8);
+               DragonSpirit.tongue(vc, m, base, new Vec3(Math.cos(ang) * 0.2, 1.0, Math.sin(ang) * 0.2), new Vec3(Math.cos(ang), 0.0, Math.sin(ang)),
+                  3.0 + 3.5 * easeOut(f * 3.0F) * (1.0 - f), 0.7, 1.0F - f, t, i * 1.7F);
+            }
+            vc = Fx.buf(buf, Fx.WAVE);
+            pose.pushPose();
+            pose.translate(bx, by, bz);
+            float rr = 1.0F + easeOut(f) * 9.0F;
+            Fx.ring(vc, pose.last().pose(), 0.06F, rr - 1.5F, rr, 64, BLACK, k(ORANGE, 1.4F * (1.0F - f)), 6.0F, 0.0F);
+            pose.popPose();
+            m = pose.last().pose();
+         }
+      }
+      if (at >= LDragoEntity.SD_ERUPT && e.sdShake < 1) {
+         e.sdShake = 1;
+         CameraFx.near(world, 0.6F, 40.0);
+      }
+      // 2. the column of fire into the sky
+      if (at >= LDragoEntity.SD_ERUPT + 2 && at < LDragoEntity.SD_SKY + 12) {
+         float grow = easeOut((at - LDragoEntity.SD_ERUPT - 2) / 8.0F);
+         float f = at < LDragoEntity.SD_SKY ? 1.0F : 1.0F - (at - LDragoEntity.SD_SKY) / 12.0F;
+         double top = (LDragoEntity.SD_HEIGHT + 10.0) * grow;
          Vec3 base = new Vec3(bx, by, bz);
-         Vec3 top = new Vec3(0.0, 0.3, 0.0);
-         VertexConsumer vc = Fx.bufT(buf, Fx.WISP, 0.75F * f);
-         Fx.beam(vc, m, base, top, 1.6F, new float[]{1.0F, 0.35F, 0.05F}, new float[]{0.9F, 0.1F, 0.1F}, 0.25F, -t * 0.4F);
+         Vec3 up = base.add(0.0, top, 0.0);
+         VertexConsumer vc = Fx.bufT(buf, Fx.WISP, 0.8F * f);
+         Fx.beam(vc, m, base, up, 4.8F, new float[]{1.0F, 0.75F, 0.2F}, new float[]{1.0F, 0.25F, 0.03F}, 0.12F, -t * 0.25F);
          Fx.alpha = 1.0F;
          vc = Fx.buf(buf, Fx.SOFT);
-         Fx.beam(vc, m, base, top, 0.6F, k(new float[]{1.0F, 0.8F, 0.4F}, 0.9F * f), k(ORANGE, 0.5F * f), 0.4F, -t * 0.8F);
-      }
-
-      if (at >= 26.0F && at < 74.0F) {
-         float f = Mth.clamp((at - 30.0F + 4.0F) / 8.0F, 0.0F, 1.0F);
-         VertexConsumer vc = Fx.buf(buf, Fx.WISP);
-         Fx.sphere(vc, m, 0.35F, 1.1F + 0.15F * Mth.sin(t * 1.4F), (float) Math.PI, 10, 20, k(ORANGE, 0.9F * f), 2.0F, 2.0F, t * 0.05F, -t * 0.08F);
-         if (at < 48.0F) {
-            float g = at < 44.0F ? f : 1.0F - (at - 44.0F) / 4.0F;
-            vc = Fx.buf(buf, Fx.FLARE);
-            Fx.billboard(vc, pose, cam, 0.0, 0.35, 0.0, 5.0F * f, t * 4.0F, k(ORANGE, 0.9F * g));
+         Fx.beam(vc, m, base, up, 2.2F, k(new float[]{1.0F, 0.95F, 0.7F}, 1.1F * f), k(ORANGE, 0.6F * f), 0.2F, -t * 0.6F);
+         vc = Fx.buf(buf, Fx.WISP);
+         pose.pushPose();
+         pose.translate(bx, by, bz);
+         for (int i = 0; i < 3; i++) {
+            Fx.helix(vc, pose.last().pose(), 0.0F, (float)top, 2.6F, 2.0F, t * 0.25F + i * 2.09F, (float)top / 6.0F, 0.9F, 64, k(FIRE_Y, 1.1F * f),
+               k(FIRE_R, 0.5F * f), -t * 0.1F);
          }
+         pose.popPose();
+         m = pose.last().pose();
+         vc = Fx.buf(buf, Fx.FLARE);
+         Fx.billboard(vc, pose, cam, bx, by + 0.5, bz, 8.0F * f * grow, t * 2.0F, k(ORANGE, 0.9F * f));
       }
-
-      if (at >= 26.0F && e.impactTime < e.clientAbilityStart) {
-         float f = Mth.clamp((at - 30.0F + 4.0F) / 6.0F, 0.0F, 1.0F);
-         Vec3 vel = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
-         Vec3 dir = !(at < 44.0F) && !(vel.lengthSqr() < 0.001) ? vel.normalize() : new Vec3(0.0, -1.0, 0.0);
-         boolean grab = e.grabTime > e.clientAbilityStart;
-         dragonSilhouette(buf, pose, cam, 0.0, 0.6, 0.0, grab ? 11.0F : 9.0F, f, dir, t);
+      if (at >= LDragoEntity.SD_RISE && e.sdShake < 2) {
+         e.sdShake = 2;
+         CameraFx.near(world, 0.5F, 40.0);
       }
-
-      if (at >= 44.0F && e.impactTime < e.clientAbilityStart) {
+      if (at >= LDragoEntity.SD_SKY + 14 && e.sdShake < 3) {
+         e.sdShake = 3;
+         CameraFx.near(world, 0.8F, 60.0);
+      }
+      // 3. the dive: a fire tornado from the sky down onto the rival, L-Drago blazing at its tip
+      if (at >= LDragoEntity.SD_DIVE && e.blastTime < e.clientAbilityStart) {
          Vec3 vel = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
-         if (vel.lengthSqr() > 0.001) {
-            Vec3 tail = vel.normalize().scale(-7.0);
-            VertexConsumer vc = Fx.bufT(buf, Fx.WISP, 0.85F);
-            Fx.beam(vc, m, new Vec3(0.0, 0.35, 0.0), tail, 2.2F, new float[]{1.0F, 0.5F, 0.1F}, new float[]{0.6F, 0.02F, 0.05F}, 0.3F, t * 0.5F);
-            Fx.alpha = 1.0F;
-            vc = Fx.buf(buf, Fx.SOFT);
-            Fx.beam(vc, m, new Vec3(0.0, 0.35, 0.0), tail.scale(0.6), 0.9F, k(new float[]{1.0F, 0.85F, 0.5F}, 1.1F), BLACK, 0.5F, t);
+         Vec3 dir = vel.lengthSqr() > 0.001 ? vel.normalize() : new Vec3(0.0, -1.0, 0.0);
+         Vec3 tail = dir.scale(-9.0);
+         VertexConsumer vc = Fx.bufT(buf, Fx.WISP, 0.85F);
+         Fx.beam(vc, m, new Vec3(0.0, 0.35, 0.0), tail, 2.6F, new float[]{1.0F, 0.6F, 0.12F}, new float[]{0.7F, 0.05F, 0.02F}, 0.3F, t * 0.5F);
+         Fx.alpha = 1.0F;
+         vc = Fx.buf(buf, Fx.SOFT);
+         Fx.beam(vc, m, new Vec3(0.0, 0.35, 0.0), tail.scale(0.6), 1.1F, k(new float[]{1.0F, 0.9F, 0.6F}, 1.2F), BLACK, 0.5F, t);
+         // the tornado stands over the rival from the ground up to L-Drago
+         double gx = bx, gz = bz;
+         Entity tg = e.level().getEntity(e.getTargetId());
+         if (tg != null) {
+            gx = tg.getX() - e.getX();
+            gz = tg.getZ() - e.getZ();
          }
+         float hgt = (float)Math.max(2.0, -by + 1.0);
+         vc = Fx.buf(buf, Fx.WISP);
+         pose.pushPose();
+         pose.translate(gx, by, gz);
+         for (int i = 0; i < 4; i++) {
+            Fx.helix(vc, pose.last().pose(), 0.0F, hgt, 1.2F, 4.2F, -t * 0.45F + i * 1.57F, hgt / 4.5F, 1.1F, 72, k(FIRE_Y, 1.2F), k(FIRE_R, 0.4F), t * 0.12F);
+         }
+         pose.popPose();
+         m = pose.last().pose();
+         vc = Fx.buf(buf, Fx.FLARE);
+         Fx.billboard(vc, pose, cam, 0.0, 0.4, 0.0, 5.0F, t * 6.0F, k(ORANGE, 1.0F));
+         Fx.billboard(vc, pose, cam, 0.0, 0.4, 0.0, 2.2F, -t * 9.0F, k(WHITE, 0.9F));
       }
+   }
+
+   /** The explosion of the anime: a fireball that becomes a mushroom cloud of smoke and fire. */
+   private static void mushroom(float bl, float t, double x, double y, double z, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
+      float fade = bl < 50.0F ? 1.0F : 1.0F - (bl - 50.0F) / 30.0F;
+      float h = 1.5F + easeOut(bl / 40.0F) * 10.0F;
+      float capR = 1.5F + easeOut(bl / 30.0F) * 5.0F;
+      // fireball and burning core early on
+      if (bl < 30.0F) {
+         float f = 1.0F - bl / 30.0F;
+         VertexConsumer vc = Fx.buf(buf, Fx.FLARE);
+         Fx.billboard(vc, pose, cam, x, y + h * 0.6, z, (6.0F + bl * 0.4F) * f + 2.0F, t * 2.0F, k(new float[]{1.0F, 0.6F, 0.15F}, 1.4F * f));
+         Fx.billboard(vc, pose, cam, x, y + 0.8, z, 12.0F * f, -t * 3.0F, k(new float[]{1.0F, 0.85F, 0.5F}, 1.2F * f));
+      }
+      VertexConsumer vc = Fx.bufT(buf, Fx.SMOKE, 0.85F * fade);
+      // the stem
+      for (int i = 0; i < 10; i++) {
+         float f = i / 10.0F;
+         double yy = y + f * h;
+         float s = 1.8F + (1.0F - f) * 1.2F + 0.2F * Mth.sin(t * 0.2F + i);
+         float hot = Mth.clamp(1.0F - bl / 35.0F, 0.0F, 1.0F) * (1.0F - f * 0.5F);
+         float[] c = Fx.lerp(hot, new float[]{0.42F, 0.3F, 0.27F}, new float[]{1.0F, 0.5F, 0.15F});
+         Fx.billboard(vc, pose, cam, x + Mth.sin(t * 0.1F + i) * 0.2F, yy, z, s, t * 0.5F + i * 30.0F, c);
+      }
+      // the cap: billowing puffs rolling outwards
+      for (int i = 0; i < 18; i++) {
+         double a = i * Math.PI * 2.0 / 18.0 + t * 0.01;
+         float ring = (i % 3) / 3.0F;
+         double rr = capR * (0.45 + 0.55 * ring + 0.45 * (i % 2));
+         double yy = y + h + Math.sin(a * 3.0 + t * 0.05) * 0.5 - ring * 0.8;
+         float s = 2.6F + capR * 0.35F;
+         float hot = Mth.clamp(1.0F - bl / 30.0F, 0.0F, 1.0F);
+         float[] c = Fx.lerp(hot, new float[]{0.5F, 0.36F, 0.32F}, new float[]{1.0F, 0.55F, 0.18F});
+         Fx.billboard(vc, pose, cam, x + Math.cos(a) * rr, yy, z + Math.sin(a) * rr, s, t * 0.4F + i * 47.0F, c);
+      }
+      Fx.billboard(vc, pose, cam, x, y + h + 0.8, z, capR * 1.6F, t * 0.3F, new float[]{0.55F, 0.4F, 0.36F});
+      Fx.alpha = 1.0F;
    }
 
    private static void dragonSilhouette(

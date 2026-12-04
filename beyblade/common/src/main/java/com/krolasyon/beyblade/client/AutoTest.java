@@ -95,6 +95,10 @@ public final class AutoTest {
          this.dragonScenario();
          return;
       }
+      if ("soar".equals(System.getProperty("libra.autotest"))) {
+         this.soarScenario();
+         return;
+      }
       if ("clash".equals(System.getProperty("libra.autotest"))) {
          this.clashScenario();
          return;
@@ -206,6 +210,29 @@ public final class AutoTest {
       this.wait(14, "dragon_roar_b");
       this.wait(14, "dragon_roar_c");
       this.wait(20, "END");
+   }
+
+   /** L-Drago's Dragon Emperor Soaring Destruction, phase by phase. */
+   private void soarScenario() {
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 13500", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]",
+         "summon librabeyblade:stadium 0.5 -60 -14.5");
+      this.cmd(10, null, "tp @a 0.5 -53.0 -1.0 180 28", "summon librabeyblade:ldrago 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(3);
+      this.wait(18, "soar_ring");
+      this.wait(14, "soar_erupt");
+      this.cmd(1, null, "tp @a 0.5 -50.0 16.0 180 -26");
+      this.wait(12, "soar_rise");
+      this.wait(30, "soar_sky_a");
+      this.wait(20, "soar_sky_b");
+      this.wait(14, "soar_roar");
+      this.wait(9, "soar_dive_a");
+      this.wait(7, "soar_dive_b");
+      this.cmd(1, null, "tp @a 0.5 -52.0 4.0 180 10");
+      this.wait(8, "soar_impact");
+      this.wait(14, "soar_mushroom_a");
+      this.wait(20, "soar_mushroom_b");
+      this.wait(10, "END");
    }
 
    private void clashScenario() {
