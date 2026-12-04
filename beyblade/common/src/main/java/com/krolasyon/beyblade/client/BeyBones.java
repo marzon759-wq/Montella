@@ -37,7 +37,8 @@ public final class BeyBones {
       if (slice == -2) {
          BeyFx.ghosts(rig, pose, buf, light);
       } else {
-         float g = rig.glow + rig.flash * 0.8F;
+         ModeShift.apply(rig, slice, pose);
+         float g = rig.glow + rig.flash * 0.8F + ModeShift.glow(rig, slice);
          rig.mesh.renderSlice(slice, pose, buf, light, rig.overlay, rig.parts, rig.glowCol[0] * g, rig.glowCol[1] * g, rig.glowCol[2] * g);
       }
       pose.popPose();

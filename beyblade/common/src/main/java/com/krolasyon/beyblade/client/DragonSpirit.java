@@ -41,6 +41,9 @@ public final class DragonSpirit {
    private static final float[] F_TIP = {0.9F, 0.18F, 0.02F};
    private static final Vec3 LIGHT = new Vec3(0.3, 0.9, 0.3).normalize();
 
+   /** How much the dragon burns: 1 is the normal fire, more gives longer flames and flames all along the body. */
+   public static float blaze = 1.0F;
+
    private DragonSpirit() {
    }
 
@@ -50,8 +53,13 @@ public final class DragonSpirit {
     * {@code lunge} (0..1) straightens the front of the body toward {@code target} (relative), as for a strike.
     */
    public static Vec3[] coil(int n, double cx, double cy, double cz, float t, double radius, double height, float spinDir, Vec3 target, float lunge) {
+      return coil(n, cx, cy, cz, t, radius, height, spinDir, target, lunge, 0.09F);
+   }
+
+   /** As above, {@code speed} is how fast the coil turns around the bey (radians per tick). */
+   public static Vec3[] coil(int n, double cx, double cy, double cz, float t, double radius, double height, float spinDir, Vec3 target, float lunge, float speed) {
       Vec3[] p = new Vec3[n];
-      double headA = t * 0.09 * spinDir;
+      double headA = t * speed * spinDir;
       for (int i = 0; i < n; i++) {
          double s = (double)i / (n - 1);
          double a = headA - s * Math.PI * 2.6 * spinDir;
@@ -72,6 +80,24 @@ public final class DragonSpirit {
             q = q.lerp(strike, k);
          }
          p[i] = q;
+      }
+      return p;
+   }
+
+   /**
+    * Circling the bey: the head chases its own tail around {@code center} on a helix. {@code y0} is the head's
+    * height, {@code climb} how far the body trails below it, {@code turns} how many times the body winds around,
+    * {@code speed} the angular speed (radians per tick) and {@code dir} the direction.
+    */
+   public static Vec3[] orbit(int n, Vec3 center, float t, double radius, double y0, double climb, double turns, float speed, float dir) {
+      Vec3[] p = new Vec3[n];
+      double headA = t * speed * dir;
+      for (int i = 0; i < n; i++) {
+         double s = (double)i / (n - 1);
+         double a = headA - s * turns * Math.PI * 2.0 * dir;
+         double r = radius * (1.0 + 0.12 * Math.sin(t * 0.23 + s * 11.0)) * (s < 0.05 ? 0.9 + s * 2.0 : 1.0);
+         double y = y0 - s * climb + 0.3 * Math.sin(t * 0.19 + s * 13.0);
+         p[i] = center.add(Math.cos(a) * r, y, Math.sin(a) * r);
       }
       return p;
    }
@@ -229,9 +255,13 @@ public final class DragonSpirit {
       crest(fv, m, spine, tan, nor, rad, alpha, t);
       mane(fv, m, spine[0], fwd, hup, side, hs, alpha, t);
       tailTuft(fv, m, spine, tan, nor, bin, rad, size, alpha, t);
+      flankFire(fv, m, spine, tan, nor, bin, rad, alpha, t);
       VertexConsumer lv = Fx.buf(buf, Fx.FLARE);
-      licks(lv, pose, cam, spine, nor, bin, rad, size, alpha, t);
-      Fx.billboard(lv, pose, cam, spine[0].x + hup.x * 0.3 * hs, spine[0].y + hup.y * 0.3 * hs, spine[0].z + hup.z * 0.3 * hs, 3.2F * hs, t * 2.0F,
+      licks(lv, pose, cam, spine, nor, bin, rad, size * blaze, alpha, t);
+      if (blaze > 1.2F) {
+         licks(lv, pose, cam, spine, bin, nor, rad, size * blaze * 0.8F, alpha * 0.8F, t + 37.0F);
+      }
+      Fx.billboard(lv, pose, cam, spine[0].x + hup.x * 0.3 * hs, spine[0].y + hup.y * 0.3 * hs, spine[0].z + hup.z * 0.3 * hs, 3.2F * hs * (0.6F + 0.4F * blaze), t * 2.0F,
          Fx.c(1.0F, 0.45F, 0.08F, 0.5F * alpha));
       if (fire > 0.01F) {
          breath(buf, pose, cam, spine[0].add(fwd.scale(1.1 * hs)), fwd, hs, fire * alpha, t);
@@ -352,7 +382,7 @@ public final class DragonSpirit {
          float s = (float)i / (n - 1);
          Vec3 base = sp[i].add(nor[i].scale(rad[i] * 0.8));
          Vec3 dir = tan[i].scale(1.0).add(nor[i].scale(0.75));
-         double len = rad[i] * (2.0 + 1.2 * Mth.sin(t * 0.3F + i)) * (s < 0.3F ? 1.4 : 1.0);
+         double len = rad[i] * (2.0 + 1.2 * Mth.sin(t * 0.3F + i)) * (s < 0.3F ? 1.4 : 1.0) * blaze;
          tongue(vc, m, base, dir, nor[i], len, rad[i] * 0.55, alpha, t, i * 0.9F);
       }
    }
@@ -370,7 +400,7 @@ public final class DragonSpirit {
          Vec3 b = root.add(side.scale(q[0] * 0.28 * size)).add(up.scale(q[1] * 0.12 * size));
          Vec3 dir = side.scale(q[0]).add(up.scale(q[1])).add(fwd.scale(-q[2] * 1.6));
          float pulse = 1.0F + 0.12F * Mth.sin(t * 0.7F + i * 1.7F);
-         tongue(vc, m, b, dir, up, q[3] * size * pulse, q[4] * size, alpha * 1.1F, t, i * 1.37F);
+         tongue(vc, m, b, dir, up, q[3] * size * pulse * (0.4F + 0.6F * blaze), q[4] * size * (0.7F + 0.3F * blaze), alpha * 1.1F, t, i * 1.37F);
       }
       // cheek flames sweeping back along the jaw
       for (int sd = -1; sd <= 1; sd += 2) {
@@ -385,7 +415,24 @@ public final class DragonSpirit {
       Vec3 b = sp[n - 2];
       for (int k = -2; k <= 2; k++) {
          Vec3 dir = tan[n - 2].add(bin[n - 2].scale(k * 0.35)).add(nor[n - 2].scale(0.2 + Math.abs(k) * 0.1));
-         tongue(vc, m, b, dir, nor[n - 2], (1.5 - Math.abs(k) * 0.2) * size, 0.22 * size, alpha, t, k * 1.9F + 7.0F);
+         tongue(vc, m, b, dir, nor[n - 2], (1.5 - Math.abs(k) * 0.2) * size * blaze, 0.22 * size, alpha, t, k * 1.9F + 7.0F);
+      }
+   }
+
+   /** When it blazes: flames streaming off both flanks all along the body. */
+   private static void flankFire(VertexConsumer vc, Matrix4f m, Vec3[] sp, Vec3[] tan, Vec3[] nor, Vec3[] bin, float[] rad, float alpha, float t) {
+      if (blaze <= 1.05F) {
+         return;
+      }
+      float k = Mth.clamp(blaze - 1.0F, 0.0F, 1.5F);
+      int n = sp.length;
+      for (int i = 3; i < n - 3; i += 3) {
+         for (int sd = -1; sd <= 1; sd += 2) {
+            Vec3 base = sp[i].add(bin[i].scale(rad[i] * 0.75 * sd)).add(nor[i].scale(rad[i] * 0.2));
+            Vec3 dir = bin[i].scale(0.7 * sd).add(nor[i].scale(0.9)).add(tan[i].scale(0.9));
+            double len = rad[i] * (1.5 + 0.9 * Mth.sin(t * 0.45F + i * 1.3F + sd)) * (0.6 + k);
+            tongue(vc, m, base, dir, nor[i], len, rad[i] * 0.5, alpha * Math.min(1.0F, k + 0.3F), t, i * 1.1F + sd * 3.0F);
+         }
       }
    }
 
@@ -398,7 +445,7 @@ public final class DragonSpirit {
          float life = ((t * 0.09F + i * 0.37F) % 1.0F);
          Vec3 dir = nor[i].scale(Math.cos(a)).add(bin[i].scale(Math.sin(a)));
          Vec3 p = sp[i].add(dir.scale(rad[i] * (0.9 + life * 0.9))).add(0.0, life * 0.6 * size, 0.0);
-         float sz = rad[i] * (1.6F - life) * 1.5F;
+         float sz = rad[i] * (1.6F - life) * 1.5F * (0.5F + 0.5F * blaze);
          float[] c = fireCol(life, alpha * (1.0F - life) * 0.9F);
          Fx.billboard(vc, pose, cam, p.x, p.y, p.z, sz, t * 4.0F + i * 40.0F, c);
       }

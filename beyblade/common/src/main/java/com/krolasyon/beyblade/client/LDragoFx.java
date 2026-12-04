@@ -65,12 +65,18 @@ public final class LDragoFx {
       float jaw = 0.1F + 0.15F * Mth.sin(t * 0.2F) * Mth.sin(t * 0.2F);
       float fire = 0.0F;
       float lunge = 0.0F;
+      float speed = 0.13F;
+      float blaze = 1.35F;
       net.minecraft.world.entity.Entity tg = e.level().getEntity(e.getTargetId());
       Vec3 target = tg == null ? null : new Vec3(Mth.lerp(partial, tg.xo, tg.getX()) - ex, Mth.lerp(partial, tg.yo, tg.getY()) - ey + 0.5, Mth.lerp(partial, tg.zo, tg.getZ()) - ez);
       switch (ab) {
          case LDragoEntity.DR_VORTEX -> {
-            radius = 2.7;
-            height = 3.6;
+            // it races round L-Drago, pulling the rival's spin into the vortex
+            radius = 3.0;
+            height = 3.2;
+            speed = 0.26F;
+            blaze = 1.7F;
+            jaw = 0.35F + 0.25F * Mth.sin(t * 0.3F);
          }
          case LDragoEntity.DR_METEOR -> {
             size = 1.2F;
@@ -81,6 +87,8 @@ public final class LDragoFx {
          case LDragoEntity.DR_CLAW -> {
             lunge = 0.5F + 0.5F * Mth.sin(at * 0.45F);
             jaw = 0.3F + 0.5F * lunge;
+            speed = 0.18F;
+            blaze = 1.6F + 0.4F * lunge;
          }
          case LDragoEntity.DR_ROAR -> {
             size = 1.45F;
@@ -90,15 +98,27 @@ public final class LDragoFx {
             lunge = 0.85F * k;
             jaw = 0.25F + 0.75F * k;
             fire = k;
+            // it winds up round L-Drago faster and faster, then strikes
+            speed = 0.12F + 0.14F * Mth.clamp(at / 18.0F, 0.0F, 1.0F) * (1.0F - k);
+            blaze = 1.8F + 0.8F * k;
          }
          default -> {
             // awakening: rears up and roars once
             float r = buffOn ? Mth.clamp(1.0F - (float)Math.abs((t % 120.0F) - 20.0F) / 20.0F, 0.0F, 1.0F) : 0.0F;
             jaw = Math.max(jaw, r);
+            fire = r * 0.35F;
+            speed = 0.15F;
+            blaze = 1.4F + 0.5F * r;
          }
       }
-      Vec3[] spine = DragonSpirit.coil(46, 0.0, 0.0, 0.0, t, radius, height, (float)e.spinDir(), target, lunge);
+      Vec3[] spine = DragonSpirit.coil(46, 0.0, 0.0, 0.0, t, radius, height, (float)e.spinDir(), target, lunge, speed);
+      DragonSpirit.blaze = blaze;
       DragonSpirit.render(pose, buf, cam, spine, size, t, alpha, jaw, fire, target);
+      DragonSpirit.blaze = 1.0F;
+      if (ab > 0 && alpha > 0.05F) {
+         // a ring of fire on the ground under the circling dragon
+         flameRing(buf, pose.last().pose(), 0.0, 0.02, 0.0, radius * 0.9, 0.0, Math.PI * 2.0, 0.5 + 0.35 * (blaze - 1.0), t, alpha * 0.7F);
+      }
    }
 
    private static float[] k(float[] c, float k) {
@@ -309,11 +329,11 @@ public final class LDragoFx {
 
    /** the fire dragon through the move: up the column, drawn as an S in the sky, then the corkscrew dive */
    private static void soaringDragon(LDragoEntity e, float at, float t, float partial, double ex, double ey, double ez, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
-      if (at < LDragoEntity.SD_RISE - 2) {
+      if (at < LDragoEntity.SD_RING + 2) {
          return;
       }
       boolean hit = e.blastTime > e.clientAbilityStart;
-      float alpha = Mth.clamp((at - LDragoEntity.SD_RISE + 2) / 8.0F, 0.0F, 1.0F);
+      float alpha = Mth.clamp((at - LDragoEntity.SD_RING - 2) / 8.0F, 0.0F, 1.0F);
       if (hit) {
          alpha *= Mth.clamp(1.0F - (t - e.blastTime) / 10.0F, 0.0F, 1.0F);
       }
@@ -321,12 +341,19 @@ public final class LDragoFx {
          return;
       }
       int n = 46;
+      float dir = (float)e.spinDir();
       Vec3 head = new Vec3(0.0, 0.55, 0.0);
+      Vec3 c0 = Vec3.ZERO;
       Entity tg = e.level().getEntity(e.getTargetId());
       Vec3 target = tg == null ? null : new Vec3(Mth.lerp(partial, tg.xo, tg.getX()) - ex, Mth.lerp(partial, tg.yo, tg.getY()) - ey + 0.5, Mth.lerp(partial, tg.zo, tg.getZ()) - ez);
-      // rising
-      Vec3[] rise = DragonSpirit.rise(n, head.add(0.0, 0.4, 0.0), t, Math.min(17.0, (at - LDragoEntity.SD_RISE) * 0.9 + 4.0));
-      // the S in the sky, facing the camera, standing above L-Drago
+      // 1. born from the ring of fire: it races round and round L-Drago on the ground
+      float g = Mth.clamp((at - LDragoEntity.SD_RING) / 20.0F, 0.0F, 1.0F);
+      Vec3[] ground = DragonSpirit.orbit(n, c0, t, 1.6 + 1.2 * g, 0.9 + 0.6 * g, -0.2, 1.7, 0.34F, dir);
+      // 2. climbing the fire column with L-Drago, wound round it, the body spiralling down below
+      float cl = Mth.clamp((at - LDragoEntity.SD_RISE) / 20.0F, 0.0F, 1.0F);
+      Vec3[] climb = DragonSpirit.orbit(n, c0, t, 2.6, 1.2, 4.0 + 14.0 * cl, 3.2, 0.3F, dir);
+      // 3. in the sky: one wide circle around L-Drago, then the S of the anime
+      Vec3[] ring = DragonSpirit.orbit(n, c0, t, 7.5, 1.5, -2.5, 0.92, 0.2F, dir);
       Vector3f r = new Quaternionf(cam).transform(new Vector3f(1.0F, 0.0F, 0.0F));
       Vec3 right = new Vec3(r.x, 0.0, r.z);
       right = right.lengthSqr() < 1.0E-4 ? new Vec3(1.0, 0.0, 0.0) : right.normalize();
@@ -335,34 +362,55 @@ public final class LDragoFx {
       float size;
       float jaw;
       float fire = 0.0F;
+      float blaze = 1.8F;
       Vec3 look = target;
-      if (at < LDragoEntity.SD_SKY - 6) {
-         spine = rise;
+      if (at < LDragoEntity.SD_RISE) {
+         spine = ground;
+         size = Mth.lerp(g, 0.9F, 1.4F);
+         jaw = 0.3F + 0.2F * Mth.sin(t * 0.4F);
+         look = null;
+         // the eruption sets it ablaze
+         blaze = at >= LDragoEntity.SD_ERUPT ? 2.4F : 1.6F;
+      } else if (at < LDragoEntity.SD_SKY - 4) {
+         spine = DragonSpirit.blend(ground, climb, (at - LDragoEntity.SD_RISE) / 6.0F);
          size = 1.6F;
          jaw = 0.35F;
-         look = head.add(0.0, 10.0, 0.0);
-      } else if (at < LDragoEntity.SD_DIVE) {
-         float f = (at - (LDragoEntity.SD_SKY - 6)) / 14.0F;
-         spine = DragonSpirit.blend(rise, sky, f);
-         size = Mth.lerp(Mth.clamp(f, 0.0F, 1.0F), 1.6F, 3.4F);
+         look = null;
+         blaze = 2.2F;
+      } else if (at < LDragoEntity.SD_SKY + 22) {
+         float f = (at - (LDragoEntity.SD_SKY - 4)) / 10.0F;
+         spine = DragonSpirit.blend(climb, ring, f);
+         size = Mth.lerp(Mth.clamp(f, 0.0F, 1.0F), 1.6F, 3.0F);
          float roar = Mth.clamp(1.0F - Math.abs(at - (LDragoEntity.SD_SKY + 14)) / 10.0F, 0.0F, 1.0F);
+         jaw = Math.max(0.3F, roar);
+         fire = roar * 0.4F;
+         look = null;
+         blaze = 2.0F + roar * 0.6F;
+      } else if (at < LDragoEntity.SD_DIVE) {
+         float f = (at - (LDragoEntity.SD_SKY + 22)) / 12.0F;
+         spine = DragonSpirit.blend(ring, sky, f);
+         size = Mth.lerp(Mth.clamp(f, 0.0F, 1.0F), 3.0F, 3.4F);
          float roar2 = Mth.clamp(1.0F - Math.abs(at - (LDragoEntity.SD_DIVE - 10)) / 6.0F, 0.0F, 1.0F);
-         jaw = Math.max(0.25F + 0.1F * Mth.sin(t * 0.3F), Math.max(roar, roar2));
+         jaw = Math.max(0.25F + 0.1F * Mth.sin(t * 0.3F), roar2);
          fire = roar2 * 0.6F;
+         blaze = 2.0F + roar2 * 0.8F;
       } else {
          Vec3 vel = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
-         Vec3 dir = vel.lengthSqr() > 0.01 ? vel.normalize() : (target != null ? target.subtract(head) : new Vec3(0.0, -1.0, 0.0));
-         if (dir.lengthSqr() < 1.0E-4) {
-            dir = new Vec3(0.0, -1.0, 0.0);
+         Vec3 d = vel.lengthSqr() > 0.01 ? vel.normalize() : (target != null ? target.subtract(head) : new Vec3(0.0, -1.0, 0.0));
+         if (d.lengthSqr() < 1.0E-4) {
+            d = new Vec3(0.0, -1.0, 0.0);
          }
-         Vec3[] dive = DragonSpirit.corkscrew(n, head, dir, t, 18.0, 3.4);
+         Vec3[] dive = DragonSpirit.corkscrew(n, head, d, t, 18.0, 3.4);
          spine = DragonSpirit.blend(sky, dive, (at - LDragoEntity.SD_DIVE) / 6.0F);
          size = 2.6F;
          jaw = 0.85F;
          fire = 0.5F;
-         look = head.add(dir.scale(5.0));
+         blaze = 2.8F;
+         look = head.add(d.scale(5.0));
       }
+      DragonSpirit.blaze = blaze;
       DragonSpirit.render(pose, buf, cam, spine, size, t, alpha, jaw, fire, look);
+      DragonSpirit.blaze = 1.0F;
       if (at >= LDragoEntity.SD_SKY - 6 && at < LDragoEntity.SD_DIVE + 4) {
          // the sky glows with it
          VertexConsumer vc = Fx.buf(buf, Fx.FLARE);

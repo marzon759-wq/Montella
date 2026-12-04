@@ -179,6 +179,8 @@ public final class BeyFx {
       }
 
       SpecialClashFx.render(e, partial, t, ex, ey, ez, pose, buf, cam);
+      e.auraCol = glowCol;
+      BladerAura.render(e, partial, t, ex, ey, ez, pose, buf, cam, glowCol);
       XtremeFx.render(e, partial, t, ex, ey, ez, pose, buf, cam);
    }
 

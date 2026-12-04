@@ -227,6 +227,20 @@ public final class BeyMesh {
       }
    }
 
+   /** Bottom and top of the track (spin track) in mesh units, where the parts above it start. */
+   public float[] trackSpan(Loadout lo) {
+      this.split();
+      if (lo == null || this.stockBottom(lo)) {
+         String[] st = BeyPart.stock(this.kind);
+         BeyPart stockTip = BeyPart.get(st[4]);
+         float tipTop = stockTip == null ? 0.36F : PartLathe.tipTop(stockTip.tip());
+         return new float[]{tipTop, Math.max(tipTop + 0.05F, this.wheelBottom)};
+      }
+      BeyPart tip = lo.get(PartType.TIP);
+      float b = tip == null ? 0.05F : PartLathe.tipTop(tip.tip());
+      return new float[]{b, Math.max(b + 0.05F, PartLathe.wheelBottom(lo))};
+   }
+
    public float lift(Loadout lo) {
       return lo != null && !this.stockBottom(lo) ? PartLathe.wheelBottom(lo) - this.wheelBottom : 0.0F;
    }

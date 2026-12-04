@@ -340,7 +340,8 @@ public final class BeyRig {
     */
    public void apply(GeoBone root, GeoBone tilt, GeoBone spinBone, GeoBone tipLag) {
       if (root != null) {
-         root.setPosY((this.lift + this.jitter) * 16.0F);
+         // never below the floor: the bey always rides on top of the stadium, even while it "digs in"
+         root.setPosY((Math.max(0.0F, this.lift) + Math.abs(this.jitter)) * 16.0F);
       }
       if (tilt != null) {
          float tilt0 = (float)Math.sqrt((double)(this.tx * this.tx + this.tz * this.tz));

@@ -204,6 +204,13 @@ public class BeybladeEntity extends GeoBeyBase {
    public float precessO;
    public int clientAbility;
    public int clientAbilityStart = -1000;
+   /** Client: when the blader's mana aura last broke out, and its colour (the bey's glow). */
+   public int auraTime = -1000;
+   public float[] auraCol = {0.5F, 0.8F, 1.0F};
+   /** Client: the last mode change (parts lift, turn to the new mode and click back in). */
+   public int modeTime = -1000;
+   public int modeFrom = -1;
+   public int lastMode = -1;
    public int clientStateStart;
    public double abilityX;
    public double abilityY;
@@ -3056,6 +3063,19 @@ public class BeybladeEntity extends GeoBeyBase {
    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
       super.onSyncedDataUpdated(key);
       if (this.level() != null && this.level().isClientSide()) {
+         if (DATA_MODE.equals(key)) {
+            int m = this.getMode();
+            if (this.lastMode >= 0 && m != this.lastMode && this.tickCount > 2) {
+               this.modeFrom = this.lastMode;
+               this.modeTime = this.tickCount;
+               for (int i = 0; i < 16; i++) {
+                  double a = i * Math.PI * 2.0 / 16.0;
+                  this.level().addParticle(ParticleTypes.ELECTRIC_SPARK, this.getX() + Math.cos(a) * 0.35, this.getY() + 0.45, this.getZ() + Math.sin(a) * 0.35,
+                     Math.cos(a) * 0.12, 0.08, Math.sin(a) * 0.12);
+               }
+            }
+            this.lastMode = m;
+         }
          if (DATA_SCLASH.equals(key) && this.getSpecialClashPartner() >= 0) {
             this.sclashClientStart = this.tickCount;
          }

@@ -13,6 +13,7 @@ public final class ClientHooks {
 
    public static void tipFx(BeybladeEntity e) {
       TipFx.tick(e);
+      BladerAura.tick(e, e.auraCol);
    }
 
    public static void clash(BeybladeEntity e, boolean heavy) {
@@ -26,5 +27,6 @@ public final class ClientHooks {
 
    public static void special(BeybladeEntity e, int ability) {
       CutIn.show(e, ability);
+      BladerAura.start(e);
    }
 }

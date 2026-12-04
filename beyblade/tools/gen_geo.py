@@ -349,6 +349,17 @@ def main():
     os.makedirs(an_dir, exist_ok=True)
     with open(os.path.join(geo_dir, 'beyblade.geo.json'), 'w') as f:
         json.dump(geo(), f, indent=1)
+    # the bey never goes below the floor: no keyframe may push the whole bey (motion bone) down
+    # (a burst throws the parts apart, that one may)
+    for k, v in A.items():
+        if k == 'burst':
+            continue
+        pos = v['bones'].get('motion', {}).get('position')
+        if isinstance(pos, dict):
+            for key in pos.values():
+                vec = key.get('post') if isinstance(key, dict) else key
+                if isinstance(vec, list) and len(vec) == 3 and vec[1] < 0:
+                    vec[1] = 0.0
     data = {'format_version': '1.8.0', 'animations': {'animation.beyblade.' + k: v for k, v in A.items()}}
     with open(os.path.join(an_dir, 'beyblade.animation.json'), 'w') as f:
         json.dump(data, f, indent=1)

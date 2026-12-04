@@ -95,6 +95,14 @@ public final class AutoTest {
          this.dragonScenario();
          return;
       }
+      if ("update".equals(System.getProperty("libra.autotest"))) {
+         this.updateScenario();
+         return;
+      }
+      if ("floor".equals(System.getProperty("libra.autotest"))) {
+         this.floorScenario();
+         return;
+      }
       if ("soar".equals(System.getProperty("libra.autotest"))) {
          this.soarScenario();
          return;
@@ -210,6 +218,82 @@ public final class AutoTest {
       this.wait(14, "dragon_roar_b");
       this.wait(14, "dragon_roar_c");
       this.wait(20, "END");
+   }
+
+   /** Mode change of the parts, the blader's mana aura, and L-Drago's dragon circling it. */
+   private void updateScenario() {
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 13000", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]",
+         "summon librabeyblade:stadium 0.5 -60 -14.5");
+      // 1. mode change, close up on a still L-Drago
+      this.cmd(10, null, "tp @a 0.5 -58.6 -13.0 180 45", "summon librabeyblade:ldrago 0.5 -58 -14.5 {Frozen:1b,Tags:[\"m\"]}");
+      this.client(1, null, mc -> mc.options.fov().set(30));
+      this.wait(25, "mode_before");
+      this.server(1, null, s -> each(s, "m", b -> b.setMode(b.getMode() + 1)));
+      this.wait(4, "mode_lift");
+      this.wait(5, "mode_turn");
+      this.wait(5, "mode_drop");
+      this.wait(14, "mode_after");
+      this.server(1, null, s -> each(s, "m", b -> b.setMode(b.getMode() + 1)));
+      this.wait(8, "mode2_turn");
+      this.wait(20, "mode2_after");
+      // 2. the blader's aura: L-Drago launched by the player, seen from behind the player
+      this.client(1, null, mc -> mc.options.fov().set(70));
+      this.cmd(2, null, "kill @e[type=!player,type=!librabeyblade:stadium]", "gamemode creative @a", "tp @a -10.5 -60 -3.5 -135 14");
+      this.client(2, null, mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+      this.server(2, null, s -> {
+         net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+         BeybladeEntity b = BeybladeEntity.launch(com.krolasyon.beyblade.registry.ModEntities.LDRAGO.get(), s.overworld(), p,
+            new ItemStack(com.krolasyon.beyblade.registry.ModItems.LDRAGO.get()), new Vec3(-2.5, -58.0, -11.5), Vec3.ZERO, 1.0F);
+         b.addTag("a");
+      });
+      this.cmd(2, null, "summon librabeyblade:common 3.5 -58 -15 {Variant:2}");
+      this.wait(30, null);
+      this.force(1);
+      this.wait(4, "aura_burst");
+      this.wait(12, "aura_full");
+      this.wait(20, "awaken_dragon");
+      this.force(2);
+      this.wait(20, "vortex_a");
+      this.wait(14, "vortex_b");
+      this.force(5);
+      this.wait(25, "roar_a");
+      this.wait(20, "roar_b");
+      this.wait(40, null);
+      // 3. Soaring Destruction: the dragon circles L-Drago on the ground, up the column and in the sky
+      this.cmd(1, null, "gamemode spectator @a", "tp @a -6.5 -56.0 -6.5 -135 32");
+      this.force(3);
+      this.wait(12, "soar_ground_a");
+      this.wait(10, "soar_ground_b");
+      this.wait(10, "soar_erupt");
+      this.cmd(1, null, "tp @a -14.0 -60 0.0 -135 -20");
+      this.wait(10, "soar_climb");
+      this.wait(20, "soar_climb_b");
+      this.wait(14, "soar_ring_a");
+      this.wait(12, "soar_ring_b");
+      this.wait(16, "soar_sky");
+      this.wait(30, "soar_end");
+      this.client(1, null, mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+      this.wait(5, "END");
+   }
+
+   /** Beys standing in the bowl seen from the floor: they must sit on it, not in it. */
+   private void floorScenario() {
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 5000", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]",
+         "summon librabeyblade:stadium 0.5 -60 -14.5");
+      this.cmd(10, null, "tp @a 0.5 -59.0 -6.0 180 6", "summon librabeyblade:ldrago 0.5 -58 -14.5 {Frozen:1b}", "summon librabeyblade:pegasus 3.5 -58 -14.5 {Frozen:1b}",
+         "summon librabeyblade:leone 6.5 -57 -14.5 {Frozen:1b}", "summon librabeyblade:libra 9.0 -57 -14.5 {Frozen:1b}", "summon librabeyblade:eagle -2.5 -58 -14.5 {Frozen:1b}",
+         "summon librabeyblade:tempo -5.5 -57 -14.5 {Frozen:1b}");
+      this.wait(30, "floor_frozen");
+      this.cmd(1, null, "tp @a 0.5 -59.2 -10.5 180 4");
+      this.wait(3, "floor_close");
+      this.cmd(2, null, "kill @e[type=!player,type=!librabeyblade:stadium]", "tp @a 0.5 -59.0 -6.0 180 6",
+         "summon librabeyblade:ldrago 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:pegasus 4.5 -58 -14.5", "summon librabeyblade:leone -4.5 -58 -14.5",
+         "summon librabeyblade:libra 0.5 -58 -19.5");
+      this.wait(20, "floor_spin_a");
+      this.wait(20, "floor_spin_b");
+      this.wait(30, "floor_spin_c");
+      this.wait(40, "floor_spin_d");
+      this.wait(10, "END");
    }
 
    /** L-Drago's Dragon Emperor Soaring Destruction, phase by phase. */
