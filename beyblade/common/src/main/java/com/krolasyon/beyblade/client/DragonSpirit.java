@@ -228,41 +228,52 @@ public final class DragonSpirit {
          }
       }
       float hs = size * 1.45F;
-      VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(SCALES));
-      body(vc, m, nm, spine, nor, bin, rad, alpha, 1.0F, false);
-      head(vc, null, m, nm, spine[0], fwd, hup, hs, alpha, jaw, t);
-      // legs, fins, horns and teeth on the plain white texture
-      VertexConsumer wv = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
-      legs(wv, m, nm, spine, tan, nor, bin, rad, alpha, t, size);
-      head(null, wv, m, nm, spine[0], fwd, hup, hs, alpha, jaw, t);
-      horns(wv, m, nm, spine[0], fwd, hup, hs, alpha);
+      boolean geo = GeoDragon.ready();
+      if (geo) {
+         // the GeckoLib model of the anime's fire dragon
+         GeoDragon.render(pose, buf, spine, tan, nor, rad, fwd, hup, hs, size, alpha, jaw, t);
+         m = pose.last().pose();
+         nm = pose.last().normal();
+      } else {
+         VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(SCALES));
+         body(vc, m, nm, spine, nor, bin, rad, alpha, 1.0F, false);
+         head(vc, null, m, nm, spine[0], fwd, hup, hs, alpha, jaw, t);
+         // legs, fins, horns and teeth on the plain white texture
+         VertexConsumer wv = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
+         legs(wv, m, nm, spine, tan, nor, bin, rad, alpha, t, size);
+         head(null, wv, m, nm, spine[0], fwd, hup, hs, alpha, jaw, t);
+         horns(wv, m, nm, spine[0], fwd, hup, hs, alpha);
+      }
       // glow shell, eyes, whiskers, fire (additive)
       VertexConsumer gv = Fx.buf(buf, Fx.SOFT);
-      body(gv, m, nm, spine, nor, bin, scaled(rad, 1.45F), alpha * 0.45F, 1.0F, true);
+      body(gv, m, nm, spine, nor, bin, scaled(rad, 1.45F), alpha * (geo ? 0.22F : 0.45F), 1.0F, true);
       Vec3 side = fwd.cross(hup).normalize();
       Vec3 eyeBase = spine[0].add(fwd.scale(0.42 * hs)).add(hup.scale(0.2 * hs));
       VertexConsumer ev = Fx.buf(buf, Fx.FLARE);
       float blink = 0.85F + 0.15F * Mth.sin(t * 0.7F);
       for (int sd = -1; sd <= 1; sd += 2) {
          // the white-hot eye of the anime, in a yellow halo
-         Vec3 e = eyeBase.add(side.scale(0.2 * size * sd));
-         Fx.billboard(ev, pose, cam, e.x, e.y, e.z, 0.42F * hs, t * 3.0F, Fx.c(1.0F, 0.8F, 0.2F, 1.3F * alpha * blink));
-         Fx.billboard(ev, pose, cam, e.x, e.y, e.z, 0.2F * hs, -t * 5.0F, Fx.c(1.0F, 1.0F, 1.0F, 1.8F * alpha));
+         Vec3 e = geo ? GeoDragon.eye(spine[0], fwd, hup, hs, sd) : eyeBase.add(side.scale(0.2 * size * sd));
+         float es = geo ? 0.75F : 1.0F;
+         Fx.billboard(ev, pose, cam, e.x, e.y, e.z, 0.42F * hs * es, t * 3.0F, Fx.c(1.0F, 0.8F, 0.2F, 1.3F * alpha * blink));
+         Fx.billboard(ev, pose, cam, e.x, e.y, e.z, 0.2F * hs * es, -t * 5.0F, Fx.c(1.0F, 1.0F, 1.0F, 1.8F * alpha));
       }
       whiskers(buf, m, spine[0], fwd, hup, side, hs, alpha, t);
       // fire: the crest down the back, the mane, the tail tuft and flames licking off the body
       VertexConsumer fv = Fx.buf(buf, Fx.WISP);
-      crest(fv, m, spine, tan, nor, rad, alpha, t);
-      mane(fv, m, spine[0], fwd, hup, side, hs, alpha, t);
+      // the GeckoLib model has its own flame plates and mane, so the drawn fire is lighter over it
+      float fa = geo ? alpha * 0.6F : alpha;
+      crest(fv, m, spine, tan, nor, rad, fa, t);
+      mane(fv, m, spine[0], fwd, hup, side, hs, fa, t);
       tailTuft(fv, m, spine, tan, nor, bin, rad, size, alpha, t);
-      flankFire(fv, m, spine, tan, nor, bin, rad, alpha, t);
+      flankFire(fv, m, spine, tan, nor, bin, rad, fa, t);
       VertexConsumer lv = Fx.buf(buf, Fx.FLARE);
-      licks(lv, pose, cam, spine, nor, bin, rad, size * blaze, alpha, t);
+      licks(lv, pose, cam, spine, nor, bin, rad, size * blaze, fa, t);
       if (blaze > 1.2F) {
          licks(lv, pose, cam, spine, bin, nor, rad, size * blaze * 0.8F, alpha * 0.8F, t + 37.0F);
       }
       Fx.billboard(lv, pose, cam, spine[0].x + hup.x * 0.3 * hs, spine[0].y + hup.y * 0.3 * hs, spine[0].z + hup.z * 0.3 * hs, 3.2F * hs * (0.6F + 0.4F * blaze), t * 2.0F,
-         Fx.c(1.0F, 0.45F, 0.08F, 0.5F * alpha));
+         Fx.c(1.0F, 0.45F, 0.08F, (geo ? 0.18F : 0.5F) * alpha));
       if (fire > 0.01F) {
          breath(buf, pose, cam, spine[0].add(fwd.scale(1.1 * hs)), fwd, hs, fire * alpha, t);
       }

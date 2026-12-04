@@ -1,4 +1,4 @@
-# Beyblade Metal Fight (librabeyblade) — 2.5.0
+# Beyblade Metal Fight (librabeyblade) — 2.6.0
 
 Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
@@ -6,8 +6,20 @@ Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
 1. Forge + **GeckoLib** (Forge sürümü, aynı Minecraft sürümü için) kur.
 2. `dist/` içinden doğru jar'ı `mods/` klasörüne at:
-   - `beyblade_mod-1.20.1-forge-2.5.0.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
-   - `beyblade_mod-1.21.1-forge-2.5.0.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+   - `beyblade_mod-1.20.1-forge-2.6.0.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
+   - `beyblade_mod-1.21.1-forge-2.6.0.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+
+## 2.6: GeckoLib ejderha, serbest uçuş, dev hortum
+
+- **L-Drago ejderhası GeckoLib modeli:** `geo/ldrago_dragon.geo.json` (kafa + açılan çene, altın alev yele, beyaz
+  parlayan gözler, dişler, boynuzlar, pullu yuvarlak gövde halkaları, sırt ve yan alev plakaları, pençeli bacaklar,
+  alevli kuyruk) ve 256x256 pürüzsüz doku. Model her karede omurga boyunca yerleştirilir.
+- **Serbest dolaşma + dalgalı saldırı:** özel hamlelerde ejderha beyin üzerinde serbestçe süzülür; gövde kafanın
+  geçtiği yolu izler (gerçek yılan gibi) ve üzerinde yüzme dalgası koşar. Saldırıda rakibe dalgalı bir yay çizerek
+  atılır, sonra geri çekilip dolaşmaya devam eder. Gövde zemine gömülmez.
+- **Leone hortumları:** dev hortum ve kafes sütunları daha büyük; merkez çizgisi yukarı doğru koşan tirbuşon dalga
+  ile kırbaç gibi kıvrılır, hortum boyunca rüzgar şişkinlikleri yükselir, daha fazla dilimle daha yumuşak.
+- **Küçük HUD:** soldaki yetenek paneli %55 boyutunda, daha şeffaf.
 
 ## 2.3: yazısız ekran, daha seyrek özel hamleler
 

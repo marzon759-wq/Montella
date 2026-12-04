@@ -324,7 +324,7 @@ public final class LeoneFx {
          }
 
          for (int i = 0; i < 4; i++) {
-            twister(pose, buf, pil[i], H, t, i, fade, 0.55F, 5.75F, 1.0F, 22, 2.0F);
+            twister(pose, buf, pil[i], H * 1.2F, t, i, fade, 0.65F, 7.0F, 1.2F, 24, 2.0F);
          }
 
          if (at >= 8.400001F) {
@@ -356,9 +356,9 @@ public final class LeoneFx {
          float form = easeOut(ca / 16.0F);
          float fade = ca > 205.0F ? Math.max(0.0F, 1.0F - (ca - 205.0F) / 45.0F) : 1.0F;
          if (!(fade <= 0.0F)) {
-            float H = 70.0F * form * (0.5F + 0.5F * fade);
+            float H = 86.0F * form * (0.5F + 0.5F * fade);
             Vec3 base = new Vec3(e.cageX - ex, e.cageY - ey - 0.05, e.cageZ - ez);
-            twister(pose, buf, base, H, t, 0, fade, 3.2F, 22.0F, 4.0F, 44, 6.0F);
+            twister(pose, buf, base, H, t, 0, fade, 3.8F, 28.0F, 4.6F, 48, 6.0F);
             if (ca >= 9.6F) {
                Matrix4f m = pose.last().pose();
                Vec3 c = base.add(0.0, 1.2, 0.0);
@@ -372,7 +372,7 @@ public final class LeoneFx {
                   Fx.ringAround(vc, m, c, axis, 1.0F, 1.35F, 40, k(GREY_LIGHT, 0.7F * fade), t * 0.05F);
                }
 
-               emblem(buf, pose, cam, base.x, base.y + 14.0, base.z, 7.0F * form, 0.9F * fade);
+               emblem(buf, pose, cam, base.x, base.y + 16.0, base.z, 8.0F * form, 0.9F * fade);
             }
          }
       }
@@ -382,20 +382,29 @@ public final class LeoneFx {
       PoseStack pose, MultiBufferSource buf, Vec3 base, float H, float t, int seed, float fade, float baseR, float topR, float swayK, int SEG, float tile
    ) {
       if (!(H < 0.2F)) {
-         int SL = 26;
+         int SL = 40;
          float[][] cx = new float[SL + 1][3];
          float[] rad = new float[SL + 1];
 
          for (int j = 0; j <= SL; j++) {
             float f = (float)j / (float)SL;
             float h = f * H;
-            float sway = Mth.sin(t * 0.11F + (float)seed * 1.9F) * 1.1F * f * f * swayK;
-            float wig = Mth.sin(h * 0.55F / swayK - t * 0.32F + (float)seed) * 0.45F * f * swayK;
-            float wig2 = Mth.cos(h * 0.42F / swayK - t * 0.27F + (float)seed * 2.3F) * 0.45F * f * swayK;
-            cx[j][0] = (float)base.x + sway + wig;
+            // a slow lean of the whole funnel
+            float sway = Mth.sin(t * 0.07F + (float)seed * 1.9F) * 1.3F * f * f * swayK;
+            float swayZ = Mth.cos(t * 0.055F + (float)seed * 1.3F) * 0.9F * f * f * swayK;
+            // a corkscrew wave running up the funnel like a whipped rope, wider toward the top
+            float amp = swayK * (0.22F + 0.9F * (float)Math.pow((double)f, 1.25));
+            float ph = h * 0.34F / swayK - t * 0.21F + (float)seed;
+            float wig = Mth.cos(ph) * amp * 0.75F;
+            float wig2 = Mth.sin(ph * 0.92F + 0.6F) * amp * 0.6F;
+            // and a faster ripple on top of it
+            float rip = Mth.sin(h * 0.9F / swayK - t * 0.45F + (float)seed * 2.3F) * 0.16F * swayK * f;
+            cx[j][0] = (float)base.x + sway + wig + rip;
             cx[j][1] = (float)base.y + h;
-            cx[j][2] = (float)base.z + sway * 0.6F + wig2;
-            rad[j] = (baseR + (float)Math.pow((double)f, 1.5) * (topR - baseR) + 0.12F * baseR * Mth.sin(t * 0.7F + (float)j)) * (0.6F + 0.4F * fade);
+            cx[j][2] = (float)base.z + swayZ + wig2 - rip * 0.5F;
+            // bulges of wind travelling up the funnel
+            float bulge = 1.0F + 0.13F * Mth.sin(h * 0.42F / swayK - t * 0.36F + (float)seed) + 0.06F * Mth.sin(t * 0.7F + (float)j * 1.3F);
+            rad[j] = (baseR + (float)Math.pow((double)f, 1.6) * (topR - baseR)) * bulge * (0.6F + 0.4F * fade);
          }
 
          Matrix4f m = pose.last().pose();

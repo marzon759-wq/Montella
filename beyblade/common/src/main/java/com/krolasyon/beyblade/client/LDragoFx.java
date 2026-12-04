@@ -59,66 +59,93 @@ public final class LDragoFx {
       } else {
          alpha = 0.85F;
       }
-      double radius = 2.4;
-      double height = 3.4;
+      // the dragon flies freely over L-Drago; when it attacks it swims at the rival in waves
+      DragonPath path = e.dragonPath instanceof DragonPath dp ? dp : new DragonPath();
+      e.dragonPath = path;
+      int key = ab == 0 ? -2 : e.clientAbilityStart;
+      if (path.owner() != key) {
+         path.reset();
+         path.owner(key);
+      }
       float size = 1.15F;
-      float jaw = 0.1F + 0.15F * Mth.sin(t * 0.2F) * Mth.sin(t * 0.2F);
+      float jaw = 0.2F + 0.15F * Mth.sin(t * 0.2F) * Mth.sin(t * 0.2F);
       float fire = 0.0F;
-      float lunge = 0.0F;
-      float speed = 0.13F;
       float blaze = 1.35F;
+      float strike = 0.0F;
+      float dir = (float)e.spinDir();
       net.minecraft.world.entity.Entity tg = e.level().getEntity(e.getTargetId());
-      Vec3 target = tg == null ? null : new Vec3(Mth.lerp(partial, tg.xo, tg.getX()) - ex, Mth.lerp(partial, tg.yo, tg.getY()) - ey + 0.5, Mth.lerp(partial, tg.zo, tg.getZ()) - ez);
       switch (ab) {
          case LDragoEntity.DR_VORTEX -> {
-            // it races round L-Drago, pulling the rival's spin into the vortex
-            radius = 3.0;
-            height = 3.2;
-            speed = 0.26F;
-            blaze = 1.7F;
-            jaw = 0.35F + 0.25F * Mth.sin(t * 0.3F);
-         }
-         case LDragoEntity.DR_METEOR -> {
-            size = 1.2F;
-            radius = 2.4;
-            height = 5.0;
-            jaw = 0.5F;
+            strike = at > 14.0F ? strikeWave((at - 14.0F) % 40.0F / 40.0F) : 0.0F;
+            blaze = 1.6F;
          }
          case LDragoEntity.DR_CLAW -> {
-            lunge = 0.5F + 0.5F * Mth.sin(at * 0.45F);
-            jaw = 0.3F + 0.5F * lunge;
-            speed = 0.18F;
-            blaze = 1.6F + 0.4F * lunge;
+            strike = at > 4.0F ? strikeWave((at - 4.0F) % 26.0F / 26.0F) : 0.0F;
+            blaze = 1.6F + 0.4F * strike;
          }
          case LDragoEntity.DR_ROAR -> {
             size = 1.45F;
-            radius = 2.8;
-            height = 6.5;
-            float k = Mth.clamp((at - 18.0F) / 10.0F, 0.0F, 1.0F) * Mth.clamp((dur - 12.0F - at) / 8.0F, 0.0F, 1.0F);
-            lunge = 0.85F * k;
-            jaw = 0.25F + 0.75F * k;
-            fire = k;
-            // it winds up round L-Drago faster and faster, then strikes
-            speed = 0.12F + 0.14F * Mth.clamp(at / 18.0F, 0.0F, 1.0F) * (1.0F - k);
-            blaze = 1.8F + 0.8F * k;
+            strike = Mth.clamp((at - 18.0F) / 10.0F, 0.0F, 1.0F) * Mth.clamp((dur - 12.0F - at) / 8.0F, 0.0F, 1.0F);
+            fire = strike;
+            blaze = 1.8F + 0.8F * strike;
          }
          default -> {
-            // awakening: rears up and roars once
+            // awakening: it rears up and roars now and then
             float r = buffOn ? Mth.clamp(1.0F - (float)Math.abs((t % 120.0F) - 20.0F) / 20.0F, 0.0F, 1.0F) : 0.0F;
             jaw = Math.max(jaw, r);
             fire = r * 0.35F;
-            speed = 0.15F;
             blaze = 1.4F + 0.5F * r;
          }
       }
-      Vec3[] spine = DragonSpirit.coil(46, 0.0, 0.0, 0.0, t, radius, height, (float)e.spinDir(), target, lunge, speed);
-      DragonSpirit.blaze = blaze;
-      DragonSpirit.render(pose, buf, cam, spine, size, t, alpha, jaw, fire, target);
-      DragonSpirit.blaze = 1.0F;
-      if (ab > 0 && alpha > 0.05F) {
-         // a ring of fire on the ground under the circling dragon
-         flameRing(buf, pose.last().pose(), 0.0, 0.02, 0.0, radius * 0.9, 0.0, Math.PI * 2.0, 0.5 + 0.35 * (blaze - 1.0), t, alpha * 0.7F);
+      if (tg == null) {
+         strike = 0.0F;
       }
+      // free flight: wide, lazy loops over the bey, dipping and climbing
+      double a = t * 0.055 * dir;
+      double rr = 3.0 + 0.9 * Math.sin(t * 0.031);
+      Vec3 roam = new Vec3(
+         ex + rr * Math.cos(a) + 1.3 * Math.cos(t * 0.17 + 1.0),
+         ey + 3.4 + 1.4 * Math.sin(t * 0.047) + 0.5 * Math.sin(t * 0.13),
+         ez + rr * Math.sin(a) + 1.3 * Math.sin(t * 0.15)
+      );
+      Vec3 head = roam;
+      Vec3 lookAt = null;
+      if (strike > 0.0F) {
+         Vec3 tp = new Vec3(Mth.lerp(partial, tg.xo, tg.getX()), Mth.lerp(partial, tg.yo, tg.getY()) + 0.5, Mth.lerp(partial, tg.zo, tg.getZ()));
+         Vec3 d = tp.subtract(roam);
+         Vec3 perp = new Vec3(d.z, 0.0, -d.x);
+         perp = perp.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : perp.normalize();
+         float f = strike * strike * (3.0F - 2.0F * strike);
+         // an S-shaped run at the rival: the waves die out as it closes in
+         head = roam.lerp(tp, f).add(perp.scale(Mth.sin(f * Mth.PI * 3.0F) * 1.8 * (1.0F - f))).add(0.0, Mth.sin(f * Mth.PI * 2.0F) * 0.9 * (1.0F - f), 0.0);
+         lookAt = tp;
+         jaw = Math.max(jaw, 0.3F + 0.7F * f);
+         fire = Math.max(fire, 0.3F * f);
+      }
+      Vec3 origin = new Vec3(ex, ey, ez);
+      Vec3[] spine = path.spine(head, origin.add(0.0, 0.4, 0.0), origin, 46, 13.0 * size, t, 0.32 * size);
+      // the body glides over the bowl, it never sinks into it
+      for (int i = 3; i < spine.length; i++) {
+         double floor = 0.55 * size;
+         if (spine[i].y < floor) {
+            spine[i] = new Vec3(spine[i].x, floor - (floor - spine[i].y) * 0.15, spine[i].z);
+         }
+      }
+      Vec3 look = lookAt != null ? lookAt.subtract(origin) : spine[0].add(spine[0].subtract(spine[3]).scale(3.0));
+      DragonSpirit.blaze = blaze;
+      DragonSpirit.render(pose, buf, cam, spine, size, t, alpha, jaw, fire, look);
+      DragonSpirit.blaze = 1.0F;
+   }
+
+   /** A strike over one period (0..1): out at the rival, a moment there, then back. */
+   private static float strikeWave(float ph) {
+      if (ph < 0.38F) {
+         return ph / 0.38F;
+      }
+      if (ph < 0.5F) {
+         return 1.0F;
+      }
+      return Math.max(0.0F, 1.0F - (ph - 0.5F) / 0.38F);
    }
 
    private static float[] k(float[] c, float k) {

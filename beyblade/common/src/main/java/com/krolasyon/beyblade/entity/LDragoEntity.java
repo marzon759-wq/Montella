@@ -45,6 +45,8 @@ public class LDragoEntity extends BeybladeEntity {
    public static final int SD_SKY = 62;
    public static final int SD_DIVE = 104;
    public static final double SD_HEIGHT = 22.0;
+   /** Client: the free flying dragon's path (client.DragonPath). */
+   public Object dragonPath;
    public int blastTime = -1000;
    public int sdShake;
    public double blastX;

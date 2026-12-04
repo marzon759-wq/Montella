@@ -22,6 +22,8 @@ public class LibraHud {
    private static final ResourceLocation ICON_PEGASUS = V.rl("librabeyblade", "textures/item/pegasus_icon.png");
    private static final int[] PG_COLORS = new int[]{-6235905, -9391873, -3968, -10436353, -1};
    private static final int[] DR_COLORS = new int[]{-49056, -2080608, -30166, -53168, -20416};
+   /** Size of the panel on screen (it used to be full size in the middle of the left edge). */
+   private static final float SCALE = 0.55F;
    private static final int[] MODE_COLORS = new int[]{-40880, -10444545, -9371760, -12208};
    private static final int[] AB_COLORS = new int[]{-9633894, -10682448, -30166, -8716304, -11686};
 
@@ -37,9 +39,14 @@ public class LibraHud {
 
          if (bey != null) {
             Font font = mc.font;
-            int x = 8;
-            int y = height / 2 - 66;
-            g.fill(x - 4, y - 4, x + 168, y + 174, -2013265920);
+            // a small panel in the top left corner, out of the way of the battle
+            float sc = SCALE;
+            g.pose().pushPose();
+            g.pose().translate(3.0F, 3.0F, 0.0F);
+            g.pose().scale(sc, sc, 1.0F);
+            int x = 4;
+            int y = 4;
+            g.fill(x - 4, y - 4, x + 168, y + 174, 0x66000000);
             boolean tempo = bey.kindId().equals("tempo");
             boolean variares = bey.kindId().equals("variares");
             boolean beffal = bey.kindId().equals("beffal");
@@ -197,6 +204,7 @@ public class LibraHud {
             } else if (bey.isLifeAfterDeath()) {
                g.drawString(font, Component.translatable("hud.librabeyblade.lad"), x, ay, -10420336, true);
             }
+            g.pose().popPose();
          }
       }
    }
