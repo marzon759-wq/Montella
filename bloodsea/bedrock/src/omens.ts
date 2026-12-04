@@ -1,7 +1,7 @@
 // Omens: between the chapters the sea does things it never explains. A ship's bell far off, blood falling as rain,
 // a moan from below, a woman's whisper behind you, lanterns that go out when looked at, the sun forgetting to be a
 // sun - and a raft like yours with a man like you standing on it, watching.
-import { world, Player, Entity, Vector3 } from "@minecraft/server";
+import { system, world, Player, Entity, Vector3 } from "@minecraft/server";
 import { st, SURFACE, TOP, sfx, cmd, particle, isDay, later, setAnim, flatDist, yawTo, local } from "./util";
 import { say } from "./ui";
 import { eye } from "./watcher";
@@ -75,9 +75,7 @@ function run(o: string, p: Player, s: OState): void {
         }
         case "rain":
             s.rainT = 1100;
-            cmd(p, "weather rain 1100");
             later(80, () => say(p, "omen.rain"));
-            later(1100, () => cmd(p, "weather clear"));
             break;
         case "blink":
             eye(p, 60);
@@ -147,8 +145,8 @@ export function tickRain(): void {
     for (const p of world.getAllPlayers()) {
         const s = STATES.get(p.id);
         if (!s || s.rainT <= 0) continue;
-        for (let i = 0; i < 6; i++)
-            particle(p.dimension, "minecraft:falling_dust_red_sand_particle", { x: p.location.x + (Math.random() - 0.5) * 20, y: p.location.y + 6 + Math.random() * 6, z: p.location.z + (Math.random() - 0.5) * 20 });
+        // a shower of blood around you, laid down once a second (each burst lasts a second)
+        if (system.currentTick % 20 === 0) particle(p.dimension, "bloodsea:blood_rain", { x: p.location.x, y: p.location.y, z: p.location.z });
     }
 }
 

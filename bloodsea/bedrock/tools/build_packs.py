@@ -22,7 +22,10 @@ OUT = os.path.join(ROOT, "out")
 BP = os.path.join(OUT, "BP")
 RP = os.path.join(OUT, "RP")
 
-VERSION = [1, 0, 0]
+# every build gets a new version: Minecraft keeps a pack it already has (same id, same version) and ignores the new
+# one, so without this an update would never reach a phone that had installed an earlier build
+import time as _time
+VERSION = [1, 1, int((_time.time() - 1_780_000_000) // 60)]
 MIN_ENGINE = [1, 21, 0]
 BP_UUID, BP_DATA, BP_SCRIPT = "c1583f36-e379-474b-be00-7f0cb28006d3", "7e942757-ff2c-4e12-bfc7-b39b9dd1b265", "544bd25a-23ce-4506-a882-80d088e44e2c"
 RP_UUID, RP_RES = "2c0a622d-e5a4-40d4-9d30-52b820f3baab", "caa570b1-edf3-4c3a-b327-68d7df900a3b"
@@ -61,7 +64,7 @@ def anim_names(model):
 def manifests():
     wjson(os.path.join(BP, "manifest.json"), {
         "format_version": 2,
-        "header": {"name": "Blood Sea §c(Behaviour)", "description": "A story-driven horror survival add-on. by krolasyon",
+        "header": {"name": "Blood Sea §c(Behaviour)", "description": f"A story-driven horror survival add-on. by krolasyon (v{VERSION[0]}.{VERSION[1]}.{VERSION[2]})",
                    "uuid": BP_UUID, "version": VERSION, "min_engine_version": MIN_ENGINE},
         "modules": [{"type": "data", "uuid": BP_DATA, "version": VERSION},
                     {"type": "script", "language": "javascript", "uuid": BP_SCRIPT, "entry": "scripts/main.js", "version": VERSION}],
@@ -269,9 +272,8 @@ def behaviours():
     # the raft: ridden and steered by the rower; anyone else on it stands on its deck
     raft = still_actor("bloodsea:raft", 4.6, 0.7, anim_prop(2), gravity=True, extra={
         "minecraft:rideable": {"seat_count": 1, "family_types": ["player"], "interact_text": "action.interact.bloodsea.oar",
-                               "crouching_skip_interact": True, "controlling_seat": 0,
+                               "crouching_skip_interact": True,
                                "seats": [{"position": [0, 0.75, -1.6], "lock_rider_rotation": 0}]},
-        "minecraft:input_ground_controlled": {},
         "minecraft:behavior.player_ride_tamed": {},
         "minecraft:is_tamed": {},
         "minecraft:movement": {"value": 0.16},
@@ -294,6 +296,29 @@ WAVES = [(0.82, 0.57, 0.25, 26.0, 0.0), (-0.35, 0.94, 0.14, 14.0, 1.7), (0.99, -
 SHEET_N, SHEET_CELL = 14, 3          # 14 x 14 tiles of 3 blocks: 42 blocks across
 SHEET_AMP = 0.85                     # a little lower than in Java: the blood blocks lie just under
 SHEET_LIFT = -0.05                   # the mean swell, below the entity (which sits on the raft's water line)
+
+
+def blood_rain():
+    os.makedirs(os.path.join(RP, "textures", "particle"), exist_ok=True)
+    im = Image.new("RGBA", (4, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for y in range(32):
+        d.line([(1, y), (2, y)], fill=(255, 255, 255, int(255 * (0.35 + 0.65 * y / 31))))
+    im.save(os.path.join(RP, "textures", "particle", "bloodsea_drop.png"))
+    wjson(os.path.join(RP, "particles", "blood_rain.json"), {"format_version": "1.10.0", "particle_effect": {
+        "description": {"identifier": "bloodsea:blood_rain", "basic_render_parameters": {"material": "particles_alpha", "texture": "textures/particle/bloodsea_drop"}},
+        "components": {
+            "minecraft:emitter_rate_steady": {"spawn_rate": 160, "max_particles": 300},
+            "minecraft:emitter_lifetime_once": {"active_time": 1.05},
+            "minecraft:emitter_shape_box": {"offset": [0, 12, 0], "half_dimensions": [14, 1, 14], "direction": [0, -1, 0]},
+            "minecraft:particle_lifetime_expression": {"max_lifetime": 1.0},
+            "minecraft:particle_initial_speed": 22,
+            "minecraft:particle_motion_dynamic": {"linear_acceleration": [0, -6, 0]},
+            "minecraft:particle_motion_collision": {"collision_radius": 0.05, "expire_on_contact": True},
+            "minecraft:particle_appearance_billboard": {"size": [0.035, 0.45], "facing_camera_mode": "lookat_y",
+                                                        "uv": {"texture_width": 4, "texture_height": 32, "uv": [0, 0], "uv_size": [4, 32]}},
+            "minecraft:particle_appearance_tinting": {"color": [0.45, 0.02, 0.03, 0.85]},
+            "minecraft:particle_appearance_lighting": {}}}})
 
 
 def sea_surface():
@@ -497,7 +522,7 @@ def sounds():
 
 # ------------------------------------------------------------------ language
 LANG_EXTRA = {
-    "en_us": {"item.bloodsea.ctl_oar": "Oar (tap: sit / stand)", "item.bloodsea.ctl_pip": "Call Pip (tap)", "item.bloodsea.ctl_row": "Row (hold)", "item.bloodsea.ctl_skip": "Skip scene (tap)", "action.interact.bloodsea.oar": "Sit at the oar", "action.interact.bloodsea.pet": "Stroke Pip",
+    "en_us": {"item.bloodsea.ctl_oar": "Oar (tap: sit / stand)", "item.bloodsea.ctl_pip": "Call Pip (tap)", "item.bloodsea.ctl_row": "Row (hold)", "hint.bloodsea.row": "§7Hold the §cRow§7 button (slot 2) to row the way you look", "item.bloodsea.ctl_skip": "Skip scene (tap)", "action.interact.bloodsea.oar": "Sit at the oar", "action.interact.bloodsea.pet": "Stroke Pip",
               "action.interact.bloodsea.crate": "Pull it aboard", "item.bloodsea.sea_map": "Hand-drawn Map",
               "entity.bloodsea:pip.name": "Pip", "entity.bloodsea:elias.name": "Elias", "entity.bloodsea:raft.name": "Raft",
               "entity.bloodsea:wake.name": "Wake Follower", "entity.bloodsea:gatherer.name": "Bone Gatherer",
@@ -515,7 +540,7 @@ LANG_EXTRA = {
               "dir.bloodsea.n": "north", "dir.bloodsea.ne": "north-east", "dir.bloodsea.e": "east", "dir.bloodsea.se": "south-east",
               "dir.bloodsea.s": "south", "dir.bloodsea.sw": "south-west", "dir.bloodsea.w": "west", "dir.bloodsea.nw": "north-west",
               "ui.bloodsea.ending.close": "Back to the sea", "ui.bloodsea.objective": "§c§lOBJECTIVE§r\n%s"},
-    "tr_tr": {"item.bloodsea.ctl_oar": "Kürek (dokun: otur / kalk)", "item.bloodsea.ctl_pip": "Pip'i çağır (dokun)", "item.bloodsea.ctl_row": "Kürek çek (basılı tut)", "item.bloodsea.ctl_skip": "Sahneyi geç (dokun)", "action.interact.bloodsea.oar": "Küreğe otur", "action.interact.bloodsea.pet": "Pip'i sev",
+    "tr_tr": {"item.bloodsea.ctl_oar": "Kürek (dokun: otur / kalk)", "item.bloodsea.ctl_pip": "Pip'i çağır (dokun)", "item.bloodsea.ctl_row": "Kürek çek (basılı tut)", "hint.bloodsea.row": "§7Baktığın yöne gitmek için §cKürek çek§7 butonunu (2. yuva) basılı tut", "item.bloodsea.ctl_skip": "Sahneyi geç (dokun)", "action.interact.bloodsea.oar": "Küreğe otur", "action.interact.bloodsea.pet": "Pip'i sev",
               "action.interact.bloodsea.crate": "Sala çek", "item.bloodsea.sea_map": "Elle Çizilmiş Harita",
               "entity.bloodsea:pip.name": "Pip", "entity.bloodsea:elias.name": "Elias", "entity.bloodsea:raft.name": "Sal",
               "entity.bloodsea:wake.name": "Dümen Suyu Takipçisi", "entity.bloodsea:gatherer.name": "Kemik Toplayıcı",
@@ -658,6 +683,7 @@ def main():
     models()
     behaviours()
     sea_surface()
+    blood_rain()
     blocks_items()
     sounds()
     language()

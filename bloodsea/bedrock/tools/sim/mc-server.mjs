@@ -22,6 +22,8 @@ export class Entity {
     setRotation(r) { this.rot = { ...r }; }
     getRotation() { return { ...this.rot }; }
     getVelocity() { return { ...this.vel }; }
+    applyImpulse(v) { this.vel = { x: this.vel.x + v.x, y: this.vel.y + v.y, z: this.vel.z + v.z }; }
+    clearVelocity() { this.vel = { x: 0, y: 0, z: 0 }; }
     setProperty(k, v) {
         if (!this.typeId.startsWith("bloodsea:")) throw new Error("no property " + k);
         if (typeof v !== "number" && typeof v !== "boolean" && typeof v !== "string") throw new Error("bad property value " + v);
@@ -146,6 +148,7 @@ export const world = {
 
 const intervals = [];
 export const system = {
+    get currentTick() { return world._abs; },
     runInterval(f, n) { intervals.push(f); return intervals.length; },
     runTimeout(f, n) { later.push([world._abs + (n || 1), f]); return 1; },
     afterEvents: { scriptEventReceive: new Signal() },
@@ -156,6 +159,10 @@ export function tick() {
     world._abs++;
     for (let i = later.length - 1; i >= 0; i--) if (later[i][0] <= world._abs) { const f = later[i][1]; later.splice(i, 1); f(); }
     for (const f of intervals) f();
+    for (const e of overworld.entities.values()) if (e.vel && e.typeId !== "minecraft:player" && (e.vel.x || e.vel.z)) {
+        e.location = { x: e.location.x + e.vel.x, y: e.location.y, z: e.location.z + e.vel.z };
+        e.vel = { x: e.vel.x * 0.6, y: 0, z: e.vel.z * 0.6 };
+    }
 }
 
 export function addPlayer() { const p = new Player(overworld); world._player = p; overworld.entities.set(p.id, p); return p; }

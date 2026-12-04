@@ -82,10 +82,15 @@ function layChunk(dim: Dimension, cx: number, cz: number): boolean {
     try { probe = dim.getBlock({ x: x0 + 8, y: SEA_Y, z: z0 + 8 }); } catch { return false; }
     if (!probe) return false;            // not loaded yet: try again later
     const fresh = probe.typeId === "minecraft:air";
+    // laid before (this session or an earlier one): nothing to do, and no commands sent
+    if (!fresh) return true;
     // the blood, except past the rim at the end of the sea
     const rim = (x: number, z: number) => regionAt(x, z) === "edge" && Math.hypot(x, z) > EDGE_R;
     let any = false;
-    for (let x = 0; x < 16; x++) {
+    let rimHere = false;
+    for (let x = 0; x < 16 && !rimHere; x++) for (let z = 0; z < 16; z++) if (rim(x0 + x, z0 + z)) { rimHere = true; break; }
+    if (!rimHere) { fill(dim, x0, SEA_Y, z0, x0 + 15, SEA_Y, z0 + 15, "bloodsea:blood"); any = true; }
+    else for (let x = 0; x < 16; x++) {
         let runStart = -1;
         for (let z = 0; z <= 16; z++) {
             const ok = z < 16 && !rim(x0 + x, z0 + z);

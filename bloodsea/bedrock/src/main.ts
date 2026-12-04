@@ -46,6 +46,7 @@ system.runInterval(() => {
     }
     if (ticks % 200 === 0) sweepGhosts();
     if (ticks === 40) sweepSheets();
+    if (ticks % 600 === 20) { try { world.getDimension("overworld").runCommand("weather clear"); world.getDimension("overworld").runCommand("gamerule doweathercycle false"); } catch { /* */ } }
     // the raft rows when it is rowed
     if (ticks % 5 === 0) for (const p of world.getAllPlayers()) {
         const r = raftOf(p);

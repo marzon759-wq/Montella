@@ -67,6 +67,6 @@ export function rescue(d: Dimension): Vector3 {
     box(d, o, -1, 3, -4, 1, 3, -3, "spruce_slab");
     set(d, o, -1, 1, 2, "spruce_trapdoor");
     set(d, o, 0, 1, 4, "chain"); set(d, o, 0, 2, 4, "lantern");
-    cmd(d, "weather rain 2000");
+    cmd(d, "weather clear");
     return { x: o.x + 0.5, y: o.y, z: o.z + 0.5 };
 }

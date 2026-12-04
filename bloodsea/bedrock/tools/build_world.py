@@ -7,13 +7,14 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 OUT = os.path.join(ROOT, "out")
-B, I, S, L, LIST, C, LONG = 1, 3, 8, 9, 9, 10, 4
+B, I, S, L, LIST, C, LONG, F = 1, 3, 8, 9, 9, 10, 4, 5
 
 
 def pay(t, v, o):
     if t == B: o += struct.pack("<b", int(v))
     elif t == I: o += struct.pack("<i", int(v))
     elif t == LONG: o += struct.pack("<q", int(v))
+    elif t == F: o += struct.pack("<f", float(v))
     elif t == S:
         b = v.encode(); o += struct.pack("<H", len(b)) + b
     elif t == LIST:
@@ -33,7 +34,8 @@ def level_dat(name):
         "SpawnX": (I, 0), "SpawnY": (I, 32767), "SpawnZ": (I, 0), "StorageVersion": (I, 10), "NetworkVersion": (I, 748),
         "lastOpenedWithVersion": ver, "MinimumCompatibleClientVersion": ver, "LastPlayed": (LONG, now), "Time": (LONG, 0),
         "currentTick": (LONG, 0), "commandsEnabled": (B, 0), "hasBeenLoadedInCreative": (B, 0), "showcoordinates": (B, 1),
-        "doDaylightCycle": (B, 1), "doMobSpawning": (B, 0), "doInsomnia": (B, 0), "keepinventory": (B, 1),
+        "doDaylightCycle": (B, 1), "doWeatherCycle": (B, 0), "rainLevel": (F, 0.0), "rainTime": (I, 1000000),
+        "lightningLevel": (F, 0.0), "lightningTime": (I, 1000000), "doMobSpawning": (B, 0), "doInsomnia": (B, 0), "keepinventory": (B, 1),
         "texturePacksRequired": (B, 1), "immutableWorld": (B, 0), "Platform": (I, 2), "SpawnV1Villagers": (B, 0),
         "experiments": (C, {"experiments_ever_used": (B, 0), "saved_with_toggled_experiments": (B, 0)}),
     }

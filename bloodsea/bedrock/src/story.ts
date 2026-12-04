@@ -179,7 +179,7 @@ export function tickStory(p: Player): void {
     if (t % 600 === 300 && !sg.startsWith("night")) showObjective(p);
     switch (sg) {
         case "oar":
-            if (p.getComponent("minecraft:riding")) { say(p, "think.row"); obj(p, "explore"); stage(p, "rowing"); }
+            if (p.getComponent("minecraft:riding")) { say(p, "think.row"); later(80, () => { try { p.onScreenDisplay.setActionBar({ translate: "hint.bloodsea.row" }); } catch { /* */ } }); obj(p, "explore"); stage(p, "rowing"); }
             break;
         case "rowing":
             if (t > 300 && r) play(p, "rule", () => {

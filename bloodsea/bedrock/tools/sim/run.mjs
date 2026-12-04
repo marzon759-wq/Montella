@@ -39,6 +39,21 @@ if (sat === !!p.ridingOn) throw new Error("oar control did nothing");
 world.afterEvents.itemUse.fire({ source: p, itemStack: { typeId: "bloodsea:ctl_pip" } });
 world.afterEvents.itemUse.fire({ source: p, itemStack: { typeId: "bloodsea:sea_map" } });
 console.log("controls ok:", held.join(", "));
+// the row button, held: you sit, and the raft goes the way you look
+{
+    if (!held.includes("bloodsea:ctl_row")) throw new Error("missing control bloodsea:ctl_row");
+    const r0 = raft(); const a = { ...r0.location };
+    p.rot = { x: 0, y: 90 };
+    world.afterEvents.itemStartUse.fire({ source: p, itemStack: { typeId: "bloodsea:ctl_row" } });
+    await ticks(60);
+    world.afterEvents.itemStopUse.fire({ source: p, itemStack: { typeId: "bloodsea:ctl_row" } });
+    const b = { ...raft().location };
+    await ticks(40);
+    const c = { ...raft().location };
+    const went = Math.hypot(b.x - a.x, b.z - a.z), after = Math.hypot(c.x - b.x, c.z - b.z);
+    console.log(`row button: seated=${!!p.ridingOn} moved=${went.toFixed(1)} dx=${(b.x - a.x).toFixed(1)} coast=${after.toFixed(2)}`);
+    if (!p.ridingOn || went < 4 || b.x - a.x > -3 || after > 1.5) throw new Error("row button does not row");
+}
 if (!p.ridingOn) p.ridingOn = raft();
 await until(() => st().stage === "hungry", 300, "hungry");
 const crate = world.getDimension().spawnEntity("bloodsea:crate", { x: p.location.x + 2, y: p.location.y, z: p.location.z });
