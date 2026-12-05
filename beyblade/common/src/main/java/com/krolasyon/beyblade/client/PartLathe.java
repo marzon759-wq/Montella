@@ -387,9 +387,10 @@ public final class PartLathe {
          // 105 inside a light blue hexagonal block, a groove round it and the nut on top
          case "pegasus" -> new Pt[]{a(0, 8), h(4.6F, 8, true), h(4.6F, 7.2F, true), h(7.2F, 7.2F, false), h(7.2F, 4.1F, false), h(6.8F, 4.0F, true),
             h(6.8F, 3.5F, true), h(7.2F, 3.4F, false), h(7.2F, 0.2F, false), h(6.8F, 0, false), c(0, 0)};
-         // like Libra's tornado track, but one solid body from the wheel down: no gap under the wheel
-         case "ldrago" -> new Pt[]{c(0, 8), n(7.0F, 8, false, 3, 0.05F), n(7.0F, 7.0F, false, 3, 0.05F), c(5.8F, 5.6F), n(8.6F, 4.8F, false, 8, 0.07F),
-            n(8.6F, 3.6F, true, 8, 0.07F), c(6.0F, 1.2F), c(5.4F, 0), c(0, 0)};
+         // like Libra's tornado track, but the room between the wheel and the ring filled: one smooth solid as wide as
+         // the ring, from inside the wheel (no seam left under it) down to the ring
+         case "ldrago" -> new Pt[]{c(0, 11), c(8.6F, 11), c(8.6F, 4.8F), n(8.6F, 4.8F, false, 8, 0.07F), n(8.6F, 3.6F, true, 8, 0.07F), c(6.0F, 1.2F),
+            c(5.4F, 0), c(0, 0)};
          // 145: a tall post with a ring flange
          case "leone", "variares" -> new Pt[]{a(0, 8), h(5.4F, 8, true), h(5.4F, 7.2F, true), c(4.2F, 7.2F), c(4.2F, 5.2F), a(6.2F, 5.2F), a(6.4F, 4.7F),
             a(6.2F, 4.2F), c(4.2F, 4.2F), c(4.2F, 0), c(0, 0)};
