@@ -91,6 +91,10 @@ public final class AutoTest {
    }
 
    private AutoTest() {
+      if ("spirits".equals(System.getProperty("libra.autotest"))) {
+         this.spiritsScenario();
+         return;
+      }
       if ("dragon".equals(System.getProperty("libra.autotest"))) {
          this.dragonScenario();
          return;
@@ -203,6 +207,45 @@ public final class AutoTest {
       this.wait(10, "sleep_a");
       this.wait(30, "sleep_b");
       this.wait(20, "END");
+   }
+
+   /** The GeckoLib Pegasus and lion spirits, and Libra's sand over the whole stadium. */
+   private void spiritsScenario() {
+      String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 13500", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]",
+         "summon librabeyblade:stadium 0.5 -60 -14.5");
+      this.cmd(10, null, "tp @a 0.5 -55.5 -5.0 180 20", "summon librabeyblade:pegasus 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(4);
+      this.wait(10, "peg_spirit_a");
+      this.wait(12, "peg_spirit_b");
+      this.wait(60, null);
+      this.cmd(2, null, CLR, "summon librabeyblade:pegasus 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(3);
+      this.wait(14, "peg_star_a");
+      this.wait(16, "peg_star_b");
+      this.wait(80, null);
+      this.cmd(2, null, CLR, "summon librabeyblade:pegasus 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(5);
+      this.wait(20, "peg_gallop_a");
+      this.wait(40, "peg_gallop_b");
+      this.wait(80, null);
+      this.cmd(2, null, CLR, "summon librabeyblade:leone 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(3);
+      this.wait(8, "lion_a");
+      this.wait(10, "lion_b");
+      this.wait(8, "lion_c");
+      this.wait(60, null);
+      this.cmd(2, null, CLR, "tp @a -6.5 -53.5 -6.0 -140 35", "summon librabeyblade:libra -1.5 -58 -13.5 {Tags:[\"a\"]}", "summon librabeyblade:common 3.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(3);
+      this.wait(60, "sand_a");
+      this.wait(80, "sand_b");
+      this.wait(180, "sand_gone");
+      this.wait(5, "END");
    }
 
    private void dragonScenario() {

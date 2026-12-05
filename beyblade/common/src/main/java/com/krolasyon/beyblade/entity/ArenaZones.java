@@ -48,7 +48,7 @@ public final class ArenaZones {
             return 0.0F;
          }
          float in = Math.min(1.0F, age / 12.0F);
-         float out = Math.min(1.0F, ((float)this.life - age) / 200.0F);
+         float out = Math.min(1.0F, ((float)this.life - age) / Math.min(200.0F, (float)this.life * 0.2F));
          return in * out;
       }
 

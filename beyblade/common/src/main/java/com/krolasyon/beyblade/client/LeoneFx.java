@@ -44,6 +44,11 @@ public final class LeoneFx {
 
    private static void emblem(MultiBufferSource buf, PoseStack pose, Quaternionf cam, double x, double y, double z, float size, float strength) {
       float a = Mth.clamp(strength, 0.0F, 1.0F);
+      if (GeoSpirit.lionReady()) {
+         // the 3D lion (GeckoLib), running and roaring
+         GeoSpirit.lion(buf, pose, cam, x, y - size * 0.1F, z, size, a, (float)(net.minecraft.Util.getMillis() % 3600000L) / 50.0F);
+         return;
+      }
       if (!(a <= 0.01F) && !(size <= 0.01F)) {
          VertexConsumer vc = Fx.bufT(buf, LION, 0.9F * a);
          Fx.billboard(vc, pose, cam, x, y, z, size, 0.0F, new float[]{0.15F, 0.85F, 0.3F});

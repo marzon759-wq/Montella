@@ -193,6 +193,8 @@ public class BeybladeEntity extends GeoBeyBase {
    public float momentum;
    public float centerHold;
    public float zoneDecay = 1.0F;
+   /** How far the bey really gets each tick (1 = full, 0.5 = half speed on an enemy's sand). */
+   public float zoneSlow = 1.0F;
    public boolean tacticSpent;
    public StadiumEntity tacticStadium;
    private boolean inBowl;
@@ -1391,12 +1393,13 @@ public class BeybladeEntity extends GeoBeyBase {
       Vec3 p0 = this.position();
       boolean wasGround = this.onGround();
       this.setDeltaMovement(v);
-      this.move(MoverType.SELF, v);
+      Vec3 step = this.zoneSlow < 1.0F ? new Vec3(v.x * this.zoneSlow, v.y, v.z * this.zoneSlow) : v;
+      this.move(MoverType.SELF, step);
       Vec3 moved = this.position().subtract(p0);
       v = this.getDeltaMovement();
       if (this.horizontalCollision) {
-         boolean hx = Math.abs(moved.x - v.x) > 1.0E-4;
-         boolean hz = Math.abs(moved.z - v.z) > 1.0E-4;
+         boolean hx = Math.abs(moved.x - step.x) > 1.0E-4;
+         boolean hz = Math.abs(moved.z - step.z) > 1.0E-4;
          v = new Vec3(hx ? -v.x * 0.75 : v.x, v.y, hz ? -v.z * 0.75 : v.z);
          double speed = flat(v).length();
          if (speed > 0.14 && this.wallSoundCooldown == 0) {

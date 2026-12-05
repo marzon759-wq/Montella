@@ -35,6 +35,11 @@ public final class PegasusFx {
 
    private static void spirit(MultiBufferSource buf, PoseStack pose, Quaternionf cam, double x, double y, double z, float size, float strength, boolean flip) {
       float a = Mth.clamp(strength, 0.0F, 1.0F);
+      if (GeoSpirit.pegasusReady()) {
+         // the 3D winged horse (GeckoLib), galloping and beating its wings
+         GeoSpirit.pegasus(buf, pose, cam, x, y, z, size, a, (float)(net.minecraft.Util.getMillis() % 3600000L) / 50.0F, flip);
+         return;
+      }
       if (!(a <= 0.01F) && !(size <= 0.01F)) {
          pose.pushPose();
          pose.translate(x, y, z);
@@ -116,7 +121,7 @@ public final class PegasusFx {
          }
       }
 
-      vc = Fx.buf(buf, STAR);
+      vc = Fx.buf(buf, Fx.FLARE);
 
       for (int i = 1; i < 6; i++) {
          float f = 1.0F - (float)i / 6.0F;
@@ -127,9 +132,9 @@ public final class PegasusFx {
             e.trailX[i] - ex,
             e.trailY[i] - ey + 0.5,
             e.trailZ[i] - ez,
-            0.6F * f,
+            0.7F * f,
             t * 10.0F + (float)i * 40.0F,
-            k(WHITE, 0.8F * f * fade)
+            k(SKY, 0.8F * f * fade)
          );
       }
    }
@@ -255,18 +260,10 @@ public final class PegasusFx {
          if (at >= 24.0F) {
             float lf = Mth.clamp((at - 24.0F) / 6.0F, 0.0F, 1.0F);
             vc = Fx.buf(buf, Fx.SOFT);
-
-            for (int i = 0; i < 5; i++) {
-               Vec3 a = starPoint(i, r);
-               Vec3 b = starPoint((i + 2) % 5, r);
-               Fx.beam(vc, m, a, a.add(b.subtract(a).scale((double)lf)), 0.3F, k(GOLD, 1.1F), k(WHITE, 1.1F), 0.5F, t * 0.3F);
-            }
-
-            vc = Fx.buf(buf, Fx.SOFT);
-            Fx.ring(vc, m, 0.05F, 0.0F, r, 48, k(GOLD, 0.35F * lf), BLACK, 2.0F, 0.0F);
+            Fx.ring(vc, m, 0.05F, 0.0F, r, 48, k(SKY, 0.35F * lf), BLACK, 2.0F, 0.0F);
          }
 
-         vc = Fx.buf(buf, STAR);
+         vc = Fx.buf(buf, Fx.FLARE);
 
          for (int i = 0; i < 5; i++) {
             float sa = at - (float)(6 + i * 4);
@@ -280,9 +277,9 @@ public final class PegasusFx {
                   p.x,
                   p.y + 0.2 * (double)Mth.sin(t * 0.3F + (float)i),
                   p.z,
-                  1.5F * g * (1.0F + 0.15F * Mth.sin(t * 0.8F + (float)i)),
+                  1.3F * g * (1.0F + 0.15F * Mth.sin(t * 0.8F + (float)i)),
                   t * 3.0F + (float)i * 72.0F,
-                  k(new float[]{1.0F, 0.95F, 0.7F}, 1.2F)
+                  k(new float[]{0.7F, 0.9F, 1.0F}, 1.1F)
                );
             }
          }
@@ -305,8 +302,8 @@ public final class PegasusFx {
       float r = 0.5F + easeOut(nv / 12.0F) * 8.0F;
       Fx.ring(vc, m, 0.08F, r - 1.8F, r, 64, BLACK, k(GOLD, 1.5F * f), 6.0F, 0.0F);
       Fx.ring(vc, m, 0.1F, r * 0.6F - 1.0F, r * 0.6F, 64, BLACK, k(SKY, 1.2F * f), 6.0F, 0.3F);
-      vc = Fx.buf(buf, STAR);
-      Fx.billboard(vc, pose, cam, 0.0, 1.2, 0.0, 7.0F * easeOut(nv / 5.0F) * f + 0.5F, t * 4.0F, k(WHITE, 1.3F * f));
+      vc = Fx.buf(buf, Fx.FLARE);
+      Fx.billboard(vc, pose, cam, 0.0, 1.2, 0.0, 6.0F * easeOut(nv / 5.0F) * f + 0.5F, t * 4.0F, k(WHITE, 1.1F * f));
       vc = Fx.buf(buf, Fx.FLARE);
       Fx.billboard(vc, pose, cam, 0.0, 0.8, 0.0, 9.0F * f, t * 2.0F, k(new float[]{0.8F, 0.9F, 1.0F}, f));
       pose.popPose();
@@ -354,9 +351,7 @@ public final class PegasusFx {
       if (at >= 48.0F && at < 90.0F && e.novaTime < e.clientAbilityStart) {
          float g = Mth.clamp((at - 48.0F) / 6.0F, 0.0F, 1.0F);
          spirit(buf, pose, cam, 0.0, 1.2, 0.0, 6.5F * g, g, vx > 0.01);
-         VertexConsumer vc = Fx.buf(buf, STAR);
-         Fx.billboard(vc, pose, cam, 0.0, 0.4, 0.0, 3.5F * g + 0.6F * Mth.sin(t * 1.3F), t * 6.0F, k(GOLD, 1.2F * g));
-         vc = Fx.buf(buf, Fx.FLARE);
+         VertexConsumer vc = Fx.buf(buf, Fx.FLARE);
          Fx.billboard(vc, pose, cam, 0.0, 0.4, 0.0, 4.5F * g, -t * 4.0F, k(SKY, g));
          Vec3 vel = new Vec3(vx, vy, vz);
          if (at >= 68.0F && vel.lengthSqr() > 0.001) {

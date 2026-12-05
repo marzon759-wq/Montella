@@ -152,8 +152,13 @@ public final class AnimeMoves {
                zone(e, ArenaZones.SAND, 3.5, 700);
             }
             if (ab == 3 && t == 2) {
-               // Inferno Blast: the whole floor around turns to sand
-               zone(e, ArenaZones.SAND, 6.5, 1800);
+               // Inferno Blast: the whole stadium floor turns to Libra's sand
+               StadiumEntity st = StadiumEntity.near(e);
+               if (st != null) {
+                  st.addZone(ArenaZones.SAND, st.getX(), st.getZ(), 11.0, 240, e);
+               } else {
+                  zone(e, ArenaZones.SAND, 6.5, 240);
+               }
             }
             if (ab == 1) {
                for (int p : BeybladeEntity.WAVE_PULSES) {

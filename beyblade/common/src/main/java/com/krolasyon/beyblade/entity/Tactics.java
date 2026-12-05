@@ -38,6 +38,7 @@ public final class Tactics {
       }
       StadiumEntity st = e.tacticStadium;
       e.zoneDecay = 1.0F;
+      e.zoneSlow = 1.0F;
       if (st == null || e.getState() != 0) {
          e.momentum = Math.max(0.0F, e.momentum - 0.05F);
          e.centerHold = Math.max(0.0F, e.centerHold - 0.05F);
@@ -106,8 +107,10 @@ public final class Tactics {
       ArenaZones.Zone sand = z.at(rx, rz, ArenaZones.SAND, now, e);
       if (sand != null) {
          float s = sand.strength(now);
-         e.setDeltaMovement(e.getDeltaMovement().multiply(1.0 - 0.07 * s, 1.0, 1.0 - 0.07 * s));
-         e.zoneDecay *= 1.0F + 0.6F * s;
+         // Libra's sand: the rival runs at half speed, its spin wears a little faster and Libra grinds it down
+         e.zoneSlow = 1.0F - 0.5F * s;
+         e.zoneDecay *= 1.0F + 0.4F * s;
+         e.tacticDrain(0.2F * s);
          if (sp > 0.1 && e.tickCount % 2 == 0) {
             Px.send(l, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState()), e.getX(), e.getY() + 0.1, e.getZ(), 3, 0.2, 0.05, 0.2, 0.1);
          }

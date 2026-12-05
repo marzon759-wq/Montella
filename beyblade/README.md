@@ -9,6 +9,11 @@ Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
    - `beyblade_mod-1.20.1-forge-2.9.4.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
    - `beyblade_mod-1.21.1-forge-2.9.4.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
 
+## 2.10: 3D Pegasus ve aslan, sahayı kaplayan kum
+Pegasus ve Leone'nin ruhları artık GeckoLib ile yapılmış 3D modeller: kanat çırpan bir at ve kükreyen bir aslan.
+Pegasus'un yıldız işaretleri kaldırıldı. Libra'nın Inferno Blast'ı bütün sahayı 12 saniyeliğine kuma çeviriyor:
+kumun üstündeki rakipler yarı hızda ilerliyor ve dönüşlerini kaybediyor.
+
 ## 2.9: her beyin kendi alt parçası
 
 Her beyin stock track ve bottom'u kutu fotoğraflarına göre kendi şekliyle, pürüzsüz modellendi; Leone, Libra, Eagle ve Tempo alçaldı.
