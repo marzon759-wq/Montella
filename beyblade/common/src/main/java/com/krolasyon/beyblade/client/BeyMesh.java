@@ -258,15 +258,33 @@ public final class BeyMesh {
          String[] st = BeyPart.stock(this.kind);
          BeyPart stockTip = BeyPart.get(st[4]);
          float tipTop = stockTip == null ? 0.36F : PartLathe.tipTop(stockTip.tip());
-         return new float[]{tipTop, Math.max(tipTop + 0.05F, this.wheelBottom)};
+         return new float[]{tipTop, Math.max(tipTop + 0.05F, this.wheelBottom + this.stockDrop())};
       }
       BeyPart tip = lo.get(PartType.TIP);
       float b = tip == null ? 0.05F : PartLathe.tipTop(tip.tip());
       return new float[]{b, Math.max(b + 0.05F, PartLathe.wheelBottom(lo))};
    }
 
+   /**
+    * Highest a bey's wheel sits on its own stock parts, in mesh units: Pegasus's 105 height. The meshes of Leone,
+    * Libra, Eagle and Tempo stand much taller than the toys; they are drawn lowered to this.
+    */
+   private static final float STOCK_WB = 0.62F;
+   /** Least room left for the stock track (L-Drago's mesh leaves it almost none). */
+   private static final float STOCK_TRACK_MIN = 0.2F;
+
+   /** How far the parts above the stock track are moved (down, or up when the track had no room). */
+   public float stockDrop() {
+      this.split();
+      String[] st = BeyPart.stock(this.kind);
+      BeyPart stockTip = BeyPart.get(st[4]);
+      float tipTop = stockTip == null ? 0.36F : PartLathe.tipTop(stockTip.tip());
+      float target = Math.max(Math.min(this.wheelBottom, STOCK_WB), tipTop + STOCK_TRACK_MIN);
+      return target - this.wheelBottom;
+   }
+
    public float lift(Loadout lo) {
-      return lo != null && !this.stockBottom(lo) ? PartLathe.wheelBottom(lo) - this.wheelBottom : 0.0F;
+      return lo != null && !this.stockBottom(lo) ? PartLathe.wheelBottom(lo) - this.wheelBottom : this.stockDrop();
    }
 
    /**
@@ -275,7 +293,20 @@ public final class BeyMesh {
     */
    private void stockLathe(PoseStack pose, MultiBufferSource buffers, int light, int overlay, Loadout lo, boolean track) {
       this.split();
-      float k = this.wheelBottom / Math.max(0.1F, PartLathe.wheelBottom(lo));
+      float wb = this.wheelBottom + this.stockDrop();
+      BeyPart tip = lo.get(PartType.TIP);
+      String tipId = tip == null ? "" : tip.id();
+      if (tip != null && GeoParts.ready(this.kind, tipId)) {
+         // the GeckoLib models of the toys' stock parts
+         float tipTop = PartLathe.tipTop(tip.tip());
+         if (track) {
+            GeoParts.renderTrack(pose, buffers, light, overlay, this.kind, tipTop, wb);
+         } else {
+            GeoParts.renderTip(pose, buffers, light, overlay, this.kind, tipId, tipTop);
+         }
+         return;
+      }
+      float k = wb / Math.max(0.1F, PartLathe.wheelBottom(lo));
       pose.pushPose();
       pose.scale(1.0F, k, 1.0F);
       PartLathe.renderStock(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN)), light, overlay, lo, track, PartLathe.stockColors(this.name.startsWith("common") ? "common" : this.kind));
@@ -297,14 +328,17 @@ public final class BeyMesh {
          PartLathe.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN)), light, overlay, lo);
       } else if (lo != null) {
          float[][] gr = this.groups();
+         pose.pushPose();
+         pose.translate(0.0F, this.stockDrop(), 0.0F);
          VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(this.FACE));
          emit(pose, vc, gr[0], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
          emit(pose, vc, gr[1], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
          emit(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(this.PARTS)), this.under, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+         pose.popPose();
          this.stockLathe(pose, buffers, light, overlay, lo, true);
          this.stockLathe(pose, buffers, light, overlay, lo, false);
       } else {
-         this.render(pose, buffers, light, overlay, 1.0F, 1.0F, 1.0F);
+         this.renderAssembled(pose, buffers, light, overlay, Loadout.stock(this.kind));
       }
    }
 
@@ -447,7 +481,7 @@ public final class BeyMesh {
       this.slice();
       boolean stock = lo == null || this.stockBottom(lo);
       if (slice <= S_WHEEL) {
-         float dy = stock ? 0.0F : this.lift(lo);
+         float dy = this.lift(lo);
          pose.pushPose();
          pose.translate(0.0F, dy, 0.0F);
          if (slice == S_RING) {
@@ -480,7 +514,7 @@ public final class BeyMesh {
          }
          pose.popPose();
       } else if (stock && lo == null) {
-         emit(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(this.PARTS)), this.partSlices[slice], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+         this.stockLathe(pose, buffers, light, overlay, Loadout.stock(this.kind), slice == S_TRACK);
       } else if (stock) {
          this.stockLathe(pose, buffers, light, overlay, lo, slice == S_TRACK);
       } else if (slice == S_TRACK) {
