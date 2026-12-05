@@ -332,14 +332,23 @@ public final class ArenaFx {
             box(cv, pose, x, y, zz, size, q, 0.9F, 0.9F, 0.95F, light);
          }
       }
+      // flying chunks: the plain ones first, then the glowing ones (one buffer at a time: asking for another buffer
+      // ends the one before it on 1.21)
       for (Chunk c : s.chunks) {
-         float fade = Mth.clamp((c.life - c.age) / 40.0F, 0.0F, 1.0F);
-         float size = c.size * (0.3F + 0.7F * fade);
+         if (!c.glow) {
+            float fade = Mth.clamp((c.life - c.age) / 40.0F, 0.0F, 1.0F);
+            box(cv, pose, c.x, c.y, c.z, c.size * (0.3F + 0.7F * fade), c.rot, 1.0F, 1.0F, 1.0F, light);
+         }
+      }
+      VertexConsumer gv = null;
+      for (Chunk c : s.chunks) {
          if (c.glow) {
+            if (gv == null) {
+               gv = buf.getBuffer(RenderType.entityTranslucentEmissive(CHUNK));
+            }
+            float fade = Mth.clamp((c.life - c.age) / 40.0F, 0.0F, 1.0F);
             float g = Mth.clamp(1.0F - c.age / 120.0F, 0.0F, 1.0F);
-            box(buf.getBuffer(RenderType.entityTranslucentEmissive(CHUNK)), pose, c.x, c.y, c.z, size, c.rot, 1.0F, 0.45F + 0.4F * (1.0F - g), 0.2F, 15728880);
-         } else {
-            box(cv, pose, c.x, c.y, c.z, size, c.rot, 1.0F, 1.0F, 1.0F, light);
+            box(gv, pose, c.x, c.y, c.z, c.size * (0.3F + 0.7F * fade), c.rot, 1.0F, 0.45F + 0.4F * (1.0F - g), 0.2F, 15728880);
          }
       }
    }
