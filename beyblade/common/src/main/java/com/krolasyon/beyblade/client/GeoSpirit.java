@@ -33,6 +33,10 @@ public final class GeoSpirit {
    public static final ResourceLocation PEGASUS_TEX = V.rl("librabeyblade", "textures/entity/pegasus_spirit.png");
    public static final ResourceLocation LION_GEO = V.rl("librabeyblade", "geo/leone_lion.geo.json");
    public static final ResourceLocation LION_TEX = V.rl("librabeyblade", "textures/entity/leone_lion.png");
+   public static final ResourceLocation EAGLE_GEO = V.rl("librabeyblade", "geo/eagle_spirit.geo.json");
+   public static final ResourceLocation EAGLE_TEX = V.rl("librabeyblade", "textures/entity/eagle_spirit.png");
+   /** The eagle model's wingspan in blocks at scale 1. */
+   private static final float EAGLE_SPAN = 4.8F;
    private static final int LIGHT = 15728880;
    private static final float PX = 1.0F / 16.0F;
    /** Test only: both spirits drawn still over the stadium centre for close-up screenshots. */
@@ -48,6 +52,10 @@ public final class GeoSpirit {
 
    public static boolean pegasusReady() {
       return bone(PEGASUS_GEO, "body") != null;
+   }
+
+   public static boolean eagleReady() {
+      return bone(EAGLE_GEO, "body") != null;
    }
 
    public static boolean lionReady() {
@@ -276,6 +284,91 @@ public final class GeoSpirit {
       pose.mulPose(Axis.XP.rotation(-0.35F + Mth.sin(t * 0.23F) * 0.25F));
       d.draw(bone(g, "tail"), pose);
       pose.popPose();
+      pose.popPose();
+   }
+
+   // ------------------------------------------------------------------------------------------------ Eagle
+
+   /**
+    * Earth Eagle's violet eagle at (x, y, z): {@code span} blocks from wing tip to wing tip, soaring towards the
+    * camera with its belly half turned to it, as it comes down out of the sky. {@code beat} 0..1: how hard the wings
+    * beat (0 = a glide); {@code t} drives the beat.
+    */
+   public static void eagle(MultiBufferSource buf, PoseStack pose, double x, double y, double z, float span, float alpha, float t, float beat) {
+      if (alpha <= 0.01F || span <= 0.01F) {
+         return;
+      }
+      VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(EAGLE_TEX));
+      pose.pushPose();
+      pose.translate(x, y, z);
+      Vector3f look = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
+      float yaw = (float)Math.atan2(-look.x(), -look.z()) + 0.35F * Mth.sin(t * 0.02F);
+      pose.mulPose(Axis.YP.rotation(yaw));
+      // the nose lifted, the belly turned to the viewer, a slow bank from side to side
+      pose.mulPose(Axis.XP.rotation(-0.9F));
+      pose.mulPose(Axis.ZP.rotation(0.18F * Mth.sin(t * 0.05F)));
+      float sc = span / EAGLE_SPAN;
+      pose.scale(sc, sc, sc);
+      float a = Mth.clamp(alpha, 0.0F, 1.0F);
+      drawEagle(pose, t, beat, (b, p) -> cubes(b, p, vc, 1.0F, 1.0F, 1.0F, 0.94F * a));
+      // the violet glow around it
+      pose.scale(1.05F, 1.05F, 1.04F);
+      drawEagle(pose, t, beat, (b, p) -> cubes(b, p, vc, 0.6F, 0.45F, 1.0F, 0.22F * a));
+      pose.popPose();
+   }
+
+   private static void drawEagle(PoseStack pose, float t, float beat, Pass d) {
+      ResourceLocation g = EAGLE_GEO;
+      float wb = t * 0.32F;
+      // a glide holds the wings up in a shallow V; a beat sweeps them down and back up
+      float k = Mth.clamp(beat, 0.0F, 1.0F);
+      float flap = 0.1F + k * 0.55F * Mth.sin(wb) + (1.0F - k) * 0.04F * Mth.sin(t * 0.1F);
+      float outer = 0.1F + k * 0.4F * Mth.sin(wb - 0.9F);
+      float rise = -Mth.sin(wb) * 1.2F * k;
+      pose.pushPose();
+      at(pose, 0.0F, rise, 0.0F);
+      d.draw(bone(g, "body"), pose);
+      // the head, looking about
+      pose.pushPose();
+      at(pose, 0.0F, 0.9F, 8.3F);
+      pose.mulPose(Axis.YP.rotation(Mth.sin(t * 0.045F) * 0.3F));
+      pose.mulPose(Axis.XP.rotation(0.25F + Mth.sin(t * 0.07F) * 0.06F));
+      d.draw(bone(g, "head"), pose);
+      pose.popPose();
+      // the fan tail, steering
+      pose.pushPose();
+      at(pose, 0.0F, 0.6F, -8.6F);
+      pose.mulPose(Axis.XP.rotation(-0.08F + Mth.sin(wb + 1.0F) * 0.08F * k));
+      pose.mulPose(Axis.ZP.rotation(Mth.sin(t * 0.05F) * 0.15F));
+      d.draw(bone(g, "tail"), pose);
+      pose.popPose();
+      // the legs tucked back under the tail, the talons ready
+      GeoBone leg = bone(g, "leg");
+      for (int sd = -1; sd <= 1; sd += 2) {
+         pose.pushPose();
+         at(pose, sd * 1.9F, -2.4F, -4.0F);
+         pose.mulPose(Axis.XP.rotation(-1.1F));
+         d.draw(leg, pose);
+         pose.popPose();
+      }
+      // the wings
+      for (String sfx : new String[]{"a", "b"}) {
+         GeoBone in = bone(g, "wing_in_" + sfx);
+         GeoBone out = bone(g, "wing_out_" + sfx);
+         if (in == null || out == null) {
+            continue;
+         }
+         float sd = side(in);
+         pose.pushPose();
+         at(pose, sd * 3.2F, 1.8F, 3.0F);
+         pose.mulPose(Axis.ZP.rotation(sd * flap));
+         pose.mulPose(Axis.YP.rotation(sd * (0.08F + 0.06F * k * Mth.sin(wb + 0.5F))));
+         d.draw(in, pose);
+         at(pose, sd * 14.0F, 0.0F, 0.0F);
+         pose.mulPose(Axis.ZP.rotation(sd * outer));
+         d.draw(out, pose);
+         pose.popPose();
+      }
       pose.popPose();
    }
 }

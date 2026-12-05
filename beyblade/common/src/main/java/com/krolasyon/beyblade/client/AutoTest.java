@@ -95,6 +95,10 @@ public final class AutoTest {
          this.previewScenario();
          return;
       }
+      if ("eagle".equals(System.getProperty("libra.autotest"))) {
+         this.eagleScenario();
+         return;
+      }
       if ("gauntlet".equals(System.getProperty("libra.autotest"))) {
          this.gauntletScenario();
          return;
@@ -238,6 +242,57 @@ public final class AutoTest {
    }
 
    /** The GeckoLib Pegasus and lion spirits, and Libra's sand over the whole stadium. */
+   /** The 3D eagle, the uplift (push to the edge, climb, throw into the sky) and the escape. */
+   private void eagleScenario() {
+      String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]");
+      this.wait(80, null);
+      this.cmd(2, null, "summon librabeyblade:stadium 0.5 -60 -14.5");
+      this.wait(40, null);
+      // the model, close up over the bowl
+      this.client(1, null, mc -> GeoSpirit.preview = true);
+      this.cmd(2, null, "tp @a 0.5 -53.0 -6.0 180 8");
+      this.wait(20, "eagle_model");
+      this.cmd(2, null, "tp @a 6.5 -55.0 -9.5 135 -10");
+      this.wait(20, "eagle_model_b");
+      this.client(1, null, mc -> GeoSpirit.preview = false);
+      // the uplift: Eagle in the middle, the rival just beside it
+      this.cmd(2, null, CLR, "tp @a 0.5 -52.5 -1.5 180 35", "summon librabeyblade:eagle -1.5 -59 -14.5 {Tags:[\"a\"]}",
+         "summon librabeyblade:common 1.5 -59 -14.5 {Variant:2}");
+      this.wait(30, null);
+      this.force(3);
+      for (int i = 0; i < 12; i++) {
+         this.wait(5, "up_" + i);
+      }
+      this.wait(40, "up_end");
+      // the escape: Pegasus rushing at Eagle
+      this.cmd(2, null, CLR, "tp @a 0.5 -53.0 -2.0 180 30", "summon librabeyblade:eagle 0.5 -59 -14.5 {Tags:[\"a\"]}",
+         "summon librabeyblade:pegasus -3.5 -59 -14.5 {Motion:[0.5,0.0,0.0]}");
+      this.wait(25, null);
+      this.force(6);
+      for (int i = 0; i < 8; i++) {
+         this.wait(5, "esc_" + i);
+      }
+      this.wait(30, null);
+      // the solid floor: a bey dropped fast from high up must land on the bowl, not fall through it
+      this.cmd(2, null, CLR, "summon librabeyblade:common 4.5 -48 -14.5 {Variant:1,Motion:[0.0,-2.5,0.0],Tags:[\"drop\"]}");
+      this.wait(12, null);
+      this.server(1, null, s -> each(s, "drop", b -> LOG.info("[AUTOTEST] drop y={} floor={}", b.getY() + 60.0,
+         com.krolasyon.beyblade.entity.StadiumEntity.surface(Math.hypot(b.getX() - 0.5, b.getZ() + 14.5)))));
+      this.wait(10, "drop");
+      // a free battle: Lightning against Pegasus and Leone; the clashes are counted in the log
+      this.cmd(2, null, CLR, "tp @a 0.5 -45.0 -6.0 180 55", "summon librabeyblade:lightning -4.5 -59 -14.5 {Tags:[\"a\"]}",
+         "summon librabeyblade:pegasus 5.5 -59 -14.5", "summon librabeyblade:leone 0.5 -59 -9.5");
+      for (int i = 0; i < 6; i++) {
+         this.wait(30, "battle_" + i);
+      }
+      this.server(1, null, s -> each(s, null, b -> LOG.info("[AUTOTEST] spin {} = {}", b.kindId(), b.getSpin())));
+      this.force(5);
+      this.wait(30, "storm_a");
+      this.wait(30, "storm_b");
+      this.wait(40, null);
+   }
+
    /** Ryuga's gauntlet on the arm, a hand launch off it, the three-headed dragon and the clash kinds. */
    private void gauntletScenario() {
       String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";

@@ -17,7 +17,7 @@ Fully animated with **GeckoLib**: spin, precession wobble, recoil on every hit, 
 | **Storm Pegasus 105RF** | right | Attack | Pegasus Wings, **Storm Bringer**, **Pegasus Star Blast Attack**, Pegasus Tornado Wing, Pegasus Star Booster Attack |
 | **L-Drago Destruction F:S** | **left** | Attack / spin steal | Emperor Dragon Awakening, Spin Steal Absorb, Dragon Emperor Soaring Destruction, Dragon Emperor Fierce Fire, **Dragon Emperor Life Destructor** |
 | **Rock Leone 145WB** | right | Defense | **Lion Gale Force Wall**, Lion 100 Fang Fury, King Lion Reverse Wind Strike, Lion Rock Crusher, King Lion Tearing Blast, King Lion Colossal Cyclone |
-| **Earth Eagle 145WD** | right | Stamina | Eagle Eye, Eagle Wind Grind, **Diving Crush**, Metal Wing Smash, Shining Tornado Buster |
+| **Earth Eagle 145WD** | right | Stamina | Eagle Eye, Eagle Wind Grind, **Rising Eagle Uplift**, Metal Wing Smash, Shining Tornado Buster, **Eagle Escape** |
 | **Flame Libra T125ES** | right | Stamina | Sonic Wave, Sonic Shield, **Inferno Blast**, Sonic Buster, Libra Super Sonic Judgment |
 | **Variares 145WB** | right | Attack | War God's Fury, Lightning Sword Flash, War Shield Charge, Twin Blade Whirlwind, **Final Variares Lightning Sword** |
 | **Evil Befall UW145EWD** | right | Balance | Peacock Plumage Guard, Evil Eye Hypnosis, Hundred Feather Storm, Rainbow Mirage, Dark Peacock Requiem |

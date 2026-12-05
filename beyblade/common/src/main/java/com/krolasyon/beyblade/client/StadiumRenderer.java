@@ -56,6 +56,7 @@ public class StadiumRenderer extends EntityRenderer<StadiumEntity> {
          float t = (float)(net.minecraft.Util.getMillis() % 3600000L) / 50.0F;
          GeoSpirit.pegasus(buf, pose, cam, -1.6, 1.6, 0.0, 3.0F, 1.0F, t, false);
          GeoSpirit.lion(buf, pose, cam, 1.8, 0.35, 0.0, 2.6F, 1.0F, t);
+         GeoSpirit.eagle(buf, pose, 0.0, 5.0, 0.0, 5.0F, 1.0F, t, 1.0F);
       }
       super.render(e, yaw, partial, pose, buf, light);
    }

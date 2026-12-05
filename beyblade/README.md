@@ -9,6 +9,14 @@ Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
    - `beyblade_mod-1.20.1-forge-2.12.1.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
    - `beyblade_mod-1.21.1-forge-2.12.1.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
 
+## 2.13: 3D kartal, Yükselen Kartal, Kartal Kaçışı, katı stadyum
+
+- Earth Eagle'ın ruhu animedeki gibi mor bir 3D kartal.
+- Yükselen Kartal: rakibi kenara iter, altına girip duvar boyunca kaldırır ve göğe fırlatır.
+- Kartal Kaçışı (6. yetenek): havaya sıçrayıp uzağa süzülür, havadayken dokunulmaz.
+- Lightning L-Drago her çarpışmada dönüş çalar, havayı fırtınaya çevirir; düz ejderha resmi kaldırıldı.
+- Beyler kenarda dönüp durmuyor, daha çok çarpışıyor; stadyum zemini ve duvarları katı.
+
 ## 2.12.1: büyü çemberi kaldırıldı
 
 - Yıldızlı büyü çemberi (halkaları ve rünleriyle) hiçbir yerde görünmüyor.

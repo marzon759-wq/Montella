@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Generates the bit-beast spirits of Storm Pegasus and Rock Leone as GeckoLib models.
+"""Generates the bit-beast spirits of Storm Pegasus, Rock Leone and Earth Eagle as GeckoLib models.
 
   pegasus_spirit  a glowing blue-white winged horse: body, neck and head with a flowing mane, two-part legs with
                   hooves, a long flowing tail and two big feathered wings (inner and outer part, for the flap)
   leone_lion      a golden lion: body, head with a hinged jaw full of fangs, a thick mane all around the head,
                   two-part legs with clawed paws and a tail with a tuft
+  eagle_spirit    Earth Eagle's violet eagle: a white head on a ruff with a hooked beak and red eyes, wide two-part
+                  wings with spread finger feathers, a white fan tail and taloned legs
 
 Every bone is a part the game places and moves itself every frame (client/GeoSpirit.java): the legs gallop, the
 wings beat, the mane and tail stream back, the lion opens its jaw to roar.
@@ -386,6 +388,100 @@ def lion_tail():
     return c
 
 
+# ---------------------------------------------------------------------------------------------------- Earth Eagle
+EW_IN = 14.0
+EW_OUT = 13.0
+
+
+def eagle_body():
+    """A sleek violet body, the breast full, the back covered in overlapping feathers."""
+    c = rounded([-3.6, -3.2, -9.0], [7.2, 6.4, 17.0], SKIN)
+    c += rounded([-3.3, -3.4, 5.0], [6.6, 6.6, 4.0], SKIN)          # full breast
+    c.append(cube([-2.6, -3.9, -6.0], [5.2, 1.2, 12.0], SKIN))
+    # back feathers lying over the body, rows of them from the shoulders to the tail
+    for i in range(4):
+        for sd in (-1, 1):
+            c.append(strand([sd * 1.6, 3.0 - i * 0.2, 6.0 - i * 3.6], 6.0, 3.2, 6, sd * 8, reg=FEATHER, flat=True))
+    # breast feathers, ragged, pointing back over the belly
+    for i in range(3):
+        for sd in (-1, 0, 1):
+            c.append(strand([sd * 1.8, -3.4 - i * 0.1, 7.0 - i * 3.2], 5.0, 2.6, -8, sd * 10, reg=FEATHER, flat=True))
+    return c
+
+
+def eagle_head():
+    """The white head on a thick ruff, the hooked beak and the fierce red eyes under a heavy brow.
+    Built at the neck root (origin), facing +Z."""
+    c = rounded([-2.5, -2.4, -1.5], [5.0, 4.8, 4.0], PALE)          # neck
+    c.append(cube([-2.2, -1.7, 2.2], [4.4, 4.0, 4.4], PALE))         # skull
+    c.append(cube([-1.8, -1.8, 6.0], [3.6, 2.8, 1.4], PALE))         # face
+    # the beak: a strong hooked one
+    c.append(cube([-0.8, -0.8, 7.0], [1.6, 1.8, 2.0], HARD))
+    c.append(cube([-0.65, -0.1, 8.5], [1.3, 1.2, 1.2], HARD, pivot=[0, 1.0, 8.5], rot=[28, 0, 0]))
+    c.append(cube([-0.5, -1.3, 9.0], [1.0, 1.0, 0.8], HARD, pivot=[0, -0.5, 9.0], rot=[40, 0, 0]))
+    c.append(cube([-0.7, -1.5, 7.1], [1.4, 0.7, 1.6], HARD))        # lower beak
+    for sd in (-1, 1):
+        c.append(cube([sd * 2.2 - 0.35, 0.3, 4.4], [0.7, 1.0, 1.4], EYE))
+        # the brow over the eye, pulled down at the front: a hard stare
+        c.append(cube([sd * 1.9 - 0.8, 1.3, 3.6], [1.6, 0.8, 3.0], PALE, pivot=[sd * 1.9, 1.7, 5.0], rot=[-14, 0, sd * 10]))
+    # the ruff: white feathers all round the neck, swept back
+    for i in range(12):
+        a = 360.0 * i / 12
+        ar = math.radians(a)
+        root = [2.2 * math.cos(ar), 2.2 * math.sin(ar), 0.5]
+        c.append(strand(root, 4.5 + (i % 2) * 1.0, 4.0, 8.0 * math.sin(ar) + 6, -12.0 * math.cos(ar), roll=a - 90))
+    # crest feathers on the back of the head
+    for sd in (-1, 0, 1):
+        c.append(strand([sd * 1.0, 2.2, 3.0], 3.5, 2.6, 18, sd * 14, roll=sd * 10))
+    return c
+
+
+def eagle_wing_in():
+    """Right wing, inner half: from the shoulder out along +X, coverts over the long secondaries."""
+    c = [cube([0, -0.9, -1.2], [EW_IN, 1.8, 3.0], SKIN), cube([0.3, -0.3, -12.0], [EW_IN - 0.3, 0.6, 11.3], SKIN)]
+    for i in range(8):
+        x = 0.6 + i * 1.75
+        c.append(strand([x, -0.5, 0.6], 16.0 + (i % 2) * 1.0, 3.8, -1, -2 - i * 0.6, reg=FEATHER, flat=True))   # secondaries
+        c.append(strand([x + 0.6, 0.3, 1.4], 5.5, 3.0, 3, -3, reg=FEATHER, flat=True))                          # coverts
+        c.append(strand([x + 0.3, 0.6, 1.6], 3.0, 2.6, 4, -2, reg=FEATHER, flat=True))
+    return c
+
+
+def eagle_wing_out():
+    """Right wing, outer half: the primaries fanning out, the long tips spread like fingers."""
+    c = [cube([0, -0.7, -1.0], [EW_OUT, 1.4, 2.4], SKIN),
+         cube([0.0, -0.3, -10.5], [EW_OUT * 0.8, 0.6, 10.0], SKIN, pivot=[0, 0, -1.0], rot=[0, -10, 0])]
+    for i in range(8):
+        x = 0.4 + i * 1.6
+        c.append(strand([x, -0.3, 0.9], 16.0 + i * 0.9, 3.6, 0, -4 - i * 7.0, reg=FEATHER, flat=True))
+        c.append(strand([x + 0.4, 0.4, 1.1], 5.0, 2.6, 2, -3 - i * 6.0, reg=FEATHER, flat=True))
+    # the finger feathers at the tip
+    for k, turn in enumerate((-62, -74, -86, -98)):
+        c.append(strand([EW_OUT - 1.2 + k * 0.4, -0.1 + k * 0.1, 0.4 - k * 0.3], 19.0 - k * 1.2, 3.0, 0, turn, reg=FEATHER, flat=True))
+    return c
+
+
+def eagle_tail():
+    """A white fan tail, the feathers spread wide."""
+    c = [cube([-1.6, -0.8, -2.5], [3.2, 1.6, 3.0], PALE)]
+    for k in range(9):
+        turn = -40 + k * 10.0
+        c.append(strand([0, 0, -1.5], 14.0 - abs(k - 4) * 0.7, 4.0, 4, turn, roll=0, flat=True))
+    return c
+
+
+def eagle_leg():
+    """A feathered thigh, a yellow shank and four hooked talons, tucked back in flight."""
+    c = [cube([-1.3, -3.2, -1.3], [2.6, 3.6, 2.6], SKIN),
+         cube([-0.6, -5.8, -0.6], [1.2, 2.8, 1.2], HARD)]
+    for k, turn in enumerate((-25, 0, 25)):
+        c.append(cube([-0.3, -6.3, 0.0], [0.6, 0.6, 2.0], HARD, pivot=[0, -6.0, 0.0], rot=[30, turn, 0]))
+    c.append(cube([-0.3, -6.3, -1.8], [0.6, 0.6, 1.8], HARD, pivot=[0, -6.0, 0.0], rot=[-30, 0, 0]))
+    for sd in (-1, 1):
+        c.append(strand([sd * 0.8, -1.5, 0.5], 4.0, 2.2, -40, sd * 20, reg=FEATHER, roll=0))
+    return c
+
+
 def mirror(cubes):
     """The same part on the other side (X mirrored), as real geometry so the faces stay the right way round."""
     out = []
@@ -422,6 +518,13 @@ PEGASUS = {
     'hard': (0.8, 0.9, 1.0), 'hard_dark': (0.5, 0.65, 0.9), 'nose': (0.7, 0.82, 1.0),
     'eye': (0.2, 0.55, 1.0), 'eye_dark': (0.05, 0.2, 0.7), 'pupil': (0.02, 0.04, 0.15), 'eye_rim': (0.1, 0.15, 0.35),
 }
+EAGLE = {
+    'skin': (0.56, 0.44, 0.96), 'skin_dark': (0.27, 0.17, 0.62), 'pale': (0.97, 0.95, 1.0), 'glow': (0.75, 0.65, 1.0),
+    'hair_root': (1.0, 1.0, 1.0), 'hair_mid': (0.93, 0.9, 1.0), 'hair_tip': (0.74, 0.66, 1.0),
+    'feather_root': (0.32, 0.22, 0.75), 'feather_mid': (0.55, 0.43, 0.96), 'feather_tip': (0.8, 0.72, 1.0), 'feathers': True,
+    'hard': (0.78, 0.72, 0.86), 'hard_dark': (0.36, 0.3, 0.48), 'nose': (0.5, 0.4, 0.6),
+    'eye': (1.0, 0.32, 0.45), 'eye_dark': (0.6, 0.05, 0.2), 'pupil': (0.08, 0.0, 0.05), 'eye_rim': (0.25, 0.1, 0.35),
+}
 LEONE = {
     'skin': (1.0, 0.86, 0.3), 'skin_dark': (0.88, 0.55, 0.08), 'pale': (1.0, 0.96, 0.7), 'glow': (1.0, 0.95, 0.6),
     'hair_root': (0.95, 0.6, 0.1), 'hair_mid': (1.0, 0.78, 0.2), 'hair_tip': (1.0, 0.92, 0.5),
@@ -438,6 +541,9 @@ def main():
                              ('wing_in_b', mirror(peg_wing_in())), ('wing_out_b', mirror(peg_wing_out()))], PEGASUS, 11)
     write('leone_lion', [('body', lion_body()), ('head', lion_head()), ('jaw', lion_jaw()), ('mane', lion_mane()),
                          ('thigh', lion_thigh()), ('shin', lion_shin()), ('tail', lion_tail())], LEONE, 13)
+    write('eagle_spirit', [('body', eagle_body()), ('head', eagle_head()), ('tail', eagle_tail()), ('leg', eagle_leg()),
+                           ('wing_in_a', eagle_wing_in()), ('wing_out_a', eagle_wing_out()),
+                           ('wing_in_b', mirror(eagle_wing_in())), ('wing_out_b', mirror(eagle_wing_out()))], EAGLE, 17)
 
 
 if __name__ == '__main__':

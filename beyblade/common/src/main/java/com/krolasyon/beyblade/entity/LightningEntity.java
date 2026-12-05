@@ -99,8 +99,79 @@ public class LightningEntity extends LDragoEntity {
       return ParticleTypes.DRAGON_BREATH;
    }
 
+   // ------------------------------------------------------------------ the dark power always at work
+   /** Stronger than L-Drago: it hits harder and takes less. */
+   @Override
+   public float powerMul() {
+      return super.powerMul() * 1.25F;
+   }
+
+   @Override
+   public float incomingMul() {
+      return 0.85F;
+   }
+
+   /** Every clash, the dark power steals the rival's spin: what it takes flows into Lightning. */
+   @Override
+   protected void onClash(BeybladeEntity other, float dealt, float taken) {
+      super.onClash(other, dealt, taken);
+      if (other.getState() != 0) {
+         return;
+      }
+      float steal = 6.0F + dealt * 0.4F;
+      other.damageSpin(steal, this);
+      this.healSpin(steal * 0.9F + taken * 0.3F);
+      ServerLevel sl = (ServerLevel)this.level();
+      Vec3 from = other.position().add(0.0, 0.4, 0.0);
+      Vec3 to = this.position().add(0.0, 0.4, 0.0);
+      for (int i = 0; i <= 6; i++) {
+         Vec3 p = from.lerp(to, i / 6.0);
+         Px.send(sl, i % 2 == 0 ? VIOLET : VOID, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0.0);
+      }
+      if (this.random.nextInt(3) == 0) {
+         this.play((SoundEvent)ModSounds.DRAIN.get(), 0.9F, 0.8F);
+      }
+   }
+
+   /**
+    * Lightning's power reaches the sky: when it uses a move, the weather turns to a storm, and for its greatest moves
+    * lightning strikes all round the stadium.
+    */
+   private void storm(int ab, int t) {
+      ServerLevel sl = (ServerLevel)this.level();
+      if (t == 1) {
+         sl.setWeatherParameters(0, 900, true, true);
+      }
+      boolean big = ab == 5 || ab == DR_DARK || ab == 3;
+      if (big && t % 14 == 7) {
+         double a = this.random.nextDouble() * Math.PI * 2.0;
+         double r = 6.0 + this.random.nextDouble() * 10.0;
+         double x = this.getX() + Math.cos(a) * r;
+         double z = this.getZ() + Math.sin(a) * r;
+         net.minecraft.world.entity.LightningBolt bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(sl);
+         if (bolt != null) {
+            bolt.moveTo(x, sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int)Math.floor(x), (int)Math.floor(z)), z);
+            bolt.setVisualOnly(true);
+            sl.addFreshEntity(bolt);
+         }
+         Px.send(sl, VIOLET, x, this.getY() + 1.0, z, 20, 0.5, 1.5, 0.5, 0.0);
+      }
+      if (big && t % 4 == 0) {
+         // the wind of the dark power tears at everything round it
+         for (Entity o : this.enemiesWithin(8.0)) {
+            if (o instanceof BeybladeEntity b && o != this.target) {
+               Vec3 in = flat(this.position().subtract(b.position()));
+               if (in.lengthSqr() > 1.0E-4) {
+                  b.setDeltaMovement(b.getDeltaMovement().add(new Vec3(-in.z, 0.0, in.x).normalize().scale(0.05 * this.spinDir())));
+               }
+            }
+         }
+      }
+   }
+
    @Override
    protected boolean tickAbility(int ab, int t, @Nullable Player owner) {
+      this.storm(ab, t);
       if (ab != DR_DARK) {
          return super.tickAbility(ab, t, owner);
       }
@@ -143,8 +214,8 @@ public class LightningEntity extends LDragoEntity {
          }
          if (tg instanceof BeybladeEntity b) {
             // drained: the rival's spin flows into Lightning
-            b.damageSpin(0.9F, this);
-            this.healSpin(0.45F);
+            b.damageSpin(1.8F, this);
+            this.healSpin(1.3F);
             // and it is no longer its blader's: it is thrown at its own allies, or reels round the bowl
             BeybladeEntity mate = null;
             double best = 100.0;

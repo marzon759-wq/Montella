@@ -36,6 +36,12 @@ public final class EagleFx {
 
    private static void eagle(MultiBufferSource buf, PoseStack pose, Quaternionf cam, double x, double y, double z, float size, float strength, float flap) {
       float a = Mth.clamp(strength, 0.0F, 1.0F);
+      if (GeoSpirit.eagleReady()) {
+         // the GeckoLib eagle: the bird of the anime, wings beating as hard as the flap asks
+         float time = (float)(net.minecraft.Util.getMillis() % 3600000L) / 50.0F;
+         GeoSpirit.eagle(buf, pose, x, y, z, size * 1.1F, a, time, 0.35F + 0.65F * Math.abs(flap));
+         return;
+      }
       if (!(a <= 0.01F) && !(size <= 0.01F)) {
          pose.pushPose();
          pose.translate(x, y, z);
@@ -106,6 +112,9 @@ public final class EagleFx {
                break;
             case 5:
                sky(e, at, t, partial, ex, ey, ez, pose, buf, cam);
+               break;
+            case 6:
+               escape(e, at, t, ex, ey, ez, pose, buf, cam);
          }
       }
    }
@@ -185,31 +194,100 @@ public final class EagleFx {
       Fx.billboard(vc, pose, cam, 0.0, 0.55, 0.0, 1.6F + 0.4F * Mth.sin(t * 1.5F), t * 6.0F, k(VIOLET, 0.8F));
    }
 
+   /**
+    * The uplift: the eagle charges with the bey and drives the rival to the edge, then rises under it up the wall and
+    * throws it into the sky, a pillar of wind following it up.
+    */
    private static void talon(EagleEntity e, float at, float t, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
       float end = (float)EagleEntity.EA_DURATION[3];
       float g = Mth.clamp(at / 8.0F, 0.0F, 1.0F) * (at > end - 8.0F ? Math.max(0.0F, (end - at) / 8.0F) : 1.0F);
-      boolean carrying = t - (float)e.grabTime < 32.0F && e.grabTime > e.clientAbilityStart;
-      eagle(buf, pose, cam, 0.0, 0.8, 0.0, 4.2F + (carrying ? 0.6F : 0.0F), g, Mth.sin(t * (carrying ? 0.9F : 0.5F)));
+      boolean pushing = e.grabTime > e.clientAbilityStart && e.liftTime < e.grabTime;
+      float la = t - (float)e.liftTime;
+      boolean lifting = e.liftTime > e.clientAbilityStart && la >= 0.0F && la < (float)EagleEntity.U_LIFT + 2.0F;
+      float ua = t - (float)e.launchTime;
+      boolean launched = e.launchTime > e.clientAbilityStart && ua >= 0.0F;
       Matrix4f m = pose.last().pose();
-      if (at >= 10.0F) {
-         Vec3 vel = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
+      if (lifting) {
+         // the eagle under the bey, wings beating hard, carrying the rival up the wall on its back
+         eagle(buf, pose, cam, 0.0, 0.3, 0.0, 4.4F, g, 1.0F);
+         VertexConsumer vc = Fx.buf(buf, Fx.SOFT);
+         Fx.beam(vc, m, new Vec3(0.0, -2.5, 0.0), new Vec3(0.0, 1.4, 0.0), 1.1F, k(VIOLET, 0.8F), k(SILVER, 0.2F), 0.5F, t);
+      } else if (!launched) {
+         // the charge and the push: the eagle spread over the bey, streams of wind off its wings
+         eagle(buf, pose, cam, 0.0, 1.2, 0.0, (pushing ? 4.0F : 3.4F), g, Mth.sin(t * (pushing ? 0.9F : 0.5F)));
+         Vec3 vel = new Vec3(e.getX() - e.xo, 0.0, e.getZ() - e.zo);
          if (vel.lengthSqr() > 0.01) {
-            Vec3 tail = vel.normalize().scale(-5.0);
+            Vec3 tail = vel.normalize().scale(-4.0);
             VertexConsumer vc = Fx.buf(buf, Fx.SOFT);
-
             for (int s = -1; s <= 1; s += 2) {
-               Vec3 side = new Vec3(-vel.z, 0.0, vel.x);
-               side = side.lengthSqr() < 1.0E-4 ? new Vec3(1.0, 0.0, 0.0) : side.normalize().scale(1.4 * (double)s);
-               Fx.beam(vc, m, side.add(0.0, 0.6, 0.0), side.add(tail).add(0.0, 0.6, 0.0), 0.4F, k(SILVER, 0.9F * g), BLACK, 0.5F, t);
+               Vec3 side = new Vec3(-vel.z, 0.0, vel.x).normalize().scale(1.2 * s);
+               Fx.beam(vc, m, side.add(0.0, 0.5, 0.0), side.add(tail).add(0.0, 0.5, 0.0), 0.35F, k(SILVER, 0.9F * g), BLACK, 0.5F, t);
             }
          }
+      } else if (ua < 26.0F) {
+         // the throw: a pillar of wind into the sky and the eagle soaring up after the rival
+         float f = 1.0F - ua / 26.0F;
+         VertexConsumer vc = Fx.buf(buf, Fx.SOFT);
+         Fx.beam(vc, m, new Vec3(0.0, 0.3, 0.0), new Vec3(0.0, 4.0 + ua * 0.8, 0.0), 1.4F * f, k(SILVER, 1.1F * f), k(VIOLET, 0.4F * f), 0.4F, t);
+         vc = Fx.buf(buf, Fx.WAVE);
+         float r = 0.5F + easeOut(ua / 10.0F) * 3.0F;
+         Fx.ring(vc, m, 0.2F, r - 0.7F, r, 40, BLACK, k(VIOLET, 1.3F * f), 4.0F, 0.0F);
+         vc = Fx.buf(buf, FEATHER);
+         for (int i = 0; i < 10; i++) {
+            double a = i * Math.PI * 2.0 / 10.0 + ua * 0.15;
+            float h = 0.6F + ua * 0.35F + (i % 3) * 0.6F;
+            feather(vc, m, new Vec3(Math.cos(a) * 1.1, h, Math.sin(a) * 1.1), new Vec3(-Math.sin(a), 0.6, Math.cos(a)), 0.8F, 0.3F, k(SILVER, f));
+         }
+         eagle(buf, pose, cam, 0.0, 2.5 + ua * 0.45, 0.0, 4.6F, f, 1.0F);
       }
-
       float ga = t - (float)e.grabTime;
       if (ga >= 0.0F && ga < 12.0F) {
          VertexConsumer vc = Fx.buf(buf, CLAW);
          float f = 1.0F - ga / 12.0F;
-         Fx.billboard(vc, pose, cam, 0.0, -0.3, 0.0, 2.6F, 90.0F, k(VIOLET, 1.5F * f));
+         Fx.billboard(vc, pose, cam, 0.0, 0.4, 0.0, 2.6F, 90.0F, k(VIOLET, 1.5F * f));
+      }
+   }
+
+   /** The escape: the eagle carries the bey up and away in a high glide, a trail of feathers and wind behind it. */
+   private static void escape(EagleEntity e, float at, float t, double ex, double ey, double ez, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
+      float fl = (float)EagleEntity.E_FLIGHT;
+      Matrix4f m = pose.last().pose();
+      // the take-off: a ring of wind blown off the floor where it left
+      float ta = t - (float)e.escapeTime;
+      if (ta >= 0.0F && ta < 14.0F) {
+         float f = 1.0F - ta / 14.0F;
+         pose.pushPose();
+         pose.translate(e.escFromX - ex, e.escFromY - ey, e.escFromZ - ez);
+         VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
+         float r = 0.4F + easeOut(ta / 8.0F) * 2.6F;
+         Fx.ring(vc, pose.last().pose(), 0.08F, r - 0.6F, r, 40, BLACK, k(SILVER, 1.2F * f), 4.0F, 0.0F);
+         pose.scale(0.45F, 0.45F, 0.45F);
+         BeyMesh.EAGLE.renderGhostDisc(pose, buf, 15728880, 0.45F * f, BeyMesh.EAGLE.TOP_Y - 0.2F);
+         pose.popPose();
+      }
+      if (at < fl + 4.0F) {
+         // the eagle itself holds the bey in its talons as it glides
+         float g = Mth.clamp(at / 4.0F, 0.0F, 1.0F) * Mth.clamp((fl + 4.0F - at) / 6.0F, 0.0F, 1.0F);
+         eagle(buf, pose, cam, 0.0, 0.9, 0.0, 3.2F, g, 1.0F);
+         Vec3 vel = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
+         if (vel.lengthSqr() > 0.01) {
+            VertexConsumer vc = Fx.buf(buf, Fx.SOFT);
+            Fx.beam(vc, m, new Vec3(0.0, 0.5, 0.0), vel.normalize().scale(-3.5).add(0.0, 0.5, 0.0), 0.5F, k(VIOLET, 0.9F * g), BLACK, 0.5F, t);
+         }
+      }
+      // the landing: a gust ring
+      float la = at - fl;
+      if (la >= 0.0F && la < 14.0F) {
+         float f = 1.0F - la / 14.0F;
+         VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
+         float r = 0.4F + easeOut(la / 8.0F) * 2.8F;
+         Fx.ring(vc, m, 0.08F, r - 0.7F, r, 40, BLACK, k(VIOLET, 1.4F * f), 4.0F, 0.0F);
+         vc = Fx.buf(buf, FEATHER);
+         for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4.0;
+            Vec3 dir = new Vec3(Math.cos(a), 0.15, Math.sin(a));
+            feather(vc, m, dir.scale(r * 0.8).add(0.0, 0.3, 0.0), dir, 0.8F, 0.3F, k(SILVER, f));
+         }
       }
    }
 

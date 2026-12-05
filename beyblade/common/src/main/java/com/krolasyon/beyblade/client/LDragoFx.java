@@ -32,6 +32,10 @@ public final class LDragoFx {
    private static void emblem(MultiBufferSource buf, PoseStack pose, Quaternionf cam, double x, double y, double z, float size, float strength) {
       // the flat logo is only a faint halo now: the 3D dragon (DragonSpirit) is the spirit
       float a = Mth.clamp(strength, 0.0F, 1.0F) * 0.18F;
+      if (Fx.dark) {
+         // Lightning L-Drago: no flat picture, only the 3D three-headed dragon
+         return;
+      }
       if (!(a <= 0.01F) && !(size <= 0.01F)) {
          VertexConsumer vc = Fx.bufT(buf, DRAGON, 0.9F * a);
          Fx.billboard(vc, pose, cam, x, y, z, size, 0.0F, new float[]{0.9F, 0.06F, 0.3F});
@@ -618,7 +622,7 @@ public final class LDragoFx {
    private static void dragonSilhouette(
       MultiBufferSource buf, PoseStack pose, Quaternionf cam, double x, double y, double z, float size, float a, Vec3 dir, float t
    ) {
-      if (!(a <= 0.01F)) {
+      if (!(a <= 0.01F) && !Fx.dark) {
          Vector3f v = new Vector3f((float)dir.x, (float)dir.y, (float)dir.z);
          new Quaternionf(cam).conjugate().transform(v);
          float rot = (float)Math.toDegrees(Math.atan2((double)v.y, (double)(-v.x))) + 90.0F;

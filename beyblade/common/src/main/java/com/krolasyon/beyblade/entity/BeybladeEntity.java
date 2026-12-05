@@ -1264,7 +1264,7 @@ public class BeybladeEntity extends GeoBeyBase {
                   } else if (this.dashTicks > 0) {
                      this.dashTicks--;
                   } else {
-                     this.setDeltaMovement(this.orbit(v, tg.position(), r, 0.22, mul, 0.14));
+                     this.setDeltaMovement(this.orbit(v, tg.position(), r, 0.12, mul, 0.16));
                   }
             }
          } else {
@@ -2825,7 +2825,10 @@ public class BeybladeEntity extends GeoBeyBase {
          double dz = this.getZ() - st.getZ();
          double r = Math.sqrt(dx * dx + dz * dz);
          double rel = this.getY() - st.getY();
-         if (!(r > 15.9F) && !(rel < -1.5) && !(rel > 14.0)) {
+         // where it was a tick ago: a fast fall can carry it deep under the floor in one tick, and it still lands
+         double relOld = this.yo - st.getY();
+         boolean tunnelled = r <= 13.4F && rel < -1.5 && relOld > rel && relOld >= StadiumEntity.surface(r) - 0.3;
+         if (!(r > 15.9F) && (!(rel < -1.5) || tunnelled) && !(rel > 14.0)) {
             this.stadium = st;
             double nx = r < 1.0E-4 ? 1.0 : dx / r;
             double nz = r < 1.0E-4 ? 0.0 : dz / r;
@@ -2871,10 +2874,22 @@ public class BeybladeEntity extends GeoBeyBase {
                }
             }
 
+            // the stadium is solid: from outside, the wall cannot be passed below its top
+            if (!this.contained && this.outZone == 0 && StadiumEntity.zoneAt(StadiumEntity.deg(dx, dz)) == 0 && this.getState() != 2 && r > wallR && r < StadiumEntity.WALL_OUT + 0.35 && rel < StadiumEntity.WALL_TOP
+               && relOld < StadiumEntity.WALL_TOP) {
+               double out = StadiumEntity.WALL_OUT + 0.35;
+               this.setPos(st.getX() + nx * out, this.getY(), st.getZ() + nz * out);
+               r = out;
+               double vr = v.x * nx + v.z * nz;
+               if (vr < 0.0) {
+                  v = v.subtract(nx * vr * 1.5, 0.0, nz * vr * 1.5);
+               }
+            }
+
             double surf = StadiumEntity.surface(r);
             if (surf >= 0.0 && this.getState() != 2) {
                double fy = st.getY() + surf;
-               if (this.getY() <= fy + 0.06 && rel > -1.2) {
+               if (this.getY() <= fy + 0.06 && (rel > -1.2 || relOld >= surf - 0.3)) {
                   this.setPos(this.getX(), fy, this.getZ());
                   if (v.y < 0.0) {
                      v = new Vec3(v.x, v.y < -0.35 ? -v.y * 0.25 : 0.0, v.z);
@@ -2882,15 +2897,17 @@ public class BeybladeEntity extends GeoBeyBase {
 
                   this.setOnGround(true);
                   double sl = StadiumEntity.slope(r);
-                  if (r > 6.51) {
-                     double tx = -nz;
-                     double vt = v.x * tx + v.z * nx;
-                     if (Math.abs(vt) > 0.25 && Math.abs(vt) < 1.05) {
-                        v = v.add(tx * vt * 0.045, 0.0, nx * vt * 0.045);
-                     }
+                  double tx = -nz;
+                  double vt = v.x * tx + v.z * nx;
+                  if (r > 6.51 && Math.abs(vt) > 0.25 && Math.abs(vt) < 0.55) {
+                     // a light stamina glide along the slope (it used to feed itself, so beys only circled the rim)
+                     v = v.add(tx * vt * 0.01, 0.0, nx * vt * 0.01);
+                  } else if (r > 7.5 && Math.abs(vt) >= 0.55) {
+                     // fast round the rim: the rim's friction bleeds it off and the bowl draws it back to the middle
+                     v = v.subtract(tx * vt * 0.05, 0.0, nx * vt * 0.05);
                   }
 
-                  v = new Vec3((v.x - nx * sl * 0.045) * 0.965, v.y, (v.z - nz * sl * 0.045) * 0.965);
+                  v = new Vec3((v.x - nx * sl * 0.075) * 0.965, v.y, (v.z - nz * sl * 0.075) * 0.965);
                }
             }
 
