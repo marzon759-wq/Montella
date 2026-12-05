@@ -112,16 +112,9 @@ public final class BladerAura {
 
       pose.pushPose();
       pose.translate(ox, oy, oz);
-      // 1. the magic circle turning at the feet, and the shock ring when the mana breaks out
-      pose.pushPose();
-      pose.translate(0.0, 0.03, 0.0);
-      pose.mulPose(Axis.YP.rotationDegrees(t * 4.0F));
-      float cs = 2.6F + 0.15F * Mth.sin(t * 0.4F);
-      Fx.groundQuad(Fx.buf(buf, Fx.SIGIL), pose.last().pose(), 0.0F, cs, Fx.c(col[0], col[1], col[2], 1.1F * s));
-      pose.popPose();
+      // 1. the shock ring when the mana breaks out
       Matrix4f m = pose.last().pose();
       VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
-      Fx.ring(vc, m, 0.05F, 1.0F, 1.35F, 48, Fx.c(hot[0], hot[1], hot[2], 0.9F * s), none, 6.0F, -t * 0.05F);
       if (burst > 0.0F) {
          float rr = 0.8F + (1.0F - burst) * 5.0F;
          Fx.ring(vc, m, 0.08F, rr - 0.9F, rr, 48, none, Fx.c(hot[0], hot[1], hot[2], 1.4F * burst), 6.0F, 0.0F);
