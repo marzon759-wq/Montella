@@ -387,9 +387,9 @@ public final class PartLathe {
          // 105 inside a light blue hexagonal block, a groove round it and the nut on top
          case "pegasus" -> new Pt[]{a(0, 8), h(4.6F, 8, true), h(4.6F, 7.2F, true), h(7.2F, 7.2F, false), h(7.2F, 4.1F, false), h(6.8F, 4.0F, true),
             h(6.8F, 3.5F, true), h(7.2F, 3.4F, false), h(7.2F, 0.2F, false), h(6.8F, 0, false), c(0, 0)};
-         // the hexagonal nut with the bolt hole, on a round collar
-         case "ldrago" -> new Pt[]{a(0, 7.6F), a(1.6F, 7.6F), a(1.6F, 8), h(5.0F, 8, true), h(5.6F, 7.6F, false), h(5.6F, 4.0F, false), c(6.4F, 4.0F),
-            c(6.4F, 0), c(0, 0)};
+         // like Libra's tornado track, but one solid body from the wheel down: no gap under the wheel
+         case "ldrago" -> new Pt[]{c(0, 8), n(7.0F, 8, false, 3, 0.05F), n(7.0F, 7.0F, false, 3, 0.05F), c(5.8F, 5.6F), n(8.6F, 4.8F, false, 8, 0.07F),
+            n(8.6F, 3.6F, true, 8, 0.07F), c(6.0F, 1.2F), c(5.4F, 0), c(0, 0)};
          // 145: a tall post with a ring flange
          case "leone", "variares" -> new Pt[]{a(0, 8), h(5.4F, 8, true), h(5.4F, 7.2F, true), c(4.2F, 7.2F), c(4.2F, 5.2F), a(6.2F, 5.2F), a(6.4F, 4.7F),
             a(6.2F, 4.2F), c(4.2F, 4.2F), c(4.2F, 0), c(0, 0)};
@@ -409,9 +409,9 @@ public final class PartLathe {
          // RF: the hexagon closing onto a short neck and a wide red rubber flat
          case "pegasus" -> new Pt[]{c(0, 6), h(7.2F, 6, false), h(7.2F, 4.6F, false), c(5.4F, 4.4F), c(5.4F, 2.6F), a(4.8F, 2.6F), a(4.8F, 0.7F),
             a(3.9F, 0.1F), a(0, 0)};
-         // HF: notched round body tapering to a flat
-         case "ldrago" -> new Pt[]{c(0, 6), n(7.0F, 6, false, 8, 0.05F), n(7.0F, 3.0F, false, 8, 0.05F), c(6.6F, 3.0F), c(4.8F, 1.0F), a(4.4F, 1.0F),
-            a(4.4F, 0), a(0, 0)};
+         // a body closing onto the track's foot, then a red sharp (like Libra's ES)
+         case "ldrago" -> new Pt[]{c(0, 6), c(5.4F, 6), c(5.2F, 3.4F), c(4.4F, 3.3F), c(4.4F, 2.2F), a(3.0F, 2.2F), a(1.5F, 1.0F), a(0.5F, 0.2F),
+            a(0, 0)};
          // WB: wide ball
          case "leone", "variares" -> new Pt[]{c(0, 6), c(6.0F, 6), c(6.0F, 4.9F), c(7.2F, 4.6F), c(7.0F, 3.4F), c(6.3F, 2.3F), c(5.0F, 1.2F),
             a(3.2F, 0.4F), a(1.6F, 0.05F), a(0, 0)};
@@ -431,7 +431,7 @@ public final class PartLathe {
    private static int[] kindColors(String kind) {
       return switch (kind) {
          case "pegasus" -> new int[]{0x3C9BE6, 0x2A6DB0, 0x3C9BE6, 0xD32A3A};
-         case "ldrago" -> new int[]{0x3C3E9E, 0x26296A, 0x3C3E9E, 0x26296A};
+         case "ldrago" -> new int[]{0x3C3E9E, 0xB8262E, 0x2E3080, 0xC8303A};
          case "leone" -> new int[]{0xC9D6D6, 0xF0F2F2, 0x3FAE55, 0x2C7E3D};
          case "variares" -> new int[]{0xB53A2E, 0xEDE3D0, 0xEDE3D0, 0xC9B898};
          case "eagle" -> new int[]{0x7A45B8, 0xD9C8F0, 0x7A45B8, 0xD9C8F0};
@@ -471,11 +471,6 @@ public final class PartLathe {
          // the three upswept wings
          for (int i = 0; i < 3; i++) {
             box(pose, vc, light, overlay, i * Math.PI * 2.0 / 3.0, 4.0F / 16.0F, 8.6F / 16.0F, y0 + 5.0F * k, y0 + 6.2F * k, 1.5F / 16.0F, acc);
-         }
-      } else if (!track && kind.equals("ldrago")) {
-         // the notches round the HF body
-         for (int i = 0; i < 4; i++) {
-            box(pose, vc, light, overlay, Math.PI / 4.0 + i * Math.PI / 2.0, 6.2F / 16.0F, 7.5F / 16.0F, y0 + 3.0F * k, y0 + 6.0F * k, 0.7F / 16.0F, acc);
          }
       }
       WIDE = WIDE_PARTS;
