@@ -95,6 +95,10 @@ public final class AutoTest {
          this.previewScenario();
          return;
       }
+      if ("vspirit".equals(System.getProperty("libra.autotest"))) {
+         this.spiritScenario();
+         return;
+      }
       if ("eagle".equals(System.getProperty("libra.autotest"))) {
          this.eagleScenario();
          return;
@@ -298,6 +302,50 @@ public final class AutoTest {
    }
 
    /** Ryuga's gauntlet on the arm, a hand launch off it, the three-headed dragon and the clash kinds. */
+   /** The Blader Spirit burst (V) of a bey launched by the player, for each kind in turn. */
+   private void spiritScenario() {
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode creative @a", "kill @e[type=!player]");
+      this.wait(80, null);
+      this.cmd(2, null, "summon librabeyblade:stadium 0.5 -60 -14.5");
+      this.steps.add(new AutoTest.Step(40, null, null, true, null));
+      java.util.Map<String, net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item>> kinds = new java.util.LinkedHashMap<>();
+      kinds.put("lightning", com.krolasyon.beyblade.registry.ModItems.LIGHTNING);
+      kinds.put("ldrago", com.krolasyon.beyblade.registry.ModItems.LDRAGO);
+      kinds.put("pegasus", com.krolasyon.beyblade.registry.ModItems.PEGASUS);
+      for (String kind : kinds.keySet()) {
+         this.cmd(10, null, "kill @e[type=!player,type=!librabeyblade:stadium]", "tp @a 0.5 -57.0 -3.0 180 20", "summon librabeyblade:common 3.5 -58 -15 {Variant:2}");
+         this.server(4, null, s -> {
+            net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+            ItemStack g = new ItemStack(com.krolasyon.beyblade.registry.ModItems.DRAGON_GAUNTLET.get());
+            ItemStack bey = new ItemStack(kinds.get(kind).get());
+            LOG.info("[AUTOTEST] vspirit item {} -> {}", kind, bey);
+            com.krolasyon.beyblade.item.GauntletItem.dock(p.level(), g, bey);
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
+            g.getItem().releaseUsing(g, p.level(), p, 72000 - 40);
+         });
+         this.wait(60, null);
+         this.server(1, null, s -> {
+            net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+            com.krolasyon.beyblade.entity.BeybladeEntity b = com.krolasyon.beyblade.entity.BeybladeEntity.findActive(p);
+            LOG.info("[AUTOTEST] vspirit {} active={} spirit={}", kind, b == null ? "none" : b.kindId(), b == null ? -1 : b.getSpirit());
+            if (b != null) {
+               b.addSpirit(100);
+               LOG.info("[AUTOTEST] vspirit {} after add spirit={}", kind, b.getSpirit());
+            }
+         });
+         this.wait(5, "vs_" + kind + "_ready");
+         this.client(1, null, mc -> com.krolasyon.beyblade.network.ModNetwork.sendCommand(50));
+         this.wait(4, "vs_" + kind + "_burst");
+         this.server(1, null, s -> {
+            net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+            com.krolasyon.beyblade.entity.BeybladeEntity b = com.krolasyon.beyblade.entity.BeybladeEntity.findActive(p);
+            LOG.info("[AUTOTEST] vspirit {} spiritActive={}", kind, b != null && b.isSpiritActive());
+         });
+         this.wait(20, "vs_" + kind + "_on");
+      }
+      this.cmd(20, null, "stop");
+   }
+
    private void gauntletScenario() {
       String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";
       this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode creative @a", "kill @e[type=!player]");

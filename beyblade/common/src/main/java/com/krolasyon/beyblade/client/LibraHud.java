@@ -25,6 +25,14 @@ public class LibraHud {
    /** Size of the panel on screen (it used to be full size in the middle of the left edge). */
    private static final float SCALE = 0.55F;
    private static final int[] MODE_COLORS = new int[]{-40880, -10444545, -9371760, -12208};
+   /** Lightning L-Drago: violet and dark power colours, one per ability (it has six). */
+   private static final int[] LT_COLORS = new int[]{-6283009, -4776193, -30166, -7864065, -2752257, -11468545};
+
+   /** The colour of an ability's line; a bey with more abilities than colours reuses them. */
+   private static int abilityColor(int[] cols, int i) {
+      return cols[(i - 1) % cols.length];
+   }
+
    private static final int[] AB_COLORS = new int[]{-9633894, -10682448, -30166, -8716304, -11686};
 
    public void render(GuiGraphics g, float partial, int width, int height) {
@@ -46,7 +54,7 @@ public class LibraHud {
             g.pose().scale(sc, sc, 1.0F);
             int x = 4;
             int y = 4;
-            g.fill(x - 4, y - 4, x + 168, y + 174, 0x66000000);
+            g.fill(x - 4, y - 4, x + 168, y + 186, 0x66000000);
             boolean tempo = bey.kindId().equals("tempo");
             boolean variares = bey.kindId().equals("variares");
             boolean beffal = bey.kindId().equals("beffal");
@@ -140,7 +148,7 @@ public class LibraHud {
                                           : (
                                              beffal
                                                 ? -1535745
-                                                : (drago ? DR_COLORS : (leone ? LE_COLORS : (eagle ? EA_COLORS : (pegasus ? PG_COLORS : AB_COLORS))))[i - 1]
+                                                : abilityColor(drago ? DR_COLORS : (leone ? LE_COLORS : (eagle ? EA_COLORS : (pegasus ? PG_COLORS : (lightning ? LT_COLORS : AB_COLORS)))), i)
                                           )
                                     )
                               )
