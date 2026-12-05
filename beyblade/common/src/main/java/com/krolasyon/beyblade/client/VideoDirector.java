@@ -222,6 +222,10 @@ public final class VideoDirector {
          this.shortScript();
          return;
       }
+      if ("updates".equals(System.getProperty("libra.video.script"))) {
+         this.updatesScript();
+         return;
+      }
       // 1. intro: the stadium
       this.fight = true;
       this.shot(300, 1.0F, then(cmds(CLEAR), s -> {
@@ -350,6 +354,127 @@ public final class VideoDirector {
       }), this.follow(6.0, 3.0, 0.0, 0.15), "Battle Royale: Pegasus · L-Drago · Leone · Eagle");
       this.capAt(-1, 160, "");
       this.shot(120, 1.0F, cmds(CLEAR), orbit(CX, CY, CZ, 15.0, 8.0, 100.0, 0.15), "Beyblade Metal Fight 2.2|Let it rip!");
+   }
+
+   /** A bey placed in the stadium, with an order (0 = auto) and the tag "a" when it is the one the shot is about. */
+   private static BeybladeEntity put(MinecraftServer s, EntityType<? extends BeybladeEntity> type, Item item, double x, double z, double vx, double vz, int order,
+      boolean main) {
+      BeybladeEntity b = BeybladeEntity.launch(type, s.overworld(), null, new ItemStack(item), new Vec3(x, CY + 0.3, z), new Vec3(vx, 0.2, vz), 1.0F);
+      if (order != 0) {
+         b.setOrder(order);
+      }
+      if (main) {
+         b.addTag("a");
+      }
+      return b;
+   }
+
+   /** Only the beys tagged "a". */
+   private static void tagged(MinecraftServer s, Consumer<BeybladeEntity> c) {
+      for (BeybladeEntity e : s.overworld().getEntitiesOfClass(BeybladeEntity.class, new AABB(-60.0, -80.0, -60.0, 120.0, 40.0, 60.0))) {
+         if (e.getTags().contains("a")) {
+            c.accept(e);
+         }
+      }
+   }
+
+   private static Object[] force(int at, int ab) {
+      return sub(at, s -> tagged(s, b -> b.debugForceAbility(ab)));
+   }
+
+   /** 2.6 - 2.9 in battle: the new bottoms, the GeckoLib dragon, Leone's tornado, the changed floor, the orders. */
+   private void updatesScript() {
+      // intro
+      this.fight = true;
+      this.shot(200, 1.0F, then(cmds(CLEAR), s -> {
+         put(s, ModEntities.PEGASUS.get(), ModItems.PEGASUS.get(), CX - 4.0, CZ, 0.0, 0.35, 0, false);
+         put(s, ModEntities.LDRAGO.get(), ModItems.LDRAGO.get(), CX + 4.0, CZ, 0.0, -0.35, 0, false);
+      }), orbit(CX, CY, CZ, 15.0, 7.5, 200.0, 0.12), "BEYBLADE METAL FIGHT 2.9|Yeni parçalar · GeckoLib ejderha · değişen saha · strateji");
+      // line up: the new bottoms
+      String[] kinds = {"leone", "eagle", "ldrago", "pegasus", "beffal", "variares", "libra", "tempo"};
+      String[] names = {"Rock Leone 145WB", "Earth Eagle 145WD", "L-Drago", "Storm Pegasus 105RF", "Evil Befall UW145EWD", "Variares", "Flame Libra T125ES",
+         "Twisted Tempo 145WD"};
+      List<String> lc = new ArrayList<>();
+      lc.add(CLEAR);
+      for (int i = 0; i < kinds.length; i++) {
+         lc.add(String.format(Locale.ROOT, "summon librabeyblade:%s %.2f %.2f %.2f {Frozen:1b}", kinds[i], -6.2 + 1.8 * i, CY + 0.3, CZ));
+      }
+      this.shot(480, 1.0F, cmds(lc.toArray(new String[0])), (v, t) -> {
+         double x = -7.4 + 14.8 * Math.min(1.0, t / 480.0);
+         return look(x, CY + 0.7, CZ + 2.3, x + 0.2, CY + 0.25, CZ);
+      }, "Yeni alt parçalar: her beyin kendi track ve bottom'u");
+      for (int i = 0; i < kinds.length; i++) {
+         this.capAt(-1, 20 + i * 56, names[i]);
+      }
+      // exploded view
+      this.shot(260, 1.0F, then(cmds(CLEAR), s -> {
+         put(s, ModEntities.PEGASUS.get(), ModItems.PEGASUS.get(), CX - 1.6, CZ, 0.0, 0.0, 0, false).setFrozen(true);
+         put(s, ModEntities.LDRAGO.get(), ModItems.LDRAGO.get(), CX + 1.6, CZ, 0.0, 0.0, 0, false).setFrozen(true);
+      }), (v, t) -> {
+         double a = Math.toRadians(-25.0 + 50.0 * t / 260.0);
+         return look(CX + Math.sin(a) * 7.5, CY + 2.2, CZ + Math.cos(a) * 7.5, CX, CY + 1.7, CZ);
+      }, "Parça parça: Face · Clear Wheel · Metal Wheel · Track · Bottom", sub(20, s -> BeyBones.explode = 1.0F), sub(240, s -> BeyBones.explode = 0.0F));
+      // battle 1: Pegasus vs L-Drago, the GeckoLib dragon
+      this.fight = true;
+      this.shot(1100, 1.0F, then(cmds(CLEAR), s -> {
+         put(s, ModEntities.PEGASUS.get(), ModItems.PEGASUS.get(), CX - 6.0, CZ - 2.0, 0.45, 0.1, 0, false);
+         put(s, ModEntities.LDRAGO.get(), ModItems.LDRAGO.get(), CX + 6.0, CZ + 2.0, -0.45, -0.1, 0, true);
+      }), this.follow(6.0, 3.0, 160.0, 0.15), "Savaş 1: Storm Pegasus vs L-Drago", force(240, 1), force(700, 5));
+      this.capAt(-1, 250, "GeckoLib ejderha beyin üzerinde serbestçe dolaşır");
+      this.capAt(-1, 710, "Yaşam Yok Edici: ejderha dalga dalga saldırır, saha yanar");
+      this.capAt(-1, 1000, "");
+      // battle 2: Leone vs Eagle, the tornado and the broken floor
+      this.fight = true;
+      this.shot(900, 1.0F, then(cmds(CLEAR), s -> {
+         put(s, ModEntities.LEONE.get(), ModItems.LEONE.get(), CX - 5.0, CZ + 3.0, 0.35, -0.2, 0, true);
+         put(s, ModEntities.EAGLE.get(), ModItems.EAGLE.get(), CX + 5.0, CZ - 3.0, -0.35, 0.2, 0, false);
+      }), this.follow(7.0, 3.6, 40.0, 0.14), "Savaş 2: Rock Leone vs Earth Eagle", force(160, 2), force(420, 4), force(640, 6));
+      this.capAt(-1, 170, "Aslanın Yüz Diş Öfkesi: saha kırılır, taşlar rakibe fırlar");
+      this.capAt(-1, 430, "Aslan Kaya Kıran: krater ve çatlaklar");
+      this.capAt(-1, 650, "Kral Aslan Dev Kasırga");
+      // battle 3: Libra vs Tempo, sand
+      this.fight = true;
+      this.shot(800, 1.0F, then(cmds(CLEAR), s -> {
+         put(s, ModEntities.LIBRA.get(), ModItems.LIBRA.get(), CX - 4.0, CZ - 3.0, 0.3, 0.2, 0, true);
+         put(s, ModEntities.TEMPO.get(), ModItems.TEMPO.get(), CX + 5.0, CZ + 2.0, -0.35, -0.1, 0, false);
+      }), this.follow(6.5, 3.4, 250.0, 0.14), "Savaş 3: Flame Libra vs Twisted Tempo", force(160, 3), force(520, 1));
+      this.capAt(-1, 170, "Cehennem Patlaması: saha kuma döner, rakip yavaşlar ve dönüş kaybeder");
+      this.capAt(-1, 530, "Libra kendi kumunda zarar görmez");
+      // battle 4: the orders
+      this.fight = false;
+      this.shot(1000, 1.0F, then(cmds(CLEAR), s -> {
+         put(s, ModEntities.PEGASUS.get(), ModItems.PEGASUS.get(), CX - 7.0, CZ, 0.0, 0.45, 3, false);
+         put(s, ModEntities.LEONE.get(), ModItems.LEONE.get(), CX + 0.6, CZ + 0.4, 0.0, 0.0, 4, false);
+         put(s, ModEntities.VARIARES.get(), ModItems.VARIARES.get(), CX + 6.0, CZ + 3.0, -0.3, -0.2, 0, false);
+      }), orbit(CX, CY, CZ, 11.0, 7.0, 90.0, 0.08), "Savaş 4: komutlar artık strateji");
+      this.capAt(-1, 60, "Pegasus: Sahanın etrafında dön · hız biriktirir, sonraki vuruşu %70'e kadar sert");
+      this.capAt(-1, 380, "Leone: Ortaya geç · daha az dönüş kaybeder, rakipleri dışarı iter");
+      this.capAt(-1, 700, "Biriken hızla gelen vuruş merkezdeki savunmayı kırar");
+      // battle 5: Variares vs Beffal
+      this.fight = true;
+      this.shot(700, 1.0F, then(cmds(CLEAR), s -> {
+         put(s, ModEntities.VARIARES.get(), ModItems.VARIARES.get(), CX - 5.0, CZ - 2.0, 0.4, 0.15, 0, false);
+         put(s, ModEntities.BEFFAL.get(), ModItems.BEFFAL.get(), CX + 5.0, CZ + 2.0, -0.4, -0.15, 0, false);
+      }), this.follow(6.0, 3.0, 300.0, 0.16), "Savaş 5: Variares vs Evil Befall");
+      // burst finish
+      this.shot(50, 1.0F, cmds(CLEAR, String.format(Locale.ROOT, "summon librabeyblade:pegasus %.2f %.2f %.2f {Tags:[\"a\"]}", CX, CY + 0.3, CZ)),
+         orbit(CX, CY, CZ, 2.4, 1.0, 20.0, 0.4), "BURST FINISH!");
+      this.shot(70, 0.3F, s -> tagged(s, BeybladeEntity::debugBurst), orbit(CX, CY, CZ, 2.4, 1.0, 40.0, 0.4), null);
+      // battle royale (relaunched half way so it keeps going)
+      this.fight = true;
+      Consumer<MinecraftServer> royale = s -> {
+         put(s, ModEntities.PEGASUS.get(), ModItems.PEGASUS.get(), CX - 6.0, CZ, 0.35, 0.2, 3, false);
+         put(s, ModEntities.LDRAGO.get(), ModItems.LDRAGO.get(), CX + 6.0, CZ, -0.35, -0.2, 0, false);
+         put(s, ModEntities.LEONE.get(), ModItems.LEONE.get(), CX, CZ - 6.0, 0.2, 0.35, 4, false);
+         put(s, ModEntities.LIBRA.get(), ModItems.LIBRA.get(), CX, CZ + 6.0, -0.2, -0.35, 0, false);
+      };
+      this.shot(1700, 1.0F, then(cmds(CLEAR), royale), this.follow(7.5, 4.2, 0.0, 0.1), "Battle Royale: Pegasus · L-Drago · Leone · Libra",
+         sub(850, then(cmds(CLEAR), royale)));
+      this.capAt(-1, 300, "");
+      this.capAt(-1, 860, "İkinci tur!");
+      this.capAt(-1, 1000, "");
+      // outro
+      this.shot(200, 1.0F, cmds(CLEAR), orbit(CX, CY, CZ, 16.0, 9.0, 120.0, 0.12), "Beyblade Metal Fight 2.9|Hayran yapımı, resmi değildir · Let it rip!");
    }
 
    private void outdoorShort() {
