@@ -16,6 +16,10 @@ public final class BeyBones {
    public static final String RING = "ring";
    public static final String BOLT = "bolt";
 
+   /** 0..1: the bey drawn taken apart, every part lifted off the one below (used for the parts preview). */
+   public static float explode;
+   private static final float[] APART = {3.4F, 2.6F, 1.8F, 0.9F, 0.0F};
+
    private BeyBones() {
    }
 
@@ -35,8 +39,13 @@ public final class BeyBones {
       pose.pushPose();
       pose.scale(BeyRig.SCALE, BeyRig.SCALE, BeyRig.SCALE);
       if (slice == -2) {
-         BeyFx.ghosts(rig, pose, buf, light);
+         if (explode <= 0.0F) {
+            BeyFx.ghosts(rig, pose, buf, light);
+         }
       } else {
+         if (explode > 0.0F) {
+            pose.translate(0.0F, APART[slice] * explode, 0.0F);
+         }
          ModeShift.apply(rig, slice, pose);
          float g = rig.glow + rig.flash * 0.8F + ModeShift.glow(rig, slice);
          rig.mesh.renderSlice(slice, pose, buf, light, rig.overlay, rig.parts, rig.glowCol[0] * g, rig.glowCol[1] * g, rig.glowCol[2] * g);

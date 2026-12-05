@@ -18,7 +18,9 @@ public final class PartLathe {
     * Radial scale of every profile. Real Metal Fight tracks and bottoms are about half as wide as the wheel (a
     * 145 track is ~20 mm across under a ~43 mm wheel); the profiles below were drawn too thin.
     */
-   private static final float WIDE = 1.38F;
+   private static final float WIDE_PARTS = 1.38F;
+   private static float WIDE = WIDE_PARTS;
+   private static float alpha = 1.0F;
    /** Colour of the colour override (0 = use the part's own colours). */
    private static int tint;
    private static int tint2;
@@ -61,7 +63,11 @@ public final class PartLathe {
 
    private static List<PartLathe.P> tipProfile(BeyPart.Tip t, float top) {
       List<PartLathe.P> p = new ArrayList<>();
-      p.add(new PartLathe.P(0.26F, top, false));
+      // the top of the bottom: a tri-lobed rim with a coloured ridge, where the track's foot locks in
+      p.add(new PartLathe.P(0.08F, top, false));
+      p.add(new PartLathe.P(0.3F, top, false, 3, 0.09F));
+      p.add(new PartLathe.P(0.31F, top - 0.035F, true, 3, 0.09F));
+      p.add(new PartLathe.P(0.3F, top - 0.06F, false, 3, 0.05F));
       switch (t) {
          case FINAL_DRIVE:
          case FINAL_SURVIVE:
@@ -217,9 +223,14 @@ public final class PartLathe {
 
    private static List<PartLathe.P> trackProfile(BeyPart track, float bottom, float top) {
       List<PartLathe.P> p = new ArrayList<>();
-      p.add(new PartLathe.P(0.3F, top, false));
-      p.add(new PartLathe.P(0.3F, top - 0.04F, false));
-      p.add(new PartLathe.P(0.21F, top - 0.08F, false));
+      // the wheel seat: a tri-lobed plate with the hole for the face bolt's shaft, then the flange under the wheel
+      p.add(new PartLathe.P(0.1F, top, true));
+      p.add(new PartLathe.P(0.4F, top, false, 3, 0.1F));
+      p.add(new PartLathe.P(0.4F, top - 0.045F, false, 3, 0.1F));
+      p.add(new PartLathe.P(0.44F, top - 0.055F, true));
+      p.add(new PartLathe.P(0.44F, top - 0.085F, true));
+      // the ribbed body
+      p.add(new PartLathe.P(0.29F, top - 0.095F, false, 12, 0.045F));
       float h = top - bottom;
       float fr = 0.0F;
       float fy = 0.0F;
@@ -272,14 +283,17 @@ public final class PartLathe {
 
       if (fr > 0.0F && h > 0.2F) {
          float yc = bottom + h * fy;
-         p.add(new PartLathe.P(0.2F, yc + ft / 2.0F + 0.03F, false));
+         p.add(new PartLathe.P(0.29F, yc + ft / 2.0F + 0.03F, false, 12, 0.045F));
          p.add(new PartLathe.P(fr, yc + ft / 2.0F, true));
          p.add(new PartLathe.P(fr, yc - ft / 2.0F, true));
-         p.add(new PartLathe.P(0.2F, yc - ft / 2.0F - 0.03F, false));
+         p.add(new PartLathe.P(0.29F, yc - ft / 2.0F - 0.03F, false, 12, 0.045F));
       }
 
-      p.add(new PartLathe.P(0.19F, bottom + 0.04F, false));
-      p.add(new PartLathe.P(0.26F, bottom, false));
+      p.add(new PartLathe.P(0.29F, bottom + 0.07F, false, 12, 0.045F));
+      // the tri-lobed foot that locks into the bottom
+      p.add(new PartLathe.P(0.33F, bottom + 0.05F, false, 3, 0.07F));
+      p.add(new PartLathe.P(0.33F, bottom, false, 3, 0.07F));
+      p.add(new PartLathe.P(0.1F, bottom, false));
       return p;
    }
 
@@ -304,15 +318,105 @@ public final class PartLathe {
       BeyPart track = lo.get(PartType.TRACK);
       float bottom = tip == null ? 0.05F : tipTop(tip.tip());
       if (track != null) {
-         lathe(pose, vc, light, overlay, trackProfile(track, bottom, bottom + trackHeight(track)), track.color(), track.color2());
+         float top = bottom + trackHeight(track);
+         lathe(pose, vc, light, overlay, trackProfile(track, bottom, top), track.color(), track.color2());
+         // the three raised guides down the track's side and the prongs that hold the wheel
+         for (int k = 0; k < 3; k++) {
+            double th = Math.PI / 3.0 + k * Math.PI * 2.0 / 3.0;
+            box(pose, vc, light, overlay, th, 0.27F, 0.335F, bottom + 0.08F, top - 0.1F, 0.035F, pick(true, track.color(), track.color2()));
+            box(pose, vc, light, overlay, th - Math.PI / 3.0, 0.24F, 0.34F, top - 0.005F, top + 0.045F, 0.05F, pick(false, track.color(), track.color2()));
+         }
+      }
+   }
+
+   private static int pick(boolean accent, int col, int acc) {
+      return tint != 0 ? (accent ? tint2 : tint) : (accent ? acc : col);
+   }
+
+   /** A block standing out from the axis at angle th: from radius r0 to r1, height y0..y1, half width w. */
+   private static void box(PoseStack pose, VertexConsumer vc, int light, int overlay, double th, float r0, float r1, float y0, float y1, float w, int c) {
+      if (y1 <= y0) {
+         return;
+      }
+      Matrix4f m = pose.last().pose();
+      Matrix3f n = pose.last().normal();
+      float cr = (float)(c >> 16 & 0xFF) / 255.0F;
+      float cg = (float)(c >> 8 & 0xFF) / 255.0F;
+      float cb = (float)(c & 0xFF) / 255.0F;
+      float ox = (float)Math.cos(th);
+      float oz = (float)Math.sin(th);
+      float sx = -oz;
+      float sz = ox;
+      r0 *= WIDE;
+      r1 *= WIDE;
+      w *= WIDE;
+      // corners: radial a/b, side -/+, y lo/hi
+      float[][][] faces = {
+         {{r1, -w, y0}, {r1, -w, y1}, {r1, w, y1}, {r1, w, y0}},
+         {{r0, w, y0}, {r0, w, y1}, {r0, -w, y1}, {r0, -w, y0}},
+         {{r0, -w, y0}, {r0, -w, y1}, {r1, -w, y1}, {r1, -w, y0}},
+         {{r1, w, y0}, {r1, w, y1}, {r0, w, y1}, {r0, w, y0}},
+         {{r0, -w, y1}, {r0, w, y1}, {r1, w, y1}, {r1, -w, y1}},
+         {{r0, w, y0}, {r0, -w, y0}, {r1, -w, y0}, {r1, w, y0}}
+      };
+      float[][] nrm = {{ox, 0, oz}, {-ox, 0, -oz}, {-sx, 0, -sz}, {sx, 0, sz}, {0, 1, 0}, {0, -1, 0}};
+      float[] shade = {0.95F, 0.6F, 0.8F, 0.8F, 1.0F, 0.55F};
+      for (int i = 0; i < 6; i++) {
+         for (float[] v : faces[i]) {
+            float x = ox * v[0] + sx * v[1];
+            float z = oz * v[0] + sz * v[1];
+            VClient.vertex(vc, m, n, x, v[2], z, cr * shade[i], cg * shade[i], cb * shade[i], 1.0F, 0.5F, 0.5F, overlay, light, nrm[i][0], nrm[i][1], nrm[i][2]);
+         }
       }
    }
 
    public static void renderTip(PoseStack pose, VertexConsumer vc, int light, int overlay, Loadout lo) {
       BeyPart tip = lo.get(PartType.TIP);
       if (tip != null) {
-         lathe(pose, vc, light, overlay, tipProfile(tip.tip(), tipTop(tip.tip())), tip.color(), tip.color2(), tip.tip().rubber());
+         float top = tipTop(tip.tip());
+         lathe(pose, vc, light, overlay, tipProfile(tip.tip(), top), tip.color(), tip.color2(), tip.tip().rubber());
+         // the locking tabs on the rim
+         for (int k = 0; k < 3; k++) {
+            box(pose, vc, light, overlay, k * Math.PI * 2.0 / 3.0, 0.28F, 0.36F, top - 0.05F, top - 0.012F, 0.045F, pick(true, tip.color(), tip.color2()));
+         }
       }
+   }
+
+   /**
+    * A solid disc or ring body under a part's top skin (face bolt cap, clear wheel), radii in mesh units, so the
+    * part has thickness when the bey comes apart. {@code a} &lt; 1 for see-through plastic.
+    */
+   public static void body(PoseStack pose, VertexConsumer vc, int light, int overlay, float r0, float r1, float y0, float y1, int col, int acc, float a, int lobes) {
+      WIDE = 1.0F;
+      alpha = a;
+      List<PartLathe.P> p = new ArrayList<>();
+      float amp = lobes == 0 ? 0.0F : 0.06F;
+      p.add(new PartLathe.P(r0, y1, false));
+      p.add(new PartLathe.P(r1, y1, false, lobes, amp));
+      p.add(new PartLathe.P(r1, y0 + (y1 - y0) * 0.3F, true, lobes, amp));
+      p.add(new PartLathe.P(r1 * 0.96F, y0, true, lobes, amp));
+      p.add(new PartLathe.P(r0, y0, false));
+      if (r0 > 0.0F) {
+         p.add(new PartLathe.P(r0, y1, false));
+      }
+      lathe(pose, vc, light, overlay, p, col, acc);
+      WIDE = WIDE_PARTS;
+      alpha = 1.0F;
+   }
+
+   /** The face bolt's threaded shaft, down through the wheel into the track (seen when the bey comes apart). */
+   public static void shaft(PoseStack pose, VertexConsumer vc, int light, int overlay, float y0, float y1) {
+      List<PartLathe.P> p = new ArrayList<>();
+      p.add(new PartLathe.P(0.0F, y1, false));
+      p.add(new PartLathe.P(0.075F, y1, false));
+      for (float y = y1 - 0.02F; y > y0 + 0.02F; y -= 0.04F) {
+         // the thread
+         p.add(new PartLathe.P(0.06F, y, false));
+         p.add(new PartLathe.P(0.075F, y - 0.02F, true));
+      }
+      p.add(new PartLathe.P(0.05F, y0, false));
+      p.add(new PartLathe.P(0.0F, y0, false));
+      lathe(pose, vc, light, overlay, p, 0xB9BFC9, 0x8C929C);
    }
 
    public static void render(PoseStack pose, VertexConsumer vc, int light, int overlay, Loadout lo) {
@@ -345,12 +449,14 @@ public final class PartLathe {
          float cg = (float)(c >> 8 & 0xFF) / 255.0F;
          float cb = (float)(c & 0xFF) / 255.0F;
          float dr = (b.r - a.r) * WIDE;
+         boolean lobed = a.lobes != 0 || b.lobes != 0;
          float dy = b.y - a.y;
 
-         for (int i = 0; i < 36; i++) {
-            double t0 = (Math.PI * 2) * (double)i / 36.0;
-            double t1 = (Math.PI * 2) * (double)(i + 1) / 36.0;
-            float[][] q = new float[][]{{a.r, a.y, (float)t0, 0.0F}, {b.r, b.y, (float)t0, 1.0F}, {b.r, b.y, (float)t1, 1.0F}, {a.r, a.y, (float)t1, 0.0F}};
+         int segs = lobed ? 96 : 48;
+         for (int i = 0; i < segs; i++) {
+            double t0 = (Math.PI * 2) * (double)i / segs;
+            double t1 = (Math.PI * 2) * (double)(i + 1) / segs;
+            float[][] q = new float[][]{{a.at(t0), a.y, (float)t0, 0.0F}, {b.at(t0), b.y, (float)t0, 1.0F}, {b.at(t1), b.y, (float)t1, 1.0F}, {a.at(t1), a.y, (float)t1, 0.0F}};
 
             for (float[] v : q) {
                float cos = (float)Math.cos((double)v[2]);
@@ -379,7 +485,7 @@ public final class PartLathe {
                   cr * shade,
                   cg * shade,
                   cb * shade,
-                  1.0F,
+                  alpha,
                   v[2] / (float) (Math.PI * 2),
                   v[3],
                   overlay,
@@ -393,6 +499,14 @@ public final class PartLathe {
       }
    }
 
-   private static record P(float r, float y, boolean accent) {
+   /** A profile point; {@code lobes}/{@code amp} make the outline lobed (3: the tri-lobe locks, 12: ribs). */
+   private static record P(float r, float y, boolean accent, int lobes, float amp) {
+      P(float r, float y, boolean accent) {
+         this(r, y, accent, 0, 0.0F);
+      }
+
+      float at(double th) {
+         return this.lobes == 0 ? this.r : this.r * (1.0F + this.amp * (float)Math.cos(this.lobes * th));
+      }
    }
 }

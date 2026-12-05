@@ -320,8 +320,16 @@ public final class AutoTest {
       this.wait(20, "parts_b");
       this.cmd(2, null, "kill @e[type=!player]", "summon librabeyblade:eagle 29.3 -60 -5.5 {Frozen:1b}", "summon librabeyblade:tempo 31.7 -60 -5.5 {Frozen:1b}");
       this.wait(20, "parts_c");
-      this.cmd(2, null, "tp @a 30.5 -60.3 -2.4 180 35");
+      this.cmd(2, null, "tp @a 30.5 -60.6 -1.4 180 18");
       this.wait(10, "parts_top");
+      // taken apart: face, clear wheel, metal wheel, track, bottom
+      this.cmd(2, null, "kill @e[type=!player]", "tp @a 30.5 -60.4 -0.6 180 -2", "summon librabeyblade:pegasus 29.6 -60 -5.5 {Frozen:1b}",
+         "summon librabeyblade:ldrago 31.4 -60 -5.5 {Frozen:1b}");
+      this.client(1, null, mc -> BeyBones.explode = 1.0F);
+      this.wait(20, "parts_apart");
+      this.cmd(2, null, "tp @a 30.5 -59.6 -3.5 180 22");
+      this.wait(10, "parts_apart_top");
+      this.client(1, null, mc -> BeyBones.explode = 0.0F);
       this.client(1, null, mc -> mc.options.fov().set(70));
       this.wait(5, "END");
    }

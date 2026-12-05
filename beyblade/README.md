@@ -1,4 +1,4 @@
-# Beyblade Metal Fight (librabeyblade) — 2.7.0
+# Beyblade Metal Fight (librabeyblade) — 2.8.0
 
 Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
@@ -6,8 +6,20 @@ Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
 1. Forge + **GeckoLib** (Forge sürümü, aynı Minecraft sürümü için) kur.
 2. `dist/` içinden doğru jar'ı `mods/` klasörüne at:
-   - `beyblade_mod-1.20.1-forge-2.7.0.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
-   - `beyblade_mod-1.21.1-forge-2.7.0.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+   - `beyblade_mod-1.20.1-forge-2.8.0.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
+   - `beyblade_mod-1.21.1-forge-2.8.0.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+
+## 2.8: parçalar gerçek oyuncak gibi
+
+- **Face (face bolt):** beyin renginde dolu bir başlık, üstünde yüz çıkartması, altında dişli vida mili; mil
+  clear wheel ve metal wheel'in içinden geçip track'e oturur.
+- **Clear Wheel:** artık şeffaf renkli plastik; alttaki metal wheel içinden görünür, kalınlığı olan üç loblu bir halka.
+- **Metal Wheel:** gümüş metal teker, ortada clear wheel'in oturduğu göbek.
+- **Track:** üç loblu tekerlek yuvası, ortada vida deliği, yuvayı tutan üç tırnak, tekerleğin altında renkli flanş,
+  yivli gövde, yanlarda üç kılavuz çıkıntı ve bottom'a kilitlenen üç loblu ayak.
+- **Bottom:** üç loblu, renkli sırtlı kilit kenarı ve üç kilit tırnağı; altında uç tipine göre (sharp, flat, ball,
+  wide defense, rubber…) temas ucu.
+- Parçaların dış hatlarındaki duvarlar artık parçanın kendi kalınlığında bitiyor (parçalar ayrıldığında sarkmıyor).
 
 ## 2.7: saha değişiyor, gerçek alt parçalar, stratejik komutlar
 

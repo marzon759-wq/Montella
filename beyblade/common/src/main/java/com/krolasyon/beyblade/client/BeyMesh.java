@@ -50,6 +50,30 @@ public final class BeyMesh {
    private float[] under;
    private float[] lathe;
    private float wheelBottom;
+   private float boltR = 0.3F;
+   private float ringR = 0.7F;
+   private float[][] ySpans;
+
+   /** Lowest and highest point of a face slice (cached). */
+   private float[] ySpan(int slice) {
+      if (this.ySpans == null) {
+         this.ySpans = new float[5][];
+         for (int i = 0; i < 5; i++) {
+            float lo = 9.0F;
+            float hi = -9.0F;
+            float[] d = this.faceSlices[i];
+            for (int k = 0; k + 7 < d.length; k += 8) {
+               // the top surface only (the outline walls hang down to the wheel's underside)
+               if (d[k + 6] > 0.5F) {
+                  lo = Math.min(lo, d[k + 1]);
+                  hi = Math.max(hi, d[k + 1]);
+               }
+            }
+            this.ySpans[i] = lo > hi ? new float[]{this.TOP_Y - 0.1F, this.TOP_Y} : new float[]{lo, hi};
+         }
+      }
+      return this.ySpans[slice];
+   }
 
    public static BeyMesh common(int variant) {
       int v = Math.floorMod(variant, COMMON.length);
@@ -340,6 +364,8 @@ public final class BeyMesh {
          float[][] gr = this.groups();
          float boltR = seam(gr[0], 0.2F, 0.42F);
          float ringR = seam(gr[0], 0.52F, 0.86F);
+         this.boltR = boltR;
+         this.ringR = ringR;
          List<List<Float>> face = new ArrayList<>();
          List<List<Float>> part = new ArrayList<>();
          List<List<Float>> glow = new ArrayList<>();
@@ -361,10 +387,22 @@ public final class BeyMesh {
                   r /= 4.0F;
                   dst = r < boltR ? S_BOLT : (r < ringR ? S_RING : S_WHEEL);
                }
+               boolean wall = g == 0 && Math.abs(d[q + 6]) < 0.2F;
+               float wallTop = -9.0F;
+               if (wall && dst != S_WHEEL) {
+                  for (int v = 0; v < 4; v++) {
+                     wallTop = Math.max(wallTop, d[q + v * 8 + 1]);
+                  }
+               }
                for (int k = 0; k < 32; k++) {
-                  face.get(dst).add(d[q + k]);
+                  float val = d[q + k];
+                  if (wall && dst != S_WHEEL && k % 8 == 1) {
+                     // the outline walls of the face bolt and clear wheel stop at the part's own thickness
+                     val = Math.max(val, wallTop - 0.1F);
+                  }
+                  face.get(dst).add(val);
                   if (g == 0) {
-                     glow.get(dst).add(d[q + k]);
+                     glow.get(dst).add(val);
                   }
                }
             }
@@ -412,7 +450,28 @@ public final class BeyMesh {
          float dy = stock ? 0.0F : this.lift(lo);
          pose.pushPose();
          pose.translate(0.0F, dy, 0.0F);
-         emit(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(this.FACE)), this.faceSlices[slice], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+         if (slice == S_RING) {
+            // the clear wheel: coloured see-through plastic over the metal wheel
+            emit(pose, buffers.getBuffer(RenderType.entityTranslucent(this.FACE)), this.faceSlices[slice], light, overlay, 1.0F, 1.0F, 1.0F, 0.82F);
+         } else {
+            emit(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(this.FACE)), this.faceSlices[slice], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+         }
+         if (slice == S_BOLT || slice == S_RING) {
+            // solid bodies under the top skins: the face bolt's cap and the clear wheel's ring of plastic
+            float[] yr = this.ySpan(slice);
+            int[] col = PartLathe.stockColors(this.name.startsWith("common") ? "common" : this.kind);
+            if (slice == S_BOLT) {
+               PartLathe.body(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN)), light, overlay, 0.0F, this.boltR * 0.97F, Math.max(yr[0] - 0.08F, yr[1] - 0.17F), yr[1] - 0.012F,
+                  col[0], col[1], 1.0F, 0);
+            } else {
+               PartLathe.body(pose, buffers.getBuffer(RenderType.entityTranslucent(PLAIN)), light, overlay, this.boltR, this.ringR * 0.98F, yr[0] - 0.08F, (yr[0] + yr[1]) * 0.5F,
+                  col[0], col[1], 0.55F, 3);
+            }
+         }
+         if (slice == S_BOLT) {
+            this.split();
+            PartLathe.shaft(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN)), light, overlay, this.wheelBottom - 0.3F, this.TOP_Y - 0.12F);
+         }
          if (this.partSlices[slice].length > 0) {
             emit(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(this.PARTS)), this.partSlices[slice], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
          }
