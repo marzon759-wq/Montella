@@ -265,13 +265,17 @@ public final class AutoTest {
          this.wait(5, "up_" + i);
       }
       this.wait(40, "up_end");
-      // the escape: Pegasus rushing at Eagle
-      this.cmd(2, null, CLR, "tp @a 0.5 -53.0 -2.0 180 30", "summon librabeyblade:eagle 0.5 -59 -14.5 {Tags:[\"a\"]}",
-         "summon librabeyblade:pegasus -3.5 -59 -14.5 {Motion:[0.5,0.0,0.0]}");
-      this.wait(25, null);
-      this.force(6);
+      // the swerve: L-Drago charging straight at Eagle, Eagle darting out of its path
+      this.cmd(2, null, CLR, "tp @a 0.5 -53.5 -6.5 180 40", "summon librabeyblade:eagle 0.5 -59 -14.5 {Tags:[\"a\"]}");
+      this.wait(30, null);
+      this.cmd(1, null, "summon librabeyblade:ldrago -3.5 -59 -14.5 {Motion:[0.9,0.0,0.0]}");
       for (int i = 0; i < 8; i++) {
-         this.wait(5, "esc_" + i);
+         this.wait(2, "esc_" + i);
+      }
+      this.wait(30, null);
+      this.cmd(1, null, "summon librabeyblade:lightning 4.5 -59 -14.5 {Motion:[-0.9,0.0,0.0]}");
+      for (int i = 0; i < 6; i++) {
+         this.wait(2, "esc2_" + i);
       }
       this.wait(30, null);
       // the solid floor: a bey dropped fast from high up must land on the bowl, not fall through it

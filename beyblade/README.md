@@ -6,14 +6,17 @@ Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
 1. Forge + **GeckoLib** (Forge sürümü, aynı Minecraft sürümü için) kur.
 2. `dist/` içinden doğru jar'ı `mods/` klasörüne at:
-   - `beyblade_mod-1.20.1-forge-2.13.0.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
-   - `beyblade_mod-1.21.1-forge-2.13.0.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+   - `beyblade_mod-1.20.1-forge-2.13.1.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
+   - `beyblade_mod-1.21.1-forge-2.13.1.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
 
-## 2.13: 3D kartal, Yükselen Kartal, Kartal Kaçışı, katı stadyum
+## 2.13.1: Eagle'ın kaçış manevrası
+
+- Kartal Kaçışı artık seçilen bir yetenek değil. Bir rakip Eagle'a doğru hızla hücum edince Eagle son anda yana kaçıp rakibin yanından dolanır; saldırı boşa gider.
+
+## 2.13: 3D kartal, Yükselen Kartal, katı stadyum
 
 - Earth Eagle'ın ruhu animedeki gibi mor bir 3D kartal.
 - Yükselen Kartal: rakibi kenara iter, altına girip duvar boyunca kaldırır ve göğe fırlatır.
-- Kartal Kaçışı (6. yetenek): havaya sıçrayıp uzağa süzülür, havadayken dokunulmaz.
 - Lightning L-Drago her çarpışmada dönüş çalar, havayı fırtınaya çevirir; düz ejderha resmi kaldırıldı.
 - Beyler kenarda dönüp durmuyor, daha çok çarpışıyor; stadyum zemini ve duvarları katı.
 

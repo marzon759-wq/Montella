@@ -82,6 +82,11 @@ public final class EagleFx {
          eye(e, t, pose, buf, cam);
       }
 
+      float sw = t - (float)e.escapeTime;
+      if (sw >= 0.0F && sw < (float)EagleEntity.E_FLIGHT + 14.0F) {
+         swerve(e, sw, t, ex, ey, ez, pose, buf, cam);
+      }
+
       float da = t - (float)e.dodgeTime;
       if (da >= 0.0F && da < 10.0F) {
          dodge(e, da, ex, ey, ez, pose, buf);
@@ -112,9 +117,6 @@ public final class EagleFx {
                break;
             case 5:
                sky(e, at, t, partial, ex, ey, ez, pose, buf, cam);
-               break;
-            case 6:
-               escape(e, at, t, ex, ey, ez, pose, buf, cam);
          }
       }
    }
@@ -248,45 +250,36 @@ public final class EagleFx {
       }
    }
 
-   /** The escape: the eagle carries the bey up and away in a high glide, a trail of feathers and wind behind it. */
-   private static void escape(EagleEntity e, float at, float t, double ex, double ey, double ez, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
+   /**
+    * The swerve: where Eagle stood, a ghost of it and a burst of wind; along its path, afterimages and a white trail of
+    * dust, and silver feathers torn off by the sharp turn.
+    */
+   private static void swerve(EagleEntity e, float sw, float t, double ex, double ey, double ez, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
       float fl = (float)EagleEntity.E_FLIGHT;
-      Matrix4f m = pose.last().pose();
-      // the take-off: a ring of wind blown off the floor where it left
-      float ta = t - (float)e.escapeTime;
-      if (ta >= 0.0F && ta < 14.0F) {
-         float f = 1.0F - ta / 14.0F;
-         pose.pushPose();
-         pose.translate(e.escFromX - ex, e.escFromY - ey, e.escFromZ - ez);
-         VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
-         float r = 0.4F + easeOut(ta / 8.0F) * 2.6F;
-         Fx.ring(vc, pose.last().pose(), 0.08F, r - 0.6F, r, 40, BLACK, k(SILVER, 1.2F * f), 4.0F, 0.0F);
-         pose.scale(0.45F, 0.45F, 0.45F);
-         BeyMesh.EAGLE.renderGhostDisc(pose, buf, 15728880, 0.45F * f, BeyMesh.EAGLE.TOP_Y - 0.2F);
-         pose.popPose();
-      }
-      if (at < fl + 4.0F) {
-         // the eagle itself holds the bey in its talons as it glides
-         float g = Mth.clamp(at / 4.0F, 0.0F, 1.0F) * Mth.clamp((fl + 4.0F - at) / 6.0F, 0.0F, 1.0F);
-         eagle(buf, pose, cam, 0.0, 0.9, 0.0, 3.2F, g, 1.0F);
-         Vec3 vel = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
+      float f0 = 1.0F - sw / (fl + 14.0F);
+      pose.pushPose();
+      pose.translate(e.escFromX - ex, e.escFromY - ey, e.escFromZ - ez);
+      VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
+      float r = 0.3F + easeOut(sw / 8.0F) * 1.8F;
+      Fx.ring(vc, pose.last().pose(), 0.08F, r - 0.4F, r, 32, BLACK, k(SILVER, 1.1F * f0), 4.0F, 0.0F);
+      pose.scale(0.45F, 0.45F, 0.45F);
+      BeyMesh.EAGLE.renderGhostDisc(pose, buf, 15728880, 0.5F * f0 * f0, BeyMesh.EAGLE.TOP_Y - 0.2F);
+      pose.popPose();
+      if (sw < fl) {
+         Matrix4f m = pose.last().pose();
+         Vec3 vel = new Vec3(e.getX() - e.xo, 0.0, e.getZ() - e.zo);
          if (vel.lengthSqr() > 0.01) {
-            VertexConsumer vc = Fx.buf(buf, Fx.SOFT);
-            Fx.beam(vc, m, new Vec3(0.0, 0.5, 0.0), vel.normalize().scale(-3.5).add(0.0, 0.5, 0.0), 0.5F, k(VIOLET, 0.9F * g), BLACK, 0.5F, t);
-         }
-      }
-      // the landing: a gust ring
-      float la = at - fl;
-      if (la >= 0.0F && la < 14.0F) {
-         float f = 1.0F - la / 14.0F;
-         VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
-         float r = 0.4F + easeOut(la / 8.0F) * 2.8F;
-         Fx.ring(vc, m, 0.08F, r - 0.7F, r, 40, BLACK, k(VIOLET, 1.4F * f), 4.0F, 0.0F);
-         vc = Fx.buf(buf, FEATHER);
-         for (int i = 0; i < 8; i++) {
-            double a = i * Math.PI / 4.0;
-            Vec3 dir = new Vec3(Math.cos(a), 0.15, Math.sin(a));
-            feather(vc, m, dir.scale(r * 0.8).add(0.0, 0.3, 0.0), dir, 0.8F, 0.3F, k(SILVER, f));
+            Vec3 back = vel.normalize().scale(-2.6);
+            vc = Fx.buf(buf, Fx.SOFT);
+            Fx.beam(vc, m, new Vec3(0.0, 0.2, 0.0), back.add(0.0, 0.15, 0.0), 0.55F, k(SILVER, 1.0F), BLACK, 0.5F, t);
+            Fx.beam(vc, m, new Vec3(0.0, 0.35, 0.0), back.scale(0.7).add(0.0, 0.35, 0.0), 0.3F, k(VIOLET, 0.9F), BLACK, 0.5F, t);
+            vc = Fx.buf(buf, FEATHER);
+            Vec3 side = new Vec3(-vel.z, 0.0, vel.x).normalize();
+            for (int i = 0; i < 4; i++) {
+               float a = (sw + i * 3.0F) % 12.0F / 12.0F;
+               Vec3 c = back.scale(a * 0.9).add(side.scale((i % 2 == 0 ? 0.5 : -0.5) * (0.4 + a))).add(0.0, 0.3 + a * 0.5, 0.0);
+               feather(vc, m, c, back.add(side.scale(i % 2 == 0 ? 1.0 : -1.0)), 0.5F, 0.2F, k(SILVER, 1.0F - a));
+            }
          }
       }
    }

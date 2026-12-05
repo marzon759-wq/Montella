@@ -32,15 +32,15 @@ public class EagleEntity extends BeybladeEntity {
    public static final int EA_TALON = 3;
    public static final int EA_WING = 4;
    public static final int EA_SKY = 5;
-   public static final int EA_ESCAPE = 6;
-   public static final int[] EA_DURATION = new int[]{0, 0, 60, 150, 70, 124, 44};
-   public static final int[] EA_COOLDOWN = new int[]{0, 600, 450, 650, 550, 1100, 360};
+   public static final int[] EA_DURATION = new int[]{0, 0, 60, 150, 70, 124};
+   public static final int[] EA_COOLDOWN = new int[]{0, 600, 450, 650, 550, 1100};
    /** Uplift (ability 3): the longest push to the edge, and the climb up the wall with the rival on top. */
    public static final int U_PUSH_MAX = 34;
    public static final int U_LIFT = 14;
-   /** Escape (ability 6): ticks in the air, and the highest point of the jump. */
-   public static final int E_FLIGHT = 30;
-   public static final double E_HEIGHT = 4.5;
+   /** The swerve: how long it lasts, how long nothing can touch it, and the wait before the next one. */
+   public static final int E_FLIGHT = 12;
+   public static final int E_SAFE = 8;
+   public static final int E_COOLDOWN = 50;
    public static final int EYE_TICKS = 200;
    public static final int F_GATHER = 20;
    public static final int F_GAP = 12;
@@ -96,8 +96,10 @@ public class EagleEntity extends BeybladeEntity {
    private boolean upArena;
    @Nullable
    private Entity lifted;
-   private Vec3 escFrom = Vec3.ZERO;
-   private Vec3 escTo = Vec3.ZERO;
+   private int swerveTicks;
+   private int swerveCooldown;
+   private Vec3 swerveSide = Vec3.ZERO;
+   private Vec3 swerveBack = Vec3.ZERO;
 
    public EagleEntity(EntityType<? extends EagleEntity> type, Level level) {
       super(type, level);
@@ -143,10 +145,7 @@ public class EagleEntity extends BeybladeEntity {
       return id == 3;
    }
 
-   @Override
-   public int abilityCount() {
-      return 6;
-   }
+
 
    @Override
    public boolean buffReflects() {
@@ -185,8 +184,8 @@ public class EagleEntity extends BeybladeEntity {
 
    @Override
    public boolean tryDodge(BeybladeEntity attacker) {
-      if (this.getAbility() == EA_ESCAPE && this.abilityTicks <= E_FLIGHT + 2) {
-         // in the air: nothing can touch it
+      if (this.swerveTicks > 0 && this.swerveTicks <= E_SAFE) {
+         // mid-swerve: the attack goes past it
          return true;
       }
       if (!this.isShielded()) {
@@ -254,8 +253,6 @@ public class EagleEntity extends BeybladeEntity {
             return true;
          case 3:
             return this.uplift(t, owner, sl);
-         case 6:
-            return this.escape(t, owner, sl);
          case 4:
             if (t == 1) {
                this.wingHit.clear();
@@ -516,87 +513,87 @@ public class EagleEntity extends BeybladeEntity {
       super.endAbility();
    }
 
-   // ------------------------------------------------------------------ ability 6: the escape
+   // ------------------------------------------------------------------ the swerve
    /**
-    * Eagle's escape: it leaps up off the floor and glides away from the rival in a high arc over the bowl, nothing
-    * can touch it in the air, and it lands far away with a gust of its wings.
+    * Earth Eagle's evasion, as in the anime: when a rival charges straight at it, Eagle darts out of its path at the
+    * last moment, a trail of dust behind it, and curves round past the attacker, which charges on into nothing. It is
+    * not a special move: Eagle does it on its own, the better the more spin it has (almost always under Eagle Eye).
     */
-   private boolean escape(int t, @Nullable Player owner, ServerLevel sl) {
-      if (t == 1) {
-         this.escFrom = this.position();
-         // away from the nearest rival, staying in the bowl
-         Entity near = null;
-         double best = 1.0E9;
-         for (Entity o : this.enemiesWithin(16.0)) {
-            double d = o.distanceToSqr(this);
-            if (d < best) {
-               best = d;
-               near = o;
-            }
+   @Override
+   public void tick() {
+      super.tick();
+      if (this.level().isClientSide()) {
+         return;
+      }
+      if (this.swerveCooldown > 0) {
+         this.swerveCooldown--;
+      }
+      if (this.swerveTicks > 0) {
+         this.tickSwerve();
+      } else if (this.swerveCooldown == 0 && this.getState() == 0 && this.getAbility() == 0 && this.onGround()) {
+         this.watchForCharge();
+      }
+   }
+
+   private void watchForCharge() {
+      for (Entity o : this.enemiesWithin(4.0)) {
+         if (!(o instanceof BeybladeEntity b) || b.getState() != 0) {
+            continue;
          }
-         Vec3 away = near != null ? flat(this.position().subtract(near.position())) : Vec3.ZERO;
-         if (away.lengthSqr() < 1.0E-4) {
-            double a = this.random.nextDouble() * Math.PI * 2.0;
-            away = new Vec3(Math.cos(a), 0.0, Math.sin(a));
+         Vec3 v = flat(b.getDeltaMovement());
+         double speed = v.length();
+         if (speed < 0.38) {
+            continue;
          }
-         away = away.normalize();
-         // a curve: half to the side, so it swoops round the rival rather than straight back
-         Vec3 side = new Vec3(-away.z, 0.0, away.x).scale(this.random.nextBoolean() ? 0.5 : -0.5);
-         Vec3 to = this.position().add(away.add(side).normalize().scale(6.5));
-         StadiumEntity st = StadiumEntity.near(this);
-         if (st != null) {
-            Vec3 c = new Vec3(st.getX(), to.y, st.getZ());
-            Vec3 rel = flat(to.subtract(c));
-            double max = StadiumEntity.BOWL_R - 2.5;
-            if (rel.length() > max) {
-               to = c.add(rel.normalize().scale(max));
-            }
+         Vec3 to = flat(this.position().subtract(b.position()));
+         double dist = to.length();
+         if (dist < 0.3 || dist > 4.0) {
+            continue;
          }
-         this.escTo = new Vec3(to.x, this.getY(), to.z);
+         Vec3 dir = v.scale(1.0 / speed);
+         // coming straight at Eagle and about to hit it
+         if (dir.dot(to.scale(1.0 / dist)) < 0.86 || dist / speed > 8.0) {
+            continue;
+         }
+         float chance = this.isShielded() ? 0.95F : 0.45F + 0.4F * this.spinRatio();
+         this.swerveCooldown = E_COOLDOWN;
+         if (this.random.nextFloat() >= chance) {
+            return;
+         }
+         // out of the attacker's path, to the side Eagle already leans to, then round past it
+         Vec3 perp = new Vec3(-dir.z, 0.0, dir.x);
+         double lean = perp.dot(to);
+         Vec3 side = Math.abs(lean) < 0.05 ? perp.scale(this.random.nextBoolean() ? 1.0 : -1.0) : perp.scale(Math.signum(lean));
+         this.swerveSide = side;
+         this.swerveBack = dir.scale(-1.0);
+         this.swerveTicks = 1;
          this.level().broadcastEntityEvent(this, EV_ESCAPE);
-         this.play((SoundEvent)ModSounds.EAGLE_SCREECH.get(), 1.8F, 1.3F);
-         this.play((SoundEvent)ModSounds.WING_BLADE.get(), 1.4F, 1.4F);
-         Px.send(sl, ParticleTypes.CLOUD, this.getX(), this.getY() + 0.1, this.getZ(), 16, 0.6, 0.05, 0.6, 0.05);
-         Px.send(sl, SILVER, this.getX(), this.getY() + 0.3, this.getZ(), 20, 0.5, 0.2, 0.5, 0.0);
+         this.play((SoundEvent)ModSounds.FEATHER_BURST.get(), 1.2F, 1.5F);
+         this.play((SoundEvent)ModSounds.CHARGE.get(), 1.0F, 1.9F);
+         ServerLevel sl = (ServerLevel)this.level();
+         Px.send(sl, ParticleTypes.CLOUD, this.getX(), this.getY() + 0.1, this.getZ(), 10, 0.3, 0.05, 0.3, 0.06);
+         this.tickSwerve();
+         return;
       }
-      if (t <= E_FLIGHT) {
-         double f = t / (double)E_FLIGHT;
-         Vec3 p = this.escFrom.lerp(this.escTo, f * f * (3.0 - 2.0 * f)).add(0.0, Math.sin(f * Math.PI) * E_HEIGHT, 0.0);
-         this.setNoGravity(true);
-         this.setDeltaMovement(p.subtract(this.position()));
-         this.fallDistance = 0.0F;
-         if (t % 2 == 0) {
-            Px.send(sl, VIOLET, this.getX(), this.getY() + 0.3, this.getZ(), 3, 0.2, 0.1, 0.2, 0.0);
-         }
-         if (t == E_FLIGHT / 2) {
-            this.play((SoundEvent)ModSounds.WING_BLADE.get(), 1.2F, 1.6F);
-         }
-         return true;
+   }
+
+   private void tickSwerve() {
+      int k = this.swerveTicks;
+      float f = k / (float)E_FLIGHT;
+      // the path bends from straight sideways to back past the attacker
+      double turn = 1.15 * f;
+      Vec3 d = this.swerveSide.scale(Math.cos(turn)).add(this.swerveBack.scale(Math.sin(turn))).normalize();
+      double speed = 0.85 - 0.4 * f;
+      Vec3 v = this.getDeltaMovement();
+      this.setDeltaMovement(d.x * speed, v.y, d.z * speed);
+      ServerLevel sl = (ServerLevel)this.level();
+      Px.send(sl, ParticleTypes.CLOUD, this.getX() - d.x * 0.4, this.getY() + 0.1, this.getZ() - d.z * 0.4, 2, 0.08, 0.03, 0.08, 0.01);
+      if (k % 3 == 0) {
+         Px.send(sl, SILVER, this.getX(), this.getY() + 0.3, this.getZ(), 2, 0.15, 0.1, 0.15, 0.0);
       }
-      if (t == E_FLIGHT + 1) {
-         // the landing: a gust of the wings throws back whatever is near
-         this.setNoGravity(false);
-         this.setDeltaMovement(this.getDeltaMovement().multiply(0.3, 0.0, 0.3));
-         this.play((SoundEvent)ModSounds.FEATHER_BURST.get(), 1.4F, 1.0F);
-         this.play((SoundEvent)ModSounds.LAND.get(), 1.2F, 0.9F);
-         for (int i = 0; i < 20; i++) {
-            double a = i / 20.0 * Math.PI * 2.0;
-            Px.send(sl, ParticleTypes.CLOUD, this.getX() + Math.cos(a) * 0.6, this.getY() + 0.1, this.getZ() + Math.sin(a) * 0.6, 1, 0.0, 0.0, 0.0, 0.0);
-         }
-         for (Entity o : this.enemiesWithin(2.8)) {
-            Vec3 out = flat(o.position().subtract(this.position()));
-            out = out.lengthSqr() < 1.0E-4 ? new Vec3(1.0, 0.0, 0.0) : out.normalize();
-            if (o instanceof BeybladeEntity b) {
-               b.damageSpin(12.0F, this);
-               b.setDeltaMovement(b.getDeltaMovement().add(out.scale(0.5)));
-            } else if (o instanceof LivingEntity l) {
-               l.knockback(0.6, -out.x, -out.z);
-            }
-         }
-         // a fresh burst of spin from the landing
-         this.healSpin(10.0F);
+      if (++this.swerveTicks > E_FLIGHT) {
+         this.swerveTicks = 0;
       }
-      return true;
    }
 
    @Nullable
@@ -649,6 +646,7 @@ public class EagleEntity extends BeybladeEntity {
             this.launchTime = this.tickCount;
             break;
          case EV_ESCAPE:
+            // the swerve began here
             this.escapeTime = this.tickCount;
             this.escFromX = this.getX();
             this.escFromY = this.getY();
