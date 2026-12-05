@@ -126,6 +126,10 @@ public class LightningEntity extends LDragoEntity {
          return true;
       }
       if (t == DK_GRAB) {
+         // the darkness reaches the rival's blader too
+         if (tg instanceof BeybladeEntity tb && tb.getOwner() != null) {
+            tb.getOwner().addEffect(new MobEffectInstance(MobEffects.DARKNESS, DK_BURST - DK_GRAB + 20, 0));
+         }
          this.play((SoundEvent)ModSounds.DRAIN.get(), 2.0F, 0.5F);
          this.level().broadcastEntityEvent(this, EV_DARK);
       }

@@ -157,6 +157,16 @@ public class BeybladeEntity extends GeoBeyBase {
    private int rushPhase;
    private int trainTicks;
    private int retreatTicks;
+   /** Combo rush: clashes with the same rival in quick succession (ClashKinds). */
+   int comboCount;
+   int comboTick = -1000;
+   @Nullable
+   BeybladeEntity comboPartner;
+   /** Client: the last aerial smash taken, combo hit and equal-power burst (ClashKindsFx). */
+   public int aerialTime = -1000;
+   public int comboFxTime = -1000;
+   public int comboFxCount;
+   public int eqBurstTime = -1000;
    private int lockTicks;
    private int flungTicks;
    private boolean launchFlight;
@@ -1568,6 +1578,9 @@ public class BeybladeEntity extends GeoBeyBase {
                      o.xdashTicks = 0;
                   }
 
+                  float[] kinds = ClashKinds.onClash(this, o, nx, nz, impact, toO, toMe);
+                  toO = kinds[0];
+                  toMe = kinds[1];
                   if (this.heightEdge(o) && this.partsUpperKick()) {
                      o.setDeltaMovement(o.getDeltaMovement().add(0.0, 0.22, 0.0));
                   }
@@ -2991,7 +3004,7 @@ public class BeybladeEntity extends GeoBeyBase {
       if (!this.isRival()) {
          ItemStack s = this.itemWithProgress();
          this.stored = ItemStack.EMPTY;
-         if (!p.getInventory().add(s)) {
+         if (!com.krolasyon.beyblade.item.GauntletItem.autoDock(p, s) && !p.getInventory().add(s)) {
             p.drop(s, false);
          }
       }
@@ -3139,6 +3152,16 @@ public class BeybladeEntity extends GeoBeyBase {
             this.heavyHitTime = this.tickCount;
             this.playAction(com.krolasyon.beyblade.client.BeyAnims.HIT_HEAVY);
             this.noteClash(true);
+            break;
+         case ClashKinds.EV_AERIAL:
+            this.aerialTime = this.tickCount;
+            break;
+         case ClashKinds.EV_COMBO:
+            this.comboFxCount = this.tickCount - this.comboFxTime < 40 ? this.comboFxCount + 1 : 2;
+            this.comboFxTime = this.tickCount;
+            break;
+         case ClashKinds.EV_EQUAL:
+            this.eqBurstTime = this.tickCount;
             break;
          case 62:
             this.landTime = this.tickCount;

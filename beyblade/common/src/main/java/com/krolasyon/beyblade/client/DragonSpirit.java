@@ -43,6 +43,10 @@ public final class DragonSpirit {
 
    /** How much the dragon burns: 1 is the normal fire, more gives longer flames and flames all along the body. */
    public static float blaze = 1.0F;
+   /** Heads of the dragon: Lightning L-Drago's dragon has three, two more necks branching off the main one. */
+   public static int heads = 1;
+   /** Drawing one of the extra necks: only the neck and its head, no legs and no tail. */
+   static boolean neckOnly;
 
    private DragonSpirit() {
    }
@@ -149,6 +153,39 @@ public final class DragonSpirit {
       return p;
    }
 
+   /**
+    * The two side heads: each neck leaves the body a little behind the main head and swings out to its side, rising
+    * and weaving on its own, the heads snapping their jaws out of step with the middle one.
+    */
+   private static void extraHeads(PoseStack pose, MultiBufferSource buf, Quaternionf cam, Vec3[] spine, float size, float t, float alpha, float jaw, float fire, Vec3 look) {
+      int root = Math.min(spine.length - 2, Math.max(8, spine.length / 4));
+      int k = root + 1;
+      neckOnly = true;
+      try {
+         for (int sd = -1; sd <= 1; sd += 2) {
+            Vec3[] neck = new Vec3[k];
+            for (int i = 0; i < k; i++) {
+               Vec3 a = spine[Math.max(0, i - 1)];
+               Vec3 b = spine[Math.min(spine.length - 1, i + 1)];
+               Vec3 tan = b.subtract(a);
+               Vec3 side = tan.cross(new Vec3(0.0, 1.0, 0.0));
+               side = side.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : side.normalize();
+               float f = 1.0F - (float)i / (float)(k - 1);
+               float out = f * f * (3.0F - 2.0F * f);
+               float ph = t * 0.13F + (sd > 0 ? 0.0F : 2.1F) + i * 0.35F;
+               double reach = (2.4 + 0.4 * Mth.sin(ph)) * size * out;
+               double lift = (1.5 + 0.4 * Mth.sin(ph * 1.3F + 1.0F)) * size * out;
+               neck[i] = spine[i].add(side.scale(reach * sd)).add(0.0, lift, 0.0);
+            }
+            float j = Mth.clamp(0.25F + 0.75F * Mth.sin(t * 0.21F + (sd > 0 ? 1.4F : 3.9F)) * Mth.sin(t * 0.21F + (sd > 0 ? 1.4F : 3.9F)), 0.0F, 1.0F);
+            Vec3 lk = look != null ? look.add(new Vec3(look.x - spine[0].x, 0.0, look.z - spine[0].z).cross(new Vec3(0.0, 1.0, 0.0)).normalize().scale(1.2 * sd)) : null;
+            render(pose, buf, cam, neck, size * 0.82F, t + 31.0F * sd, alpha, Math.max(j, jaw * 0.8F), fire * 0.7F, lk);
+         }
+      } finally {
+         neckOnly = false;
+      }
+   }
+
    /** Blends two spines (same length) for a smooth change of pose. */
    public static Vec3[] blend(Vec3[] a, Vec3[] b, float f) {
       f = Mth.clamp(f, 0.0F, 1.0F);
@@ -176,6 +213,9 @@ public final class DragonSpirit {
    public static void render(PoseStack pose, MultiBufferSource buf, Quaternionf cam, Vec3[] spine, float size, float t, float alpha, float jaw, float fire, Vec3 look) {
       if (alpha <= 0.01F || spine.length < 4) {
          return;
+      }
+      if (heads > 1 && !neckOnly && spine.length >= 14) {
+         extraHeads(pose, buf, cam, spine, size, t, alpha, jaw, fire, look);
       }
       int n = spine.length;
       Vec3[] tan = new Vec3[n];
@@ -240,7 +280,9 @@ public final class DragonSpirit {
          head(vc, null, m, nm, spine[0], fwd, hup, hs, alpha, jaw, t);
          // legs, fins, horns and teeth on the plain white texture
          VertexConsumer wv = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
-         legs(wv, m, nm, spine, tan, nor, bin, rad, alpha, t, size);
+         if (!neckOnly) {
+            legs(wv, m, nm, spine, tan, nor, bin, rad, alpha, t, size);
+         }
          head(null, wv, m, nm, spine[0], fwd, hup, hs, alpha, jaw, t);
          horns(wv, m, nm, spine[0], fwd, hup, hs, alpha);
       }
@@ -265,7 +307,9 @@ public final class DragonSpirit {
       float fa = geo ? alpha * 0.6F : alpha;
       crest(fv, m, spine, tan, nor, rad, fa, t);
       mane(fv, m, spine[0], fwd, hup, side, hs, fa, t);
-      tailTuft(fv, m, spine, tan, nor, bin, rad, size, alpha, t);
+      if (!neckOnly) {
+         tailTuft(fv, m, spine, tan, nor, bin, rad, size, alpha, t);
+      }
       flankFire(fv, m, spine, tan, nor, bin, rad, fa, t);
       VertexConsumer lv = Fx.buf(buf, Fx.FLARE);
       licks(lv, pose, cam, spine, nor, bin, rad, size * blaze, fa, t);

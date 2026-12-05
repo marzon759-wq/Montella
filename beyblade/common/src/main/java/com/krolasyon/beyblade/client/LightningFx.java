@@ -25,6 +25,22 @@ public final class LightningFx {
    private LightningFx() {
    }
 
+   /** Client: is this bey held by a Lightning L-Drago's Dark Power right now? */
+   public static boolean possessed(com.krolasyon.beyblade.entity.BeybladeEntity e) {
+      if (e instanceof LightningEntity) {
+         return false;
+      }
+      for (LightningEntity l : e.level().getEntitiesOfClass(LightningEntity.class, e.getBoundingBox().inflate(32.0))) {
+         if (l.clientAbility == LightningEntity.DR_DARK && l.getTargetId() == e.getId()) {
+            float at = l.abilityAge(0.0F);
+            if (at >= LightningEntity.DK_GRAB && at < LightningEntity.DK_BURST + 4) {
+               return true;
+            }
+         }
+      }
+      return false;
+   }
+
    private static float[] k(float[] c, float k) {
       return new float[]{c[0] * k, c[1] * k, c[2] * k};
    }
@@ -46,6 +62,9 @@ public final class LightningFx {
          Fx.alpha = 1.0F;
          if (ab == LightningEntity.DR_DARK && at >= 0.0F) {
             possession(e, at, t, partial, ex, ey, ez, pose, buf, cam);
+         }
+         if (ab == LightningEntity.DR_VORTEX && at >= 0.0F) {
+            blackHole(at, t, pose, buf, cam);
          }
          if (ab == LightningEntity.DR_ROAR && at >= 34.0F) {
             pillar(at - 34.0F, t, pose, buf, cam);
@@ -104,6 +123,33 @@ public final class LightningFx {
       Fx.billboard(vc, pose, cam, tp.x, tp.y + 1.6, tp.z, 1.8F * open, t * 3.0F, k(VIOLET, 0.5F * hold));
    }
 
+   public static final ResourceLocation CHUNK = V.rl("librabeyblade", "textures/fx/arena_chunk.png");
+
+   /** Spin Steal: a black hole in the middle of the vortex, violet arms spiralling into it. */
+   private static void blackHole(float at, float t, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
+      float dur = LightningEntity.L_DURATION[LightningEntity.DR_VORTEX];
+      float f = Mth.clamp(at / 12.0F, 0.0F, 1.0F) * Mth.clamp((dur - at) / 12.0F, 0.0F, 1.0F);
+      if (f <= 0.0F) {
+         return;
+      }
+      Matrix4f m = pose.last().pose();
+      VertexConsumer vc = Fx.bufT(buf, Fx.SOFT, 0.95F * f);
+      Fx.sphere(vc, m, 1.6F, 0.75F * f, Mth.PI, 10, 20, BLACK, 1.0F, 1.0F, 0.0F, 0.0F);
+      Fx.alpha = 1.0F;
+      vc = Fx.buf(buf, Fx.WAVE);
+      Fx.ringAround(vc, m, new Vec3(0.0, 1.6, 0.0), new Vec3(0.25, 1.0, 0.1), 0.7F * f, 1.2F * f, 40, k(VIOLET, 1.5F * f), t * 0.05F);
+      vc = Fx.buf(buf, Fx.FLARE);
+      for (int arm = 0; arm < 3; arm++) {
+         for (int i = 0; i < 14; i++) {
+            float s = i / 13.0F;
+            double r = 6.5 * (1.0 - s) + 0.5;
+            double a = -t * 0.12 + arm * Math.PI * 2.0 / 3.0 + s * 4.5;
+            float c = (0.4F + 0.9F * s) * f;
+            Fx.billboard(vc, pose, cam, Math.cos(a) * r, 0.15 + 1.45 * s, Math.sin(a) * r, 0.9F - 0.4F * s, t * 2.0F + i, k(i % 2 == 0 ? VIOLET : LILAC, c));
+         }
+      }
+   }
+
    /** The dark burst inside the possessed rival. */
    private static void burst(float bt, float t, double x, double y, double z, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
       float f = 1.0F - bt / 36.0F;
@@ -144,6 +190,15 @@ public final class LightningFx {
          float h = ((pt * 1.6F + i * 15.0F) % 60.0F) * grow;
          Fx.ring(vc, m, h, 1.6F, 3.4F, 32, BLACK, k(VIOLET, 0.9F * f), 3.0F, 0.0F);
       }
+      // the floor's broken pieces carried up the pillar, turning as they rise
+      vc = Fx.bufT(buf, CHUNK, 0.95F * f);
+      for (int i = 0; i < 16; i++) {
+         float h = ((pt * (0.35F + 0.03F * (i % 5)) + i * 3.7F) % 24.0F) * grow;
+         double a = i * 2.39996 + pt * 0.05;
+         double r = 1.6 + (i % 4) * 0.6;
+         Fx.billboard(vc, pose, cam, Math.cos(a) * r, h, Math.sin(a) * r, 0.5F + (i % 3) * 0.25F, pt * (3.0F + i), new float[]{0.55F, 0.45F, 0.7F});
+      }
+      Fx.alpha = 1.0F;
       // the shockwave across the bowl
       if (pt >= 6.0F && pt < 40.0F) {
          float s = (pt - 6.0F) / 34.0F;

@@ -52,6 +52,9 @@ public final class ModItems {
    public static final RegistryObject<Item> RIVAL_LIGHTNING = ITEMS.register(
       "rival_lightning", () -> new RivalLibraItem(new Properties().stacksTo(16).rarity(Rarity.UNCOMMON), ModEntities.LIGHTNING)
    );
+   public static final RegistryObject<Item> DRAGON_GAUNTLET = ITEMS.register(
+      "dragon_gauntlet", () -> new com.krolasyon.beyblade.item.GauntletItem(new Properties().stacksTo(1).rarity(Rarity.EPIC))
+   );
    public static final RegistryObject<Item> RIVAL_LDRAGO = ITEMS.register(
       "rival_ldrago", () -> new RivalLibraItem(new Properties().stacksTo(16).rarity(Rarity.UNCOMMON), ModEntities.LDRAGO)
    );
@@ -169,6 +172,7 @@ public final class ModItems {
                   output.accept((ItemLike)LIGHTNING.get());
                   output.accept((ItemLike)LIGHTNING_LAUNCHER.get());
                   output.accept((ItemLike)RIVAL_LIGHTNING.get());
+                  output.accept((ItemLike)DRAGON_GAUNTLET.get());
                   output.accept((ItemLike)LEONE.get());
                   output.accept((ItemLike)LEONE_LAUNCHER.get());
                   output.accept((ItemLike)RIVAL_LEONE.get());

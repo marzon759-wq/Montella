@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "LGL",
+  "LXL",
+  "LRL"
+ ],
+ "key": {
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "G": {
+   "item": "minecraft:gold_ingot"
+  },
+  "X": {
+   "item": "minecraft:netherite_scrap"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  }
+ },
+ "result": {
+  "item": "librabeyblade:dragon_gauntlet"
+ }
+}

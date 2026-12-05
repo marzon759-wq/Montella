@@ -135,7 +135,7 @@ public final class GeoDragon {
          pose.popPose();
       }
       // legs: a pair at the shoulders and a pair at the hips, paddling through the air
-      if (leg != null) {
+      if (leg != null && !DragonSpirit.neckOnly) {
          int[] at = {Math.round(0.14F * (n - 1)), Math.round(0.47F * (n - 1))};
          for (int k = 0; k < 2; k++) {
             int i = at[k];
@@ -156,7 +156,7 @@ public final class GeoDragon {
          }
       }
       // the burning tail
-      if (tail != null) {
+      if (tail != null && !DragonSpirit.neckOnly) {
          Vec3 f = tan[n - 1].scale(-1.0);
          Vec3 up = nor[n - 1];
          Vec3 side = up.cross(f).normalize();

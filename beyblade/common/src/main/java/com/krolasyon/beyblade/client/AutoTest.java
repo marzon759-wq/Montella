@@ -95,6 +95,10 @@ public final class AutoTest {
          this.previewScenario();
          return;
       }
+      if ("gauntlet".equals(System.getProperty("libra.autotest"))) {
+         this.gauntletScenario();
+         return;
+      }
       if ("lightning".equals(System.getProperty("libra.autotest"))) {
          this.lightningScenario();
          return;
@@ -234,6 +238,66 @@ public final class AutoTest {
    }
 
    /** The GeckoLib Pegasus and lion spirits, and Libra's sand over the whole stadium. */
+   /** Ryuga's gauntlet on the arm, a hand launch off it, the three-headed dragon and the clash kinds. */
+   private void gauntletScenario() {
+      String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode creative @a", "kill @e[type=!player]");
+      this.wait(80, null);
+      this.cmd(10, null, "tp @a 30.5 -60 -2.0 0 0");
+      this.client(1, null, mc -> mc.options.fov().set(30));
+      this.server(2, null, s -> {
+         net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+         ItemStack g = new ItemStack(com.krolasyon.beyblade.registry.ModItems.DRAGON_GAUNTLET.get());
+         com.krolasyon.beyblade.item.GauntletItem.dock(p.level(), g, new ItemStack(com.krolasyon.beyblade.registry.ModItems.LIGHTNING.get()));
+         p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, g);
+         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.krolasyon.beyblade.registry.ModItems.LIGHTNING_LAUNCHER.get()));
+      });
+      this.client(2, null, mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+      this.wait(20, "gl_front");
+      this.cmd(2, null, "tp @a 30.5 -60 -2.0 -60 0");
+      this.wait(10, "gl_side");
+      this.cmd(2, null, "tp @a 30.5 -60 -2.0 60 0");
+      this.wait(10, "gl_side_b");
+      this.client(2, null, mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+      this.cmd(2, null, "tp @a 30.5 -60 -2.0 0 30");
+      this.wait(10, "gl_first");
+      this.client(1, null, mc -> mc.options.fov().set(70));
+      // stadium: hand launch off the gauntlet
+      this.cmd(2, null, "time set 13500", "summon librabeyblade:stadium 0.5 -60 -14.5");
+      this.wait(40, null);
+      this.cmd(10, null, "tp @a 0.5 -57.0 -3.0 180 20", "summon librabeyblade:common 3.5 -58 -15 {Variant:2}");
+      this.server(4, null, s -> {
+         net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+         ItemStack g = p.getOffhandItem();
+         g.getItem().releaseUsing(g, p.level(), p, 72000 - 40);
+      });
+      this.wait(3, "gl_launch");
+      this.wait(40, "gl_landed");
+      this.cmd(2, null, "tag @e[type=librabeyblade:lightning] add a", "gamemode spectator @a", "tp @a 0.5 -52.0 -1.0 180 24");
+      this.force(1);
+      this.wait(25, "heads_a");
+      this.wait(25, "heads_b");
+      this.cmd(2, null, "tp @a -4.0 -56.5 -12.0 -110 20");
+      this.wait(10, "heads_c");
+      this.cmd(2, null, "tp @a 0.5 -47.0 -6.0 180 55");
+      this.wait(8, "heads_d");
+      this.wait(12, "heads_e");
+      this.wait(60, null);
+      // aerial smash: Lightning dropped onto a bey from above
+      this.cmd(2, null, CLR, "tp @a 0.5 -57.0 -8.0 180 15", "summon librabeyblade:common 0.5 -58 -14.5 {Variant:2,Frozen:1b}",
+         "summon librabeyblade:lightning 0.5 -55.5 -14.5 {Tags:[\"a\"],Motion:[0.0,-0.6,0.0]}");
+      this.wait(4, "aerial_a");
+      this.wait(4, "aerial_b");
+      this.wait(40, null);
+      // head on: combos and equal bursts
+      this.cmd(2, null, CLR, "tp @a 0.5 -55.5 -6.0 180 25", "summon librabeyblade:pegasus -2.5 -58 -14.5 {Motion:[0.7,0.0,0.0]}",
+         "summon librabeyblade:ldrago 3.5 -58 -14.5 {Motion:[-0.7,0.0,0.0]}");
+      for (int i = 0; i < 8; i++) {
+         this.wait(6, "head_" + i);
+      }
+      this.wait(5, "END");
+   }
+
    /** Lightning L-Drago: its model next to L-Drago Destruction, then Dark Power, Life Destructor and the violet moves. */
    private void lightningScenario() {
       String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";

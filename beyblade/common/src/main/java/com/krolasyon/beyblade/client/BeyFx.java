@@ -153,6 +153,12 @@ public final class BeyFx {
          renderShock(e, sh, ex, ey, ez, pose, buf);
       }
 
+      // a bey held by Lightning L-Drago's Dark Power: its own powers burn violet too
+      boolean possessed = LightningFx.possessed(e);
+      if (possessed) {
+         glowCol = new float[]{0.6F, 0.15F, 1.0F};
+         Fx.dark = true;
+      }
       float sa = t - (float)e.spiritTime;
       if (e.isSpiritActive() || sa >= 0.0F && sa < 24.0F) {
          renderSpirit(e, t, sa, pose, buf, glowCol);
@@ -173,20 +179,25 @@ public final class BeyFx {
       } else if (leone) {
          LeoneFx.render((LeoneEntity)e, partial, t, ex, ey, ez, pose, buf, cam, light);
       } else if (drago) {
-         Fx.dark = e instanceof com.krolasyon.beyblade.entity.LightningEntity;
+         boolean lightning = e instanceof com.krolasyon.beyblade.entity.LightningEntity;
+         Fx.dark = lightning || possessed;
+         DragonSpirit.heads = lightning ? 3 : 1;
          try {
             LDragoFx.render((LDragoEntity)e, partial, t, ex, ey, ez, pose, buf, cam);
-            if (Fx.dark) {
+            if (lightning) {
                LightningFx.render((com.krolasyon.beyblade.entity.LightningEntity)e, partial, t, ex, ey, ez, pose, buf, cam);
             }
          } finally {
             Fx.dark = false;
+            DragonSpirit.heads = 1;
          }
       } else {
          LibraFx.render(e, partial, t, ex, ey, ez, pose, buf, cam);
       }
 
+      Fx.dark = false;
       SpecialClashFx.render(e, partial, t, ex, ey, ez, pose, buf, cam);
+      ClashKindsFx.render(e, partial, t, pose, buf, cam);
       e.auraCol = glowCol;
       BladerAura.render(e, partial, t, ex, ey, ez, pose, buf, cam, glowCol);
       TacticFx.render(e, t, ex, ey, ez, pose, buf, glowCol);

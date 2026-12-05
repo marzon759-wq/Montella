@@ -1,0 +1,27 @@
+# 2.12.0: Üç başlı ejderha, çarpışma çeşitleri, Ryuga'nın eldiveni
+
+- **Lightning L-Drago'nun ejderhası artık üç başlı.**
+  - Ortadaki başın iki yanından birer boyun daha uzanır. Yan başlar yukarı doğru açılır, kendi başlarına kıvrılır ve çenelerini ortadaki baştan farklı anlarda açıp kapatır.
+  - Bütün hamlelerde üç baş birlikte hareket eder.
+- **Yeni çarpışma çeşitleri** (videodaki dövüşlerden):
+  - **Havadan ezme:** yukarıdan rakibin üstüne düşen bey onu zemine gömer.
+    - 1,8 kat hasar verir ve rakibi kısa süre sersemletir.
+    - Zeminde krater ve toz halkası kalır.
+  - **Kombo:** aynı rakibe arka arkaya vuruldukça her darbe öncekinden sert gelir (en fazla 6 vuruş).
+    - Her vuruşta beyin renginde bir kıvılcım halkası daha görünür.
+  - **Eşit güç patlaması:** eşit güçteki iki bey kafa kafaya çarpınca aralarında ışık kubbesi patlar.
+    - İki bey de geri savrulur ve zeminde çatlaklar kalır.
+- **Karanlık Güç daha ürkütücü:**
+  - Ele geçirilen rakibin kendi gücü de mora boyanır.
+  - Rakip oyuncunun ekranı kararır (Karanlık etkisi).
+  - 2. yetenek mor halkalı, sarmal kollu bir kara delik açar.
+  - Işık sütunu yerden kopardığı kayaları havaya kaldırır.
+- **Yeni eşya: Ejderha Eldiveni (Ryuga'nın bilekliği).**
+  - **Görünüm:** kırmızı bantlı, altın pençe plakalı koyu deri bir bileklik. Takılı bey bileğin dışında, yüzü dışarı bakar ve elinde ya da sol elinde tutarken görünür.
+  - **Bey takma ve çıkarma:**
+    - Eğilip sağ tıkla: bey takar ya da takılı beyi çıkarır.
+    - Envanterde: beyi eldivenin üstüne tıkla; çıkarmak için eldivene sağ tıkla.
+  - **Elle atış:** sağ tıkı basılı tut, bırak. Bey doğrudan bilekten fırlar. Lightning bu şekilde atılınca mor güç patlaması ve kükreme olur.
+  - **Fırlatıcıyla atış:** envanterde başka bey yoksa fırlatıcı beyi eldivenden alır.
+  - **Geri dönüş:** sol eldeki boş eldiven geri dönen beyi otomatik takar.
+  - **Tarif:** deri, altın külçesi, netherite parçası ve kızıltaş.

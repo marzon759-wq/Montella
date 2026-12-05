@@ -59,6 +59,11 @@ public class LauncherItem extends com.krolasyon.beyblade.compat.BeyItem {
       }
    }
 
+   /** Can this launcher launch the bey stack? */
+   public boolean fits(ItemStack s) {
+      return (this.isStandard() ? s.getItem() instanceof LibraItem : s.is(this.beyItem.get())) && complete(s);
+   }
+
    private static boolean complete(ItemStack s) {
       return Loadout.of(s).complete();
    }
@@ -87,7 +92,7 @@ public class LauncherItem extends com.krolasyon.beyblade.compat.BeyItem {
          }
 
          return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-      } else if (this.findLibra(player) >= 0) {
+      } else if (this.findLibra(player) >= 0 || GauntletItem.findLoaded(level, player, this::fits) != null) {
          player.startUsingItem(hand);
          LaunchPlan.reset(player);
          if (!level.isClientSide()) {
@@ -137,101 +142,114 @@ public class LauncherItem extends com.krolasyon.beyblade.compat.BeyItem {
          }
 
          int slot = this.findLibra(player);
-         if (slot >= 0 && BeybladeEntity.findActive(player) == null) {
+         ItemStack gauntlet = slot >= 0 ? null : GauntletItem.findLoaded(level, player, this::fits);
+         if ((slot >= 0 || gauntlet != null) && BeybladeEntity.findActive(player) == null) {
             LaunchPlan plan = LaunchPlan.of(player, used);
-            float power = plan.power;
-            ItemStack libra = player.getInventory().getItem(slot);
-            ItemStack libraType = libra.copy();
-            ItemStack launched = libra.copy();
-            launched.setCount(1);
-            libra.shrink(1);
-            Vec3 look = player.getLookAngle();
-            Vec3 flat = new Vec3(look.x, 0.0, look.z);
-            if (flat.lengthSqr() < 1.0E-4) {
-               flat = new Vec3(0.0, 0.0, 1.0);
-            }
-
-            flat = flat.normalize();
-            Vec3 pos = player.getEyePosition().add(flat.scale(1.0)).add(0.0, -0.5, 0.0);
-            Vec3 vel = plan.velocity(player);
-
-            for (StadiumEntity st : level.getEntitiesOfClass(StadiumEntity.class, player.getBoundingBox().inflate(24.0))) {
-               double r = Math.hypot(player.getX() - st.getX(), player.getZ() - st.getZ());
-               if (r > 10.1F) {
-                  Vec3 toC = new Vec3(st.getX() - pos.x, 0.0, st.getZ() - pos.z);
-                  double d = toC.length();
-                  if (!(d < 0.001) && !(toC.scale(1.0 / d).dot(flat) < 0.5)) {
-                     double h = Math.max(0.5, 3.95 - (pos.y - st.getY()));
-                     double vy = Math.sqrt(0.12 * h) + 0.05;
-                     double ticks = vy / 0.06 * 2.0;
-                     double vh = Math.min(0.95, Math.max(0.3, (d - 3.0) / ticks)) * (0.85 + 0.15 * (double)power);
-                     vel = flat.scale(vh).add(0.0, vy, 0.0).add(plan.curve(player));
-                     break;
-                  }
-               }
-            }
-
-            EntityType<? extends BeybladeEntity> type = this.isStandard() && libraType.getItem() instanceof LibraItem li ? li.spawnType() : this.beyType.get();
-            boolean perfect = plan.perfect;
-            boolean powerLaunch = plan.powerLaunch;
-            if (powerLaunch) {
-               vel = vel.multiply(1.35, 1.0, 1.35);
-            }
-
-            BeybladeEntity bey = BeybladeEntity.launch(type, level, player, launched, pos, vel, 0.55F + 0.45F * power);
-            bey.launchBonus(perfect, powerLaunch);
-            bey.setLaunchWobble(plan.wobble);
-            int steady = Math.round((1.0F - plan.wobble) * 100.0F);
-            if (plan.wobble >= 0.6F) {
-               com.krolasyon.beyblade.Msg.say(player, 
-                  Component.translatable(
-                        "msg.librabeyblade.launch_bad",
-                        new Object[]{steady, Component.translatable("launch.librabeyblade.hint." + (plan.hint == null ? "shaky" : plan.hint))}
-                     )
-                     .withStyle(ChatFormatting.RED),
-                  false
-               );
-            } else if (plan.wobble >= 0.3F) {
-               com.krolasyon.beyblade.Msg.say(player, 
-                  Component.translatable(
-                        "msg.librabeyblade.launch_shaky",
-                        new Object[]{steady, Component.translatable("launch.librabeyblade.hint." + (plan.hint == null ? "shaky" : plan.hint))}
-                     )
-                     .withStyle(ChatFormatting.YELLOW),
-                  false
-               );
-            }
-
-            if (perfect) {
-               com.krolasyon.beyblade.Msg.say(player, 
-                  Component.translatable("msg.librabeyblade.perfect_launch").withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD}), false
-               );
-            }
-
-            if (powerLaunch) {
-               com.krolasyon.beyblade.Msg.say(player, Component.translatable("msg.librabeyblade.power_launch").withStyle(ChatFormatting.RED), false);
-            }
-
-            level.playSound(
-               null,
-               player.getX(),
-               player.getY(),
-               player.getZ(),
-               (SoundEvent)ModSounds.LAUNCH.get(),
-               SoundSource.PLAYERS,
-               1.2F,
-               0.95F + power * 0.1F
-            );
-            if (!perfect && !powerLaunch) {
-               com.krolasyon.beyblade.Msg.say(player, Component.translatable("msg.librabeyblade.launch", new Object[]{Math.round(power * 100.0F)}), true);
-            }
-
-            player.getCooldowns().addCooldown(this, 10);
+            ItemStack libra = slot >= 0 ? player.getInventory().getItem(slot) : GauntletItem.take(level, gauntlet);
+            fire(player, level, libra, this.isStandard() ? null : this.beyType.get(), plan, this, 1.0, null);
             return;
          }
 
          return;
       }
+   }
+
+   /**
+    * Launches a bey stack: from a launcher, or by hand from Ryuga's gauntlet (GauntletItem).
+    * @param fixed  the entity to launch, or null for the bey item's own
+    * @param speed  launch speed scale (a hand launch is a little weaker)
+    * @param from   where the bey leaves the blader, or null for in front of the eyes
+    */
+   public static BeybladeEntity fire(Player player, Level level, ItemStack libra, @Nullable EntityType<? extends BeybladeEntity> fixed, LaunchPlan plan,
+      Item cooldownItem, double speed, @Nullable Vec3 from) {
+      float power = plan.power;
+      ItemStack libraType = libra.copy();
+      ItemStack launched = libra.copy();
+      launched.setCount(1);
+      libra.shrink(1);
+      Vec3 look = player.getLookAngle();
+      Vec3 flat = new Vec3(look.x, 0.0, look.z);
+      if (flat.lengthSqr() < 1.0E-4) {
+         flat = new Vec3(0.0, 0.0, 1.0);
+      }
+
+      flat = flat.normalize();
+      Vec3 pos = from != null ? from : player.getEyePosition().add(flat.scale(1.0)).add(0.0, -0.5, 0.0);
+      Vec3 vel = plan.velocity(player).multiply(speed, 1.0, speed);
+
+      for (StadiumEntity st : level.getEntitiesOfClass(StadiumEntity.class, player.getBoundingBox().inflate(24.0))) {
+         double r = Math.hypot(player.getX() - st.getX(), player.getZ() - st.getZ());
+         if (r > 10.1F) {
+            Vec3 toC = new Vec3(st.getX() - pos.x, 0.0, st.getZ() - pos.z);
+            double d = toC.length();
+            if (!(d < 0.001) && !(toC.scale(1.0 / d).dot(flat) < 0.5)) {
+               double h = Math.max(0.5, 3.95 - (pos.y - st.getY()));
+               double vy = Math.sqrt(0.12 * h) + 0.05;
+               double ticks = vy / 0.06 * 2.0;
+               double vh = Math.min(0.95, Math.max(0.3, (d - 3.0) / ticks)) * (0.85 + 0.15 * (double)power);
+               vel = flat.scale(vh * speed).add(0.0, vy, 0.0).add(plan.curve(player));
+               break;
+            }
+         }
+      }
+
+      EntityType<? extends BeybladeEntity> type = fixed == null && libraType.getItem() instanceof LibraItem li ? li.spawnType() : fixed;
+      boolean perfect = plan.perfect;
+      boolean powerLaunch = plan.powerLaunch;
+      if (powerLaunch) {
+         vel = vel.multiply(1.35, 1.0, 1.35);
+      }
+
+      BeybladeEntity bey = BeybladeEntity.launch(type, level, player, launched, pos, vel, 0.55F + 0.45F * power);
+      bey.launchBonus(perfect, powerLaunch);
+      bey.setLaunchWobble(plan.wobble);
+      int steady = Math.round((1.0F - plan.wobble) * 100.0F);
+      if (plan.wobble >= 0.6F) {
+         com.krolasyon.beyblade.Msg.say(player, 
+            Component.translatable(
+                  "msg.librabeyblade.launch_bad",
+                  new Object[]{steady, Component.translatable("launch.librabeyblade.hint." + (plan.hint == null ? "shaky" : plan.hint))}
+               )
+               .withStyle(ChatFormatting.RED),
+            false
+         );
+      } else if (plan.wobble >= 0.3F) {
+         com.krolasyon.beyblade.Msg.say(player, 
+            Component.translatable(
+                  "msg.librabeyblade.launch_shaky",
+                  new Object[]{steady, Component.translatable("launch.librabeyblade.hint." + (plan.hint == null ? "shaky" : plan.hint))}
+               )
+               .withStyle(ChatFormatting.YELLOW),
+            false
+         );
+      }
+
+      if (perfect) {
+         com.krolasyon.beyblade.Msg.say(player, 
+            Component.translatable("msg.librabeyblade.perfect_launch").withStyle(new ChatFormatting[]{ChatFormatting.GOLD, ChatFormatting.BOLD}), false
+         );
+      }
+
+      if (powerLaunch) {
+         com.krolasyon.beyblade.Msg.say(player, Component.translatable("msg.librabeyblade.power_launch").withStyle(ChatFormatting.RED), false);
+      }
+
+      level.playSound(
+         null,
+         player.getX(),
+         player.getY(),
+         player.getZ(),
+         (SoundEvent)ModSounds.LAUNCH.get(),
+         SoundSource.PLAYERS,
+         1.2F,
+         0.95F + power * 0.1F
+      );
+      if (!perfect && !powerLaunch) {
+         com.krolasyon.beyblade.Msg.say(player, Component.translatable("msg.librabeyblade.launch", new Object[]{Math.round(power * 100.0F)}), true);
+      }
+
+player.getCooldowns().addCooldown(cooldownItem, 10);
+      return bey;
    }
 
    @Override
