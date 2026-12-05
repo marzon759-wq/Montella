@@ -195,6 +195,12 @@ public class StadiumEntity extends DataEntity {
       return off > 45.0;
    }
 
+   /** Wipes the changed floor (a new round). */
+   public void clearZones() {
+      this.zones.clear();
+      this.entityData.set(DATA_ZONES, "");
+   }
+
    public static double surface(double r) {
       if (r <= 10.5) {
          double k = r / 10.5;

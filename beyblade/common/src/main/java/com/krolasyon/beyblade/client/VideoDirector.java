@@ -205,6 +205,11 @@ public final class VideoDirector {
       this.fight = false;
       Consumer<MinecraftServer> start = s -> {
          BeybladeEntity.rivalAbilities = f;
+         // every shot starts on a clean floor
+         for (com.krolasyon.beyblade.entity.StadiumEntity st : s.overworld().getEntitiesOfClass(com.krolasyon.beyblade.entity.StadiumEntity.class,
+            new AABB(-60.0, -80.0, -60.0, 60.0, 40.0, 60.0))) {
+            st.clearZones();
+         }
          start0.accept(s);
       };
       List<Object[]> l = new ArrayList<>();
@@ -400,8 +405,10 @@ public final class VideoDirector {
          lc.add(String.format(Locale.ROOT, "summon librabeyblade:%s %.2f %.2f %.2f {Frozen:1b}", kinds[i], -6.2 + 1.8 * i, CY + 0.3, CZ));
       }
       this.shot(480, 1.0F, cmds(lc.toArray(new String[0])), (v, t) -> {
-         double x = -7.4 + 14.8 * Math.min(1.0, t / 480.0);
-         return look(x, CY + 0.7, CZ + 2.3, x + 0.2, CY + 0.25, CZ);
+         // a slow dolly along the line, riding above the bowl's slope
+         double x = -6.4 + 13.0 * Math.min(1.0, t / 480.0);
+         double fy = com.krolasyon.beyblade.entity.StadiumEntity.surface(Math.abs(x - CX));
+         return look(x, CY - 0.4 + fy + 1.3, CZ + 3.0, x + 0.2, CY - 0.4 + fy + 0.3, CZ);
       }, "Yeni alt parçalar: her beyin kendi track ve bottom'u");
       for (int i = 0; i < kinds.length; i++) {
          this.capAt(-1, 20 + i * 56, names[i]);
@@ -412,7 +419,7 @@ public final class VideoDirector {
          put(s, ModEntities.LDRAGO.get(), ModItems.LDRAGO.get(), CX + 1.6, CZ, 0.0, 0.0, 0, false).setFrozen(true);
       }), (v, t) -> {
          double a = Math.toRadians(-25.0 + 50.0 * t / 260.0);
-         return look(CX + Math.sin(a) * 7.5, CY + 2.2, CZ + Math.cos(a) * 7.5, CX, CY + 1.7, CZ);
+         return look(CX + Math.sin(a) * 4.2, CY + 1.4, CZ + Math.cos(a) * 4.2, CX, CY + 1.2, CZ);
       }, "Parça parça: Face · Clear Wheel · Metal Wheel · Track · Bottom", sub(20, s -> BeyBones.explode = 1.0F), sub(240, s -> BeyBones.explode = 0.0F));
       // battle 1: Pegasus vs L-Drago, the GeckoLib dragon
       this.fight = true;
