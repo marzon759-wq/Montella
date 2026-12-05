@@ -31,12 +31,6 @@ public class StadiumRenderer extends EntityRenderer<StadiumEntity> {
    }
 
    public void render(StadiumEntity e, float yaw, float partial, PoseStack pose, MultiBufferSource buf, int light) {
-      if (GeoSpirit.preview) {
-         org.joml.Quaternionf cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
-         float t = (float)(net.minecraft.Util.getMillis() % 3600000L) / 50.0F;
-         GeoSpirit.pegasus(buf, pose, cam, -1.9, 2.2, 0.0, 3.6F, 1.0F, t, false);
-         GeoSpirit.lion(buf, pose, cam, 2.0, 0.4, 0.0, 3.0F, 1.0F, t);
-      }
       if (mesh == null) {
          mesh = build();
       }
@@ -56,6 +50,13 @@ public class StadiumRenderer extends EntityRenderer<StadiumEntity> {
       this.renderXtreme(e, partial, pose, buf, light);
       this.renderScars(e, partial, pose, buf);
       ArenaFx.render(e, partial, pose, buf, light);
+      // test only: the spirits stood still over the centre (drawn last, over the floor)
+      if (GeoSpirit.preview) {
+         org.joml.Quaternionf cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+         float t = (float)(net.minecraft.Util.getMillis() % 3600000L) / 50.0F;
+         GeoSpirit.pegasus(buf, pose, cam, -1.6, 1.6, 0.0, 3.0F, 1.0F, t, false);
+         GeoSpirit.lion(buf, pose, cam, 1.8, 0.35, 0.0, 2.6F, 1.0F, t);
+      }
       super.render(e, yaw, partial, pose, buf, light);
    }
 

@@ -106,7 +106,8 @@ public final class GeoSpirit {
 
    /** Turns the model so it faces the camera three-quarters on (flip: the other three-quarter side). */
    private static void face(PoseStack pose, Quaternionf cam, boolean flip, float scale) {
-      Vector3f look = cam.transform(new Vector3f(0.0F, 0.0F, -1.0F));
+      // the camera's view direction (the same in every version, unlike its rotation quaternion)
+      Vector3f look = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
       float yaw = (float)Math.atan2(-look.x(), -look.z()) + (flip ? -0.75F : 0.75F);
       pose.mulPose(Axis.YP.rotation(yaw));
       pose.scale(scale, scale, scale);
@@ -133,8 +134,8 @@ public final class GeoSpirit {
       }
       VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(PEGASUS_TEX));
       pose.pushPose();
-      pose.translate(x, y + size / 4.4F * 0.6F, z);
-      face(pose, cam, flip, size / 4.4F);
+      pose.translate(x, y + size / 3.2F * 0.6F, z);
+      face(pose, cam, flip, size / 3.2F);
       float a = Mth.clamp(alpha, 0.0F, 1.0F);
       drawPegasus(pose, t, (b, p) -> cubes(b, p, vc, 1.0F, 1.0F, 1.0F, 0.92F * a));
       // the blue glow around it
@@ -215,8 +216,8 @@ public final class GeoSpirit {
       VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(LION_TEX));
       pose.pushPose();
       // the point given is where its paws touch: the body stands above it
-      pose.translate(x, y + size / 3.0F * 1.05F, z);
-      face(pose, cam, false, size / 3.0F);
+      pose.translate(x, y + size / 2.4F * 1.05F, z);
+      face(pose, cam, false, size / 2.4F);
       float a = Mth.clamp(alpha, 0.0F, 1.0F);
       drawLion(pose, t, (b, p) -> cubes(b, p, vc, 1.0F, 1.0F, 1.0F, 0.95F * a));
       // the green aura

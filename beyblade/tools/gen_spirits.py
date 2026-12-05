@@ -35,6 +35,9 @@ EYE = (56, 0, 4, 4)
 TOOTH = (60, 0, 4, 4)
 MOUTH = (56, 4, 8, 4)
 NOSE = (48, 8, 8, 8)
+FEATHER_V = (32, 32, 12, 16)  # feather lying flat: drawn along v, rounded at both ends, shaft down the middle
+HAIR_V = (44, 32, 12, 16)     # a flat tuft of hair along v
+MANE_BASE = (0, 48, 32, 16)   # solid mass of hair under the strands
 LONG = (STRAND, FEATHER)
 
 
@@ -109,6 +112,29 @@ def texture(name, pal, seed):
     put(MOUTH, mix((0.62, 0.08, 0.05), (0.3, 0.02, 0.02), np.abs(y / h - 0.5) * 2))
     x, y, w, h = grid(NOSE)
     put(NOSE, mix(pal['nose'], pal['skin_dark'], np.hypot(x - 4, y - 4) / 5.6))
+    def flat(reg, c_mid, c_edge, feather):
+        x, y, w, h = grid(reg)
+        s = y / h                        # along the length
+        q = np.abs(x / w - 0.5) * 2.0    # across
+        end = np.minimum(s, 1 - s) * 2.0
+        half = np.sqrt(np.clip(end * (2.2 if feather else 1.6), 0, 1))
+        if not feather:
+            half = half * (0.8 + 0.2 * np.sin(s * 11.0 + x))
+        inside = q < half
+        core = np.clip(1.0 - q / np.maximum(half, 1e-3), 0, 1)
+        c = mix(c_edge, c_mid, core)
+        lines = 0.88 + 0.12 * np.sin((y - q * (3.0 if feather else 0.5)) * 6.0)
+        c = c * lines[..., None]
+        if feather:
+            c = c + (np.exp(-(q / 0.08) ** 2) * 0.35)[..., None]
+        edge = np.clip((half - q) / 0.2, 0, 1)
+        put(reg, c, (0.88 + 0.12 * core) * edge * inside)
+
+    flat(FEATHER_V, pal['feather_mid'], pal['feather_tip'], pal['feathers'])
+    flat(HAIR_V, pal['hair_mid'], pal['hair_root'], False)
+    x, y, w, h = grid(MANE_BASE)
+    lines = 0.8 + 0.2 * np.sin(x * 3.0 + np.sin(y * 0.8) * 2.0)
+    put(MANE_BASE, mix(pal['hair_root'], pal['hair_mid'], 0.5 + 0.5 * np.sin(y / h * math.pi)) * lines[..., None])
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
     out.save(os.path.join(ROOT, 'textures', 'entity', name + '.png'))
 
@@ -144,6 +170,7 @@ def strand(root, length, width, lift, turn, reg=STRAND, roll=0.0, thick=0.5, fla
     flat: thin in Y (seen from above / the front) instead of thin in X (seen from the side)."""
     x, y, z = root
     if flat:
+        reg = FEATHER_V if reg == FEATHER else (HAIR_V if reg == STRAND else reg)
         o, s = [x - width / 2, y - thick / 2, z - length], [width, thick, length]
     else:
         o, s = [x - thick / 2, y - width / 2, z - length], [thick, width, length]
@@ -235,7 +262,8 @@ WING_OUT = 10.0
 
 def peg_wing_in():
     """Right wing, inner half: from the shoulder out along +X."""
-    c = [cube([0, -1.0, -1.6], [WING_IN, 2.0, 3.4], SKIN), cube([0, -0.6, 1.4], [WING_IN - 1, 1.2, 1.2], PALE)]
+    c = [cube([0, -1.0, -1.6], [WING_IN, 2.0, 3.4], SKIN), cube([0, -0.6, 1.4], [WING_IN - 1, 1.2, 1.2], PALE),
+         cube([0.5, -0.35, -9.0], [WING_IN - 0.5, 0.7, 8.0], PALE)]   # the broad inner wing under the feathers
     for i in range(6):
         x = 1.0 + i * 1.9
         c.append(strand([x, 0.2, 1.4], 6.0 + i * 0.5, 3.2, 2, -4 - i * 2, reg=FEATHER, flat=True))
@@ -245,7 +273,8 @@ def peg_wing_in():
 
 def peg_wing_out():
     """Right wing, outer half: from the wrist out along +X, the long flight feathers fanning out."""
-    c = [cube([0, -0.8, -1.2], [WING_OUT, 1.6, 2.6], SKIN)]
+    c = [cube([0, -0.8, -1.2], [WING_OUT, 1.6, 2.6], SKIN),
+         cube([0.0, -0.3, -8.0], [WING_OUT * 0.8, 0.6, 7.2], PALE, pivot=[0, 0, -1.0], rot=[0, -12, 0])]
     for i in range(7):
         x = 0.4 + i * 1.55
         c.append(strand([x, 0.0, 0.9], 12.0 + i * 1.1, 3.0, 0, -6 - i * 9.0, reg=FEATHER, flat=True))
@@ -308,14 +337,15 @@ def lion_jaw():
 
 
 def lion_mane():
-    """A full mane all around the head: two rings of thick strands splaying out and back, plus a crown on top."""
-    c = []
+    """A full mane all around the head: a solid mass of hair, rings of thick strands splaying out and back, a crown."""
+    c = rounded([-6.2, -5.4, -4.5], [12.4, 12.4, 5.5], MANE_BASE, k=0.85)
+    c += rounded([-5.0, -4.2, -7.5], [10.0, 10.0, 3.5], MANE_BASE, k=0.85)
     for ring, (r, n, lift, ln, wd, z) in enumerate([(3.6, 14, 62, 9.0, 4.2, 1.0), (3.0, 12, 34, 12.0, 4.6, -1.5), (2.2, 10, 14, 13.0, 4.2, -3.0)]):
         for i in range(n):
             a = 360.0 * (i + 0.5 * ring) / n
             ar = math.radians(a)
             root = [r * math.cos(ar), r * math.sin(ar) + 0.8, z]
-            c.append(cube([root[0] - wd / 2, root[1] - 0.3, root[2] - ln], [wd, 0.6, ln], STRAND, pivot=root,
+            c.append(cube([root[0] - wd / 2, root[1] - 0.3, root[2] - ln], [wd, 0.6, ln], HAIR_V, pivot=root,
                           rot=[lift + (i % 3) * 5, 0, a - 90]))
     # tufts over the forehead
     for sd in (-1, 0, 1):

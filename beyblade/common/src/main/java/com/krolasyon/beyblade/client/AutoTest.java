@@ -218,17 +218,14 @@ public final class AutoTest {
       GeoSpirit.preview = true;
       this.cmd(0, null, "gamerule doDaylightCycle false", "time set 13500", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]",
          "summon librabeyblade:stadium 0.5 -60 -14.5");
-      this.cmd(20, null, "tp @a 0.5 -57.6 -6.5 180 8");
-      this.wait(10, "pv_front_a");
-      this.wait(7, "pv_front_b");
-      this.wait(7, "pv_front_c");
-      this.cmd(2, null, "tp @a 8.0 -57.6 -12.0 112 8");
-      this.wait(10, "pv_side_a");
-      this.wait(9, "pv_side_b");
-      this.cmd(2, null, "tp @a -7.0 -56.0 -10.0 -120 18");
-      this.wait(10, "pv_left");
-      this.cmd(2, null, "tp @a 0.5 -55.6 -22.5 0 18");
-      this.wait(10, "pv_back");
+      this.wait(80, null);
+      String[][] views = {{"tp @a 0.5 -59.2 -9.0 180 2", "pv_front"}, {"tp @a 5.5 -59.2 -12.0 112 2", "pv_side"}, {"tp @a -4.5 -58.4 -10.5 -130 14", "pv_left"},
+         {"tp @a 0.5 -58.6 -20.5 0 8", "pv_back"}};
+      for (String[] v : views) {
+         this.cmd(30, null, v[0]);
+         this.wait(6, v[1] + "_a");
+         this.wait(5, v[1] + "_b");
+      }
       this.wait(5, "END");
    }
 
