@@ -28,8 +28,8 @@ public final class PartLathe {
    /** The stock track and bottom of each bey in its own colours, like the clear coloured plastic of the toys. */
    public static int[] stockColors(String kind) {
       return switch (kind) {
-         case "ldrago" -> new int[]{0xB3262A, 0xF2C14E};
-         case "pegasus" -> new int[]{0x2F6FE0, 0xE8EEF8};
+         case "ldrago" -> new int[]{0x3C3E9E, 0x6A6FD8};
+         case "pegasus" -> new int[]{0x2F78D8, 0xD3283A};
          case "leone" -> new int[]{0x2E8C46, 0xF0F0E8};
          case "eagle" -> new int[]{0x7A45B8, 0xF0E6FA};
          case "tempo" -> new int[]{0x9AA3B0, 0xF4F4F4};
@@ -297,17 +297,72 @@ public final class PartLathe {
       return p;
    }
 
+   /** Circumradius of the stock hexagonal block (before WIDE). */
+   private static final float HEX = 0.44F;
+
+   /**
+    * The stock track, like the toys in the box photos: one solid hexagonal block straight under the wheel, a thin
+    * hexagonal seat plate on top and a groove round its middle; no flange sticking out.
+    */
+   private static List<PartLathe.P> stockTrackProfile(float bottom, float top) {
+      List<PartLathe.P> p = new ArrayList<>();
+      float h = top - bottom;
+      p.add(new PartLathe.P(0.1F, top, true));
+      p.add(new PartLathe.P(HEX * 0.92F, top, true, -6, 0.0F));
+      p.add(new PartLathe.P(HEX, top - 0.02F, false, -6, 0.0F));
+      p.add(new PartLathe.P(HEX, top - 0.05F, false, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.94F, top - 0.055F, false, -6, 0.0F));
+      float g = bottom + h * 0.45F;
+      p.add(new PartLathe.P(HEX * 0.94F, g + 0.025F, false, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.86F, g + 0.012F, true, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.86F, g - 0.012F, true, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.94F, g - 0.025F, false, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.94F, bottom + 0.02F, false, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.88F, bottom, false, -6, 0.0F));
+      p.add(new PartLathe.P(0.1F, bottom, false));
+      return p;
+   }
+
+   /**
+    * The stock bottom: the foot of the hexagonal block, then the bey's own tip under it in the accent colour (the red
+    * rubber flat of Pegasus, the sharp of the others...).
+    */
+   private static List<PartLathe.P> stockTipProfile(BeyPart.Tip t, float top) {
+      List<PartLathe.P> lower = tipProfile(t, top);
+      List<PartLathe.P> p = new ArrayList<>();
+      p.add(new PartLathe.P(0.08F, top, false));
+      p.add(new PartLathe.P(HEX * 0.88F, top, false, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.94F, top - 0.015F, false, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.94F, top - 0.06F, false, -6, 0.0F));
+      p.add(new PartLathe.P(HEX * 0.8F, top - 0.08F, false, -6, 0.0F));
+      // skip the custom bottom's tri-lobed rim (its first four points), keep its own shape below
+      for (int i = 4; i < lower.size(); i++) {
+         PartLathe.P q = lower.get(i);
+         if (q.y() >= top - 0.08F) {
+            continue;
+         }
+         p.add(new PartLathe.P(Math.min(q.r(), HEX * 0.8F), q.y(), q.accent(), q.lobes(), q.amp()));
+      }
+      return p;
+   }
+
    /** Track and bottom in the given colours (the stock parts of a bey). */
    public static void renderStock(PoseStack pose, VertexConsumer vc, int light, int overlay, Loadout lo, boolean track, int[] col) {
+      // the block in the bey's colour, the tip and the seat in the accent
       tint = col[0];
       tint2 = col[1];
+      BeyPart tip = lo.get(PartType.TIP);
+      float bottom = tip == null ? 0.05F : tipTop(tip.tip());
       if (track) {
-         renderTrack(pose, vc, light, overlay, lo);
-      } else {
-         // the bottom: clear/white body, the contact in the bey's colour
-         tint = col[1];
-         tint2 = col[0];
-         renderTip(pose, vc, light, overlay, lo);
+         BeyPart tr = lo.get(PartType.TRACK);
+         if (tr != null) {
+            // one block of one plastic: the seat and the groove only a darker shade of it
+            int dark = (col[0] >> 16 & 0xFF) * 3 / 5 << 16 | (col[0] >> 8 & 0xFF) * 3 / 5 << 8 | (col[0] & 0xFF) * 3 / 5;
+            tint2 = dark;
+            lathe(pose, vc, light, overlay, stockTrackProfile(bottom, bottom + trackHeight(tr)), col[0], dark);
+         }
+      } else if (tip != null) {
+         lathe(pose, vc, light, overlay, stockTipProfile(tip.tip(), bottom), col[0], col[1], tip.tip().rubber());
       }
       tint = 0;
       tint2 = 0;
@@ -450,17 +505,28 @@ public final class PartLathe {
          float cb = (float)(c & 0xFF) / 255.0F;
          float dr = (b.r - a.r) * WIDE;
          boolean lobed = a.lobes != 0 || b.lobes != 0;
+         boolean flat = a.lobes < 0 || b.lobes < 0;
          float dy = b.y - a.y;
 
-         int segs = lobed ? 96 : 48;
+         int segs = flat ? 48 : lobed ? 96 : 48;
+         float fx = 0.0F;
+         float fz = 0.0F;
          for (int i = 0; i < segs; i++) {
             double t0 = (Math.PI * 2) * (double)i / segs;
             double t1 = (Math.PI * 2) * (double)(i + 1) / segs;
             float[][] q = new float[][]{{a.at(t0), a.y, (float)t0, 0.0F}, {b.at(t0), b.y, (float)t0, 1.0F}, {b.at(t1), b.y, (float)t1, 1.0F}, {a.at(t1), a.y, (float)t1, 0.0F}};
 
+            if (flat) {
+               // the faces of a polygon are lit flat: one normal, pointing out of the face's middle
+               double tm = (t0 + t1) * 0.5;
+               double seg = Math.PI * 2.0 / 6.0;
+               tm = Math.floor(tm / seg) * seg + seg / 2.0;
+               fx = (float)Math.cos(tm);
+               fz = (float)Math.sin(tm);
+            }
             for (float[] v : q) {
-               float cos = (float)Math.cos((double)v[2]);
-               float sin = (float)Math.sin((double)v[2]);
+               float cos = flat ? fx : (float)Math.cos((double)v[2]);
+               float sin = flat ? fz : (float)Math.sin((double)v[2]);
                float nx = -dy * cos;
                float ny = dr;
                float nz = -dy * sin;
@@ -474,14 +540,14 @@ public final class PartLathe {
 
                float shade = rubber && b.accent
                   ? 0.62F + 0.1F * (float)Math.sin((double)(v[2] * 18.0F))
-                  : 0.85F + 0.15F * (float)Math.sin((double)(v[2] * 4.0F));
+                  : flat ? 0.8F + 0.2F * (float)Math.sin(Math.atan2(sin, cos) * 2.0 + 0.6) : 0.85F + 0.15F * (float)Math.sin((double)(v[2] * 4.0F));
                VClient.vertex(
                   vc,
                   m,
                   n,
-                  v[0] * WIDE * cos,
+                  v[0] * WIDE * (float)Math.cos((double)v[2]),
                   v[1],
-                  v[0] * WIDE * sin,
+                  v[0] * WIDE * (float)Math.sin((double)v[2]),
                   cr * shade,
                   cg * shade,
                   cb * shade,
@@ -506,6 +572,12 @@ public final class PartLathe {
       }
 
       float at(double th) {
+         if (this.lobes < 0) {
+            // a flat sided polygon (-6: the hexagonal block of the stock bottoms)
+            double seg = Math.PI * 2.0 / -this.lobes;
+            double f = th - Math.floor(th / seg) * seg - seg / 2.0;
+            return this.r * (float)(Math.cos(seg / 2.0) / Math.cos(f));
+         }
          return this.lobes == 0 ? this.r : this.r * (1.0F + this.amp * (float)Math.cos(this.lobes * th));
       }
    }

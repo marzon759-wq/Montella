@@ -6,8 +6,12 @@ Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
 1. Forge + **GeckoLib** (Forge sürümü, aynı Minecraft sürümü için) kur.
 2. `dist/` içinden doğru jar'ı `mods/` klasörüne at:
-   - `beyblade_mod-1.20.1-forge-2.8.1.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
-   - `beyblade_mod-1.21.1-forge-2.8.1.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+   - `beyblade_mod-1.20.1-forge-2.8.2.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
+   - `beyblade_mod-1.21.1-forge-2.8.2.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+
+## 2.8.2: altıgen alt blok
+
+Track ve bottom kutu fotoğraflarındaki gibi tekerin altında tek parça altıgen bir blok, altında beyin ucu.
 
 ## 2.8.1: daha ince alt parçalar
 
