@@ -201,7 +201,8 @@ public final class AnimeMoves {
    static void landed(BeybladeEntity e, ServerLevel l) {
       Vec3 c = pos(e);
       zone(e, ArenaZones.CRATER, 3.6, 1400);
-      zone(e, e.kindId().equals("libra") ? ArenaZones.SAND : (e.kindId().equals("ldrago") ? ArenaZones.BURN : ArenaZones.CRACKS), 5.5, 1400);
+      zone(e, e.kindId().equals("libra") ? ArenaZones.SAND : (e.kindId().equals("ldrago") ? ArenaZones.BURN : ArenaZones.CRACKS), 5.5,
+         e.kindId().equals("libra") ? 240 : 1400);
       switch (e.kindId()) {
          case "pegasus" -> {
             WorldImpact.crater(l, c, 4.5, 2.5, Style.STAR);

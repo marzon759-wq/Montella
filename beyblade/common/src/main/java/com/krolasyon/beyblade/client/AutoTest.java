@@ -214,7 +214,7 @@ public final class AutoTest {
       String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";
       this.cmd(0, null, "gamerule doDaylightCycle false", "time set 13500", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]",
          "summon librabeyblade:stadium 0.5 -60 -14.5");
-      this.cmd(10, null, "tp @a 0.5 -55.5 -5.0 180 20", "summon librabeyblade:pegasus 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.cmd(10, null, "tp @a 0.5 -56.6 -9.0 180 16", "summon librabeyblade:pegasus 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
       this.wait(20, null);
       this.force(4);
       this.wait(10, "peg_spirit_a");

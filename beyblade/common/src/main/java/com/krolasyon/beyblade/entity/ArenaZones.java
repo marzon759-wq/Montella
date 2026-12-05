@@ -70,8 +70,8 @@ public final class ArenaZones {
 
    /** Server: adds a zone, returns true when the list changed. */
    public void add(int type, double x, double z, double r, long now, int life, int owner) {
-      // the same kind of zone on top of an older one replaces it
-      this.list.removeIf(zz -> zz.type == type && zz.dist(x, z) < 0.5);
+      // the same kind of zone on top of an older one replaces it (a small patch never wipes out a bigger one)
+      this.list.removeIf(zz -> zz.type == type && zz.dist(x, z) < 0.5 && r >= zz.r * 0.8);
       this.list.add(new Zone(this.nextId++, type, (float)x, (float)z, (float)r, now, life, owner));
       while (this.list.size() > MAX) {
          this.list.remove(0);
