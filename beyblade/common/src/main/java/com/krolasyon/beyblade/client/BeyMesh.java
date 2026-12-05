@@ -245,6 +245,19 @@ public final class BeyMesh {
       return lo != null && !this.stockBottom(lo) ? PartLathe.wheelBottom(lo) - this.wheelBottom : 0.0F;
    }
 
+   /**
+    * The stock track and bottom, turned on the lathe in the bey's colours and squeezed to the height the mesh
+    * leaves under its wheel (so the bey keeps its height).
+    */
+   private void stockLathe(PoseStack pose, MultiBufferSource buffers, int light, int overlay, Loadout lo, boolean track) {
+      this.split();
+      float k = this.wheelBottom / Math.max(0.1F, PartLathe.wheelBottom(lo));
+      pose.pushPose();
+      pose.scale(1.0F, k, 1.0F);
+      PartLathe.renderStock(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN)), light, overlay, lo, track, PartLathe.stockColors(this.name.startsWith("common") ? "common" : this.kind));
+      pose.popPose();
+   }
+
    public void renderAssembled(PoseStack pose, MultiBufferSource buffers, int light, int overlay, Loadout lo) {
       if (lo != null && !this.stockBottom(lo)) {
          float dy = this.lift(lo);
@@ -258,6 +271,14 @@ public final class BeyMesh {
          emit(pose, vc, this.under, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
          pose.popPose();
          PartLathe.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN)), light, overlay, lo);
+      } else if (lo != null) {
+         float[][] gr = this.groups();
+         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(this.FACE));
+         emit(pose, vc, gr[0], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+         emit(pose, vc, gr[1], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+         emit(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(this.PARTS)), this.under, light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+         this.stockLathe(pose, buffers, light, overlay, lo, true);
+         this.stockLathe(pose, buffers, light, overlay, lo, false);
       } else {
          this.render(pose, buffers, light, overlay, 1.0F, 1.0F, 1.0F);
       }
@@ -399,8 +420,10 @@ public final class BeyMesh {
             emit(pose, buffers.getBuffer(RenderType.eyes(this.GLOW)), this.glowSlices[slice], 15728880, OverlayTexture.NO_OVERLAY, gr, gg, gb, 1.0F);
          }
          pose.popPose();
-      } else if (stock) {
+      } else if (stock && lo == null) {
          emit(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(this.PARTS)), this.partSlices[slice], light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+      } else if (stock) {
+         this.stockLathe(pose, buffers, light, overlay, lo, slice == S_TRACK);
       } else if (slice == S_TRACK) {
          PartLathe.renderTrack(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN)), light, overlay, lo);
       } else {

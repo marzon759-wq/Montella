@@ -189,6 +189,12 @@ public class BeybladeEntity extends GeoBeyBase {
    private int clashCooldown;
    @Nullable
    private StadiumEntity stadium;
+   /** Stadium strategy (see {@link Tactics}): rim-run momentum, centre hold, spin loss on changed floor. */
+   public float momentum;
+   public float centerHold;
+   public float zoneDecay = 1.0F;
+   public boolean tacticSpent;
+   public StadiumEntity tacticStadium;
    private boolean inBowl;
    private boolean contained;
    @Nullable
@@ -625,7 +631,7 @@ public class BeybladeEntity extends GeoBeyBase {
          m *= 1.15F;
       }
 
-      return m * (1.0F + 0.03F * (float)(this.getLevel() - 1)) * Loadout.mul(this.parts().attack());
+      return m * (1.0F + 0.03F * (float)(this.getLevel() - 1)) * Loadout.mul(this.parts().attack()) * Tactics.powerMul(this);
    }
 
    public float guardMul() {
@@ -741,6 +747,7 @@ public class BeybladeEntity extends GeoBeyBase {
       }
 
       m *= com.krolasyon.beyblade.parts.TipPhysics.knock(l.tip());
+      m *= Tactics.knockMul(this);
       return this.getOrder() == 8 ? m * 0.5 : m;
    }
 
@@ -951,7 +958,8 @@ public class BeybladeEntity extends GeoBeyBase {
 
    private void tickBattle(@Nullable Player owner) {
       float wobble = this.getWobble();
-      float decay = 0.2F * this.modeDecay() * (this.isInWater() ? 4.0F : 1.0F) * (this.isShielded() ? 1.15F : 1.0F) * (1.0F + 1.8F * wobble);
+      Tactics.tick(this);
+      float decay = 0.2F * this.modeDecay() * Tactics.decayMul(this) * (this.isInWater() ? 4.0F : 1.0F) * (this.isShielded() ? 1.15F : 1.0F) * (1.0F + 1.8F * wobble);
       if (wobble > 0.0F) {
          this.tickWobble(owner, wobble);
       }
@@ -1529,6 +1537,7 @@ public class BeybladeEntity extends GeoBeyBase {
                if (fight && this.clashCooldown <= 0 && o.clashCooldown <= 0) {
                   this.clashCooldown = 4;
                   o.clashCooldown = 4;
+                  Tactics.clash(this, o, nx, nz);
                   double impact = -rel;
                   boolean heavy = impact > 0.42;
                   float base = (float)(10.0 + 150.0 * impact);
@@ -2216,6 +2225,13 @@ public class BeybladeEntity extends GeoBeyBase {
          if (source != null && this.target == null && (!(source instanceof BeybladeEntity bx) || this.isEnemy(bx))) {
             this.target = source;
          }
+      }
+   }
+
+   /** Spin lost to the stadium (rim wind, molten floor). */
+   public void tacticDrain(float amount) {
+      if (this.getState() == 0 && amount > 0.0F) {
+         this.setSpin(this.getSpin() - amount);
       }
    }
 
@@ -3291,6 +3307,7 @@ public class BeybladeEntity extends GeoBeyBase {
    }
 
    private void clientTick() {
+      Tactics.tick(this);
       if (this.lerpSteps > 0) {
          this.setPos(
             this.getX() + (this.lerpX - this.getX()) / (double)this.lerpSteps,

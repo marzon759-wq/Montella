@@ -1,4 +1,4 @@
-# Beyblade Metal Fight (librabeyblade) — 2.6.0
+# Beyblade Metal Fight (librabeyblade) — 2.7.0
 
 Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
@@ -6,8 +6,28 @@ Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
 1. Forge + **GeckoLib** (Forge sürümü, aynı Minecraft sürümü için) kur.
 2. `dist/` içinden doğru jar'ı `mods/` klasörüne at:
-   - `beyblade_mod-1.20.1-forge-2.6.0.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
-   - `beyblade_mod-1.21.1-forge-2.6.0.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+   - `beyblade_mod-1.20.1-forge-2.7.0.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
+   - `beyblade_mod-1.21.1-forge-2.7.0.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+
+## 2.7: saha değişiyor, gerçek alt parçalar, stratejik komutlar
+
+- **Özel hamleler sahayı değiştirir:** Libra'nın Inferno Blast'i ve Sonic Wave'i zemini kuma çevirir (dalgalı kum
+  tepecikleri); L-Drago'nun ateşi zemini eritir (parlayan çatlaklı magma); dalış hamleleri, Rock Crusher, Life
+  Destructor, Judgment, kılıç darbeleri krater açar (etrafında moloz halkası); diğer vuruşlar zemini çatlatır.
+  Bölge oluşurken sahadan parçalar kopup savrulur, sekip zeminde kalır, sonra ufalanır. Bölgeler ~1 dakika kalır,
+  yeni raunt tamir edilmiş sahada başlar.
+- **Leone 100 Fang Fury:** her diş sahadan bir parça koparır, havaya kaldırır ve dalgalı yayla rakibe fırlatır;
+  parça çarpınca paramparça olur.
+- **Zemin bölgeleri maçı etkiler** (bölgeyi yapan bey etkilenmez): kum yavaşlatır ve dönüşü daha hızlı bitirir;
+  magma dönüş yakar; krater beyleri çukuruna çeker ve dönüş kaybettirir; çatlak zemin hızlı giden beyi sarsıp zıplatır.
+- **Stratejik komutlar:** *Sahanın Etrafında Dön* kenarda hız biriktirir: sonraki çarpışma %70'e kadar sert vurur,
+  merkezdekini yerinden söker, rüzgârı yanından geçtiği beyleri sürükler ve dönüşlerini aşındırır; ama dönüş harcar
+  ve saldırı komutundaki bir rakip yakalarsa dengesi bozulur. *Merkezi Tut* ortaya yerleşir: %40'a kadar az dönüş
+  kaybı, %50'ye kadar az itilme, yakındakileri eğime iter; ama %15 hafif vurur. Taş-kağıt-makas: merkez saldırıya,
+  kenar turu merkeze, saldırı kenar turuna üstün. Kenar turu sahada parlayan bir rüzgâr izi, merkez tutuş ışık
+  halkası bırakır.
+- **Gerçek alt parçalar:** track ve bottom artık gerçek Metal Fight oranlarında (tekerleğin yarısı genişliğinde),
+  beyin kendi renginde track ve beyaz/şeffaf kase biçimli bottom; ince sap + top görünümü kaldırıldı.
 
 ## 2.6: GeckoLib ejderha, serbest uçuş, dev hortum
 

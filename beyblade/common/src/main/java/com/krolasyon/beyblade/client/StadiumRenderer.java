@@ -49,6 +49,7 @@ public class StadiumRenderer extends EntityRenderer<StadiumEntity> {
       this.renderPads(e, partial, pose, buf);
       this.renderXtreme(e, partial, pose, buf, light);
       this.renderScars(e, partial, pose, buf);
+      ArenaFx.render(e, partial, pose, buf, light);
       super.render(e, yaw, partial, pose, buf, light);
    }
 

@@ -131,6 +131,15 @@ public final class LeoneFx {
    ) {
       Entity tgt = e.level().getEntity(e.getTargetId());
       if (tgt != null) {
+         // every fang rips a piece out of the stadium floor and hurls it at the target
+         if (e.fangStart != e.clientAbilityStart) {
+            e.fangStart = e.clientAbilityStart;
+            e.fangThrown = 0;
+         }
+         while (e.fangThrown < 20 && at >= 2.0F + 2.0F * e.fangThrown) {
+            ArenaFx.throwChunk(e, tgt, 4.0F, 6.0F, e.fangThrown);
+            e.fangThrown++;
+         }
          Vec3 to = new Vec3(
             Mth.lerp((double)partial, tgt.xo, tgt.getX()) - ex,
             Mth.lerp((double)partial, tgt.yo, tgt.getY()) + (double)tgt.getBbHeight() * 0.5 - ey,

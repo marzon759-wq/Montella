@@ -686,6 +686,10 @@ public class LeoneEntity extends BeybladeEntity {
       }
    }
 
+   /** Client: the fang chunks already thrown in this 100 Fang Fury. */
+   public int fangThrown;
+   public int fangStart = -1;
+
    public static Vec3 pillar(double cx, double cy, double cz, int i, float t) {
       double dir = i % 2 == 0 ? 1.0 : -1.0;
       double a = (Math.PI / 4) + (double)i * Math.PI / 2.0 + dir * (double)t * 0.065;

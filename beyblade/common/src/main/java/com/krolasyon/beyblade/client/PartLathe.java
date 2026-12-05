@@ -14,6 +14,29 @@ import org.joml.Matrix4f;
 public final class PartLathe {
    private static final int SEG = 36;
    private static final float PER_TENTH_MM = 0.0034482758F;
+   /**
+    * Radial scale of every profile. Real Metal Fight tracks and bottoms are about half as wide as the wheel (a
+    * 145 track is ~20 mm across under a ~43 mm wheel); the profiles below were drawn too thin.
+    */
+   private static final float WIDE = 1.38F;
+   /** Colour of the colour override (0 = use the part's own colours). */
+   private static int tint;
+   private static int tint2;
+
+   /** The stock track and bottom of each bey in its own colours, like the clear coloured plastic of the toys. */
+   public static int[] stockColors(String kind) {
+      return switch (kind) {
+         case "ldrago" -> new int[]{0xB3262A, 0xF2C14E};
+         case "pegasus" -> new int[]{0x2F6FE0, 0xE8EEF8};
+         case "leone" -> new int[]{0x2E8C46, 0xF0F0E8};
+         case "eagle" -> new int[]{0x7A45B8, 0xF0E6FA};
+         case "tempo" -> new int[]{0x9AA3B0, 0xF4F4F4};
+         case "variares" -> new int[]{0xB53A2E, 0xEDE3D0};
+         case "beffal" -> new int[]{0x8A3FB0, 0xF2D8FF};
+         case "libra" -> new int[]{0x7FA83A, 0xF3EFD2};
+         default -> new int[]{0x5A6170, 0xD8DCE4};
+      };
+   }
 
    private PartLathe() {
    }
@@ -260,6 +283,22 @@ public final class PartLathe {
       return p;
    }
 
+   /** Track and bottom in the given colours (the stock parts of a bey). */
+   public static void renderStock(PoseStack pose, VertexConsumer vc, int light, int overlay, Loadout lo, boolean track, int[] col) {
+      tint = col[0];
+      tint2 = col[1];
+      if (track) {
+         renderTrack(pose, vc, light, overlay, lo);
+      } else {
+         // the bottom: clear/white body, the contact in the bey's colour
+         tint = col[1];
+         tint2 = col[0];
+         renderTip(pose, vc, light, overlay, lo);
+      }
+      tint = 0;
+      tint2 = 0;
+   }
+
    public static void renderTrack(PoseStack pose, VertexConsumer vc, int light, int overlay, Loadout lo) {
       BeyPart tip = lo.get(PartType.TIP);
       BeyPart track = lo.get(PartType.TRACK);
@@ -301,11 +340,11 @@ public final class PartLathe {
       for (int k = 0; k < prof.size() - 1; k++) {
          PartLathe.P a = prof.get(k);
          PartLathe.P b = prof.get(k + 1);
-         int c = b.accent ? accent : col;
+         int c = tint != 0 ? (b.accent ? tint2 : tint) : (b.accent ? accent : col);
          float cr = (float)(c >> 16 & 0xFF) / 255.0F;
          float cg = (float)(c >> 8 & 0xFF) / 255.0F;
          float cb = (float)(c & 0xFF) / 255.0F;
-         float dr = b.r - a.r;
+         float dr = (b.r - a.r) * WIDE;
          float dy = b.y - a.y;
 
          for (int i = 0; i < 36; i++) {
@@ -334,9 +373,9 @@ public final class PartLathe {
                   vc,
                   m,
                   n,
-                  v[0] * cos,
+                  v[0] * WIDE * cos,
                   v[1],
-                  v[0] * sin,
+                  v[0] * WIDE * sin,
                   cr * shade,
                   cg * shade,
                   cb * shade,

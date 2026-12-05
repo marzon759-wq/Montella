@@ -37,6 +37,18 @@ public final class AnimeMoves {
       return e.position();
    }
 
+   /** The move changes the stadium floor under the bey (see {@link ArenaZones}). */
+   static void zone(BeybladeEntity e, int type, double r, int life) {
+      zone(e, e.position(), type, r, life);
+   }
+
+   static void zone(BeybladeEntity e, Vec3 at, int type, double r, int life) {
+      StadiumEntity st = StadiumEntity.near(e);
+      if (st != null) {
+         st.addZone(type, at.x, at.z, r, life, e);
+      }
+   }
+
    /** Every ability tick (server). */
    static void tick(BeybladeEntity e, int ab, int t) {
       if (!(e.level() instanceof ServerLevel l)) {
@@ -57,11 +69,18 @@ public final class AnimeMoves {
       if (e instanceof CommonBeybladeEntity) {
          if (ab == 3 && t == 6) {
             WorldImpact.shockwave(l, e, c, 5.0);
+            zone(e, ArenaZones.CRACKS, 2.5, 900);
          }
          return;
       }
       switch (e.kindId()) {
          case "ldrago" -> {
+            if (ab == 2 && t == 12) {
+               zone(e, ArenaZones.CRACKS, 4.0, 1000);
+            }
+            if (ab == 4 && t == 2) {
+               zone(e, ArenaZones.BURN, 4.5, 1200);
+            }
             if (ab == 2 && t > 10 && t < 90) {
                WorldImpact.tornado(l, e, c, 4.5, 6.0, 0.9, false, t);
             } else if (ab == 4) {
@@ -70,15 +89,27 @@ public final class AnimeMoves {
             } else if (ab == 5 && t == 40) {
                WorldImpact.shockwave(l, e, c, 10.0);
                WorldImpact.crater(l, c, 3.0, 1.5, Style.FIRE);
+               zone(e, ArenaZones.BURN, 6.5, 1400);
+               zone(e, ArenaZones.CRATER, 4.0, 1400);
             }
          }
          case "leone" -> {
+            if (ab == 2 && t == 4) {
+               // 100 Fang Fury tears the floor up around Leone and throws the pieces
+               zone(e, ArenaZones.CRACKS, 3.6, 1200);
+            } else if (ab == 3 && t == 2) {
+               zone(e, ArenaZones.CRACKS, 2.6, 900);
+            } else if ((ab == 5 || ab == 6) && t == 10) {
+               zone(e, ArenaZones.CRACKS, ab == 6 ? 7.0 : 5.0, 1400);
+            }
             if (ab == 3 && t < 30) {
                WorldImpact.tornado(l, e, c, 3.5, 5.0, 1.0, true, t);
             } else if (ab == 4 && t > 4 && (t - 5) % 20 == 0 && t < 80) {
                WorldImpact.shockwave(l, e, c, 5.0 + (t - 5) / 20 * 2.0);
                if (t == 5) {
                   WorldImpact.crater(l, c, 3.0, 2.0, Style.EARTH);
+                  zone(e, ArenaZones.CRACKS, 6.5, 1400);
+                  zone(e, ArenaZones.CRATER, 3.2, 1400);
                }
             } else if (ab == 5) {
                WorldImpact.tornado(l, e, c, 5.5, 14.0, 1.1, false, t);
@@ -87,6 +118,9 @@ public final class AnimeMoves {
             }
          }
          case "eagle" -> {
+            if ((ab == 2 || ab == 5) && t == 10) {
+               zone(e, ArenaZones.CRACKS, ab == 5 ? 5.0 : 3.0, 1000);
+            }
             if (ab == 2) {
                WorldImpact.tornado(l, e, c, 3.0, 6.0, 0.8, false, t);
             } else if (ab == 5) {
@@ -94,11 +128,17 @@ public final class AnimeMoves {
             }
          }
          case "beffal" -> {
+            if (ab == 3 && t == 10) {
+               zone(e, ArenaZones.CRACKS, 3.0, 900);
+            }
             if (ab == 3) {
                WorldImpact.tornado(l, e, c, 4.0, 8.0, 0.7, false, t);
             }
          }
          case "tempo" -> {
+            if (ab == 3 && t == 10) {
+               zone(e, ArenaZones.CRACKS, 4.0, 900);
+            }
             if (ab == 1) {
                timeStop(e, l);
             }
@@ -107,6 +147,14 @@ public final class AnimeMoves {
          }
          default -> {
             // Flame Libra
+            if (ab == 1 && t == 2) {
+               // Sonic Wave grinds the floor to fine sand around Libra
+               zone(e, ArenaZones.SAND, 3.5, 700);
+            }
+            if (ab == 3 && t == 2) {
+               // Inferno Blast: the whole floor around turns to sand
+               zone(e, ArenaZones.SAND, 6.5, 1800);
+            }
             if (ab == 1) {
                for (int p : BeybladeEntity.WAVE_PULSES) {
                   if (t == p) {
@@ -126,6 +174,8 @@ public final class AnimeMoves {
             } else if (ab == 5 && t == 86) {
                WorldImpact.shockwave(l, e, c, 12.0);
                WorldImpact.crater(l, c, 2.5, 1.2, Style.STAR);
+               zone(e, ArenaZones.CRACKS, 7.0, 1400);
+               zone(e, ArenaZones.CRATER, 3.5, 1400);
             }
          }
       }
@@ -145,6 +195,8 @@ public final class AnimeMoves {
    /** The moment a diving move hits the ground. */
    static void landed(BeybladeEntity e, ServerLevel l) {
       Vec3 c = pos(e);
+      zone(e, ArenaZones.CRATER, 3.6, 1400);
+      zone(e, e.kindId().equals("libra") ? ArenaZones.SAND : (e.kindId().equals("ldrago") ? ArenaZones.BURN : ArenaZones.CRACKS), 5.5, 1400);
       switch (e.kindId()) {
          case "pegasus" -> {
             WorldImpact.crater(l, c, 4.5, 2.5, Style.STAR);
@@ -169,6 +221,8 @@ public final class AnimeMoves {
    /** Earth Eagle's Diving Crush and other slams that do not use the dive flag. */
    static void slam(BeybladeEntity e, double radius, Style style) {
       if (e.level() instanceof ServerLevel l) {
+         zone(e, ArenaZones.CRATER, radius * 0.9, 1400);
+         zone(e, ArenaZones.CRACKS, radius * 1.6, 1200);
          WorldImpact.crater(l, pos(e), radius, radius * 0.55, style);
          WorldImpact.shockwave(l, e, pos(e), radius * 2.0);
       }
@@ -177,6 +231,8 @@ public final class AnimeMoves {
    /** Variares' Final Lightning Sword lands. */
    static void swordStrike(BeybladeEntity e, Vec3 at) {
       if (e.level() instanceof ServerLevel l) {
+         zone(e, at, ArenaZones.CRATER, 3.4, 1400);
+         zone(e, at, ArenaZones.CRACKS, 6.0, 1200);
          WorldImpact.crater(l, at, 4.0, 2.5, Style.STORM);
          WorldImpact.shockwave(l, e, at, 9.0);
       }
@@ -184,6 +240,8 @@ public final class AnimeMoves {
 
    static void requiem(BeybladeEntity e, Vec3 at) {
       if (e.level() instanceof ServerLevel l) {
+         zone(e, at, ArenaZones.CRATER, 2.6, 1200);
+         zone(e, at, ArenaZones.CRACKS, 5.0, 1200);
          WorldImpact.shockwave(l, e, at, 8.0);
          WorldImpact.crater(l, at, 2.5, 1.2, Style.EARTH);
       }

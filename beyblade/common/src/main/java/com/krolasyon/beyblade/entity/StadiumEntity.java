@@ -97,6 +97,11 @@ public class StadiumEntity extends DataEntity {
    private static final EntityDataAccessor<Integer> DATA_ROUND = SynchedEntityData.defineId(StadiumEntity.class, EntityDataSerializers.INT);
    private static final EntityDataAccessor<String> DATA_NAME_A = SynchedEntityData.defineId(StadiumEntity.class, EntityDataSerializers.STRING);
    private static final EntityDataAccessor<String> DATA_NAME_B = SynchedEntityData.defineId(StadiumEntity.class, EntityDataSerializers.STRING);
+   private static final EntityDataAccessor<String> DATA_ZONES = SynchedEntityData.defineId(StadiumEntity.class, EntityDataSerializers.STRING);
+   /** What the special moves did to the floor (sand, molten floor, craters, cracks). */
+   public final ArenaZones zones = new ArenaZones();
+   /** Client effects state (chunks of floor flying around), owned by the client renderer. */
+   public Object clientFx;
    private final List<BlockPos> barriers = new ArrayList<>();
    private boolean barriersDone;
    private boolean balconyDone;
@@ -149,6 +154,27 @@ public class StadiumEntity extends DataEntity {
       return angDist(deg, 0.0) > 20.0;
    }
 
+   /** Server: a special move changes the floor around (x, z) (world coordinates). */
+   public void addZone(int type, double x, double z, double r, int life, Entity owner) {
+      if (this.level().isClientSide()) {
+         return;
+      }
+      double rx = x - this.getX();
+      double rz = z - this.getZ();
+      if (rx * rx + rz * rz > 11.5 * 11.5) {
+         return;
+      }
+      this.zones.add(type, rx, rz, r, this.level().getGameTime(), life, owner == null ? -1 : owner.getId());
+      this.entityData.set(DATA_ZONES, this.zones.encode());
+   }
+
+   public static StadiumEntity near(Entity e) {
+      for (StadiumEntity st : e.level().getEntitiesOfClass(StadiumEntity.class, e.getBoundingBox().inflate(18.0, 6.0, 18.0))) {
+         return st;
+      }
+      return null;
+   }
+
    public void addScar(double x, double z, float r) {
       this.scars.add(new float[]{(float)(x - this.getX()), (float)(z - this.getZ()), r, (float)this.tickCount, this.random.nextFloat() * 6.283F});
       if (this.scars.size() > 28) {
@@ -198,6 +224,7 @@ public class StadiumEntity extends DataEntity {
       d.define(DATA_ROUND, 0);
       d.define(DATA_NAME_A, "");
       d.define(DATA_NAME_B, "");
+      d.define(DATA_ZONES, "");
    }
 
    public int matchState() {
@@ -246,6 +273,11 @@ public class StadiumEntity extends DataEntity {
          }
 
          this.tickMatch();
+         if (this.tickCount % 20 == 0 && this.zones.expire(this.level().getGameTime())) {
+            this.entityData.set(DATA_ZONES, this.zones.encode());
+         }
+      } else {
+         this.zones.decode((String)this.entityData.get(DATA_ZONES));
       }
    }
 
@@ -438,6 +470,11 @@ public class StadiumEntity extends DataEntity {
    }
 
    private void setState(int s, int t) {
+      if (s == M_COUNTDOWN && this.entityData.get(DATA_MSTATE) != M_COUNTDOWN) {
+         // a new round starts on a repaired floor
+         this.zones.clear();
+         this.entityData.set(DATA_ZONES, "");
+      }
       this.entityData.set(DATA_MSTATE, s);
       this.timer = t;
       this.entityData.set(DATA_TIMER, t);

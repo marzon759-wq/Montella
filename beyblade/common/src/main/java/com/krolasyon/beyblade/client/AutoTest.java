@@ -99,6 +99,14 @@ public final class AutoTest {
          this.updateScenario();
          return;
       }
+      if ("arena".equals(System.getProperty("libra.autotest"))) {
+         this.arenaScenario();
+         return;
+      }
+      if ("parts".equals(System.getProperty("libra.autotest"))) {
+         this.partsScenario();
+         return;
+      }
       if ("floor".equals(System.getProperty("libra.autotest"))) {
          this.floorScenario();
          return;
@@ -255,6 +263,66 @@ public final class AutoTest {
       this.wait(20, "giant_a");
       this.wait(20, "giant_b");
       this.wait(20, "giant_c");
+      this.wait(5, "END");
+   }
+
+   /** Special moves changing the stadium floor, and the circle / centre orders. */
+   private void arenaScenario() {
+      String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";
+      String CAM = "tp @a -6.5 -53.5 -6.0 -140 35";
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]",
+         "summon librabeyblade:stadium 0.5 -60 -14.5");
+      // 1. Libra's Inferno Blast turns the floor to sand
+      this.cmd(10, null, CAM, "summon librabeyblade:libra -1.5 -58 -13.5 {Tags:[\"a\"]}", "summon librabeyblade:common 3.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(3);
+      this.wait(20, "sand_a");
+      this.wait(40, "sand_b");
+      this.wait(60, "sand_c");
+      // 2. Leone's 100 Fang Fury rips the floor up and throws it
+      this.cmd(2, null, CLR, "summon librabeyblade:leone -2.5 -58 -12.5 {Tags:[\"a\"]}", "summon librabeyblade:common 3.5 -58 -16 {Variant:2,Frozen:1b}");
+      this.wait(20, null);
+      this.force(2);
+      this.wait(8, "fang_a");
+      this.wait(8, "fang_b");
+      this.wait(10, "fang_c");
+      this.wait(30, "fang_d");
+      // 3. Rock Crusher crater, L-Drago's fire
+      this.cmd(2, null, CLR, "summon librabeyblade:leone 2.5 -58 -17.5 {Tags:[\"a\"]}", "summon librabeyblade:common -2.5 -58 -12 {Variant:2}");
+      this.wait(20, null);
+      this.force(4);
+      this.wait(10, "crush_a");
+      this.wait(20, "crush_b");
+      this.cmd(2, null, CLR, "summon librabeyblade:ldrago -2.5 -58 -12.5 {Tags:[\"a\"]}", "summon librabeyblade:common 3.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(4);
+      this.wait(20, "burn_a");
+      this.wait(40, "burn_b");
+      // 4. orders: one holds the centre, one runs the rim
+      this.cmd(2, null, CLR, "summon librabeyblade:pegasus 6.5 -58 -14.5 {Tags:[\"r\"]}", "summon librabeyblade:leone 0.5 -58 -14.5 {Tags:[\"c\"]}");
+      this.server(1, null, s -> {
+         each(s, "r", b -> b.setOrder(3));
+         each(s, "c", b -> b.setOrder(4));
+      });
+      this.wait(60, "orders_a");
+      this.wait(40, "orders_b");
+      this.wait(40, "orders_c");
+      this.wait(5, "END");
+   }
+
+   /** Close side view of the beys standing still: the bottom parts (track and tip). */
+   private void partsScenario() {
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]");
+      this.cmd(10, null, "tp @a 30.5 -61.45 -2.0 180 6", "summon librabeyblade:ldrago 29.3 -60 -5.5 {Frozen:1b}", "summon librabeyblade:pegasus 31.7 -60 -5.5 {Frozen:1b}");
+      this.client(1, null, mc -> mc.options.fov().set(30));
+      this.wait(30, "parts_a");
+      this.cmd(2, null, "kill @e[type=!player]", "summon librabeyblade:leone 29.3 -60 -5.5 {Frozen:1b}", "summon librabeyblade:libra 31.7 -60 -5.5 {Frozen:1b}");
+      this.wait(20, "parts_b");
+      this.cmd(2, null, "kill @e[type=!player]", "summon librabeyblade:eagle 29.3 -60 -5.5 {Frozen:1b}", "summon librabeyblade:tempo 31.7 -60 -5.5 {Frozen:1b}");
+      this.wait(20, "parts_c");
+      this.cmd(2, null, "tp @a 30.5 -60.3 -2.4 180 35");
+      this.wait(10, "parts_top");
+      this.client(1, null, mc -> mc.options.fov().set(70));
       this.wait(5, "END");
    }
 
