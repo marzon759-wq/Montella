@@ -74,7 +74,10 @@ public final class AnimeMoves {
          return;
       }
       switch (e.kindId()) {
-         case "ldrago" -> {
+         case "ldrago", "lightning" -> {
+            if (e.kindId().equals("lightning")) {
+               LightningEntity.arena(e, l, ab, t, c);
+            }
             if (ab == 2 && t == 12) {
                zone(e, ArenaZones.CRACKS, 4.0, 1000);
             }
@@ -201,14 +204,14 @@ public final class AnimeMoves {
    static void landed(BeybladeEntity e, ServerLevel l) {
       Vec3 c = pos(e);
       zone(e, ArenaZones.CRATER, 3.6, 1400);
-      zone(e, e.kindId().equals("libra") ? ArenaZones.SAND : (e.kindId().equals("ldrago") ? ArenaZones.BURN : ArenaZones.CRACKS), 5.5,
+      zone(e, e.kindId().equals("libra") ? ArenaZones.SAND : (e.kindId().equals("ldrago") || e.kindId().equals("lightning") ? ArenaZones.BURN : ArenaZones.CRACKS), 5.5,
          e.kindId().equals("libra") ? 240 : 1400);
       switch (e.kindId()) {
          case "pegasus" -> {
             WorldImpact.crater(l, c, 4.5, 2.5, Style.STAR);
             WorldImpact.shockwave(l, e, c, 9.0);
          }
-         case "ldrago" -> {
+         case "ldrago", "lightning" -> {
             WorldImpact.crater(l, c, 4.5, 2.5, Style.FIRE);
             WorldImpact.field(l, c, 6.0, Style.FIRE, 30);
             WorldImpact.shockwave(l, e, c, 8.0);

@@ -803,6 +803,7 @@ public class StadiumEntity extends DataEntity {
       List<EntityType<? extends BeybladeEntity>> types = List.of(
          (EntityType)ModEntities.LIBRA.get(),
          (EntityType)ModEntities.LDRAGO.get(),
+         (EntityType)ModEntities.LIGHTNING.get(),
          (EntityType)ModEntities.LEONE.get(),
          (EntityType)ModEntities.EAGLE.get(),
          (EntityType)ModEntities.PEGASUS.get(),

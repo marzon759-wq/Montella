@@ -85,6 +85,11 @@
     },
     {
      "type": "minecraft:item",
+     "name": "librabeyblade:lightning_ldrago",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
      "name": "librabeyblade:rock_leone",
      "weight": 1
     },

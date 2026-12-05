@@ -173,7 +173,15 @@ public final class BeyFx {
       } else if (leone) {
          LeoneFx.render((LeoneEntity)e, partial, t, ex, ey, ez, pose, buf, cam, light);
       } else if (drago) {
-         LDragoFx.render((LDragoEntity)e, partial, t, ex, ey, ez, pose, buf, cam);
+         Fx.dark = e instanceof com.krolasyon.beyblade.entity.LightningEntity;
+         try {
+            LDragoFx.render((LDragoEntity)e, partial, t, ex, ey, ez, pose, buf, cam);
+            if (Fx.dark) {
+               LightningFx.render((com.krolasyon.beyblade.entity.LightningEntity)e, partial, t, ex, ey, ez, pose, buf, cam);
+            }
+         } finally {
+            Fx.dark = false;
+         }
       } else {
          LibraFx.render(e, partial, t, ex, ey, ez, pose, buf, cam);
       }
@@ -351,7 +359,7 @@ public final class BeyFx {
                                                 ? new float[]{0.4F, 1.0F, 0.5F}
                                                 : (
                                                    e instanceof LDragoEntity
-                                                      ? new float[]{1.0F, 0.15F, 0.25F}
+                                                      ? (e instanceof com.krolasyon.beyblade.entity.LightningEntity ? new float[]{0.6F, 0.2F, 1.0F} : new float[]{1.0F, 0.15F, 0.25F})
                                                       : (e.isRival() ? new float[]{1.0F, 0.3F, 0.2F} : new float[]{0.5F, 1.0F, 0.5F})
                                                 )
                                           )

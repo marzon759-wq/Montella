@@ -102,6 +102,7 @@ public final class ModEvents {
             for (Item it : List.of(
                (Item)ModItems.LIBRA.get(),
                (Item)ModItems.LDRAGO.get(),
+               (Item)ModItems.LIGHTNING.get(),
                (Item)ModItems.LEONE.get(),
                (Item)ModItems.EAGLE.get(),
                (Item)ModItems.PEGASUS.get(),

@@ -6,8 +6,15 @@ Forge **1.20.1** and **1.21.1**, now animated with **GeckoLib 4**.
 
 1. Forge + **GeckoLib** (Forge sürümü, aynı Minecraft sürümü için) kur.
 2. `dist/` içinden doğru jar'ı `mods/` klasörüne at:
-   - `beyblade_mod-1.20.1-forge-2.9.4.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
-   - `beyblade_mod-1.21.1-forge-2.9.4.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+   - `beyblade_mod-1.20.1-forge-2.11.0.jar` — Minecraft 1.20.1, Forge 47+, GeckoLib 4.4+
+   - `beyblade_mod-1.21.1-forge-2.11.0.jar` — Minecraft 1.21.1, Forge 52+, GeckoLib 4.7+
+
+## 2.11: Lightning L-Drago 100HF
+
+- Yeni bey: Lightning L-Drago 100HF. Anime üstten görünümü ve oyuncağın parçaları: mavi yüz cıvatası, şeffaf çark, metal çark, mavi 100 track ve HF alt uç.
+- Bütün güçleri mor karanlık güçle: mor ejderha ruhu ve mor alevler.
+- 6. yetenek, Karanlık Güç: rakibi ele geçirir, dönüşünü emer, kendi takım arkadaşına fırlatır ve sonunda patlatır.
+- Yaşam Yok Edici gökyüzüne uzanan mor bir ışık sütunuyla biter; şok dalgası bütün sahayı çatlatır.
 
 ## 2.10: 3D Pegasus ve aslan, sahayı kaplayan kum
 Pegasus ve Leone'nin ruhları artık GeckoLib ile yapılmış 3D modeller: kanat çırpan bir at ve kükreyen bir aslan.

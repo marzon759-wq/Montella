@@ -109,6 +109,7 @@ public record BeyPart(
       } else {
          return switch (kind) {
             case "ldrago" -> new String[]{"bolt_ldrago", "ring_ldrago", "wheel_ldrago", "track_145", "tip_fs"};
+            case "lightning" -> new String[]{"bolt_lightning", "ring_lightning", "wheel_lightning", "track_100", "tip_hf"};
             case "leone" -> new String[]{"bolt_leone", "ring_leone", "wheel_leone", "track_145", "tip_wb"};
             case "eagle" -> new String[]{"bolt_eagle", "ring_eagle", "wheel_eagle", "track_145", "tip_wd"};
             case "pegasus" -> new String[]{"bolt_pegasus", "ring_pegasus", "wheel_pegasus", "track_105", "tip_rf"};
@@ -123,6 +124,7 @@ public record BeyPart(
    static {
       bolt("bolt_libra", 2, 3, 6, 2, 2, 5950282, 15790320);
       bolt("bolt_ldrago", 7, 1, 2, 3, 2, 13114922, 2763328);
+      bolt("bolt_lightning", 6, 1, 2, 4, 2, 0x1E3F8A, 0xF070B0);
       bolt("bolt_leone", 1, 7, 3, 2, 2, 3121738, 15263976);
       bolt("bolt_eagle", 2, 4, 6, 1, 2, 9060560, 15786239);
       bolt("bolt_pegasus", 6, 2, 2, 5, 2, 3043040, 16777215);
@@ -135,6 +137,7 @@ public record BeyPart(
       bolt("bolt_standard", 2, 2, 2, 2, 0, 11580604, 4210760);
       ring("ring_libra", 3, 4, 8, 3, 3.0F, 2, 9101146, 3045930);
       ring("ring_ldrago", 9, 2, 3, 4, 3.2F, 2, 14688304, 6293520);
+      ring("ring_lightning", 8, 2, 3, 5, 3.0F, 2, 0xE8ECF2, 0xD61E46);
       ring("ring_leone", 2, 9, 4, 2, 3.4F, 2, 3853146, 1071648);
       ring("ring_eagle", 3, 5, 8, 2, 3.0F, 2, 10113248, 4198538);
       ring("ring_pegasus", 8, 2, 3, 7, 2.8F, 2, 3832560, 666240);
@@ -147,6 +150,7 @@ public record BeyPart(
       ring("ring_standard", 3, 3, 3, 3, 3.0F, 0, 13160672, 6975616);
       wheel("wheel_libra", "libra", 8, 12, 22, 8, 33.0F, 2, 12107464, 5950282);
       wheel("wheel_ldrago", "ldrago", 24, 8, 8, 12, 37.0F, 2, 9476264, 13114922);
+      wheel("wheel_lightning", "lightning", 26, 6, 6, 14, 36.0F, 2, 0xC8CCD4, 0xE8C430);
       wheel("wheel_leone", "leone", 6, 26, 12, 6, 36.0F, 2, 11055288, 3121738);
       wheel("wheel_eagle", "eagle", 8, 16, 22, 4, 40.0F, 2, 11579584, 9060560);
       wheel("wheel_pegasus", "pegasus", 24, 6, 8, 16, 32.0F, 2, 13159640, 3043040);

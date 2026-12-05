@@ -214,6 +214,9 @@ public final class BeyRig {
       this.lift = lift;
       this.jitter = jitter;
       this.computeGlow(drago, leone, eagle, pegasus, common, tempo, variares, beffal, t, ab);
+      if (e instanceof com.krolasyon.beyblade.entity.LightningEntity) {
+         this.glowCol = Fx.darkCol(this.glowCol);
+      }
       this.flash = hitAge >= 0.0F && hitAge < 4.0F ? 1.0F - hitAge / 4.0F : 0.0F;
       this.overlay = OverlayTexture.pack(OverlayTexture.u(this.flash * 0.7F), OverlayTexture.v(false));
       this.streak = common != null
@@ -221,7 +224,7 @@ public final class BeyRig {
          : (tempo ? new float[]{0.75F, 0.85F, 1.0F}
          : (variares ? new float[]{1.0F, 0.3F, 0.25F}
          : (beffal ? new float[]{1.0F, 0.45F, 0.8F}
-         : (drago ? new float[]{1.0F, 0.45F, 0.5F}
+         : (drago ? (e instanceof com.krolasyon.beyblade.entity.LightningEntity ? new float[]{0.7F, 0.45F, 1.0F} : new float[]{1.0F, 0.45F, 0.5F})
          : (leone ? new float[]{0.6F, 1.0F, 0.6F}
          : (eagle ? new float[]{0.8F, 0.6F, 1.0F}
          : (pegasus ? new float[]{0.6F, 0.85F, 1.0F} : new float[]{0.8F, 1.0F, 0.8F})))))));

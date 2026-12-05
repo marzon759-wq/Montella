@@ -39,6 +39,16 @@ public final class ModEntities {
             .setShouldReceiveVelocityUpdates(true)
             .build("ldrago")
    );
+   public static final RegistryObject<EntityType<com.krolasyon.beyblade.entity.LightningEntity>> LIGHTNING = ENTITIES.register(
+      "lightning",
+      () -> Builder.of(com.krolasyon.beyblade.entity.LightningEntity::new, MobCategory.MISC)
+            .sized(0.9F, 0.66F)
+            .fireImmune()
+            .clientTrackingRange(10)
+            .updateInterval(1)
+            .setShouldReceiveVelocityUpdates(true)
+            .build("lightning")
+   );
    public static final RegistryObject<EntityType<LeoneEntity>> LEONE = ENTITIES.register(
       "leone",
       () -> Builder.of(LeoneEntity::new, MobCategory.MISC)

@@ -24,6 +24,16 @@ public final class Fx {
    public static final ResourceLocation BOLT = tex("bolt");
    public static final ResourceLocation SMOKE = tex("smoke");
    public static float alpha = 1.0F;
+   /** Lightning L-Drago's dark power: every colour drawn is turned from fire to violet (tools/gen_lightning.py dark()). */
+   public static boolean dark;
+
+   public static float[] darkCol(float r, float g, float b) {
+      return new float[]{0.55F * r + 0.4F * g, 0.55F * g + 0.2F * b, Math.max(b, 0.95F * r)};
+   }
+
+   public static float[] darkCol(float[] c) {
+      return darkCol(c[0], c[1], c[2]);
+   }
 
    private Fx() {
    }
@@ -43,6 +53,12 @@ public final class Fx {
    }
 
    public static void v(VertexConsumer vc, Matrix4f m, float x, float y, float z, float r, float g, float b, float u, float v) {
+      if (dark) {
+         float r0 = r;
+         r = 0.55F * r0 + 0.4F * g;
+         g = 0.55F * g + 0.2F * b;
+         b = Math.max(b, 0.95F * r0);
+      }
       VClient.vertex(vc, m, null, x, y, z, clamp(r), clamp(g), clamp(b), alpha, u, v, OverlayTexture.NO_OVERLAY, 15728880, 0.0F, 1.0F, 0.0F);
    }
 

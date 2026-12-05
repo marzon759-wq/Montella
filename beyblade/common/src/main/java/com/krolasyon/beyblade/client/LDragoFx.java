@@ -24,6 +24,7 @@ public final class LDragoFx {
    private static final float[] WHITE = new float[]{1.0F, 1.0F, 1.0F};
    private static final float[] BLACK = new float[]{0.0F, 0.0F, 0.0F};
    public static final ResourceLocation DRAGON_FLIGHT = V.rl("librabeyblade", "textures/fx/dragon_flight.png");
+   public static final ResourceLocation DRAGON_FLIGHT_DARK = V.rl("librabeyblade", "textures/fx/lightning_dragon_flight.png");
 
    private LDragoFx() {
    }
@@ -622,7 +623,7 @@ public final class LDragoFx {
          new Quaternionf(cam).conjugate().transform(v);
          float rot = (float)Math.toDegrees(Math.atan2((double)v.y, (double)(-v.x))) + 90.0F;
          float flap = 1.0F + 0.06F * Mth.sin(t * 0.9F);
-         VertexConsumer vc = Fx.bufT(buf, DRAGON_FLIGHT, 0.92F * a);
+         VertexConsumer vc = Fx.bufT(buf, Fx.dark ? DRAGON_FLIGHT_DARK : DRAGON_FLIGHT, 0.92F * a);
          Fx.billboard(vc, pose, cam, x, y, z, size * flap, rot, new float[]{1.0F, 1.0F, 1.0F});
          Fx.alpha = 1.0F;
       }

@@ -1,0 +1,21 @@
+# 2.11.0: Lightning L-Drago 100HF
+
+- **Yeni bey: Lightning L-Drago 100HF.** Sola dönen, karanlık güce bağlı bir saldırı tipi.
+  - **Görünüm:** anime üstten görünümü ve oyuncağın parçaları.
+    - Mavi altıgen yüz cıvatası, üstünde pembe ejderha amblemi.
+    - Kırmızı çizgili şeffaf beyaz çark.
+    - Sarı yazılı gümüş Lightning metal çarkı.
+    - Kısa mavi 100 track ve ortası delikli lacivert HF alt uç.
+  - **Eşyalar:** bey, sol dönüşlü Lightning Fırlatıcı ve Rakip Lightning L-Drago.
+    - Bey ve fırlatıcı tarifle yapılabilir; bey ayrıca sandık ganimetlerinde çıkar.
+    - Tarif: ametist blokları + elmas + netherite külçesi.
+  - **Mor karanlık güç:** ejderha ruhu, alevler, halkalar, uçan ejderha ve parçacıklar kırmızı/turuncu değil mor ve eflatun.
+  - **Yetenekler:**
+    - 1-5: L-Drago'nun hamleleri, mor karanlık güçle.
+    - **6. yetenek: Karanlık Güç: Ele Geçirme.**
+      - Lightning'den rakibe karanlık bir akım uzanır ve rakibi ele geçirir. Rakibin etrafında mor bir alev sütunu yükselir, üstünde kötü göz açılır.
+      - Rakibin dönüşü yavaş yavaş Lightning'e akar.
+      - Rakip kendi takım arkadaşının üstüne fırlatılır; arkadaşı yoksa sahada sendeleyerek savrulur.
+      - Sonunda rakibin içindeki karanlık patlar: büyük hasar, şok dalgası, çatlaklar ve krater.
+    - **Yaşam Yok Edici'nin finali:** gökyüzüne uzanan dev mor ışık sütunu ve bütün sahaya yayılan şok dalgası. Saha baştan başa çatlar.
+- L-Drago Destruction'ın görünümü değişmedi.

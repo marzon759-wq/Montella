@@ -95,6 +95,10 @@ public final class AutoTest {
          this.previewScenario();
          return;
       }
+      if ("lightning".equals(System.getProperty("libra.autotest"))) {
+         this.lightningScenario();
+         return;
+      }
       if ("spirits".equals(System.getProperty("libra.autotest"))) {
          this.spiritsScenario();
          return;
@@ -230,6 +234,52 @@ public final class AutoTest {
    }
 
    /** The GeckoLib Pegasus and lion spirits, and Libra's sand over the whole stadium. */
+   /** Lightning L-Drago: its model next to L-Drago Destruction, then Dark Power, Life Destructor and the violet moves. */
+   private void lightningScenario() {
+      String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]");
+      this.wait(80, null);
+      this.cmd(10, null, "tp @a 30.5 -61.45 -2.0 180 6", "summon librabeyblade:lightning 29.3 -60 -5.5 {Frozen:1b}", "summon librabeyblade:ldrago 31.7 -60 -5.5 {Frozen:1b}");
+      this.client(1, null, mc -> mc.options.fov().set(30));
+      this.wait(30, "lt_side");
+      this.cmd(2, null, "tp @a 30.5 -60.6 -1.4 180 18");
+      this.wait(10, "lt_top");
+      this.cmd(2, null, "kill @e[type=!player]", "tp @a 30.5 -60.4 -0.6 180 -2", "summon librabeyblade:lightning 30.5 -60 -5.5 {Frozen:1b}");
+      this.client(1, null, mc -> BeyBones.explode = 1.0F);
+      this.wait(20, "lt_apart");
+      this.client(1, null, mc -> BeyBones.explode = 0.0F);
+      this.client(1, null, mc -> mc.options.fov().set(70));
+      this.cmd(2, null, "time set 13500", "kill @e[type=!player]", "summon librabeyblade:stadium 0.5 -60 -14.5");
+      this.wait(40, null);
+      this.cmd(10, null, "tp @a 0.5 -55.0 -4.0 180 26", "summon librabeyblade:lightning -2.5 -58 -14.5 {Tags:[\"a\"]}",
+         "summon librabeyblade:common 3.5 -58 -15 {Variant:2}", "summon librabeyblade:common 3.5 -58 -11 {Variant:4}");
+      this.wait(20, null);
+      this.force(6);
+      this.wait(10, "dark_reach");
+      this.wait(30, "dark_hold");
+      this.wait(40, "dark_thrown");
+      this.wait(50, "dark_burst");
+      this.wait(10, "dark_burst_b");
+      this.wait(60, null);
+      this.cmd(2, null, CLR, "tp @a 0.5 -51.0 2.0 180 25", "summon librabeyblade:lightning 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(5);
+      this.wait(30, "ld_breath");
+      this.wait(14, "ld_pillar");
+      this.wait(14, "ld_pillar_b");
+      this.wait(80, null);
+      this.cmd(2, null, CLR, "tp @a 0.5 -55.0 -4.0 180 26", "summon librabeyblade:lightning 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(2);
+      this.wait(40, "lt_vortex");
+      this.wait(80, null);
+      this.cmd(2, null, CLR, "summon librabeyblade:lightning 0.5 -58 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 4.5 -58 -16 {Variant:2}");
+      this.wait(20, null);
+      this.force(1);
+      this.wait(30, "lt_awaken");
+      this.wait(5, "END");
+   }
+
    private void spiritsScenario() {
       String CLR = "kill @e[type=!player,type=!librabeyblade:stadium]";
       this.cmd(0, null, "gamerule doDaylightCycle false", "time set 13500", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]",

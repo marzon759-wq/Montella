@@ -29,6 +29,8 @@ import software.bernie.geckolib.cache.object.GeoVertex;
 public final class GeoDragon {
    public static final ResourceLocation GEO = V.rl("librabeyblade", "geo/ldrago_dragon.geo.json");
    public static final ResourceLocation TEX = V.rl("librabeyblade", "textures/entity/ldrago_dragon.png");
+   /** Lightning L-Drago's violet dragon. */
+   public static final ResourceLocation TEX_DARK = V.rl("librabeyblade", "textures/entity/lightning_dragon.png");
    /** Head model size: model pixels per block, times the head size. */
    public static final float HEAD_SCALE = 0.8F;
    private static final float BODY_HALF = 7.0F / 16.0F;
@@ -108,7 +110,7 @@ public final class GeoDragon {
       if (seg == null || head == null) {
          return;
       }
-      VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(TEX));
+      VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(Fx.dark ? TEX_DARK : TEX));
       int n = sp.length;
       // the body: one ring per segment, from the neck to the tail
       for (int i = 0; i < n - 1; i++) {

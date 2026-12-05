@@ -288,6 +288,9 @@ public final class DragonSpirit {
    }
 
    private static void vtx(VertexConsumer vc, Matrix4f m, Matrix3f nm, Vec3 p, float[] c, float a, float u, float v, Vec3 n) {
+      if (Fx.dark) {
+         c = Fx.darkCol(c);
+      }
       VClient.vertex(vc, m, nm, (float)p.x, (float)p.y, (float)p.z, c[0], c[1], c[2], a, u, v, OverlayTexture.NO_OVERLAY, FULL, (float)n.x, (float)n.y, (float)n.z);
    }
 

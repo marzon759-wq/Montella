@@ -93,6 +93,19 @@ public class LDragoEntity extends BeybladeEntity {
    public static final byte EV_REVIVE = 74;
    public int reviveTime = -1000;
 
+   /** Particle colours: Lightning L-Drago overrides them with its violet dark power. */
+   protected ParticleOptions crimsonDust() {
+      return CRIMSON;
+   }
+
+   protected ParticleOptions emberDust() {
+      return EMBER;
+   }
+
+   protected ParticleOptions flameParticle() {
+      return ParticleTypes.FLAME;
+   }
+
    @Override
    protected void endAbility() {
       if (this.grabbed != null) {
@@ -261,8 +274,8 @@ public class LDragoEntity extends BeybladeEntity {
       this.play((SoundEvent)ModSounds.DRAGON_ROAR.get(), 2.0F, 1.0F);
       this.level().broadcastEntityEvent(this, (byte)71);
       ServerLevel sl = (ServerLevel)this.level();
-      Px.send(sl, ParticleTypes.FLAME, this.getX(), this.getY() + 0.4, this.getZ(), 40, 0.4, 0.3, 0.4, 0.25);
-      Px.send(sl, CRIMSON, this.getX(), this.getY() + 0.6, this.getZ(), 30, 0.8, 0.6, 0.8, 0.0);
+      Px.send(sl, this.flameParticle(), this.getX(), this.getY() + 0.4, this.getZ(), 40, 0.4, 0.3, 0.4, 0.25);
+      Px.send(sl, this.crimsonDust(), this.getX(), this.getY() + 0.6, this.getZ(), 30, 0.8, 0.6, 0.8, 0.0);
 
       for (Entity e : this.enemiesWithin(4.5)) {
          Vec3 out = flat(e.position().subtract(this.position()));
@@ -280,7 +293,7 @@ public class LDragoEntity extends BeybladeEntity {
    @Override
    protected void tickBuff() {
       if (this.tickCount % 4 == 0) {
-         Px.send((ServerLevel)this.level(), ParticleTypes.FLAME, this.getX(), this.getY() + 0.3, this.getZ(), 2, 0.3, 0.1, 0.3, 0.02);
+         Px.send((ServerLevel)this.level(), this.flameParticle(), this.getX(), this.getY() + 0.3, this.getZ(), 2, 0.3, 0.1, 0.3, 0.02);
       }
    }
 
@@ -453,7 +466,7 @@ public class LDragoEntity extends BeybladeEntity {
             to = to.normalize().scale(1.3);
          }
          this.setDeltaMovement(to.x, v.y, to.z);
-         Px.send(sl, ParticleTypes.FLAME, this.getX(), this.getY() + 0.15, this.getZ(), 4, 0.15, 0.05, 0.15, 0.01);
+         Px.send(sl, this.flameParticle(), this.getX(), this.getY() + 0.15, this.getZ(), 4, 0.15, 0.05, 0.15, 0.01);
          WorldImpact.field(sl, this.position(), 1.0, WorldImpact.Style.FIRE, 1);
          if (t == SD_ERUPT) {
             // the ring bursts into a wall of flames
@@ -504,7 +517,7 @@ public class LDragoEntity extends BeybladeEntity {
             to = to.normalize().scale(0.7);
          }
          this.setDeltaMovement(to.x, this.getDeltaMovement().y, to.z);
-         Px.send(sl, ParticleTypes.FLAME, this.getX(), this.getY() + 0.3, this.getZ(), 3, 0.4, 0.4, 0.4, 0.02);
+         Px.send(sl, this.flameParticle(), this.getX(), this.getY() + 0.3, this.getZ(), 3, 0.4, 0.4, 0.4, 0.02);
          return true;
       }
       if (t == SD_DIVE) {
@@ -521,7 +534,7 @@ public class LDragoEntity extends BeybladeEntity {
          Vec3 dir = dist < 1.0E-3 ? new Vec3(0.0, -1.0, 0.0) : d.scale(1.0 / dist);
          // slow at first, then faster and faster, like the anime
          this.setDeltaMovement(dir.scale(Math.min(Math.min(1.5, 0.35 + (t - SD_DIVE) * 0.085), Math.max(0.6, dist))));
-         Px.send(sl, ParticleTypes.FLAME, this.getX(), this.getY() + 0.4, this.getZ(), 8, 0.5, 0.5, 0.5, 0.05);
+         Px.send(sl, this.flameParticle(), this.getX(), this.getY() + 0.4, this.getZ(), 8, 0.5, 0.5, 0.5, 0.05);
          Px.send(sl, ParticleTypes.LAVA, this.getX(), this.getY() + 0.4, this.getZ(), 1, 0.2, 0.2, 0.2, 0.0);
          boolean hit = this.target != null && this.target.isAlive() && dist < 1.7;
          if (hit || (t > SD_DIVE + 3 && (this.onGround() || this.verticalCollision || this.horizontalCollision)) || t > SD_DIVE + 36) {
@@ -569,7 +582,7 @@ public class LDragoEntity extends BeybladeEntity {
          ServerLevel sl = (ServerLevel)this.level();
          Px.send(sl, ParticleTypes.SWEEP_ATTACK, this.target.getX(), this.target.getY() + 0.5, this.target.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
          Px.send(sl, ParticleTypes.CRIT, this.target.getX(), this.target.getY() + 0.5, this.target.getZ(), 12, 0.2, 0.2, 0.2, 0.5);
-         Px.send(sl, CRIMSON, this.target.getX(), this.target.getY() + 0.5, this.target.getZ(), 10, 0.3, 0.3, 0.3, 0.0);
+         Px.send(sl, this.crimsonDust(), this.target.getX(), this.target.getY() + 0.5, this.target.getZ(), 10, 0.3, 0.3, 0.3, 0.0);
          this.level().broadcastEntityEvent(this, (byte)(upper ? 72 : 70));
       }
    }
@@ -579,13 +592,13 @@ public class LDragoEntity extends BeybladeEntity {
       this.play((SoundEvent)ModSounds.METEOR_IMPACT.get(), 3.0F, 1.0F);
       this.level().broadcastEntityEvent(this, (byte)65);
       Px.send(sl, ParticleTypes.LAVA, this.getX(), this.getY() + 0.3, this.getZ(), 30, 2.0, 0.3, 2.0, 0.0);
-      Px.send(sl, CRIMSON, this.getX(), this.getY() + 0.5, this.getZ(), 40, 2.5, 0.5, 2.5, 0.0);
+      Px.send(sl, this.crimsonDust(), this.getX(), this.getY() + 0.5, this.getZ(), 40, 2.5, 0.5, 2.5, 0.0);
 
       for (int i = 0; i < 60; i++) {
          double a = (double)i / 60.0 * Math.PI * 2.0;
          Px.send(
             sl,
-            ParticleTypes.FLAME,
+            this.flameParticle(),
             this.getX() + Math.cos(a),
             this.getY() + 0.15,
             this.getZ() + Math.sin(a),
@@ -629,7 +642,7 @@ public class LDragoEntity extends BeybladeEntity {
             for (int k = 0; k < 12; k++) {
                Px.add(
                   this.level(),
-                  EMBER,
+                  this.emberDust(),
                   at.getX(),
                   at.getY() + 0.5,
                   at.getZ(),
@@ -666,9 +679,9 @@ public class LDragoEntity extends BeybladeEntity {
    @Override
    protected void clientBuffParticles(Level lv) {
       double a = this.random.nextDouble() * Math.PI * 2.0;
-      Px.add(lv, ParticleTypes.FLAME, this.getX() + Math.cos(a) * 0.45, this.getY() + 0.25, this.getZ() + Math.sin(a) * 0.45, 0.0, 0.05, 0.0);
+      Px.add(lv, this.flameParticle(), this.getX() + Math.cos(a) * 0.45, this.getY() + 0.25, this.getZ() + Math.sin(a) * 0.45, 0.0, 0.05, 0.0);
       if (this.random.nextInt(2) == 0) {
-         Px.add(lv, CRIMSON, this.getX() + Math.cos(a + 1.0) * 0.6, this.getY() + 0.5, this.getZ() + Math.sin(a + 1.0) * 0.6, 0.0, 0.04, 0.0);
+         Px.add(lv, this.crimsonDust(), this.getX() + Math.cos(a + 1.0) * 0.6, this.getY() + 0.5, this.getZ() + Math.sin(a + 1.0) * 0.6, 0.0, 0.04, 0.0);
       }
    }
 
@@ -683,7 +696,7 @@ public class LDragoEntity extends BeybladeEntity {
                double z = this.getZ() + Math.sin(a) * r;
                Px.add(
                   lv,
-                  i % 2 == 0 ? SHADOW : CRIMSON,
+                  i % 2 == 0 ? SHADOW : this.crimsonDust(),
                   x,
                   this.getY() + 0.1,
                   z,
@@ -698,7 +711,7 @@ public class LDragoEntity extends BeybladeEntity {
                   double f = this.random.nextDouble();
                   Px.add(
                      lv,
-                     CRIMSON,
+                     this.crimsonDust(),
                      Mth.lerp(f, e.getX(), this.getX()),
                      Mth.lerp(f, e.getY() + 0.5, this.getY() + 0.4),
                      Mth.lerp(f, e.getZ(), this.getZ()),
@@ -715,7 +728,7 @@ public class LDragoEntity extends BeybladeEntity {
                for (int i = 0; i < 3; i++) {
                   Px.add(
                      lv,
-                     (ParticleOptions)(i == 0 ? ParticleTypes.FLAME : EMBER),
+                     (ParticleOptions)(i == 0 ? this.flameParticle() : this.emberDust()),
                      this.getX() + (this.random.nextDouble() - 0.5) * 8.0,
                      this.getY() + (this.random.nextDouble() - 0.3) * 8.0,
                      this.getZ() + (this.random.nextDouble() - 0.5) * 8.0,
@@ -726,7 +739,7 @@ public class LDragoEntity extends BeybladeEntity {
                }
             } else if (at >= SD_DIVE && this.getY() - this.yo < -0.2) {
                for (int i = 0; i < 4; i++) {
-                  Px.add(lv, ParticleTypes.FLAME, this.getX() + (this.random.nextDouble() - 0.5) * 0.8, this.getY() + 0.4, this.getZ() + (this.random.nextDouble() - 0.5) * 0.8, 0.0, 0.25, 0.0);
+                  Px.add(lv, this.flameParticle(), this.getX() + (this.random.nextDouble() - 0.5) * 0.8, this.getY() + 0.4, this.getZ() + (this.random.nextDouble() - 0.5) * 0.8, 0.0, 0.25, 0.0);
                }
             }
             break;
@@ -742,7 +755,7 @@ public class LDragoEntity extends BeybladeEntity {
             if (at < 20.0F) {
                Px.add(
                   lv,
-                  EMBER,
+                  this.emberDust(),
                   this.getX() + (this.random.nextDouble() - 0.5) * 2.0,
                   this.getY() + 0.4 + this.random.nextDouble(),
                   this.getZ() + (this.random.nextDouble() - 0.5) * 2.0,
@@ -760,7 +773,7 @@ public class LDragoEntity extends BeybladeEntity {
                   Vec3 v = dir.add(j).scale(sp);
                   Px.add(
                      lv,
-                     i % 3 == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME,
+                     i % 3 == 0 ? ParticleTypes.SMALL_FLAME : this.flameParticle(),
                      from.x + dir.x * 0.8,
                      from.y + dir.y * 0.8,
                      from.z + dir.z * 0.8,

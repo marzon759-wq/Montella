@@ -38,6 +38,7 @@ public final class ClientSetup {
    public static void registerRenderers(RegisterRenderers event) {
       event.registerEntityRenderer((EntityType)ModEntities.LIBRA.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);
       event.registerEntityRenderer((EntityType)ModEntities.LDRAGO.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);
+      event.registerEntityRenderer((EntityType)ModEntities.LIGHTNING.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);
       event.registerEntityRenderer((EntityType)ModEntities.LEONE.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);
       event.registerEntityRenderer((EntityType)ModEntities.EAGLE.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);
       event.registerEntityRenderer((EntityType)ModEntities.PEGASUS.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);

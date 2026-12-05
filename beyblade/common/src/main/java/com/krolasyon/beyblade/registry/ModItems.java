@@ -43,6 +43,15 @@ public final class ModItems {
    public static final RegistryObject<Item> LDRAGO_LAUNCHER = ITEMS.register(
       "ldrago_launcher", () -> new LauncherItem(new Properties().stacksTo(1).rarity(Rarity.RARE), LDRAGO, ModEntities.LDRAGO)
    );
+   public static final RegistryObject<Item> LIGHTNING = ITEMS.register(
+      "lightning_ldrago", () -> new LibraItem(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant(), "lightning")
+   );
+   public static final RegistryObject<Item> LIGHTNING_LAUNCHER = ITEMS.register(
+      "lightning_launcher", () -> new LauncherItem(new Properties().stacksTo(1).rarity(Rarity.RARE), LIGHTNING, ModEntities.LIGHTNING)
+   );
+   public static final RegistryObject<Item> RIVAL_LIGHTNING = ITEMS.register(
+      "rival_lightning", () -> new RivalLibraItem(new Properties().stacksTo(16).rarity(Rarity.UNCOMMON), ModEntities.LIGHTNING)
+   );
    public static final RegistryObject<Item> RIVAL_LDRAGO = ITEMS.register(
       "rival_ldrago", () -> new RivalLibraItem(new Properties().stacksTo(16).rarity(Rarity.UNCOMMON), ModEntities.LDRAGO)
    );
@@ -157,6 +166,9 @@ public final class ModItems {
                   output.accept((ItemLike)LDRAGO.get());
                   output.accept((ItemLike)LDRAGO_LAUNCHER.get());
                   output.accept((ItemLike)RIVAL_LDRAGO.get());
+                  output.accept((ItemLike)LIGHTNING.get());
+                  output.accept((ItemLike)LIGHTNING_LAUNCHER.get());
+                  output.accept((ItemLike)RIVAL_LIGHTNING.get());
                   output.accept((ItemLike)LEONE.get());
                   output.accept((ItemLike)LEONE_LAUNCHER.get());
                   output.accept((ItemLike)RIVAL_LEONE.get());

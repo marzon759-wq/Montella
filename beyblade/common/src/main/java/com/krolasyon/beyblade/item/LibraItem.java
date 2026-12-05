@@ -54,6 +54,7 @@ public class LibraItem extends com.krolasyon.beyblade.compat.BeyItem {
 
          return switch (var1) {
             case "ldrago" -> (EntityType)ModEntities.LDRAGO.get();
+            case "lightning" -> (EntityType)ModEntities.LIGHTNING.get();
             case "leone" -> (EntityType)ModEntities.LEONE.get();
             case "eagle" -> (EntityType)ModEntities.EAGLE.get();
             case "pegasus" -> (EntityType)ModEntities.PEGASUS.get();
@@ -96,6 +97,7 @@ public class LibraItem extends com.krolasyon.beyblade.compat.BeyItem {
 
          ChatFormatting col = switch (ab) {
             case "ldrago" -> ChatFormatting.RED;
+            case "lightning" -> ChatFormatting.DARK_PURPLE;
             case "eagle" -> ChatFormatting.LIGHT_PURPLE;
             case "pegasus" -> ChatFormatting.AQUA;
             case "tempo" -> ChatFormatting.WHITE;

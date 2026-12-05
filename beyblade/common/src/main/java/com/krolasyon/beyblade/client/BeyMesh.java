@@ -24,6 +24,8 @@ import org.joml.Matrix4f;
 public final class BeyMesh {
    public static final BeyMesh LIBRA = new BeyMesh("libra", 1.3F, 1.46F, 1.0222223F);
    public static final BeyMesh LDRAGO = new BeyMesh("ldrago", 0.98F, 1.18F, 1.1072464F);
+   /** Lightning L-Drago 100HF: the same Lightning top view and wheel, its own blue 100 track and HF bottom. */
+   public static final BeyMesh LIGHTNING = new BeyMesh("lightning", "ldrago", 0.98F, 1.18F, 1.1072464F);
    public static final BeyMesh LEONE = new BeyMesh("leone", 1.27F, 1.48F, 1.0552148F);
    public static final BeyMesh EAGLE = new BeyMesh("eagle", 1.27F, 1.48F, 1.0434783F);
    public static final BeyMesh PEGASUS = new BeyMesh("pegasus", 1.03F, 1.24F, 1.0484581F);
@@ -107,6 +109,7 @@ public final class BeyMesh {
             case "beffal" -> BEFFAL;
             case "eagle" -> EAGLE;
             case "ldrago" -> LDRAGO;
+            case "lightning" -> LIGHTNING;
             case "leone" -> LEONE;
             default -> LIBRA;
          };

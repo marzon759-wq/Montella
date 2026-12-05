@@ -28,6 +28,7 @@ public final class SpecialClashFx {
 
          return switch (c) {
             case "ldrago" -> new float[]{1.0F, 0.15F, 0.25F};
+            case "lightning" -> new float[]{0.6F, 0.15F, 1.0F};
             case "leone" -> new float[]{0.35F, 1.0F, 0.5F};
             case "eagle" -> new float[]{0.7F, 0.45F, 1.0F};
             case "pegasus" -> new float[]{0.35F, 0.7F, 1.0F};

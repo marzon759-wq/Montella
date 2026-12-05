@@ -51,6 +51,7 @@ public class LibraHud {
             boolean variares = bey.kindId().equals("variares");
             boolean beffal = bey.kindId().equals("beffal");
             boolean drago = bey.kindId().equals("ldrago");
+            boolean lightning = bey.kindId().equals("lightning");
             boolean leone = bey.kindId().equals("leone");
             boolean eagle = bey.kindId().equals("eagle");
             boolean pegasus = bey.kindId().equals("pegasus");
@@ -61,6 +62,8 @@ public class LibraHud {
                g.blit(V.rl("librabeyblade", "textures/item/beffal_icon.png"), x, y, 0.0F, 0.0F, 24, 24, 24, 24);
             } else if (variares) {
                g.blit(V.rl("librabeyblade", "textures/item/variares_icon.png"), x, y, 0.0F, 0.0F, 24, 24, 24, 24);
+            } else if (lightning) {
+               g.blit(V.rl("librabeyblade", "textures/item/lightning_icon.png"), x, y, 0.0F, 0.0F, 24, 24, 24, 24);
             } else if (tempo) {
                g.blit(V.rl("librabeyblade", "textures/item/tempo_icon.png"), x, y, 0.0F, 0.0F, 24, 24, 24, 24);
             } else {

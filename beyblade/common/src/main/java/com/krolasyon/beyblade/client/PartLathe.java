@@ -29,6 +29,7 @@ public final class PartLathe {
    public static int[] stockColors(String kind) {
       return switch (kind) {
          case "ldrago" -> new int[]{0x3C3E9E, 0x6A6FD8};
+         case "lightning" -> new int[]{0x2450C8, 0x7FA0F0};
          case "pegasus" -> new int[]{0x2F78D8, 0xD3283A};
          case "leone" -> new int[]{0x2E8C46, 0xF0F0E8};
          case "eagle" -> new int[]{0x7A45B8, 0xF0E6FA};
@@ -391,6 +392,9 @@ public final class PartLathe {
          // the ring, from inside the wheel (no seam left under it) down to the ring
          case "ldrago" -> new Pt[]{c(0, 11), c(8.6F, 11), c(8.6F, 4.8F), n(8.6F, 4.8F, false, 8, 0.07F), n(8.6F, 3.6F, true, 8, 0.07F), c(6.0F, 1.2F),
             c(5.4F, 0), c(0, 0)};
+         // 100: a short clear blue post under the wheel, a thin flange at its foot
+         case "lightning" -> new Pt[]{a(0, 8), h(4.8F, 8, true), h(4.8F, 7.2F, true), c(4.4F, 7.0F), c(4.4F, 1.6F), a(5.6F, 1.4F), a(5.6F, 0.4F),
+            c(4.6F, 0), c(0, 0)};
          // 145: a tall post with a ring flange
          case "leone", "variares" -> new Pt[]{a(0, 8), h(5.4F, 8, true), h(5.4F, 7.2F, true), c(4.2F, 7.2F), c(4.2F, 5.2F), a(6.2F, 5.2F), a(6.4F, 4.7F),
             a(6.2F, 4.2F), c(4.2F, 4.2F), c(4.2F, 0), c(0, 0)};
@@ -413,6 +417,9 @@ public final class PartLathe {
          // a body closing onto the track's foot, then a red sharp (like Libra's ES)
          case "ldrago" -> new Pt[]{c(0, 6), c(5.4F, 6), c(5.2F, 3.4F), c(4.4F, 3.3F), c(4.4F, 2.2F), a(3.0F, 2.2F), a(1.5F, 1.0F), a(0.5F, 0.2F),
             a(0, 0)};
+         // HF: navy body, a wide flat foot with the hole in its middle
+         case "lightning" -> new Pt[]{c(0, 6), c(5.4F, 6), c(5.2F, 3.6F), c(4.6F, 3.4F), c(4.4F, 1.8F), a(4.6F, 1.6F), a(4.6F, 0.3F), a(4.2F, 0),
+            a(1.8F, 0), a(1.6F, 0.9F), a(0, 0.9F)};
          // WB: wide ball
          case "leone", "variares" -> new Pt[]{c(0, 6), c(6.0F, 6), c(6.0F, 4.9F), c(7.2F, 4.6F), c(7.0F, 3.4F), c(6.3F, 2.3F), c(5.0F, 1.2F),
             a(3.2F, 0.4F), a(1.6F, 0.05F), a(0, 0)};
@@ -433,6 +440,7 @@ public final class PartLathe {
       return switch (kind) {
          case "pegasus" -> new int[]{0x3C9BE6, 0x2A6DB0, 0x3C9BE6, 0xD32A3A};
          case "ldrago" -> new int[]{0x3C3E9E, 0xB8262E, 0x2E3080, 0xC8303A};
+         case "lightning" -> new int[]{0x2450C8, 0x86A8F4, 0x1E3A8A, 0x3558C8};
          case "leone" -> new int[]{0xC9D6D6, 0xF0F2F2, 0x3FAE55, 0x2C7E3D};
          case "variares" -> new int[]{0xB53A2E, 0xEDE3D0, 0xEDE3D0, 0xC9B898};
          case "eagle" -> new int[]{0x7A45B8, 0xD9C8F0, 0x7A45B8, 0xD9C8F0};
