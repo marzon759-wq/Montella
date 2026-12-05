@@ -15,10 +15,10 @@ public final class PartLathe {
    private static final int SEG = 36;
    private static final float PER_TENTH_MM = 0.0034482758F;
    /**
-    * Radial scale of every profile. Real Metal Fight tracks and bottoms are about half as wide as the wheel (a
-    * 145 track is ~20 mm across under a ~43 mm wheel); the profiles below were drawn too thin.
+    * Radial scale of every profile. Like the toys, the track and the bottom are narrow, about half as wide as the
+    * wheel, so the wheel overhangs them.
     */
-   private static final float WIDE_PARTS = 1.38F;
+   private static final float WIDE_PARTS = 0.9F;
    private static float WIDE = WIDE_PARTS;
    private static float alpha = 1.0F;
    /** Colour of the colour override (0 = use the part's own colours). */
