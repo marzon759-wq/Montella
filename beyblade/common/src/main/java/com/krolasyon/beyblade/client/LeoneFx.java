@@ -46,7 +46,7 @@ public final class LeoneFx {
       float a = Mth.clamp(strength, 0.0F, 1.0F);
       if (GeoSpirit.lionReady()) {
          // the 3D lion (GeckoLib), running and roaring
-         GeoSpirit.lion(buf, pose, cam, x, y - size * 0.1F, z, size, a, (float)(net.minecraft.Util.getMillis() % 3600000L) / 50.0F);
+         GeoSpirit.lion(buf, pose, cam, x, y - size * 0.25F, z, size, a, (float)(net.minecraft.Util.getMillis() % 3600000L) / 50.0F);
          return;
       }
       if (!(a <= 0.01F) && !(size <= 0.01F)) {

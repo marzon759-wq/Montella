@@ -35,6 +35,8 @@ public final class GeoSpirit {
    public static final ResourceLocation LION_TEX = V.rl("librabeyblade", "textures/entity/leone_lion.png");
    private static final int LIGHT = 15728880;
    private static final float PX = 1.0F / 16.0F;
+   /** Test only: both spirits drawn still over the stadium centre for close-up screenshots. */
+   public static boolean preview;
 
    private GeoSpirit() {
    }
@@ -131,13 +133,13 @@ public final class GeoSpirit {
       }
       VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(PEGASUS_TEX));
       pose.pushPose();
-      pose.translate(x, y, z);
+      pose.translate(x, y + size / 4.4F * 0.6F, z);
       face(pose, cam, flip, size / 4.4F);
       float a = Mth.clamp(alpha, 0.0F, 1.0F);
       drawPegasus(pose, t, (b, p) -> cubes(b, p, vc, 1.0F, 1.0F, 1.0F, 0.92F * a));
       // the blue glow around it
-      pose.scale(1.07F, 1.05F, 1.05F);
-      drawPegasus(pose, t, (b, p) -> cubes(b, p, vc, 0.45F, 0.75F, 1.0F, 0.28F * a));
+      pose.scale(1.05F, 1.04F, 1.04F);
+      drawPegasus(pose, t, (b, p) -> cubes(b, p, vc, 0.45F, 0.75F, 1.0F, 0.2F * a));
       pose.popPose();
    }
 
@@ -212,13 +214,14 @@ public final class GeoSpirit {
       }
       VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucentEmissive(LION_TEX));
       pose.pushPose();
-      pose.translate(x, y, z);
+      // the point given is where its paws touch: the body stands above it
+      pose.translate(x, y + size / 3.0F * 1.05F, z);
       face(pose, cam, false, size / 3.0F);
       float a = Mth.clamp(alpha, 0.0F, 1.0F);
       drawLion(pose, t, (b, p) -> cubes(b, p, vc, 1.0F, 1.0F, 1.0F, 0.95F * a));
       // the green aura
-      pose.scale(1.08F, 1.06F, 1.06F);
-      drawLion(pose, t, (b, p) -> cubes(b, p, vc, 0.35F, 1.0F, 0.4F, 0.3F * a));
+      pose.scale(1.05F, 1.04F, 1.04F);
+      drawLion(pose, t, (b, p) -> cubes(b, p, vc, 0.35F, 1.0F, 0.4F, 0.16F * a));
       pose.popPose();
    }
 
