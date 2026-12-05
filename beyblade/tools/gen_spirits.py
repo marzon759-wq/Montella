@@ -103,9 +103,15 @@ def texture(name, pal, seed):
     strand(FEATHER, pal['feather_root'], pal['feather_mid'], pal['feather_tip'], 7.0, pal['feathers'])
     x, y, w, h = grid(HARD)
     put(HARD, mix(pal['hard'], pal['hard_dark'], y / h))
+    # the eye: a dark pupil in a bright coloured iris, a dark rim and a white glint, so it reads on any coat
     x, y, w, h = grid(EYE)
-    d = np.hypot(x - 2, y - 2) / 2
-    put(EYE, mix((1, 1, 1), pal['eye'], d))
+    d = np.hypot(x - 2, (y - 2) * 0.9) / 2
+    c = mix(pal['eye'], pal['eye_dark'], np.clip((d - 0.15) / 0.75, 0, 1))
+    c = np.where((d < 0.32)[..., None], np.array(pal['pupil'], dtype=np.float32), c)
+    c = np.where((d > 0.88)[..., None], np.array(pal['eye_rim'], dtype=np.float32), c)
+    glint = np.hypot(x - 1.35, y - 1.3) < 0.42
+    c = np.where(glint[..., None], np.array([1.0, 1.0, 1.0], dtype=np.float32), c)
+    put(EYE, c)
     x, y, w, h = grid(TOOTH)
     put(TOOTH, mix((1.0, 0.99, 0.94), (0.92, 0.85, 0.7), y / h))
     x, y, w, h = grid(MOUTH)
@@ -215,7 +221,9 @@ def peg_head():
     c.append(cube([-2.0, hy - 2.0, hz + 4.3], [4.0, 4.0, 5.2], SKIN, pivot=piv, rot=[nod, 0, 0]))
     c.append(cube([-2.2, hy - 2.4, hz + 8.8], [4.4, 3.6, 1.8], NOSE, pivot=piv, rot=[nod, 0, 0]))
     for sd in (-1, 1):
-        c.append(cube([sd * 2.55 - 0.3, hy + 0.5, hz + 1.8], [0.6, 1.3, 1.7], EYE, pivot=piv, rot=[nod, 0, 0], inflate=0.05))
+        c.append(cube([sd * 2.6 - 0.4, hy + 0.3, hz + 1.3], [0.8, 1.8, 2.1], EYE, pivot=piv, rot=[nod, 0, 0]))
+        # brow over the eye
+        c.append(cube([sd * 2.55 - 0.45, hy + 2.1, hz + 1.0], [0.9, 0.6, 2.6], SKIN, pivot=piv, rot=[nod, 0, 0]))
         c.append(cube([sd * 1.6 - 0.7, hy + 2.6, hz - 0.8], [1.4, 3.4, 1.4], SKIN, pivot=[sd * 1.6, hy + 2.8, hz - 0.1], rot=[nod - 30, 0, sd * -12]))
     # forelock
     c.append(strand([0, hy + 3.0, hz + 0.5], 5, 2.4, -150 + nod, 0, roll=0))
@@ -311,7 +319,8 @@ def lion_head():
         cube([-3.6, 2.8, 0.5], [7.2, 1.8, 2.4], SKIN),   # heavy brow
     ]
     for sd in (-1, 1):
-        c.append(cube([sd * 2.2 - 0.9, 1.4, 4.6], [1.8, 1.0, 0.6], EYE, inflate=0.05))
+        c.append(cube([sd * 2.3 - 1.25, 1.9, 5.9], [2.5, 1.9, 0.8], EYE))
+        c.append(cube([sd * 2.3 - 1.5, 3.7, 5.5], [3.0, 1.0, 1.5], SKIN, pivot=[sd * 2.3, 4.2, 6.2], rot=[0, 0, sd * -12]))
         c.append(cube([sd * 3.1 - 1.0, 3.6, -0.6], [2.0, 2.2, 1.0], SKIN, pivot=[sd * 3.1, 4, 0], rot=[-10, 0, sd * -20]))
         # upper fangs
         c.append(cube([sd * 2.0 - 0.4, -5.2, 8.4], [0.8, 2.2, 0.8], TOOTH))
@@ -410,13 +419,15 @@ PEGASUS = {
     'skin': (0.9, 0.96, 1.0), 'skin_dark': (0.48, 0.7, 1.0), 'pale': (1.0, 1.0, 1.0), 'glow': (0.6, 0.85, 1.0),
     'hair_root': (1.0, 1.0, 1.0), 'hair_mid': (0.7, 0.88, 1.0), 'hair_tip': (0.3, 0.6, 1.0),
     'feather_root': (1.0, 1.0, 1.0), 'feather_mid': (0.85, 0.94, 1.0), 'feather_tip': (0.45, 0.72, 1.0), 'feathers': True,
-    'hard': (0.8, 0.9, 1.0), 'hard_dark': (0.5, 0.65, 0.9), 'eye': (0.6, 0.85, 1.0), 'nose': (0.7, 0.82, 1.0),
+    'hard': (0.8, 0.9, 1.0), 'hard_dark': (0.5, 0.65, 0.9), 'nose': (0.7, 0.82, 1.0),
+    'eye': (0.2, 0.55, 1.0), 'eye_dark': (0.05, 0.2, 0.7), 'pupil': (0.02, 0.04, 0.15), 'eye_rim': (0.1, 0.15, 0.35),
 }
 LEONE = {
     'skin': (1.0, 0.86, 0.3), 'skin_dark': (0.88, 0.55, 0.08), 'pale': (1.0, 0.96, 0.7), 'glow': (1.0, 0.95, 0.6),
     'hair_root': (0.95, 0.6, 0.1), 'hair_mid': (1.0, 0.78, 0.2), 'hair_tip': (1.0, 0.92, 0.5),
     'feather_root': (1.0, 0.85, 0.3), 'feather_mid': (1.0, 0.75, 0.2), 'feather_tip': (0.9, 0.55, 0.1), 'feathers': False,
-    'hard': (1.0, 0.97, 0.88), 'hard_dark': (0.8, 0.72, 0.55), 'eye': (0.55, 1.0, 0.5), 'nose': (0.45, 0.25, 0.12),
+    'hard': (1.0, 0.97, 0.88), 'hard_dark': (0.8, 0.72, 0.55), 'nose': (0.45, 0.25, 0.12),
+    'eye': (0.6, 1.0, 0.3), 'eye_dark': (0.2, 0.6, 0.1), 'pupil': (0.05, 0.08, 0.02), 'eye_rim': (0.3, 0.15, 0.05),
 }
 
 

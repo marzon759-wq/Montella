@@ -220,7 +220,7 @@ public final class AutoTest {
          "summon librabeyblade:stadium 0.5 -60 -14.5");
       this.wait(80, null);
       String[][] views = {{"tp @a 0.5 -59.2 -9.0 180 2", "pv_front"}, {"tp @a 5.5 -59.2 -12.0 112 2", "pv_side"}, {"tp @a -4.5 -58.4 -10.5 -130 14", "pv_left"},
-         {"tp @a 0.5 -58.6 -20.5 0 8", "pv_back"}};
+         {"tp @a 0.5 -58.6 -20.5 0 8", "pv_back"}, {"tp @a -1.0 -58.9 -11.6 180 6", "pv_face_peg"}, {"tp @a 2.0 -59.6 -11.9 180 4", "pv_face_lion"}};
       for (String[] v : views) {
          this.cmd(30, null, v[0]);
          this.wait(6, v[1] + "_a");
