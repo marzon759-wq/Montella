@@ -4,7 +4,6 @@ set -e
 cd "$(dirname "$0")/.."
 python3 tools/gen_geo.py
 python3 tools/gen_parts.py
-python3 tools/gen_bottoms.py
 python3 tools/gen_data121.py
 mkdir -p dist
 for v in 1.20.1 1.21.1; do

@@ -295,16 +295,13 @@ public final class BeyMesh {
       this.split();
       float wb = this.wheelBottom + this.stockDrop();
       BeyPart tip = lo.get(PartType.TIP);
-      String tipId = tip == null ? "" : tip.id();
-      if (tip != null && GeoParts.ready(this.kind, tipId)) {
-         // the GeckoLib models of the toys' stock parts
+      if (tip != null) {
+         // the bey's own stock track and bottom, after the box photos
          float tipTop = PartLathe.tipTop(tip.tip());
-         if (track) {
-            GeoParts.renderTrack(pose, buffers, light, overlay, this.kind, tipTop, wb);
-         } else {
-            GeoParts.renderTip(pose, buffers, light, overlay, this.kind, tipId, tipTop);
+         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(PLAIN));
+         if (PartLathe.renderKind(pose, vc, light, overlay, this.kind, track, track ? tipTop : 0.0F, track ? wb : tipTop)) {
+            return;
          }
-         return;
       }
       float k = wb / Math.max(0.1F, PartLathe.wheelBottom(lo));
       pose.pushPose();

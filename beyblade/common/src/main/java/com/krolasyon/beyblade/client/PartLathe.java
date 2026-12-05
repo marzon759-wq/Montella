@@ -346,6 +346,142 @@ public final class PartLathe {
       return p;
    }
 
+   // ---------------------------------------------------------------- the toys' own stock parts, after the box photos
+   /** One profile point in model pixels: radius (16 px = the wheel's radius) and height (track 8 px, bottom 6 px). */
+   private static final class Pt {
+      final float r;
+      final float y;
+      final boolean acc;
+      final int lobes;
+      final float amp;
+
+      Pt(float r, float y, boolean acc, int lobes, float amp) {
+         this.r = r;
+         this.y = y;
+         this.acc = acc;
+         this.lobes = lobes;
+         this.amp = amp;
+      }
+   }
+
+   private static Pt c(float r, float y) {
+      return new Pt(r, y, false, 0, 0.0F);
+   }
+
+   private static Pt a(float r, float y) {
+      return new Pt(r, y, true, 0, 0.0F);
+   }
+
+   /** Hexagon corner radius r. */
+   private static Pt h(float r, float y, boolean acc) {
+      return new Pt(r, y, acc, -6, 0.0F);
+   }
+
+   private static Pt n(float r, float y, boolean acc, int lobes, float amp) {
+      return new Pt(r, y, acc, lobes, amp);
+   }
+
+   /** The stock track of a bey (null: the plain hexagonal block). */
+   private static Pt[] kindTrack(String kind) {
+      return switch (kind) {
+         // 105 inside a light blue hexagonal block, a groove round it and the nut on top
+         case "pegasus" -> new Pt[]{a(0, 8), h(4.6F, 8, true), h(4.6F, 7.2F, true), h(7.2F, 7.2F, false), h(7.2F, 4.1F, false), h(6.8F, 4.0F, true),
+            h(6.8F, 3.5F, true), h(7.2F, 3.4F, false), h(7.2F, 0.2F, false), h(6.8F, 0, false), c(0, 0)};
+         // the hexagonal nut with the bolt hole, on a round collar
+         case "ldrago" -> new Pt[]{a(0, 7.6F), a(1.6F, 7.6F), a(1.6F, 8), h(5.0F, 8, true), h(5.6F, 7.6F, false), h(5.6F, 4.0F, false), c(6.4F, 4.0F),
+            c(6.4F, 0), c(0, 0)};
+         // 145: a tall post with a ring flange
+         case "leone", "variares" -> new Pt[]{a(0, 8), h(5.4F, 8, true), h(5.4F, 7.2F, true), c(4.2F, 7.2F), c(4.2F, 5.2F), a(6.2F, 5.2F), a(6.4F, 4.7F),
+            a(6.2F, 4.2F), c(4.2F, 4.2F), c(4.2F, 0), c(0, 0)};
+         case "eagle", "tempo" -> new Pt[]{a(0, 8), h(5.4F, 8, true), h(5.4F, 7.2F, true), c(4.2F, 7.2F), c(4.2F, 5.0F), a(6.4F, 5.0F), a(6.4F, 4.0F),
+            c(4.2F, 4.0F), c(4.2F, 0), c(0, 0)};
+         case "beffal" -> new Pt[]{a(0, 8), h(5.4F, 8, true), h(5.4F, 7.2F, true), c(4.2F, 7.2F), c(4.2F, 0), c(0, 0)};
+         // T125: smoke hub, the wide tornado ring with its swirl
+         case "libra" -> new Pt[]{a(0, 8), h(5.2F, 8, true), h(5.2F, 7.0F, true), c(4.4F, 7.0F), c(4.4F, 4.9F), n(8.6F, 4.6F, false, 8, 0.07F),
+            n(8.6F, 3.6F, true, 8, 0.07F), c(5.6F, 1.0F), c(4.4F, 1.0F), c(4.4F, 0), c(0, 0)};
+         default -> null;
+      };
+   }
+
+   /** The stock bottom of a bey (null: the plain hexagonal foot and the tip's own shape). */
+   private static Pt[] kindTip(String kind) {
+      return switch (kind) {
+         // RF: the hexagon closing onto a short neck and a wide red rubber flat
+         case "pegasus" -> new Pt[]{c(0, 6), h(7.2F, 6, false), h(7.2F, 4.6F, false), c(5.4F, 4.4F), c(5.4F, 2.6F), a(4.8F, 2.6F), a(4.8F, 0.7F),
+            a(3.9F, 0.1F), a(0, 0)};
+         // HF: notched round body tapering to a flat
+         case "ldrago" -> new Pt[]{c(0, 6), n(7.0F, 6, false, 8, 0.05F), n(7.0F, 3.0F, false, 8, 0.05F), c(6.6F, 3.0F), c(4.8F, 1.0F), a(4.4F, 1.0F),
+            a(4.4F, 0), a(0, 0)};
+         // WB: wide ball
+         case "leone", "variares" -> new Pt[]{c(0, 6), c(6.0F, 6), c(6.0F, 4.9F), c(7.2F, 4.6F), c(7.0F, 3.4F), c(6.3F, 2.3F), c(5.0F, 1.2F),
+            a(3.2F, 0.4F), a(1.6F, 0.05F), a(0, 0)};
+         // WD / EWD: wide flat disc with a sharp centre
+         case "eagle", "tempo" -> new Pt[]{c(0, 6), c(5.2F, 6), c(5.2F, 4.4F), a(7.6F, 4.4F), a(7.6F, 3.0F), c(6.0F, 3.0F), c(3.0F, 0.8F),
+            a(1.0F, 0.6F), a(0.3F, 0), a(0, 0)};
+         case "beffal" -> new Pt[]{c(0, 6), c(5.2F, 6), c(5.2F, 4.4F), a(8.2F, 4.4F), a(8.2F, 3.0F), c(6.4F, 3.0F), c(3.0F, 0.8F),
+            a(1.0F, 0.6F), a(0.3F, 0), a(0, 0)};
+         // ES: small silver body, pink sharp
+         case "libra" -> new Pt[]{c(0, 6), c(4.6F, 6), c(4.6F, 3.4F), c(3.8F, 3.3F), c(3.8F, 2.2F), a(2.8F, 2.2F), a(1.4F, 1.0F), a(0.5F, 0.2F),
+            a(0, 0)};
+         default -> null;
+      };
+   }
+
+   /** Main and accent colours of a bey's stock track and bottom: {track, track accent, bottom, bottom accent}. */
+   private static int[] kindColors(String kind) {
+      return switch (kind) {
+         case "pegasus" -> new int[]{0x3C9BE6, 0x2A6DB0, 0x3C9BE6, 0xD32A3A};
+         case "ldrago" -> new int[]{0x3C3E9E, 0x26296A, 0x3C3E9E, 0x26296A};
+         case "leone" -> new int[]{0xC9D6D6, 0xF0F2F2, 0x3FAE55, 0x2C7E3D};
+         case "variares" -> new int[]{0xB53A2E, 0xEDE3D0, 0xEDE3D0, 0xC9B898};
+         case "eagle" -> new int[]{0x7A45B8, 0xD9C8F0, 0x7A45B8, 0xD9C8F0};
+         case "tempo" -> new int[]{0x9AA3B0, 0xF0F2F5, 0x9AA3B0, 0xF0F2F5};
+         case "beffal" -> new int[]{0x8A3FB0, 0xF2D8FF, 0x8A3FB0, 0xF2D8FF};
+         case "libra" -> new int[]{0x4E535C, 0x30343A, 0xB9BFC9, 0xE0408C};
+         default -> null;
+      };
+   }
+
+   /**
+    * A bey's own stock track (y0..y1, under the wheel) or bottom (0..y1), smooth on the lathe; false when the bey
+    * has no shape of its own here.
+    */
+   public static boolean renderKind(PoseStack pose, VertexConsumer vc, int light, int overlay, String kind, boolean track, float y0, float y1) {
+      Pt[] pts = track ? kindTrack(kind) : kindTip(kind);
+      int[] cl = kindColors(kind);
+      if (pts == null || cl == null) {
+         return false;
+      }
+      float ph = track ? 8.0F : 6.0F;
+      List<PartLathe.P> p = new ArrayList<>();
+      for (Pt q : pts) {
+         p.add(new PartLathe.P(q.r / 16.0F, y0 + (y1 - y0) * q.y / ph, q.acc, q.lobes, q.amp));
+      }
+      int col = track ? cl[0] : cl[2];
+      int acc = track ? cl[1] : cl[3];
+      WIDE = 1.0F;
+      lathe(pose, vc, light, overlay, p, col, acc);
+      float k = (y1 - y0) / ph;
+      if (track && kind.equals("pegasus")) {
+         // the square lugs on three faces of the block
+         for (int i = 0; i < 3; i++) {
+            box(pose, vc, light, overlay, Math.PI / 6.0 + i * Math.PI * 2.0 / 3.0, 5.6F / 16.0F, 7.7F / 16.0F, y0 + 0.6F * k, y0 + 3.0F * k, 1.6F / 16.0F, col);
+         }
+      } else if (track && kind.equals("beffal")) {
+         // the three upswept wings
+         for (int i = 0; i < 3; i++) {
+            box(pose, vc, light, overlay, i * Math.PI * 2.0 / 3.0, 4.0F / 16.0F, 8.6F / 16.0F, y0 + 5.0F * k, y0 + 6.2F * k, 1.5F / 16.0F, acc);
+         }
+      } else if (!track && kind.equals("ldrago")) {
+         // the notches round the HF body
+         for (int i = 0; i < 4; i++) {
+            box(pose, vc, light, overlay, Math.PI / 4.0 + i * Math.PI / 2.0, 6.2F / 16.0F, 7.5F / 16.0F, y0 + 3.0F * k, y0 + 6.0F * k, 0.7F / 16.0F, acc);
+         }
+      }
+      WIDE = WIDE_PARTS;
+      return true;
+   }
+
    /** Track and bottom in the given colours (the stock parts of a bey). */
    public static void renderStock(PoseStack pose, VertexConsumer vc, int light, int overlay, Loadout lo, boolean track, int[] col) {
       // the block in the bey's colour, the tip and the seat in the accent
