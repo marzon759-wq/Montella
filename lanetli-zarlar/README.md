@@ -9,9 +9,11 @@ Minecraft **Bedrock (PE)** için bir add-on. Zarı at: **1 lanet, 20 mucize**, a
 1. `dist/LanetliZarlar.mcaddon` dosyasını telefona, tablete ya da bilgisayara indir.
 2. Dosyaya dokun (Windows'ta çift tıkla). Minecraft açılır ve iki paketi kendisi yükler.
 3. Bir dünya oluştururken (ya da var olan dünyanın ayarlarında) **Davranış Paketleri** bölümünden
-   **Lanetli Zarlar** paketini etkinleştir. Kaynak paketi kendiliğinden eklenir.
+   **Lanetli Zarlar (Davranış)** paketini etkinleştir. Kaynak paketi kendiliğinden eklenir.
 4. Dünyaya ilk girişte eline **Zar Defteri** ve bir **Lanetli Zar** verilir.
 
+- `.mcaddon` açılmazsa `dist/LanetliZarlar_BP.mcpack` ve `dist/LanetliZarlar_RP.mcpack` dosyalarını tek tek aç
+  (önce RP, sonra BP).
 - Gereken sürüm: Minecraft **1.21.0 veya daha yeni** (Android, iOS, Windows, konsollar).
 - Deneysel ayar gerekmez.
 - Dil: oyunun dili neyse yazılar o dilde. Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Portekizce ve Rusça var.
