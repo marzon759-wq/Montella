@@ -242,9 +242,13 @@ public final class VideoDirector {
          this.shortScript();
          return;
       }
-      if ("play".equals(System.getProperty("libra.video.script"))) {
+      if ("play".equals(System.getProperty("libra.video.script")) || "play2".equals(System.getProperty("libra.video.script"))) {
          this.gameplay = true;
-         this.playScript();
+         if ("play2".equals(System.getProperty("libra.video.script"))) {
+            this.rematchScript();
+         } else {
+            this.playScript();
+         }
          String lim = System.getenv("LIBRA_VIDEO_SHOTS");
          if (lim != null) {
             while (this.shots.size() > Integer.parseInt(lim)) {
@@ -924,6 +928,29 @@ public final class VideoDirector {
       this.stadiumMatch(1500, 4, ModEntities.EAGLE, ModItems.RIVAL_EAGLE,
          csub(250, press(1)), csub(600, press(6)), csub(950, press(3)), csub(1250, press(5)));
       // looking out over the stadium at the end
+      Eyes end = new Eyes().at(0, MY_BALCONY[0], MY_BALCONY[1], MY_BALCONY[2]).at(160, MY_BALCONY[0] + 2.0, MY_BALCONY[1], MY_BALCONY[2] + 1.0);
+      end.look(0, 200, 3, CX, CY, CZ);
+      this.shot(160, 1.0F, s -> {
+      }, end, null);
+   }
+
+   private void rematchScript() {
+      // second round of 1v1s, picked up right on the balcony
+      Eyes settle = new Eyes().at(0, MY_BALCONY[0] + 1.5, MY_BALCONY[1], MY_BALCONY[2] + 1.0).at(80, MY_BALCONY[0], MY_BALCONY[1], MY_BALCONY[2]);
+      settle.look(0, 100, 3, CX, CY, CZ);
+      this.shot(100, 1.0F, then(kit(), reset(RIVAL_BALCONY, 0.0F)), settle, null);
+      // Storm Pegasus against L-Drago Destruction
+      this.stadiumMatch(1500, 3, ModEntities.LDRAGO, ModItems.RIVAL_LDRAGO,
+         csub(220, press(1)), csub(540, press(3)), csub(880, press(5)), csub(1180, press(2)));
+      // Lightning L-Drago from the gauntlet against Earth Eagle
+      this.stadiumMatch(1500, 0, ModEntities.EAGLE, ModItems.RIVAL_EAGLE,
+         csub(240, press(1)), csub(520, press(4)), csub(820, press(5)), csub(1100, press(2)));
+      // L-Drago Destruction against Rock Leone
+      this.stadiumMatch(1500, 2, ModEntities.LEONE, ModItems.RIVAL_LEONE,
+         csub(200, press(2)), csub(560, press(4)), sub(800, fillSpirit()), csub(810, press(50)), csub(1050, press(5)));
+      // Earth Eagle against Storm Pegasus
+      this.stadiumMatch(1500, 1, ModEntities.PEGASUS, ModItems.RIVAL_PEGASUS,
+         csub(180, press(1)), csub(500, press(4)), csub(850, press(3)), csub(1150, press(5)));
       Eyes end = new Eyes().at(0, MY_BALCONY[0], MY_BALCONY[1], MY_BALCONY[2]).at(160, MY_BALCONY[0] + 2.0, MY_BALCONY[1], MY_BALCONY[2] + 1.0);
       end.look(0, 200, 3, CX, CY, CZ);
       this.shot(160, 1.0F, s -> {
