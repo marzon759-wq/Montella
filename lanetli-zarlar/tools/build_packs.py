@@ -59,11 +59,11 @@ def save(img, path):
 # ------------------------------------------------------------------ manifests
 # plain names, not language keys: Minecraft reads the name while importing, before any language file, and a key there
 # makes the import fail with "unknown pack name"
-DESC = "Zarı at: 1 lanet, 20 mucize. / Throw the die: 1 is a curse, 20 a miracle."
+DESC = "Throw the die: 1 is a curse, 20 is a miracle. 60 random outcomes."
 def manifests():
     wjson(os.path.join(BP, "manifest.json"), {
         "format_version": 2,
-        "header": {"name": "Lanetli Zarlar §d(Davranış)", "description": DESC, "uuid": BP_UUID, "version": VERSION,
+        "header": {"name": "Cursed Dice §d(Behavior)", "description": DESC, "uuid": BP_UUID, "version": VERSION,
                    "min_engine_version": MIN_ENGINE},
         "modules": [{"type": "data", "uuid": BP_DATA, "version": VERSION},
                     {"type": "script", "language": "javascript", "uuid": BP_SCRIPT, "entry": "scripts/main.js", "version": VERSION}],
@@ -74,7 +74,7 @@ def manifests():
     })
     wjson(os.path.join(RP, "manifest.json"), {
         "format_version": 2,
-        "header": {"name": "Lanetli Zarlar §d(Kaynak)", "description": DESC, "uuid": RP_UUID, "version": VERSION,
+        "header": {"name": "Cursed Dice §d(Resources)", "description": DESC, "uuid": RP_UUID, "version": VERSION,
                    "min_engine_version": MIN_ENGINE},
         "modules": [{"type": "resources", "uuid": RP_RES, "version": VERSION}],
         "dependencies": [{"uuid": BP_UUID, "version": VERSION}],

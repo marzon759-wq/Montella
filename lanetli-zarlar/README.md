@@ -6,13 +6,13 @@ Minecraft **Bedrock (PE)** için bir add-on. Zarı at: **1 lanet, 20 mucize**, a
 
 ## Kurulum
 
-1. `dist/LanetliZarlar.mcaddon` dosyasını telefona, tablete ya da bilgisayara indir.
+1. `dist/CursedDice.mcaddon` dosyasını telefona, tablete ya da bilgisayara indir.
 2. Dosyaya dokun (Windows'ta çift tıkla). Minecraft açılır ve iki paketi kendisi yükler.
 3. Bir dünya oluştururken (ya da var olan dünyanın ayarlarında) **Davranış Paketleri** bölümünden
    **Lanetli Zarlar (Davranış)** paketini etkinleştir. Kaynak paketi kendiliğinden eklenir.
 4. Dünyaya ilk girişte eline **Zar Defteri** ve bir **Lanetli Zar** verilir.
 
-- `.mcaddon` açılmazsa `dist/LanetliZarlar_BP.mcpack` ve `dist/LanetliZarlar_RP.mcpack` dosyalarını tek tek aç
+- `.mcaddon` açılmazsa `dist/CursedDice_BP.mcpack` ve `dist/CursedDice_RP.mcpack` dosyalarını tek tek aç
   (önce RP, sonra BP).
 - Gereken sürüm: Minecraft **1.21.0 veya daha yeni** (Android, iOS, Windows, konsollar).
 - Deneysel ayar gerekmez.
@@ -64,7 +64,7 @@ Notlar: TNT oyuncuya zarar verir ama blokları kırmaz. Kemik Kafes 10 saniye so
 ## Geliştirme
 
 ```bash
-./build.sh            # paketleri, script'i ve dist/LanetliZarlar.mcaddon dosyasını üretir
+./build.sh            # paketleri, script'i ve dist/CursedDice.mcaddon dosyasını üretir
 tools/sim/run.sh      # add-on'u sahte bir oyun dünyasında oynatıp test eder
 python3 tools/preview.py   # images/ altındaki görselleri yeniden çizer
 ```
