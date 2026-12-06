@@ -217,7 +217,10 @@ public final class LDragoFx {
          double bz = e.abilityZ - ez;
          switch (ab) {
             case 2:
-               vortex(e, at, t, partial, ex, ey, ez, pose, buf, cam);
+               // L-Drago Destruction steals spin without a sign; only Lightning shows its dark vortex
+               if (e.ldragoEffects()) {
+                  vortex(e, at, t, partial, ex, ey, ez, pose, buf, cam);
+               }
                break;
             case 3:
                meteor(e, at, t, bx, by, bz, pose, buf, cam);

@@ -62,6 +62,16 @@ public final class ModEntities {
    public static final RegistryObject<EntityType<StadiumEntity>> STADIUM = ENTITIES.register(
       "stadium", () -> Builder.of(StadiumEntity::new, MobCategory.MISC).sized(1.4F, 0.5F).fireImmune().clientTrackingRange(16).updateInterval(40).build("stadium")
    );
+   public static final RegistryObject<EntityType<com.krolasyon.beyblade.entity.GroundMarkEntity>> GROUND_MARK = ENTITIES.register(
+      "ground_mark",
+      () -> Builder.<com.krolasyon.beyblade.entity.GroundMarkEntity>of(com.krolasyon.beyblade.entity.GroundMarkEntity::new, MobCategory.MISC)
+            .sized(4.0F, 0.1F)
+            .noSave()
+            .fireImmune()
+            .clientTrackingRange(8)
+            .updateInterval(100)
+            .build("ground_mark")
+   );
    public static final RegistryObject<EntityType<EagleEntity>> EAGLE = ENTITIES.register(
       "eagle",
       () -> Builder.of(EagleEntity::new, MobCategory.MISC)

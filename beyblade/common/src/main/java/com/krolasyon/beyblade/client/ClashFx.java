@@ -62,33 +62,6 @@ public final class ClashFx {
             }
          }
       }
-      // dust ring along the floor
-      vc = Fx.buf(buf, Fx.WAVE);
-      float rr = 0.3F + g * (heavy ? 4.5F : 2.2F);
-      pose.pushPose();
-      pose.translate(c.x, c.y - 0.33, c.z);
-      Fx.ring(vc, pose.last().pose(), 0.02F, rr - (heavy ? 0.9F : 0.5F), rr, 40, new float[]{0.0F, 0.0F, 0.0F}, Fx.c(0.85F, 0.8F, 0.7F, 0.9F * f), 4.0F, 0.0F);
-      if (heavy) {
-         // speed lines
-         vc = Fx.buf(buf, Fx.SOFT);
-         Matrix4f mm = pose.last().pose();
-         for (int i = 0; i < 20; i++) {
-            double a = i / 20.0 * Math.PI * 2.0 + rig.t * 0.05;
-            Vec3 d = new Vec3(Math.cos(a), 0.0, Math.sin(a));
-            float r0 = 0.6F + g * 2.0F;
-            Fx.beam(vc, mm, d.scale(r0).add(0.0, 0.3, 0.0), d.scale(r0 + 1.6F * f).add(0.0, 0.35, 0.0), 0.05F, Fx.c(1.0F, 1.0F, 1.0F, f), Fx.c(1.0F, 1.0F, 1.0F, 0.0F), 1.0F, 0.0F);
-         }
-      }
-      pose.popPose();
-      // the two energies meet
-      if (age < 7.0F) {
-         float k = 1.0F - age / 7.0F;
-         vc = Fx.buf(buf, Fx.FLARE);
-         float s = (heavy ? 3.2F : 1.6F) * (0.6F + 0.4F * easeOut(age / 2.0F));
-         Fx.billboard(vc, pose, cam, c.x - axis.x * 0.2, c.y, c.z - axis.z * 0.2, s, rig.t * 9.0F, Fx.c(ca[0], ca[1], ca[2], 1.4F * k));
-         Fx.billboard(vc, pose, cam, c.x + axis.x * 0.2, c.y, c.z + axis.z * 0.2, s, -rig.t * 9.0F, Fx.c(cb[0], cb[1], cb[2], 1.4F * k));
-         Fx.billboard(vc, pose, cam, c.x, c.y, c.z, s * 0.5F, 0.0F, Fx.c(1.0F, 1.0F, 1.0F, 1.6F * k));
-      }
    }
 
    private static float easeOut(float x) {

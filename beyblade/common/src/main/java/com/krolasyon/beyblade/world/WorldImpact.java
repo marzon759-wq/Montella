@@ -1,5 +1,8 @@
 package com.krolasyon.beyblade.world;
 
+import com.krolasyon.beyblade.entity.ArenaZones;
+import com.krolasyon.beyblade.entity.GroundMarkEntity;
+
 import com.krolasyon.beyblade.entity.BeybladeEntity;
 import com.krolasyon.beyblade.entity.Px;
 import com.krolasyon.beyblade.registry.ModBlocks;
@@ -45,12 +48,13 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
  *
  * Every block change is temporary: the original block comes back after about half a minute (outer ring first),
  * and everything is put back when the world is closed. Containers, block entities and unbreakable blocks are never
- * touched. /gamerule beybladeWorldDamage false turns the block changes off (entity effects stay).
+ * touched. The block changes are off by default: the ground only gets marks that look broken
+ * ({@link GroundMarkEntity}) and nothing is really destroyed. /gamerule beybladeWorldDamage true turns them on.
  */
 @EventBusSubscriber(modid = "librabeyblade")
 public final class WorldImpact {
    public static final GameRules.Key<GameRules.BooleanValue> WORLD_DAMAGE = GameRules.register(
-      "beybladeWorldDamage", GameRules.Category.MISC, GameRules.BooleanValue.create(true)
+      "beybladeWorldDamage", GameRules.Category.MISC, GameRules.BooleanValue.create(false)
    );
    private static final int RESTORE = 600;
    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -206,6 +210,12 @@ public final class WorldImpact {
       Px.send(l, ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x, c.y + 0.3, c.z, 20, radius * 0.4, 0.3, radius * 0.4, 0.02);
       if (g == null) {
          return;
+      }
+      if (!allowed(l)) {
+         GroundMarkEntity.markOutside(l, c, ArenaZones.CRATER, radius + 0.5, 900);
+         if (style == Style.FIRE) {
+            GroundMarkEntity.markOutside(l, c, ArenaZones.BURN, radius + 1.0, 700);
+         }
       }
       int r = Mth.ceil(radius + 1.0);
       for (int dx = -r; dx <= r; dx++) {
@@ -370,6 +380,9 @@ public final class WorldImpact {
    /** A shock wave ring: plants flattened, glass shattered, everything pushed away. */
    public static void shockwave(ServerLevel l, Entity caster, Vec3 c, double radius) {
       sound(l, c, ModSounds.SHOCKWAVE.get(), 2.6F, 0.9F);
+      if (!allowed(l)) {
+         GroundMarkEntity.markOutside(l, c, ArenaZones.CRACKS, Math.min(3.5, 1.0 + radius * 0.25), 700);
+      }
       int r = Mth.ceil(radius);
       for (int i = 0; i < 48; i++) {
          double a = i / 48.0 * Math.PI * 2.0;
@@ -424,6 +437,10 @@ public final class WorldImpact {
 
    /** Ground turns to the move's material around a point (magma for fire moves, sand for Inferno Blast). */
    public static void field(ServerLevel l, Vec3 c, double radius, Style style, int perTick) {
+      if (!allowed(l)) {
+         GroundMarkEntity.markOutside(l, c, style == Style.SAND ? ArenaZones.SAND : (style == Style.FIRE ? ArenaZones.BURN : ArenaZones.CRACKS), radius + 0.5, 600);
+         return;
+      }
       for (int n = 0; n < perTick; n++) {
          double a = l.random.nextDouble() * Math.PI * 2.0;
          double rr = Math.sqrt(l.random.nextDouble()) * radius;

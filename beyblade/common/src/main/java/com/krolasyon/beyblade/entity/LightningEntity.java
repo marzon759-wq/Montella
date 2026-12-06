@@ -100,24 +100,25 @@ public class LightningEntity extends LDragoEntity {
    }
 
    // ------------------------------------------------------------------ the dark power always at work
-   /** Stronger than L-Drago: it hits harder and takes less. */
+   /** Strong, but not as strong as L-Drago Destruction (see LDragoEntity.dragoPower). */
    @Override
-   public float powerMul() {
-      return super.powerMul() * 1.25F;
+   protected float dragoPower() {
+      return 1.2F;
    }
 
    @Override
    public float incomingMul() {
-      return 0.85F;
+      return 0.86F;
    }
 
-   /** Every clash, the dark power steals the rival's spin: what it takes flows into Lightning. */
    @Override
-   protected void onClash(BeybladeEntity other, float dealt, float taken) {
-      super.onClash(other, dealt, taken);
-      if (other.getState() != 0) {
-         return;
-      }
+   public boolean ldragoEffects() {
+      return true;
+   }
+
+   /** Every clash, the dark power steals the rival's spin: what it takes flows into Lightning, in a violet stream. */
+   @Override
+   protected void stealOnClash(BeybladeEntity other, float dealt, float taken) {
       float steal = 6.0F + dealt * 0.4F;
       other.damageSpin(steal, this);
       this.healSpin(steal * 0.9F + taken * 0.3F);

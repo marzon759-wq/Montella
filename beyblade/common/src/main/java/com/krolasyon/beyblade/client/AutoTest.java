@@ -95,6 +95,10 @@ public final class AutoTest {
          this.previewScenario();
          return;
       }
+      if ("dmark".equals(System.getProperty("libra.autotest"))) {
+         this.markScenario();
+         return;
+      }
       if ("vspirit".equals(System.getProperty("libra.autotest"))) {
          this.spiritScenario();
          return;
@@ -302,6 +306,57 @@ public final class AutoTest {
    }
 
    /** Ryuga's gauntlet on the arm, a hand launch off it, the three-headed dragon and the clash kinds. */
+   /** Counts the blocks in the ground layer around (x, z) that are not grass any more. */
+   private static int broken(MinecraftServer s, int x0, int z0) {
+      net.minecraft.server.level.ServerLevel l = s.overworld();
+      int n = 0;
+      for (int x = x0 - 12; x <= x0 + 12; x++) {
+         for (int z = z0 - 12; z <= z0 + 12; z++) {
+            if (!l.getBlockState(new net.minecraft.core.BlockPos(x, -61, z)).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) {
+               n++;
+            }
+         }
+      }
+      return n;
+   }
+
+   /** L-Drago Destruction against Lightning L-Drago on open ground: who wins, and what the ground looks like after. */
+   private void markScenario() {
+      this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]");
+      this.wait(80, null);
+      this.server(1, null, s -> LOG.info("[AUTOTEST] dmark broken before={}", broken(s, 40, 0)));
+      for (int round = 0; round < 3; round++) {
+         String a = round % 2 == 0 ? "ldrago" : "lightning";
+         String b = round % 2 == 0 ? "lightning" : "ldrago";
+         final int rd = round;
+         this.cmd(2, null, "kill @e[type=!player]", "tp @a 40.5 -54 9.5 180 35",
+            "summon librabeyblade:" + a + " 38.5 -60 0.5 {Motion:[0.6,0.0,0.0]}", "summon librabeyblade:" + b + " 42.5 -60 0.5 {Motion:[-0.6,0.0,0.0]}");
+         for (int i = 0; i < 40; i++) {
+            this.wait(20, rd == 0 && (i == 2 || i == 6) ? "duel_" + i : null);
+            final int sec = i;
+            this.server(0, null, s -> {
+               if (sec % 5 == 4) {
+                  each(s, null, x -> LOG.info("[AUTOTEST] dmark round={} t={} {} spin={} state={}", rd, sec + 1, x.kindId(), x.getSpin(), x.getState()));
+               }
+            });
+         }
+         this.server(1, null, s -> each(s, null, x -> LOG.info("[AUTOTEST] dmark round={} end {} spin={} state={}", rd, x.kindId(), x.getSpin(), x.getState())));
+      }
+      this.wait(5, "marks_after_duel");
+      // a big move on open ground
+      this.cmd(2, null, "kill @e[type=librabeyblade:ldrago]", "kill @e[type=librabeyblade:lightning]", "tp @a 60.5 -52 10.5 180 40",
+         "summon librabeyblade:ldrago 60.5 -60 0.5 {Tags:[\"a\"]}", "summon librabeyblade:common 62.5 -60 0.5");
+      this.wait(20, null);
+      this.force(3);
+      for (int i = 0; i < 6; i++) {
+         this.wait(25, "dmove_" + i);
+      }
+      this.wait(40, "dmove_end");
+      this.server(1, null, s -> LOG.info("[AUTOTEST] dmark broken after duel={} after move={} marks={}", broken(s, 40, 0), broken(s, 60, 0),
+         s.overworld().getEntities(com.krolasyon.beyblade.registry.ModEntities.GROUND_MARK.get(), e -> true).size()));
+      this.cmd(20, null, "stop");
+   }
+
    /** The Blader Spirit burst (V) of a bey launched by the player, for each kind in turn. */
    private void spiritScenario() {
       this.cmd(0, null, "gamerule doDaylightCycle false", "time set 6000", "weather clear", "difficulty peaceful", "gamemode creative @a", "kill @e[type=!player]");

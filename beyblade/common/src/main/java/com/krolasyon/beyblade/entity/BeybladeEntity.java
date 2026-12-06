@@ -1627,17 +1627,19 @@ public class BeybladeEntity extends GeoBeyBase {
                   if (opposite) {
                      BeybladeEntity thief = this.spinDir() < 0 ? this : o;
                      thief.healSpin((thief == this ? toO : toMe) * 0.4F);
-                     Px.send(sl, STEAL, thief.getX(), thief.getY() + 0.4, thief.getZ(), 10, 0.35, 0.2, 0.35, 0.0);
+                     // L-Drago Destruction takes it without a sign
+                     if (!(thief instanceof LDragoEntity ld) || ld.ldragoEffects()) {
+                        Px.send(sl, STEAL, thief.getX(), thief.getY() + 0.4, thief.getZ(), 10, 0.35, 0.2, 0.35, 0.0);
+                     }
                   }
 
                   double cx = this.getX() + nx * 0.45F;
                   double cy = this.getY() + 0.38;
                   double cz = this.getZ() + nz * 0.45F;
                   Px.send(sl, ParticleTypes.ELECTRIC_SPARK, cx, cy, cz, heavy ? 28 : 12, 0.08, 0.08, 0.08, heavy ? 0.7 : 0.45);
-                  Px.send(sl, ParticleTypes.CRIT, cx, cy, cz, heavy ? 14 : 6, 0.05, 0.05, 0.05, 0.6);
                   if (heavy) {
-                     Px.send(sl, ParticleTypes.END_ROD, cx, cy, cz, 14, 0.1, 0.1, 0.1, 0.25);
-                     Px.send(sl, ParticleTypes.FIREWORK, cx, cy, cz, 10, 0.05, 0.05, 0.05, 0.25);
+                     // on open ground a hard clash leaves the earth looking broken (outside a stadium only)
+                     GroundMarkEntity.markOutside(sl, new Vec3(cx, this.getY(), cz), ArenaZones.CRACKS, 0.9 + Math.min(1.0, impact) * 0.9, 500);
                   }
 
                   this.level()

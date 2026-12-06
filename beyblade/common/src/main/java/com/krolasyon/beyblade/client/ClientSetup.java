@@ -46,6 +46,7 @@ public final class ClientSetup {
       event.registerEntityRenderer((EntityType)ModEntities.VARIARES.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);
       event.registerEntityRenderer((EntityType)ModEntities.BEFFAL.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);
       event.registerEntityRenderer((EntityType)ModEntities.STADIUM.get(), StadiumRenderer::new);
+      event.registerEntityRenderer((EntityType)ModEntities.GROUND_MARK.get(), GroundMarkRenderer::new);
       event.registerEntityRenderer((EntityType)ModEntities.COMMON.get(), com.krolasyon.beyblade.compat.BeyGeoRenderer::new);
    }
 

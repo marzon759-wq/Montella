@@ -43,9 +43,9 @@ public final class AnimeMoves {
    }
 
    static void zone(BeybladeEntity e, Vec3 at, int type, double r, int life) {
-      StadiumEntity st = StadiumEntity.near(e);
-      if (st != null) {
-         st.addZone(type, at.x, at.z, r, life, e);
+      // in the stadium the floor changes; anywhere else the ground only looks broken (no block is touched)
+      if (e.level() instanceof ServerLevel l) {
+         GroundMarkEntity.mark(l, at, type, r, life, e);
       }
    }
 

@@ -239,10 +239,6 @@ public final class BeyFx {
                Fx.beam(vc, m, a, bx, 0.07F, Fx.c(1.0F, 0.95F, 0.7F, 1.4F * k), Fx.c(1.0F, 0.45F, 0.1F, 0.6F * k), 1.0F, 0.0F);
             }
 
-            vc = Fx.buf(buf, Fx.FLARE);
-            Fx.billboard(
-               vc, pose, Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation(), c.x, c.y, c.z, 0.9F * f, t * 20.0F, Fx.c(1.0F, 0.8F, 0.4F, 1.2F * f)
-            );
          }
       }
    }

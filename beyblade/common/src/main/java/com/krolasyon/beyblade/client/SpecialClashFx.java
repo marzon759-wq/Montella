@@ -79,12 +79,6 @@ public final class SpecialClashFx {
                   Fx.beamV(vc, mx, m, tip, 0.45F * grow, k(c, 1.3F), 0.5F, t * 0.8F + (float)i);
                }
 
-               vc = Fx.buf(buf, Fx.FLARE);
-               Fx.billboard(
-                  vc, pose, cam, m.x, m.y, m.z, (2.4F + 0.8F * kk) * grow * pulse, t * 9.0F, k(new float[]{1.0F, 1.0F, 1.0F}, 0.9F)
-               );
-               Fx.billboard(vc, pose, cam, m.x, m.y, m.z, 3.6F * grow, -t * 5.0F, k(ca, 0.7F));
-               Fx.billboard(vc, pose, cam, m.x, m.y, m.z, 3.2F * grow, t * 6.0F, k(cb, 0.7F));
                vc = Fx.buf(buf, Fx.WAVE);
                Vec3 axis = b.subtract(a);
                if (axis.lengthSqr() > 1.0E-4) {
@@ -131,13 +125,6 @@ public final class SpecialClashFx {
             0.4F,
             (float)i * 0.4F
          );
-      }
-
-      if (boom < 12.0F) {
-         float g = 1.0F - boom / 12.0F;
-         vc = Fx.buf(buf, Fx.FLARE);
-         Fx.billboard(vc, pose, cam, 0.0, 0.0, 0.0, 11.0F * g, t * 3.0F, k(new float[]{1.0F, 0.95F, 0.85F}, 1.4F * g));
-         Fx.billboard(vc, pose, cam, 0.0, 0.0, 0.0, 7.0F * g, -t * 4.0F, k(c, 1.2F * g));
       }
 
       pose.popPose();

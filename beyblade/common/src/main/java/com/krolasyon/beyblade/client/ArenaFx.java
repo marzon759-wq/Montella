@@ -395,7 +395,7 @@ public final class ArenaFx {
    };
 
    /** A rough block of floor: an uneven box (stadium relative). */
-   private static void box(VertexConsumer vc, PoseStack pose, double x, double y, double z, float s, Quaternionf q, float r, float g, float b, int light) {
+   static void box(VertexConsumer vc, PoseStack pose, double x, double y, double z, float s, Quaternionf q, float r, float g, float b, int light) {
       pose.pushPose();
       pose.translate(x, y, z);
       pose.mulPose(q);

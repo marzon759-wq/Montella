@@ -140,6 +140,39 @@ public class LDragoEntity extends BeybladeEntity {
       if (!this.revived()) {
          this.entityData.set(DATA_RESERVE, this.reserve() + dealt * 0.5F + taken * 0.5F);
       }
+      if (other.getState() == 0) {
+         this.stealOnClash(other, dealt, taken);
+      }
+   }
+
+   // ------------------------------------------------------------------ the strongest L-Drago
+   /** L-Drago Destruction, the last form of the dragon: it hits harder and takes less than Lightning L-Drago. */
+   protected float dragoPower() {
+      return 1.4F;
+   }
+
+   @Override
+   public float powerMul() {
+      return super.powerMul() * this.dragoPower();
+   }
+
+   @Override
+   public float incomingMul() {
+      return 0.78F;
+   }
+
+   /**
+    * Every clash takes spin from the rival and gives it to L-Drago, quietly: no light, no sound, the rival just turns
+    * slower and L-Drago faster. While Spin Steal Absorb is on, each clash takes three times as much.
+    */
+   protected void stealOnClash(BeybladeEntity other, float dealt, float taken) {
+      float steal = 9.0F + dealt * 0.5F;
+      if (this.getAbility() == 2) {
+         steal *= 3.0F;
+      }
+      steal = Math.min(steal, other.getSpin());
+      other.damageSpin(steal, this);
+      this.healSpin(steal * 0.95F + taken * 0.35F);
    }
 
    @Override
@@ -302,6 +335,27 @@ public class LDragoEntity extends BeybladeEntity {
       ServerLevel sl = (ServerLevel)this.level();
       switch (ab) {
          case 2:
+            if (!this.ldragoEffects()) {
+               // Spin Steal Absorb: no vortex and no light; L-Drago goes for the nearest rival and every clash
+               // drains it (see stealOnClash)
+               BeybladeEntity tg = null;
+               double best = 64.0;
+               for (Entity e : this.enemiesWithin(8.0)) {
+                  if (e instanceof BeybladeEntity b && b.getState() == 0 && b.distanceToSqr(this) < best) {
+                     best = b.distanceToSqr(this);
+                     tg = b;
+                  }
+               }
+               if (tg != null) {
+                  Vec3 to = flat(tg.position().subtract(this.position()));
+                  if (to.lengthSqr() > 1.0E-4) {
+                     Vec3 v = this.getDeltaMovement();
+                     Vec3 d = to.normalize().scale(0.12);
+                     this.setDeltaMovement(v.x * 0.9 + d.x, v.y, v.z * 0.9 + d.z);
+                  }
+               }
+               return true;
+            }
             if (t == 1) {
                this.play((SoundEvent)ModSounds.VORTEX.get(), 1.8F, 1.0F);
             }
@@ -685,8 +739,16 @@ public class LDragoEntity extends BeybladeEntity {
       }
    }
 
+   /** Lightning L-Drago shows its dark power; L-Drago Destruction steals spin without a sign. */
+   public boolean ldragoEffects() {
+      return false;
+   }
+
    @Override
    protected void clientAbilityParticles(int ab, float at, Level lv) {
+      if (ab == 2 && !this.ldragoEffects()) {
+         return;
+      }
       switch (ab) {
          case 2:
             for (int i = 0; i < 4; i++) {
