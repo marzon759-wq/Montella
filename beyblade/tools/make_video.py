@@ -139,9 +139,10 @@ def build_audio(d, vt, gt, cam, length, out_wav):
         w = int(0.05 * SR)
         env = np.convolve(env, np.ones(w) / w, mode='same')
         mix += 0.22 * bed * env.astype(np.float32)
-    mus = music(n / SR)
-    fade = np.minimum(1, np.arange(n) / (2 * SR)) * np.minimum(1, (n - np.arange(n)) / (3 * SR))
-    mix += 0.5 * mus * fade
+    if not os.environ.get('NO_MUSIC'):
+        mus = music(n / SR)
+        fade = np.minimum(1, np.arange(n) / (2 * SR)) * np.minimum(1, (n - np.arange(n)) / (3 * SR))
+        mix += 0.5 * mus * fade
     peak = np.max(np.abs(mix)) or 1.0
     mix = np.tanh(mix / peak * 1.6) * 0.89
     pcm = (mix * 32767).astype(np.int16)

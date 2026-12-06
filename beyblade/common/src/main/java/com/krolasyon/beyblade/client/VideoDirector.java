@@ -72,8 +72,19 @@ public final class VideoDirector {
       float partial;
    }
 
-   private record Shot(int ticks, float slow, Consumer<MinecraftServer> start, CamPath cam, String caption, List<Object[]> subs) {
+   private record Shot(int ticks, float slow, Consumer<MinecraftServer> start, CamPath cam, String caption, List<Object[]> subs,
+      java.util.function.Predicate<BeyRigView> until) {
    }
+
+   /** A sub action run on the client (key presses of the player). */
+   private interface ClientAct extends Consumer<Minecraft> {
+   }
+
+   /** Gameplay mode: the camera is the player's own eyes, the HUD is on, the player launches and plays. */
+   private boolean gameplay;
+   /** Gameplay: when the battle in this shot is over (shot time), and when the bey is called back. */
+   private double endAt = -1.0;
+   private double recallAt = -1.0;
 
    private final List<Shot> shots = new ArrayList<>();
    private int tick;
@@ -214,7 +225,11 @@ public final class VideoDirector {
       };
       List<Object[]> l = new ArrayList<>();
       Collections.addAll(l, subs);
-      this.shots.add(new Shot(ticks, slow, start, cam, caption, l));
+      this.shots.add(new Shot(ticks, slow, start, cam, caption, l, null));
+   }
+
+   private static Object[] csub(int atTick, ClientAct action) {
+      return new Object[]{atTick, action};
    }
 
    private static Object[] sub(int atTick, Consumer<MinecraftServer> action) {
@@ -225,6 +240,17 @@ public final class VideoDirector {
    private VideoDirector() {
       if ("short".equals(System.getProperty("libra.video.script"))) {
          this.shortScript();
+         return;
+      }
+      if ("play".equals(System.getProperty("libra.video.script"))) {
+         this.gameplay = true;
+         this.playScript();
+         String lim = System.getenv("LIBRA_VIDEO_SHOTS");
+         if (lim != null) {
+            while (this.shots.size() > Integer.parseInt(lim)) {
+               this.shots.remove(this.shots.size() - 1);
+            }
+         }
          return;
       }
       if ("updates".equals(System.getProperty("libra.video.script"))) {
@@ -606,6 +632,304 @@ public final class VideoDirector {
       }
    }
 
+
+   // ------------------------------------------------------------------ gameplay video (-Dlibra.video.script=play)
+   /** Stadium balconies: the player's (side 0) and the rival blader's (side 1). */
+   private static final double[] MY_BALCONY = {0.5, -56.0, 1.5};
+   private static final double[] RIVAL_BALCONY = {0.5, -56.0, -30.5};
+   /** The open-ground match, far from the stadium. */
+   private static final double[] FIELD_ME = {60.5, -60.0, 9.5};
+   private static final double[] FIELD_RIVAL = {60.5, -60.0, -8.5};
+   private static final double[] FIELD_C = {60.5, -60.0, 0.5};
+
+   /** The player's own bey on the client, if it is in play. */
+   @javax.annotation.Nullable
+   private static BeybladeEntity own(Minecraft mc) {
+      if (mc.level == null || mc.player == null) {
+         return null;
+      }
+      for (Entity e : mc.level.entitiesForRendering()) {
+         if (e instanceof BeybladeEntity b && mc.player.getUUID().equals(b.getOwnerId()) && b.getState() == BeybladeEntity.STATE_BATTLE) {
+            return b;
+         }
+      }
+      return null;
+   }
+
+   /** The player's eyes: keyframed position, looking where a player would look. */
+   private static final class Eyes implements CamPath {
+      private final List<double[]> keys = new ArrayList<>();
+      /** {fromTick, toTick, mode, x, y, z}: mode 0 watch the battle, 1 aim at a point (launch), 2 look along the walk, 3 look at a point */
+      private final List<double[]> looks = new ArrayList<>();
+      private final double[] focus = {0.0, 0.0, 0.0};
+      private double yaw = Double.NaN;
+      private double pitch;
+      private double lastT = -1.0;
+
+      Eyes at(double t, double x, double y, double z) {
+         this.keys.add(new double[]{t, x, y + 1.62, z});
+         return this;
+      }
+
+      Eyes look(double from, double to, int mode, double x, double y, double z) {
+         this.looks.add(new double[]{from, to, mode, x, y, z});
+         return this;
+      }
+
+      private double[] pos(double t) {
+         if (t <= this.keys.get(0)[0]) {
+            return this.keys.get(0);
+         }
+         for (int i = 0; i + 1 < this.keys.size(); i++) {
+            double[] a = this.keys.get(i);
+            double[] b = this.keys.get(i + 1);
+            if (t <= b[0]) {
+               double f = (t - a[0]) / Math.max(1.0, b[0] - a[0]);
+               f = f * f * (3.0 - 2.0 * f);
+               return new double[]{t, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f};
+            }
+         }
+         return this.keys.get(this.keys.size() - 1);
+      }
+
+      @Override
+      public double[] at(BeyRigView v, double t) {
+         double[] p = this.pos(t);
+         double[] lk = {t, t + 1.0, 0.0, 0.0, 0.0, 0.0};
+         for (double[] l : this.looks) {
+            if (t >= l[0] && t < l[1]) {
+               lk = l;
+            }
+         }
+         int mode = (int)lk[2];
+         double tx;
+         double ty;
+         double tz;
+         if (mode == 2) {
+            double[] q = this.pos(t + 12.0);
+            double dx = q[1] - p[1];
+            double dz = q[3] - p[3];
+            if (dx * dx + dz * dz < 1.0E-4) {
+               tx = lk[3];
+               ty = lk[4];
+               tz = lk[5];
+            } else {
+               tx = p[1] + dx * 6.0;
+               ty = p[2] - 0.8;
+               tz = p[3] + dz * 6.0;
+            }
+         } else if (mode == 0) {
+            // the battle: the middle of the beys in play near the player, own bey counted twice
+            double sx = 0.0;
+            double sy = 0.0;
+            double sz = 0.0;
+            double n = 0.0;
+            Minecraft mc = Minecraft.getInstance();
+            for (BeybladeEntity b : v.beys) {
+               if (b.getState() == BeybladeEntity.STATE_RECALL || b.distanceToSqr(p[1], p[2], p[3]) > 900.0) {
+                  continue;
+               }
+               double w = mc.player != null && mc.player.getUUID().equals(b.getOwnerId()) ? 2.0 : 1.0;
+               sx += b.getX() * w;
+               sy += Math.min(b.getY(), lk[4] + 9.0) * w;
+               sz += b.getZ() * w;
+               n += w;
+            }
+            if (n > 0.0) {
+               tx = sx / n;
+               ty = sy / n + 0.2;
+               tz = sz / n;
+            } else {
+               tx = lk[3];
+               ty = lk[4];
+               tz = lk[5];
+            }
+         } else {
+            tx = lk[3];
+            ty = lk[4];
+            tz = lk[5];
+         }
+         double dt = this.lastT < 0.0 ? 100.0 : Math.max(0.0, t - this.lastT);
+         this.lastT = t;
+         double k = mode == 1 ? 1.0 - Math.pow(0.8, dt) : 1.0 - Math.pow(0.9, dt);
+         if (Double.isNaN(this.yaw)) {
+            this.focus[0] = tx;
+            this.focus[1] = ty;
+            this.focus[2] = tz;
+         } else {
+            this.focus[0] += (tx - this.focus[0]) * k;
+            this.focus[1] += (ty - this.focus[1]) * k;
+            this.focus[2] += (tz - this.focus[2]) * k;
+         }
+         double[] l = VideoDirector.look(p[1], p[2], p[3], this.focus[0], this.focus[1], this.focus[2]);
+         this.yaw = l[3];
+         this.pitch = l[4];
+         if (mode != 1) {
+            // a person never holds their head quite still
+            this.yaw += 0.7 * Math.sin(t * 0.045) + 0.3 * Math.sin(t * 0.13);
+            this.pitch += 0.5 * Math.sin(t * 0.06 + 1.0);
+         }
+         return new double[]{p[1], p[2], p[3], this.yaw, this.pitch};
+      }
+   }
+
+   private static ClientAct key(java.util.function.IntSupplier slot, boolean down) {
+      return mc -> {
+         if (down) {
+            if (slot != null) {
+               mc.player.getInventory().selected = slot.getAsInt();
+            }
+            mc.options.keyUse.setDown(true);
+            net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey());
+         } else {
+            mc.options.keyUse.setDown(false);
+         }
+      };
+   }
+
+   /** The player presses an ability key (1-6), V (50) or the recall key (0), if their bey is in play. */
+   private static ClientAct press(int cmd) {
+      return mc -> {
+         if (own(mc) != null) {
+            com.krolasyon.beyblade.network.ModNetwork.sendCommand(cmd);
+         }
+      };
+   }
+
+   private static ClientAct slot(int n) {
+      return mc -> mc.player.getInventory().selected = n;
+   }
+
+   /** The rival blader launches: from where they stand towards the middle. */
+   private static Consumer<MinecraftServer> rivalLaunch(java.util.function.Supplier<? extends EntityType<? extends BeybladeEntity>> type, java.util.function.Supplier<? extends Item> item, double[] from, double[] to, boolean stadium) {
+      return s -> {
+         double dx = to[0] - from[0];
+         double dz = to[2] - from[2];
+         double d = Math.sqrt(dx * dx + dz * dz);
+         Vec3 dir = new Vec3(dx / d, 0.0, dz / d);
+         Vec3 pos = new Vec3(from[0], from[1] + 1.1, from[2]).add(dir.scale(1.0));
+         Vec3 vel;
+         if (stadium) {
+            double vy = Math.sqrt(0.06) + 0.05;
+            double ticks = vy / 0.06 * 2.0;
+            vel = dir.scale(Math.min(0.95, Math.max(0.3, (d - 3.0) / ticks)) * 0.97).add(0.0, vy, 0.0);
+         } else {
+            vel = dir.scale(0.55).add(0.0, 0.2, 0.0);
+         }
+         BeybladeEntity.launch(type.get(), s.overworld(), null, new ItemStack(item.get()), pos, vel, 0.95F);
+         s.overworld().playSound(null, pos.x, pos.y, pos.z, (net.minecraft.sounds.SoundEvent)com.krolasyon.beyblade.registry.ModSounds.LAUNCH.get(),
+            net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+      };
+   }
+
+   /** Everything a blader carries: the gauntlet with Lightning on it, the launchers, the beys. */
+   private static Consumer<MinecraftServer> kit() {
+      return s -> {
+         net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+         p.getInventory().clearContent();
+         ItemStack g = new ItemStack(ModItems.DRAGON_GAUNTLET.get());
+         com.krolasyon.beyblade.item.GauntletItem.dock(p.level(), g, new ItemStack(ModItems.LIGHTNING.get()));
+         p.getInventory().setItem(0, g);
+         p.getInventory().setItem(1, new ItemStack(ModItems.EAGLE_LAUNCHER.get()));
+         p.getInventory().setItem(2, new ItemStack(ModItems.LDRAGO_LAUNCHER.get()));
+         p.getInventory().setItem(3, new ItemStack(ModItems.PEGASUS_LAUNCHER.get()));
+         p.getInventory().setItem(4, new ItemStack(ModItems.LEONE_LAUNCHER.get()));
+         p.getInventory().setItem(5, new ItemStack(ModItems.EAGLE.get()));
+         p.getInventory().setItem(6, new ItemStack(ModItems.LDRAGO.get()));
+         p.getInventory().setItem(7, new ItemStack(ModItems.PEGASUS.get()));
+         p.getInventory().setItem(8, new ItemStack(ModItems.LEONE.get()));
+         p.getInventory().selected = 0;
+      };
+   }
+
+   /** Clears the field for the next match: no beys or marks, clear sky, the rival blader in place. */
+   private static Consumer<MinecraftServer> reset(double[] rival, float rivalYaw) {
+      return cmds("kill @e[type=!player,type=!librabeyblade:stadium]", "weather clear", "time set 3000",
+         String.format(Locale.ROOT, "summon minecraft:villager %.1f %.1f %.1f {NoAI:1b,Silent:1b,Invulnerable:1b,Rotation:[%.0ff,10f],VillagerData:{profession:\"minecraft:cleric\",level:2,type:\"minecraft:plains\"}}",
+            rival[0], rival[1], rival[2], rivalYaw));
+   }
+
+   /** The battle is over when one bey has stopped (and the player's bey had been launched). */
+   private static boolean over(BeyRigView v) {
+      int battling = 0;
+      int down = 0;
+      for (BeybladeEntity b : v.beys) {
+         if (b.getState() == BeybladeEntity.STATE_BATTLE) {
+            battling++;
+         } else if (b.getState() != BeybladeEntity.STATE_RECALL) {
+            down++;
+         }
+      }
+      return down > 0 || battling == 1;
+   }
+
+   private void match(int maxTicks, Consumer<MinecraftServer> start, Eyes eyes, Object[]... subs) {
+      this.fight = true;
+      this.shot(maxTicks, 1.0F, start, eyes, null, subs);
+      Shot last = this.shots.remove(this.shots.size() - 1);
+      this.shots.add(new Shot(last.ticks(), last.slow(), last.start(), last.cam(), null, last.subs(), VideoDirector::over));
+   }
+
+   /** One stadium match from the balcony: launch, watch, the moves at the given ticks. */
+   private void stadiumMatch(int maxTicks, int launcherSlot, java.util.function.Supplier<? extends EntityType<? extends BeybladeEntity>> rivalType, java.util.function.Supplier<? extends Item> rivalItem, Object[]... moves) {
+      double[] me = MY_BALCONY;
+      Eyes eyes = new Eyes().at(0, me[0] - 1.5, me[1], me[2]).at(30, me[0], me[1], me[2]);
+      // aim at the middle while charging the launcher, then watch; a few steps along the balcony now and then
+      eyes.look(0, 22, 3, CX, CY, CZ).look(22, 70, 1, CX, CY + 0.5, CZ).look(70, maxTicks, 0, CX, CY, CZ);
+      eyes.at(400, me[0] + 1.2, me[1], me[2]).at(700, me[0] - 0.8, me[1], me[2]).at(1000, me[0] + 0.4, me[1], me[2]);
+      List<Object[]> subs = new ArrayList<>();
+      subs.add(csub(8, slot(launcherSlot)));
+      subs.add(new Object[]{24, key(() -> launcherSlot, true)});
+      subs.add(new Object[]{67, key(null, false)});
+      subs.add(sub(66, rivalLaunch(rivalType, rivalItem, RIVAL_BALCONY, new double[]{CX, CY, CZ}, true)));
+      Collections.addAll(subs, moves);
+      this.match(maxTicks, reset(RIVAL_BALCONY, 0.0F), eyes, subs.toArray(new Object[0][]));
+   }
+
+   /** V needs a full spirit gauge: the long battle fills it (here it is filled at once). */
+   private static Consumer<MinecraftServer> fillSpirit() {
+      return s -> {
+         net.minecraft.server.level.ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+         BeybladeEntity b = BeybladeEntity.findActive(p);
+         if (b != null) {
+            b.addSpirit(100);
+         }
+      };
+   }
+
+   private void playScript() {
+      // walking up to the stadium and onto the balcony
+      Eyes walk = new Eyes().at(0, 8.0, -60.0, 18.0).at(90, 2.5, -60.0, 10.0).at(150, 0.5, -60.0, 7.5).at(195, 0.5, -57.0, 4.5).at(235, MY_BALCONY[0],
+         MY_BALCONY[1], MY_BALCONY[2]);
+      walk.look(0, 60, 3, CX, CY + 2.0, CZ).look(60, 200, 2, CX, CY, CZ).look(200, 300, 3, CX, CY, CZ);
+      this.shot(300, 1.0F, then(kit(), reset(RIVAL_BALCONY, 0.0F)), walk, null);
+      // 1. Lightning L-Drago straight off the gauntlet against Storm Pegasus
+      this.stadiumMatch(1500, 0, ModEntities.PEGASUS, ModItems.RIVAL_PEGASUS,
+         csub(260, press(2)), csub(560, press(6)), csub(900, press(5)), csub(1150, press(3)));
+      // 2. Earth Eagle against L-Drago Destruction: Eagle Eye, the escape, Rising Eagle Uplift
+      this.stadiumMatch(1500, 1, ModEntities.LDRAGO, ModItems.RIVAL_LDRAGO,
+         csub(150, press(1)), csub(520, press(3)), csub(900, press(5)), csub(1200, press(2)));
+      // 3. L-Drago Destruction against Lightning L-Drago: silent spin steal, then the spirit burst
+      this.stadiumMatch(1500, 2, ModEntities.LIGHTNING, ModItems.RIVAL_LIGHTNING,
+         csub(200, press(2)), sub(470, fillSpirit()), csub(480, press(50)), csub(640, press(3)), csub(1000, press(5)));
+      // 4. out on the grass: Storm Pegasus against Rock Leone, the ground cracks
+      Eyes field = new Eyes().at(0, FIELD_ME[0] + 1.0, FIELD_ME[1], FIELD_ME[2] + 1.5).at(30, FIELD_ME[0], FIELD_ME[1], FIELD_ME[2]);
+      field.look(0, 22, 3, FIELD_C[0], FIELD_C[1], FIELD_C[2]).look(22, 70, 1, FIELD_C[0], FIELD_C[1] + 0.4, FIELD_C[2] + 3.0).look(70, 1400, 0, FIELD_C[0],
+         FIELD_C[1], FIELD_C[2]);
+      field.at(500, FIELD_ME[0] + 2.0, FIELD_ME[1], FIELD_ME[2] - 1.0).at(900, FIELD_ME[0] - 1.5, FIELD_ME[1], FIELD_ME[2] - 0.5);
+      this.match(1400, reset(FIELD_RIVAL, 0.0F), field, csub(8, slot(3)), new Object[]{24, key(() -> 3, true)}, new Object[]{67, key(null, false)},
+         sub(66, rivalLaunch(ModEntities.LEONE, ModItems.RIVAL_LEONE, FIELD_RIVAL, FIELD_C, false)),
+         csub(300, press(3)), csub(650, press(2)), csub(1000, press(5)));
+      // 5. back in the stadium, the final: Rock Leone against Earth Eagle
+      this.stadiumMatch(1500, 4, ModEntities.EAGLE, ModItems.RIVAL_EAGLE,
+         csub(250, press(1)), csub(600, press(6)), csub(950, press(3)), csub(1250, press(5)));
+      // looking out over the stadium at the end
+      Eyes end = new Eyes().at(0, MY_BALCONY[0], MY_BALCONY[1], MY_BALCONY[2]).at(160, MY_BALCONY[0] + 2.0, MY_BALCONY[1], MY_BALCONY[2] + 1.0);
+      end.look(0, 200, 3, CX, CY, CZ);
+      this.shot(160, 1.0F, s -> {
+      }, end, null);
+   }
+
    // ------------------------------------------------------------------ events
    @SubscribeEvent
    public void onSound(PlayLevelSoundEvent e) {
@@ -647,9 +971,19 @@ public final class VideoDirector {
       if (mc.screen != null) {
          mc.setScreen(null);
       }
-      mc.options.hideGui = true;
+      mc.options.hideGui = !this.gameplay;
+      if (this.gameplay) {
+         mc.player.getAbilities().flying = true;
+         mc.options.bobView().set(false);
+      }
       if (this.readyTick < 0) {
          this.readyTick = this.tick;
+         if (this.gameplay) {
+            cmds("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "gamerule sendCommandFeedback false",
+                  "gamerule announceAdvancements false", "time set 3000", "weather clear", "difficulty peaceful", "gamemode creative @a", "kill @e[type=!player]",
+                  "summon librabeyblade:stadium 0.5 -60 -14.5", "tp @a 8 -60 18").accept(mc.getSingleplayerServer());
+            return;
+         }
          cmds("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "time set 6000", "weather clear",
                "difficulty peaceful", "gamemode spectator @a", "kill @e[type=!player]", "summon librabeyblade:stadium 0.5 -60 -14.5",
                "tp @a 0.5 -50 0").accept(mc.getSingleplayerServer());
@@ -665,7 +999,8 @@ public final class VideoDirector {
       float partial = VClient.partialTick();
       double gt = (double)mc.level.getGameTime() + (double)partial;
       if (event.phase == TickEvent.Phase.START) {
-         if (this.shotIndex < 0 || gt - this.shotStartGt >= (double)this.shots.get(this.shotIndex).ticks()) {
+         if (this.shotIndex < 0 || gt - this.shotStartGt >= (double)this.shots.get(this.shotIndex).ticks()
+            || this.endAt >= 0.0 && gt - this.shotStartGt >= this.endAt) {
             this.nextShot(mc, gt);
             if (this.done) {
                return;
@@ -679,6 +1014,8 @@ public final class VideoDirector {
             if (sub.length == 2 && st >= (double)at && !(sub[1] instanceof Boolean)) {
                if (sub[1] instanceof String text) {
                   this.caption(text);
+               } else if (sub[1] instanceof ClientAct ca) {
+                  ca.accept(mc);
                } else {
                   @SuppressWarnings("unchecked")
                   Consumer<MinecraftServer> a = (Consumer<MinecraftServer>)sub[1];
@@ -693,6 +1030,17 @@ public final class VideoDirector {
          for (Entity e : mc.level.entitiesForRendering()) {
             if (e instanceof BeybladeEntity b) {
                v.beys.add(b);
+            }
+         }
+         if (s.until() != null && this.endAt < 0.0 && st > 160.0 && s.until().test(v)) {
+            this.recallAt = st + 30.0;
+            this.endAt = st + 95.0;
+            LOG.info("[VIDEO] battle over at {}", String.format(Locale.ROOT, "%.0f", st));
+         }
+         if (this.recallAt >= 0.0 && st >= this.recallAt) {
+            this.recallAt = -1.0;
+            if (own(mc) != null) {
+               com.krolasyon.beyblade.network.ModNetwork.sendCommand(0);
             }
          }
          double[] c = s.cam().at(v, st);
@@ -742,6 +1090,11 @@ public final class VideoDirector {
       }
       Shot s = this.shots.get(this.shotIndex);
       this.shotStartGt = gt;
+      this.endAt = -1.0;
+      this.recallAt = -1.0;
+      if (this.gameplay) {
+         mc.options.keyUse.setDown(false);
+      }
       MinecraftServer srv = mc.getSingleplayerServer();
       float rate = BASE_RATE * s.slow();
       srv.execute(() -> {
