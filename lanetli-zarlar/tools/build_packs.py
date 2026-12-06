@@ -24,7 +24,10 @@ sys.path.insert(0, HERE)
 from lang import LANGS, STRINGS, LANG_FILES  # noqa: E402
 
 # a new version on every build: Minecraft keeps a pack it already has (same uuid and version) and ignores the new one
-VERSION = [1, 0, int((time.time() - 1_790_000_000) // 60)]
+# Each part of a pack version must fit in 0..65535 (the game keeps them as 16-bit numbers; a bigger one makes the
+# manifest unreadable and the import fails with "unknown pack name"): days since 1 Dec 2026, then minute of the day.
+_mins = int((time.time() - 1_796_083_200) // 60)
+VERSION = [1, _mins // 1440 + 1, _mins % 1440]
 MIN_ENGINE = [1, 21, 0]
 BP_UUID, BP_DATA, BP_SCRIPT = "6f0f2a51-3c55-4c8e-9a43-1d0e7b5a2c11", "b8e3d1a2-7f44-4b0d-8c61-2a9e5f3d7c22", "0d4c6b19-5e2a-4f87-a1b3-9c7d2e8f4a33"
 RP_UUID, RP_RES = "a2b9c7d4-1e3f-4a5b-8c6d-7e9f0a1b2c44", "e5f6a7b8-9c0d-4e1f-a2b3-c4d5e6f7a855"
