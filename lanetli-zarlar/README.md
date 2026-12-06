@@ -22,8 +22,24 @@ Minecraft **Bedrock (PE)** için bir add-on. Zarı at: **1 lanet, 20 mucize**, a
 ## Nasıl oynanır
 
 - Zarı eline al ve **kullan** (sağ tık / dokun). Zar fırlar, seker, yuvarlanır. Durunca sayı yukarı çıkar ve sonuç olur.
-- **1** en kötü, **20** en iyi sonuç. Düşük sayılar lanetler, ortadakiler şaşırtır, yüksekler ödüllendirir.
-- Her yeni sonuç **Zar Defteri**'ne yazılır. Defterde istatistiklerin, 20 sonucun tablosu, zarlar ve tarifler var.
+- Her sayı bir **sonuç havuzu** açar ve aynı sayı her seferinde başka bir şey yapabilir. Toplam **60 sonuç** var:
+
+| Sayı | Havuz | Kaç sonuç |
+|---|---|---|
+| 1 | Kritik Lanetler | 5 |
+| 2-8 | Lanetler | 14 |
+| 9-12 | Tuhaflıklar | 15 |
+| 13-16 | Ödüller | 12 |
+| 17-19 | Büyük Ödüller | 9 |
+| 20 | Mucizeler | 5 |
+
+- Henüz görmediğin sonuçların gelme ihtimali üç kat fazladır.
+- Bazı sonuçlar oyunu değiştirir:
+  - **Tekrar At:** zar kendi kendine yeniden atılır.
+  - **Şanslı Seri / Lanetli Seri:** sonraki üç atışa +3 ya da -3 eklenir.
+  - **Gölge İkizi:** senin zırhını giymiş bir kopya belirir. Yenilince duman olur, zırh düşürmez.
+  - **Kayıp Eşya:** bir eşyan uzağa saklanır, kıvılcımları takip edersin.
+- Her yeni sonuç **Zar Defteri**'ne yazılır. Defterde 6 havuzun her biri için ayrı sayfa, istatistikler, zarlar ve tarifler var.
 - Bir seferde tek zar atılır ve atışlar arasında kısa bir bekleme var.
 
 ![Sonuçlar](images/sonuclar_tr.png)
@@ -42,8 +58,8 @@ Minecraft **Bedrock (PE)** için bir add-on. Zarı at: **1 lanet, 20 mucize**, a
 
 Cadılar öldüklerinde %25 ihtimalle Lanetli Zar düşürür.
 
-Notlar: "Fitil Ateşlendi" sonucundaki TNT oyuncuya zarar verir ama blokları kırmaz. "Kayıp Yolcu" sadece
-Overworld'de ışınlar; Nether ve End'de onun yerine tavuk yağar.
+Notlar: TNT oyuncuya zarar verir ama blokları kırmaz. Kemik Kafes 10 saniye sonra kendiliğinden kalkar.
+"Kayıp Yolcu" ve "Fırtına Çağrısı" sadece Overworld'de çalışır; başka boyutlarda yerlerine başka bir sonuç gelir.
 
 ## Geliştirme
 
@@ -55,5 +71,5 @@ python3 tools/preview.py   # images/ altındaki görselleri yeniden çizer
 
 - `src/` oyun içi script (TypeScript, `@minecraft/server` 1.11.0 kararlı API)
 - `tools/build_packs.py` model, animasyon, doku, parçacık, tarif ve dil dosyalarını üretir
-- `tools/lang.py` bütün metinler, 7 dilde
+- `tools/lang.py` arayüz metinleri, `tools/lang_outcomes.py` 60 sonucun adı ve açıklaması, 7 dilde
 - `tools/gen_sounds.py` sesler (sıfırdan sentezlenir)

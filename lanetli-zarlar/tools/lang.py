@@ -381,6 +381,77 @@ _T = {
                        "§f5. §7Каждый новый исход записывается сюда. Найди все двадцать!"],
 }
 
+_T.update({
+    "zar.tier.fail": ["Critical Curses (1)", "Kritik Lanetler (1)", "Kritische Flüche (1)", "Maldiciones Críticas (1)",
+                      "Malédictions Critiques (1)", "Maldições Críticas (1)", "Критические проклятия (1)"],
+    "zar.tier.bad": ["Curses (2-8)", "Lanetler (2-8)", "Flüche (2-8)", "Maldiciones (2-8)", "Malédictions (2-8)",
+                     "Maldições (2-8)", "Проклятия (2-8)"],
+    "zar.tier.odd": ["Oddities (9-12)", "Tuhaflıklar (9-12)", "Kuriositäten (9-12)", "Rarezas (9-12)", "Bizarreries (9-12)",
+                     "Esquisitices (9-12)", "Странности (9-12)"],
+    "zar.tier.good": ["Rewards (13-16)", "Ödüller (13-16)", "Belohnungen (13-16)", "Recompensas (13-16)",
+                      "Récompenses (13-16)", "Recompensas (13-16)", "Награды (13-16)"],
+    "zar.tier.great": ["Great Rewards (17-19)", "Büyük Ödüller (17-19)", "Große Belohnungen (17-19)",
+                       "Grandes Recompensas (17-19)", "Grandes Récompenses (17-19)", "Grandes Recompensas (17-19)",
+                       "Большие награды (17-19)"],
+    "zar.tier.crit": ["Miracles (20)", "Mucizeler (20)", "Wunder (20)", "Milagros (20)", "Miracles (20)", "Milagres (20)",
+                      "Чудеса (20)"],
+    "zar.ab.streak": ["§d(%1 streak, %2 left)", "§d(%1 seri, %2 kaldı)", "§d(%1 Serie, noch %2)", "§d(%1 racha, quedan %2)",
+                      "§d(%1 série, reste %2)", "§d(%1 maré, faltam %2)", "§d(%1 серия, осталось %2)"],
+    "zar.msg.thief": ["§7Something stole one of your items! §fFollow the sparks.", "§7Bir şey eşyalarından birini çaldı! §fKıvılcımları takip et.",
+                      "§7Etwas hat einen deiner Gegenstände gestohlen! §fFolge den Funken.",
+                      "§7¡Algo robó uno de tus objetos! §fSigue las chispas.", "§7Quelque chose a volé un de tes objets ! §fSuis les étincelles.",
+                      "§7Algo roubou um dos seus itens! §fSiga as faíscas.", "§7Что-то украло твой предмет! §fИди за искрами."],
+    "zar.msg.joke": ["§a§lJUST KIDDING!", "§a§lŞAKAYDI!", "§a§lNUR SPASS!", "§a§l¡ES BROMA!", "§a§lC'EST UNE BLAGUE !",
+                     "§a§lBRINCADEIRA!", "§a§lШУТКА!"],
+    "zar.msg.again": ["§b§lAGAIN!", "§b§lTEKRAR!", "§b§lNOCHMAL!", "§b§l¡OTRA VEZ!", "§b§lENCORE !", "§b§lDE NOVO!", "§b§lЕЩЁ РАЗ!"],
+    "zar.msg.shadow": ["§8%1's Shadow", "§8%1'in Gölgesi", "§8Schatten von %1", "§8Sombra de %1", "§8Ombre de %1",
+                       "§8Sombra de %1", "§8Тень %1"],
+})
+_T["zar.msg.new"] = ["§d✦ New outcome in your Dice Journal: §f%1 §8(%2/%3)", "§d✦ Zar Defteri'ne yeni sonuç: §f%1 §8(%2/%3)",
+                     "§d✦ Neues Ergebnis im Würfeltagebuch: §f%1 §8(%2/%3)", "§d✦ Nuevo resultado en tu Diario: §f%1 §8(%2/%3)",
+                     "§d✦ Nouveau résultat dans ton Journal : §f%1 §8(%2/%3)", "§d✦ Novo resultado no Diário: §f%1 §8(%2/%3)",
+                     "§d✦ Новая запись в дневнике: §f%1 §8(%2/%3)"]
+_T["zar.msg.all"] = ["§6§l✦ You have seen every outcome. You are a true master of the dice!",
+                     "§6§l✦ Bütün sonuçları gördün. Sen gerçek bir zar ustasısın!",
+                     "§6§l✦ Du hast alle Ergebnisse gesehen. Ein wahrer Würfelmeister!",
+                     "§6§l✦ Has visto todos los resultados. ¡Un verdadero maestro de los dados!",
+                     "§6§l✦ Tu as vu tous les résultats. Un vrai maître des dés !",
+                     "§6§l✦ Você viu todos os resultados. Um verdadeiro mestre dos dados!",
+                     "§6§l✦ Ты увидел все исходы. Настоящий мастер костей!"]
+_T["zar.book.seen"] = ["§7Outcomes found: §d%1§7/%2", "§7Keşfedilen sonuç: §d%1§7/%2", "§7Gefundene Ergebnisse: §d%1§7/%2",
+                       "§7Resultados hallados: §d%1§7/%2", "§7Résultats trouvés : §d%1§7/%2", "§7Resultados achados: §d%1§7/%2",
+                       "§7Найдено исходов: §d%1§7/%2"]
+_T["zar.book.intro"] = ["§7Every throw is written here. Each number opens a pool of outcomes: find them all.",
+                        "§7Her atış buraya yazılır. Her sayı bir sonuç havuzu açar: hepsini bul.",
+                        "§7Jeder Wurf wird hier notiert. Jede Zahl öffnet einen Topf voller Ergebnisse: finde alle.",
+                        "§7Cada tirada queda escrita aquí. Cada número abre un grupo de resultados: encuéntralos todos.",
+                        "§7Chaque lancer est noté ici. Chaque nombre ouvre un lot de résultats : trouve-les tous.",
+                        "§7Cada jogada fica escrita aqui. Cada número abre um grupo de resultados: encontre todos.",
+                        "§7Здесь записан каждый бросок. Каждое число открывает набор исходов: найди их все."]
+_T["zar.book.how.3"] = ["§f3. §7The same number can do different things: 1 is a critical curse, 2-8 curse, 9-12 surprise, 13-16 reward, 17-19 reward greatly, 20 is a miracle.",
+                        "§f3. §7Aynı sayı farklı şeyler yapabilir: 1 kritik lanet, 2-8 lanet, 9-12 sürpriz, 13-16 ödül, 17-19 büyük ödül, 20 mucize.",
+                        "§f3. §7Dieselbe Zahl kann Verschiedenes tun: 1 kritischer Fluch, 2-8 Fluch, 9-12 Überraschung, 13-16 Belohnung, 17-19 große Belohnung, 20 Wunder.",
+                        "§f3. §7El mismo número puede hacer cosas distintas: 1 maldición crítica, 2-8 maldición, 9-12 sorpresa, 13-16 recompensa, 17-19 gran recompensa, 20 milagro.",
+                        "§f3. §7Le même nombre peut faire des choses différentes : 1 malédiction critique, 2-8 malédiction, 9-12 surprise, 13-16 récompense, 17-19 grande récompense, 20 miracle.",
+                        "§f3. §7O mesmo número pode fazer coisas diferentes: 1 maldição crítica, 2-8 maldição, 9-12 surpresa, 13-16 recompensa, 17-19 grande recompensa, 20 milagre.",
+                        "§f3. §7Одно и то же число может делать разное: 1 — критическое проклятие, 2-8 — проклятие, 9-12 — сюрприз, 13-16 — награда, 17-19 — большая награда, 20 — чудо."]
+_T["zar.book.how.5"] = ["§f5. §7Every new outcome is written in this journal. Find them all!",
+                        "§f5. §7Her yeni sonuç bu deftere yazılır. Hepsini bul!",
+                        "§f5. §7Jedes neue Ergebnis wird hier notiert. Finde alle!",
+                        "§f5. §7Cada nuevo resultado se anota aquí. ¡Encuéntralos todos!",
+                        "§f5. §7Chaque nouveau résultat est noté ici. Trouve-les tous !",
+                        "§f5. §7Cada novo resultado é anotado aqui. Encontre todos!",
+                        "§f5. §7Каждый новый исход записывается сюда. Найди их все!"]
+for k in [k for k in _T if k.startswith("zar.out.")]:
+    del _T[k]
+del _T["zar.book.btn.table"]
+from lang_outcomes import O  # noqa: E402
+_ORDER = ["en", "tr", "de", "es", "fr", "pt", "ru"]
+for oid, entries in O.items():
+    names, descs = zip(*(e.split("|") for e in entries))
+    _T[f"zar.o.{oid}.name"] = [names[_ORDER.index(l)] for l in LANGS]
+    _T[f"zar.o.{oid}.desc"] = [descs[_ORDER.index(l)] for l in LANGS]
+
 STRINGS = {k: dict(zip(LANGS, v)) for k, v in _T.items()}
 for k, v in _T.items():
     assert len(v) == len(LANGS), k

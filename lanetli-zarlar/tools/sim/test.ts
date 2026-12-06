@@ -4,9 +4,10 @@
 import "../../src/main";
 import { addPlayer, chat, ItemStack, LOG, overworld, tick, world, system } from "./mock.mjs";
 import { ANSWERS, SHOWN } from "./mock-ui.mjs";
-import { OUTCOMES } from "../../src/outcomes";
+import { OUTCOMES, byTier, TIERS } from "../../src/outcomes";
 import { openBook } from "../../src/book";
-import { getStats } from "../../src/stats";
+import { getStats, getStreak } from "../../src/stats";
+import { runOutcome } from "../../src/outcomes";
 import * as fs from "fs";
 
 declare const process: any;
@@ -31,6 +32,7 @@ function throwOne(kind: number) {
     world.afterEvents.itemUse.fire({ source: p, itemStack: p.inv.getItem(0) });
 }
 const counts = new Array(21).fill(0);
+let rerolls = 0;
 let lastSeen = 0;
 for (let kind = 0; kind < 3; kind++) {
     for (let i = 0; i < 120; i++) {
@@ -46,7 +48,7 @@ for (let kind = 0; kind < 3; kind++) {
         if (overworld.ents.filter(e => e.typeId === "zar:dice").length !== 1) fail("two dice at once");
         p.inv.setItem(1, undefined); p.selectedSlotIndex = 0;
         let landedT = -1, maxY = 0, bounces = 0, prevVy = 0;
-        for (let t = 0; t < 400 && die.isValid(); t++) {
+        for (let t = 0; t < 1500 && die.isValid(); t++) {
             tick();
             if (!die.isValid()) break;
             maxY = Math.max(maxY, die.location.y);
@@ -56,6 +58,7 @@ for (let kind = 0; kind < 3; kind++) {
         }
         if (die.isValid()) fail("die never finished");
         if (landedT < 5 || landedT > 115) fail("die landed at tick " + landedT);
+        if (getStats(p).lastId === "reroll") rerolls++;
         const s = getStats(p);
         counts[s.last]++;
         if (kind === 2 && ![1, 20].includes(s.last)) fail("black die rolled " + s.last);
@@ -69,8 +72,10 @@ for (let kind = 0; kind < 3; kind++) {
     }
 }
 const st = getStats(p);
-console.log("rolls", st.rolls, "n20", st.n20, "n1", st.n1, "seen", st.seen.toString(2).length, "distribution", counts.slice(1).join(","));
-if (st.rolls !== 360) fail("rolls counted " + st.rolls);
+console.log("rolls", st.rolls, "n20", st.n20, "n1", st.n1, "outcomes seen", st.seen.length + "/" + OUTCOMES.length, "re-rolls", rerolls);
+console.log("numbers", counts.slice(1).join(","));
+if (st.seen.length < 45) fail("too few outcomes seen in 360 throws: " + st.seen.length);
+if (st.rolls < 360) fail("rolls counted " + st.rolls); // a re-roll counts twice
 
 // the cooldown: no new throw right after a die is resolved, but one a moment later
 throwOne(0);
@@ -83,24 +88,36 @@ throwOne(0);
 if (!overworld.ents.some(e => e.typeId === "zar:dice")) fail("could not throw after cooldown");
 tick(300);
 
-// every outcome at both strengths
-for (let n = 1; n <= 20; n++) for (const power of [1, 2]) {
+// every outcome at both strengths, in the overworld and the nether
+console.log("tiers:", TIERS.map(t => `${t} ${byTier(t).length}`).join(", "), "total", OUTCOMES.length);
+for (const t of TIERS) if (!byTier(t).length) fail("empty tier " + t);
+for (const dimId of ["overworld", "nether"]) for (const o of OUTCOMES) for (const power of [1, 2]) {
+    const dim = world.getDimension(dimId);
     const before = warnings.length;
+    p.dimension = dim;
     p.location = { x: 0.5, y: 0, z: 0.5 };
-    for (let i = 0; i < 9; i++) p.inv.setItem(i, new ItemStack("minecraft:stone", i + 1));
-    OUTCOMES[n - 1]({ p, dim: overworld, die: { x: 2, y: 0, z: 2 }, power });
-    tick(120);
-    if (warnings.length > before) fail(`outcome ${n} x${power}: ${warnings.slice(before).join(" | ")}`);
-    for (const e of [...overworld.ents]) if (e !== p) e.remove();
+    for (let i = 0; i < 9; i++) p.inv.setItem(i, new ItemStack(i === 0 ? "minecraft:diamond_sword" : "minecraft:stone", 1));
+    p.armor.Head = new ItemStack("minecraft:iron_helmet", 1);
+    p.armor.Chest = new ItemStack("minecraft:diamond_chestplate", 1);
+    const zombie = dim.spawnEntity("minecraft:cow", { x: 6, y: 0, z: 6 });
+    let again = 0;
+    runOutcome(o.id, { p, dim, die: { x: 2, y: 0, z: 2 }, power, again: () => again++ });
+    tick(1900);
+    if (warnings.length > before) fail(`${o.id} x${power} in ${dimId}: ${warnings.slice(before).join(" | ")}`);
+    if (o.id === "reroll" && again !== 1) fail("reroll did not ask for another throw");
+    if (o.id === "cage" && [...dim.blocks.values()].includes("minecraft:bone_block")) fail("cage never opened");
+    for (const e of [...dim.ents]) if (e !== p) e.remove();
+    dim.blocks.clear();
 }
-// in the nether the traveller falls back to chickens
+p.dimension = overworld;
+// in the nether the traveller takes an ender step instead
 {
     const nether = world.getDimension("nether");
     LOG.length = 0;
-    OUTCOMES[9]({ p, dim: nether, die: { x: 0, y: 0, z: 0 }, power: 1 });
+    runOutcome("travel", { p, dim: nether, die: { x: 0, y: 0, z: 0 }, power: 1, again: () => 0 });
     tick(60);
     if (LOG.some(l => l.includes("spreadplayers"))) fail("spreadplayers in the nether");
-    if (!LOG.some(l => l.includes("minecraft:chicken"))) fail("no chickens in the nether");
+    if (!LOG.some(l => l.includes("mob.endermen.portal"))) fail("no ender step in the nether");
 }
 
 // a die left in the world (a session that ended mid-roll) goes back to its owner
@@ -114,8 +131,55 @@ for (let n = 1; n <= 20; n++) for (const power of [1, 2]) {
     if (p.inv.count("zar:altin_zar") !== 1) fail("stray die not returned");
 }
 
+// streaks: Lucky Streak lifts the next three throws, then wears off
+{
+    runOutcome("lucky", { p, dim: overworld, die: { x: 0, y: 0, z: 0 }, power: 1, again: () => 0 });
+    if (getStreak(p)?.b !== 3) fail("lucky streak not stored");
+    for (let i = 0; i < 3; i++) {
+        p.inv.items.fill(undefined);
+        tick(60);
+        throwOne(0);
+        for (let t = 0; t < 1500 && overworld.ents.some(e => e.typeId === "zar:dice"); t++) tick();
+        if (getStats(p).last < 4) fail("streak throw rolled " + getStats(p).last);
+    }
+    if (getStreak(p)) fail("streak did not wear off");
+}
+// the shadow twin wears your gear, and melts away (no drops) when beaten
+{
+    tick(400); // let the last throws' fountains finish
+    for (const e of [...overworld.ents]) if (e !== p) e.remove();
+    p.armor.Chest = new ItemStack("minecraft:diamond_chestplate", 1);
+    LOG.length = 0;
+    runOutcome("shadow", { p, dim: overworld, die: { x: 0, y: 0, z: 0 }, power: 1, again: () => 0 });
+    tick(2);
+    const z = overworld.ents.find(e => e.tags?.has("zar_shadow"));
+    if (!z) fail("no shadow");
+    else {
+        if (!LOG.some(l => l.includes("slot.armor.chest 0 minecraft:diamond_chestplate"))) fail("shadow did not copy the chestplate");
+        z.hp = 5;
+        world.afterEvents.entityHurt.fire({ hurtEntity: z });
+        if (z.isValid()) fail("beaten shadow still there");
+        if (overworld.ents.some(e => e.item)) fail("beaten shadow dropped items");
+    }
+    for (const e of [...overworld.ents]) if (e !== p) e.remove();
+}
+// the thief hides an item 18-28 blocks away, and never takes a die or the journal
+{
+    p.inv.items.fill(undefined);
+    p.location = { x: 0.5, y: 0, z: 0.5 };
+    p.inv.setItem(0, new ItemStack("zar:lanetli_zar", 1));
+    p.inv.setItem(5, new ItemStack("minecraft:golden_apple", 3));
+    runOutcome("thief", { p, dim: overworld, die: { x: 0, y: 0, z: 0 }, power: 1, again: () => 0 });
+    const hidden = overworld.ents.find(e => e.item?.typeId === "minecraft:golden_apple");
+    const d = hidden ? Math.hypot(hidden.location.x - 0.5, hidden.location.z - 0.5) : 0;
+    if (!hidden || d < 17 || d > 29) fail("thief hid it at " + d);
+    if (p.inv.count("zar:lanetli_zar") !== 1) fail("thief took the die");
+    tick(700);
+    for (const e of [...overworld.ents]) if (e !== p) e.remove();
+}
+
 // the journal: every page
-for (const route of [[0, 0], [1, 0], [2, 0], []]) {
+for (const route of [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], []]) {
     ANSWERS.push(...route);
     openBook(p);
     for (let i = 0; i < 4; i++) await flush();
@@ -123,7 +187,7 @@ for (const route of [[0, 0], [1, 0], [2, 0], []]) {
     tick(1);
 }
 console.log("journal pages shown:", SHOWN.length);
-if (SHOWN.length < 7) fail("journal pages missing");
+if (SHOWN.length < 17) fail("journal pages missing");
 
 // a witch drops a die (sometimes)
 {
@@ -147,6 +211,8 @@ const walk = (o: any) => {
     for (const v of Object.values(o)) walk(v);
 };
 walk(chat); walk(p.msgs); walk(p.titles); walk(p.bars); walk(SHOWN);
+for (const o of OUTCOMES) { keys.add(`zar.o.${o.id}.name`); keys.add(`zar.o.${o.id}.desc`); }
+for (const t of TIERS) keys.add(`zar.tier.${t}`);
 for (const code of ["en_US", "tr_TR", "de_DE", "es_ES", "fr_FR", "pt_BR", "ru_RU"]) {
     const txt = fs.readFileSync(`out/RP/texts/${code}.lang`, "utf8");
     const have = new Set(txt.split("\n").map(l => l.split("=")[0]));

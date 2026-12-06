@@ -1,6 +1,6 @@
 import { Dimension, Entity, EquipmentSlot, ItemStack, Player, system, Vector3, world } from "@minecraft/server";
-import { Ctx, isCreative, OUTCOMES, TIER_COLOR, TIER_RGB, tierOf } from "./outcomes";
-import { getStats, saveStats, seenCount } from "./stats";
+import { chooseOutcome, Ctx, isCreative, OUTCOMES, TIER_COLOR, TIER_RGB, tierOf } from "./outcomes";
+import { getStats, getStreak, saveStats, setStreak } from "./stats";
 import { add, giveOrDrop, isValid, join, later, particle, ri, rnd, safe, sound, tr } from "./util";
 
 export const DICE = ["zar:lanetli_zar", "zar:altin_zar", "zar:kara_zar"];
@@ -24,6 +24,9 @@ interface Roll {
     result: number;
     raws: number[];
     bonus: number;
+    streak: number;
+    streakLeft: number;
+    again: boolean;
     refunded: boolean;
 }
 
@@ -79,7 +82,7 @@ export function throwDie(p: Player, kind: number) {
     p.onScreenDisplay.setActionBar(tr("zar.ab.rolling"));
     const r: Roll = {
         e, dim: p.dimension, owner: p.id, kind, t: 0, phase: "air", phaseT: 0, bounces: 0, airVel: { x: 0, y: 0, z: 0 },
-        wasGround: false, ground: 0, result: 0, raws: [], bonus: 0, refunded: false,
+        wasGround: false, ground: 0, result: 0, raws: [], bonus: 0, streak: 0, streakLeft: 0, again: false, refunded: false,
     };
     rolls.set(e.id, r);
     byPlayer.set(p.id, e.id);
@@ -97,7 +100,15 @@ function decide(r: Roll, p: Player | undefined) {
     }
     r.raws = r.kind === 1 ? [ri(1, 20), ri(1, 20)] : [ri(1, 20)];
     r.bonus = charm ? 2 : 0;
-    r.result = Math.min(20, Math.max(...r.raws) + r.bonus);
+    // a lucky or cursed streak from an earlier throw
+    const st = p ? getStreak(p) : undefined;
+    r.streak = 0;
+    if (p && st) {
+        r.streak = st.b;
+        r.streakLeft = st.n - 1;
+        setStreak(p, { b: st.b, n: st.n - 1 });
+    }
+    r.result = Math.max(1, Math.min(20, Math.max(...r.raws) + r.bonus + r.streak));
 }
 
 function setPhase(r: Roll, ph: Phase) {
@@ -133,6 +144,7 @@ function reveal(r: Roll) {
     if (r.kind === 1) line = tr("zar.ab.golden", r.raws[0], r.raws[1], `${col}§l${r.result}`);
     else line = tr("zar.ab.roll", `${col}§l${r.result}`);
     if (r.bonus) line = join(line, { text: " " }, tr("zar.ab.charm", r.bonus));
+    if (r.streak) line = join(line, { text: " " }, tr("zar.ab.streak", r.streak > 0 ? `+${r.streak}` : `${r.streak}`, r.streakLeft));
     if (r.kind === 2) line = join(line, { text: "  " }, tr("zar.title.double"));
     p.onScreenDisplay.setActionBar(line);
 }
@@ -142,15 +154,17 @@ function resolve(r: Roll) {
     const n = r.result;
     const tier = tierOf(n);
     const col = TIER_COLOR[tier];
-    const name = tr(`zar.out.${n}.name`);
     if (!p) return;
+    const stats = getStats(p);
+    const o = chooseOutcome(n, stats.seen);
+    const name = tr(`zar.o.${o.id}.name`);
     const power = r.kind === 2 ? 2 : 1;
     // the title: the number, and the name of what happens
     const sub = tier === "crit" ? join(tr("zar.title.crit"), { text: "§r§7 - " }, name)
         : tier === "fail" ? join(tr("zar.title.fail"), { text: "§r§7 - " }, name)
             : join({ text: col }, name);
     p.onScreenDisplay.setTitle(`${col}§l${n}`, { fadeInDuration: 2, stayDuration: 50, fadeOutDuration: 12, subtitle: sub });
-    const snd = tier === "crit" ? "zar.crit" : tier === "fail" ? "zar.fail" : tier === "good" ? "zar.good" : tier === "bad" ? "zar.bad" : "zar.reveal";
+    const snd = { crit: "zar.crit", fail: "zar.fail", great: "zar.good", good: "zar.good", bad: "zar.bad", odd: "zar.reveal" }[tier];
     p.playSound(snd, { volume: 1 });
     if (tier === "crit") {
         particle(r.dim, "zar:confetti", r.e.location);
@@ -158,30 +172,46 @@ function resolve(r: Roll) {
     } else if (tier === "fail") {
         particle(r.dim, "zar:curse", p.location);
         world.sendMessage(tr("zar.chat.fail", p.name));
-    } else if (tier === "good") particle(r.dim, "zar:glitter", p.location);
+    } else if (tier === "good" || tier === "great") particle(r.dim, "zar:glitter", p.location);
     world.sendMessage(tr("zar.chat.roll", p.name, tr(`item.zar.${["lanetli_zar", "altin_zar", "kara_zar"][r.kind]}`), `${col}${n}`, name));
 
-    const ctx: Ctx = { p, dim: p.dimension, die: r.dim.id === p.dimension.id ? r.e.location : p.location, power };
-    safe(`outcome ${n}`, () => OUTCOMES[n - 1](ctx));
+    const ctx: Ctx = {
+        p, dim: p.dimension, die: r.dim.id === p.dimension.id ? r.e.location : p.location, power,
+        again: () => { r.again = true; },
+    };
+    safe(`outcome ${o.id}`, () => o.run(ctx));
 
     // the journal
-    const s = getStats(p);
-    const before = seenCount(s);
-    s.rolls++;
-    if (n === 20) s.n20++;
-    if (n === 1) s.n1++;
-    s.last = n;
-    s.seen |= 1 << (n - 1);
-    saveStats(p, s);
-    const after = seenCount(s);
-    if (after > before) later(50, () => {
-        p.sendMessage(tr("zar.msg.new", name, after));
+    const isNew = !stats.seen.includes(o.id);
+    stats.rolls++;
+    if (n === 20) stats.n20++;
+    if (n === 1) stats.n1++;
+    stats.last = n;
+    stats.lastId = o.id;
+    if (isNew) stats.seen.push(o.id);
+    saveStats(p, stats);
+    if (isNew) later(50, () => {
+        const total = OUTCOMES.length, found = stats.seen.filter(id => OUTCOMES.some(x => x.id === id)).length;
+        p.sendMessage(tr("zar.msg.new", name, found, total));
         p.playSound("random.orb", { volume: 0.6, pitch: 1.5 });
-        if (after === 20) {
+        if (found === total) {
             p.sendMessage(tr("zar.msg.all"));
             p.playSound("zar.crit");
         }
     });
+}
+
+/** "Roll Again": the die jumps up from where it lies and the whole throw starts over */
+function rollAgain(r: Roll) {
+    r.again = false;
+    safe("again", () => {
+        r.e.nameTag = "";
+        r.e.setProperty("zar:state", 0);
+        r.e.applyImpulse({ x: rnd(-0.1, 0.1), y: 0.5, z: rnd(-0.1, 0.1) });
+    });
+    sound(r.dim, "zar.throw", r.e.location, 1, 1.2);
+    Object.assign(r, { t: 0, bounces: 0, ground: 0, wasGround: false, airVel: { x: 0, y: 0, z: 0 } });
+    setPhase(r, "air");
 }
 
 function finish(r: Roll) {
@@ -255,7 +285,8 @@ function step(r: Roll) {
             }
             break;
         case "outcome":
-            if (r.phaseT >= 45) {
+            if (r.again && r.phaseT >= 30) rollAgain(r);
+            else if (r.phaseT >= 45) {
                 finish(r);
                 setPhase(r, "done");
             }

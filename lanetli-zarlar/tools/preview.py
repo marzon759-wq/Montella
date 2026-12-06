@@ -156,31 +156,41 @@ def cover(lang):
     return img.convert("RGB")
 
 
+def outcome_tiers():
+    import re
+    src = open(os.path.join(ROOT, "src", "outcomes.ts"), encoding="utf-8").read()
+    return re.findall(r'def\("([a-z]+)", "([a-z]+)"', src)
+
+
+TIER_NAMES = {"fail": "zar.tier.fail", "bad": "zar.tier.bad", "odd": "zar.tier.odd", "good": "zar.tier.good",
+              "great": "zar.tier.great", "crit": "zar.tier.crit"}
+TIER_COLS = {"fail": (255, 70, 70), "bad": (255, 130, 120), "odd": (110, 220, 255), "good": (120, 240, 140),
+             "great": (255, 240, 110), "crit": (255, 200, 50)}
+
+
 def outcome_table(lang):
-    W, H = 1280, 1000
+    items = outcome_tiers()
+    W = 1280
+    # three columns; each tier is a block of a header and its names
+    groups = [(t, [i for i, tt in items if tt == t]) for t in TIER_NAMES]
+    cols = [[groups[0], groups[1]], [groups[2], groups[5]], [groups[3], groups[4]]]
+    H = 180 + max(sum(70 + len(g[1]) * 40 for g in c) for c in cols) + 30
     img = background(W, H)
-    title = {"tr": "20 SONUÇ", "en": "20 OUTCOMES"}[lang]
-    glow_text(img, (W / 2, 70), title, 64, (240, 210, 255), (170, 60, 255, 200))
-    cols = {"fail": (255, 70, 70), "bad": (255, 130, 120), "odd": (110, 220, 255), "good": (120, 240, 140), "crit": (255, 210, 60)}
-    fn = ImageFont.truetype(FONT_B, 26)
-    fd = ImageFont.truetype(FONT_R, 18)
+    title = upper({"tr": "60 sonuç", "en": "60 outcomes"}[lang].replace("60", str(len(items))), lang)
+    glow_text(img, (W / 2, 80), title, 64, (240, 210, 255), (170, 60, 255, 200))
     d = ImageDraw.Draw(img)
-    for n in range(1, 21):
-        tier = "fail" if n == 1 else "bad" if n <= 8 else "odd" if n <= 12 else "good" if n <= 19 else "crit"
-        col = (n - 1) // 10
-        row = (n - 1) % 10
-        x = 60 + col * 600
-        y = 150 + row * 82
-        d.rounded_rectangle([x, y, x + 560, y + 70], 12, fill=(20, 8, 28, 200), outline=cols[tier] + (120,), width=2)
-        d.text((x + 44, y + 35), str(n), font=ImageFont.truetype(FONT_B, 34), fill=cols[tier], anchor="mm",
-               stroke_width=2, stroke_fill=(10, 0, 10))
-        d.text((x + 88, y + 10), strip(STRINGS[f"zar.out.{n}.name"][lang]), font=fn, fill=cols[tier])
-        desc = strip(STRINGS[f"zar.out.{n}.desc"][lang])
-        while d.textlength(desc, font=fd) > 455:
-            desc = desc[:-2]
-        if desc != strip(STRINGS[f"zar.out.{n}.desc"][lang]):
-            desc = desc.rstrip() + "…"
-        d.text((x + 88, y + 42), desc, font=fd, fill=(200, 190, 210))
+    fh = ImageFont.truetype(FONT_B, 28)
+    fn = ImageFont.truetype(FONT_R, 24)
+    for ci, col in enumerate(cols):
+        x = 50 + ci * 410
+        y = 170
+        for t, ids in col:
+            c = TIER_COLS[t]
+            d.rounded_rectangle([x, y, x + 380, y + 50 + len(ids) * 40], 14, fill=(20, 8, 28, 210), outline=c + (140,), width=2)
+            d.text((x + 18, y + 10), strip(STRINGS[TIER_NAMES[t]][lang]), font=fh, fill=c)
+            for k, oid in enumerate(ids):
+                d.text((x + 26, y + 56 + k * 40), "✦  " + strip(STRINGS[f"zar.o.{oid}.name"][lang]), font=fn, fill=(232, 224, 240))
+            y += 70 + len(ids) * 40
     return img.convert("RGB")
 
 

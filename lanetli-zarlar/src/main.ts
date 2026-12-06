@@ -1,6 +1,7 @@
 import { ItemStack, Player, system, world } from "@minecraft/server";
 import { openBook } from "./book";
 import { DICE, startDice, throwDie } from "./dice";
+import { shadowHurt } from "./outcomes";
 import { giveOrDrop, later, safe, tr } from "./util";
 
 const BOOK = "zar:zar_defteri";
@@ -36,6 +37,11 @@ world.afterEvents.entityDie.subscribe(ev => {
         e.dimension.spawnItem(new ItemStack(DICE[0], 1), e.location);
     });
 }, { entityTypes: ["minecraft:witch"] });
+
+// a shadow twin melts away before it can die (and drop the gear it copied)
+world.afterEvents.entityHurt.subscribe(ev => {
+    if (ev.hurtEntity.hasTag("zar_shadow")) safe("shadow", () => shadowHurt(ev.hurtEntity));
+}, { entityTypes: ["minecraft:zombie"] });
 
 startDice();
 
