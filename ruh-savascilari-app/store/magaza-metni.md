@@ -46,7 +46,7 @@ Birleştirme, Boşta kalma (idle), Anime, Tek oyunculu, Çevrimdışı
 ## İçerik derecelendirme anketi için cevaplar
 • Şiddet: Çizgi film tarzı, gerçekçi olmayan fantastik şiddet (kan yok).
 • Kan / korku / cinsellik / kumar / uyuşturucu / küfür: Yok.
-• Kullanıcılar arası iletişim: Yok. Konum paylaşımı: Yok. Dijital satın alma: Yok.
+• Kullanıcılar arası iletişim: Yok. Konum paylaşımı: Yok. Dijital satın alma: Evet (Google Play üzerinden uygulama içi satın alma).
 
 ## Veri güvenliği formu için cevaplar
 • Uygulama kullanıcı verisi topluyor veya paylaşıyor mu? Hayır.
@@ -57,3 +57,17 @@ Birleştirme, Boşta kalma (idle), Anime, Tek oyunculu, Çevrimdışı
 
 ## Reklam içeriyor mu?
 Hayır (şimdilik). Reklam eklenince bu cevap "Evet" olarak güncellenmeli.
+
+## Uygulama içi ürünler (Play Console > Para kazanma > Ürünler > Uygulama içi ürünler)
+Ürün kimlikleri koddakiyle BİREBİR aynı olmalı:
+
+| Ürün kimliği | Tür | İçerik | Önerilen fiyat |
+|---|---|---|---|
+| gems_small | Tüketilebilir | 120 elmas | ₺29,99 |
+| gems_medium | Tüketilebilir | 650 elmas | ₺129,99 |
+| gems_large | Tüketilebilir | 1400 elmas | ₺249,99 |
+| starter_pack | Tek seferlik | 300 elmas + kalıcı %50 altın + Seviye 6 Tetsu | ₺49,99 |
+| gold_x2 | Tek seferlik | Kalıcı 2x altın | ₺99,99 |
+
+Not: Play Console'da tüketilebilir/tek seferlik ayrımı yoktur; oyun bunu kendi yönetir. Hepsini "Uygulama içi ürün" olarak oluşturup etkinleştirmen yeterli.
+Mağaza girişinde "Uygulama içi satın alımlar içerir" etiketi otomatik görünür.

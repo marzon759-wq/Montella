@@ -24,7 +24,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 svg.i{width:1em;height:1em;fill:currentColor;vertical-align:-.12em;flex:none}
 #app{position:fixed;inset:0;margin:0 auto;max-width:560px;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px 6px}
-.gold{display:flex;align-items:center;gap:6px;font-size:clamp(26px,8vw,34px);font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #7a4a00}
+.gold{display:flex;align-items:center;gap:6px;font-size:clamp(22px,7vw,30px);font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #7a4a00}
 .coin{width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcf3a 45%,#c98a00);box-shadow:inset 0 -2px 0 #9a6400;flex:none}
 .hr{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
 #stg{font-size:20px;font-weight:700}
@@ -109,13 +109,88 @@ h4{margin:16px 4px 0;font-size:17px;font-weight:600}
 #ult.ready span{background:#ffcf3a;color:#3a2200}
 .gold.bump{animation:gb .25s}@keyframes gb{50%{transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){.rays,#sum.hint,nav button.hint,#fwd,#ult.ready{animation:none}}
+
+.hl,.hr2{display:flex;align-items:center;gap:8px}
+.gemp{display:flex;align-items:center;gap:4px;height:34px;padding:0 4px 0 8px;border-radius:99px;background:rgba(0,0,0,.32);border:1px solid #5a3a8a;font-weight:700;font-size:17px;color:#c8f4ff;font-variant-numeric:tabular-nums}
+.gemp b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#2fbf6a;color:#fff;font-size:19px;line-height:1}
+svg.gem{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
+#pause{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:20px}
+#menu{position:fixed;inset:0;z-index:8;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(180deg,#140826 0%,#3a1a6a 34%,#a83c7c 64%,#ff8a5a 86%,#ffc98a 100%);transition:opacity .35s,transform .35s}
+#menu[hidden]{display:none}
+#menu.out{opacity:0;transform:scale(1.06);pointer-events:none}
+.m-sun{position:absolute;left:50%;bottom:20%;width:340px;height:340px;margin-left:-170px;border-radius:50%;background:radial-gradient(circle,#fff6d0 0 30%,rgba(255,205,130,.55) 46%,rgba(255,160,120,0) 70%);animation:sunp 6s ease-in-out infinite}
+@keyframes sunp{50%{transform:scale(1.07)}}
+.m-mt{position:absolute;left:-5%;right:-5%;bottom:0;height:34%;background:#3a1550;clip-path:polygon(0 58%,12% 30%,22% 48%,36% 10%,50% 44%,62% 18%,76% 50%,88% 24%,100% 46%,100% 100%,0 100%)}
+.m-mt.m2{height:20%;background:#1a0b30;clip-path:polygon(0 40%,10% 62%,24% 18%,40% 56%,55% 28%,70% 62%,84% 22%,100% 50%,100% 100%,0 100%)}
+.m-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15;transform:scale(.4)}}
+.m-emb{position:absolute;bottom:-12px;width:6px;height:6px;border-radius:50%;background:#ffd76a;box-shadow:0 0 10px #ffb43a;animation:emb linear infinite}
+@keyframes emb{to{transform:translate(var(--dx),-105vh);opacity:0}}
+.m-top{position:relative;z-index:1;align-self:stretch;display:flex;justify-content:center;gap:10px}
+.m-pill{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:99px;background:rgba(10,4,24,.5);border:1px solid rgba(255,255,255,.12);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.m-pill.g{color:var(--gold)}.m-pill.d{color:#c8f4ff}
+.m-logo{position:relative;z-index:1;margin-top:3.5vh;text-align:center;animation:flo 4s ease-in-out infinite}
+.m-logo small{display:block;font-size:clamp(26px,8.5vw,38px);font-weight:700;letter-spacing:.42em;margin-right:-.42em;color:#ffe9a8;text-shadow:0 3px 0 #5a1a7a,0 0 20px rgba(255,200,120,.7)}
+.m-logo b{display:block;font-size:clamp(40px,12.5vw,62px);font-weight:700;line-height:1;letter-spacing:.01em;background:linear-gradient(180deg,#fffbe0 10%,#ffd23a 50%,#ff8a2a 90%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #4a1466;filter:drop-shadow(0 4px 0 #4a1466) drop-shadow(0 10px 18px rgba(0,0,0,.5))}
+.m-logo span{display:inline-block;margin-top:12px;padding:5px 16px;border-radius:99px;background:rgba(14,6,30,.5);font-size:15px;color:#ffd9f0;letter-spacing:.08em}
+@keyframes flo{50%{transform:translateY(-6px)}}
+.m-heroes{position:relative;z-index:1;flex:1;min-height:120px;width:100%;max-width:460px;display:flex;align-items:flex-end;justify-content:center}
+.m-heroes img{width:32%;max-height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 12px rgba(0,0,0,.4));animation:hb 2.4s ease-in-out infinite;cursor:pointer}
+.m-heroes img.c{width:44%;margin:0 -7%;z-index:1;animation-delay:-.8s}
+.m-heroes img:last-child{animation-delay:-1.6s}
+.m-heroes img.hop{animation:hop .55s ease-out}
+@keyframes hb{50%{transform:translateY(-8px)}}
+@keyframes hop{35%{transform:translateY(-42px) rotate(-4deg) scale(1.05)}}
+.m-best{position:relative;z-index:1;margin:8px 0 12px;font-size:15px;background:rgba(14,6,30,.6);padding:6px 16px;border-radius:99px;text-align:center}
+.m-btns{position:relative;z-index:1;width:100%;max-width:420px}
+.m-play{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:80px;border-radius:26px;background:linear-gradient(135deg,#ff4a8a,#ff7a3d 60%,#ffb43a);box-shadow:0 7px 0 #9a2a3a,0 14px 30px rgba(255,90,90,.45);font-size:32px;font-weight:700;line-height:1.05;letter-spacing:.08em;text-shadow:0 2px 0 rgba(120,20,40,.45);animation:mp 1.8s ease-in-out infinite}
+.m-play small{font-size:14px;font-weight:500;letter-spacing:.02em;opacity:.92;text-shadow:none}
+.m-play:active{transform:translateY(4px);box-shadow:0 3px 0 #9a2a3a}
+@keyframes mp{50%{box-shadow:0 7px 0 #9a2a3a,0 0 0 10px rgba(255,190,80,.28),0 14px 30px rgba(255,90,90,.45)}}
+.m-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.m-row button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;padding:10px 4px;border-radius:18px;background:rgba(20,8,40,.72);border:1px solid rgba(255,255,255,.14);font-size:14px;font-weight:600}
+.m-row button:active{transform:scale(.96)}
+.m-row svg{font-size:26px}
+.m-row .dot{top:8px;right:12px}
+.m-ver{position:relative;z-index:1;margin-top:10px;font-size:12px;color:rgba(255,255,255,.6)}
+.how{text-align:left;margin:10px 0 0;padding:0;list-style:none;counter-reset:h}
+.how li{position:relative;padding:8px 0 8px 42px;color:#e2d6f5;font-size:15px;counter-increment:h}
+.how li::before{content:counter(h);position:absolute;left:0;top:7px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#3a2200;font-weight:700}
+.how b{color:#fff}
+.gems-top{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 4px;font-size:28px;font-weight:700;color:#c8f4ff}
+.gift{display:flex;align-items:center;gap:12px;padding:12px;margin-top:8px;border-radius:16px;background:linear-gradient(135deg,#165a3c,#24865a);border:1px solid #4ade80}
+.gift .ui{flex:1}.gift p{margin:2px 0 0;font-size:14px;color:#c8f7dc}
+.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.pack{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px 10px;border-radius:16px;background:linear-gradient(180deg,#2c4a8a,#1c2656);border:1px solid #5b8ae3;text-align:center}
+.pack .gi{height:50px;display:flex;align-items:flex-end;justify-content:center}
+.pack .gi svg{width:32px;height:32px;margin:0 -5px}
+.pack .gi svg:nth-child(2){width:40px;height:40px;margin-bottom:4px;z-index:1}
+.pack b{font-size:21px;color:#c8f4ff;font-variant-numeric:tabular-nums}
+.pack small{font-size:12px;color:#aac8ff}
+.tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:99px;background:#ff4a6a;font-size:11px;font-weight:700;white-space:nowrap}
+.price{width:100%;min-height:44px;margin-top:6px;border-radius:12px;background:linear-gradient(180deg,#6ae88a,#2aa84a);color:#062a12;font-weight:700;font-size:15px;box-shadow:0 3px 0 #1a6a2a}
+.price:active{transform:translateY(2px);box-shadow:0 1px 0 #1a6a2a}
+.price:disabled{background:#41285f;color:#9c89bb;box-shadow:none;font-size:13px}
+.offer{display:flex;align-items:center;gap:10px;padding:12px;margin-top:10px;border-radius:18px;background:linear-gradient(135deg,#5a2490,#b0407e);border:1px solid #ff9ad8}
+.offer img{width:70px;height:70px;flex:none}
+.offer .oi{flex:1}.offer b{font-size:17px}
+.offer ul{margin:4px 0 0;padding-left:16px;font-size:13px;color:#ffe0f4}
+.offer .price{width:auto;min-width:92px;padding:0 10px;flex:none}
+.own{flex:none;font-weight:700;color:#7affb0}
+.ico{width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:14px;background:#3a2266}
+.ico svg,.ico img{width:42px;height:42px}
+.buy.gbuy{background:linear-gradient(180deg,#a8f0ff,#3ab0e0);color:#062a3a;box-shadow:0 4px 0 #1a6a8a;min-width:88px}
+.buy.gbuy:disabled{background:#41285f;color:#9c89bb;box-shadow:none}
+.link{display:block;margin:16px auto 0;padding:10px;color:var(--mut);font-size:14px;text-decoration:underline}
+@media(prefers-reduced-motion:reduce){.m-logo,.m-heroes img,.m-play,.m-sun,.m-emb,.m-star{animation:none}}
 </style>
 </head>
 <body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs><linearGradient id="gemG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0fdff"/><stop offset=".45" stop-color="#5be3ff"/><stop offset="1" stop-color="#8a4aff"/></linearGradient><symbol id="gemI" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="url(#gemG)" stroke="#1a2a5a" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 9h20M8 3 6.5 9 12 21l5.5-12L16 3" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1"/></symbol></defs></svg>
 <div id="app">
   <header>
-    <div class="gold"><i class="coin"></i><span id="gold">0</span></div>
-    <div class="hr"><span id="stg">Bölüm 1</span><span id="soul" hidden></span></div>
+    <div class="hl"><div class="gold"><i class="coin"></i><span id="gold">0</span></div><button id="gemB" class="gemp" aria-label="Mağaza: elmaslar"><svg class="gem"><use href="#gemI"/></svg><span id="gem">0</span><b>+</b></button></div>
+    <div class="hr2"><div class="hr"><span id="stg">Bölüm 1</span><span id="soul" hidden></span></div><button id="pause" aria-label="Ana menü"><svg class="i" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button></div>
   </header>
   <main id="stage"><canvas id="cv"></canvas><div id="team" hidden></div><button id="fwd" hidden>Boss'a saldır ▶</button><div id="toast"></div></main>
   <footer>
@@ -127,6 +202,17 @@ h4{margin:16px 4px 0;font-size:17px;font-weight:600}
       <button data-s="set"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h10v2H3zm14 0h4v2h-4zM13 3h4v8h-4zM3 16h4v2H3zm8 0h10v2H11zM7 13h4v8H7z"/></svg>Ayarlar</button>
     </nav>
   </footer>
+</div>
+<div id="menu">
+  <div class="m-sun"></div><div class="m-mt"></div><div class="m-mt m2"></div><div id="mFx"></div>
+  <div class="m-top"><div class="m-pill g"><i class="coin"></i><span id="mGold">0</span></div><div class="m-pill d"><svg class="gem"><use href="#gemI"/></svg><span id="mGem">0</span></div></div>
+  <div class="m-logo"><small>RUH</small><b>SAVAŞÇILARI</b><span>Birleştir · Savaş · Efsane ol</span></div>
+  <div class="m-heroes" id="mHeroes"></div>
+  <div class="m-best" id="mBest"></div>
+  <div class="m-btns"><button class="m-play" id="mPlay">OYNA</button>
+   <div class="m-row"><button id="mShop"><svg class="gem"><use href="#gemI"/></svg>Mağaza<i class="dot" id="dShop" hidden></i></button><button id="mSet"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h10v2H3zm14 0h4v2h-4zM13 3h4v8h-4zM3 16h4v2H3zm8 0h10v2H11zM7 13h4v8H7z"/></svg>Ayarlar</button><button id="mHelp"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 14a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6zm0-10c-2.2 0-3.8 1.4-3.9 3.4h2.4c.1-.8.7-1.3 1.5-1.3.9 0 1.5.5 1.5 1.3 0 .7-.4 1-1.3 1.6-1 .7-1.5 1.4-1.4 2.8v.5h2.3v-.4c0-.8.3-1.1 1.3-1.8 1-.7 1.7-1.5 1.7-2.8C16.1 7.3 14.4 6 12 6z"/></svg>Nasıl oynanır</button></div>
+  </div>
+  <div class="m-ver">Sürüm 1.1</div>
 </div>
 <div id="sheet" hidden><div class="sh-in"><div class="sh-head"><h2 id="shT"></h2><button id="shX" aria-label="Kapat">×</button></div><div id="shB"></div></div></div>
 <div id="modal" hidden><div id="mBox"></div></div>
@@ -382,7 +468,7 @@ const U=id=>UPG.find(u=>u.id===id),uv=id=>U(id).val(S.up[id]);
 // ================= KAYIT =================
 const KEY='ruh-savascilari-v1';
 const freshUp=()=>({atk:0,hp:0,crit:0,tap:0,ultU:0,goldU:0,sumT:0});
-function fresh(){return {gold:20,board:Array(N).fill(0),stage:1,best:1,farm:false,n:0,up:freshUp(),disc:0,foes:{},souls:0,rebirths:0,seen:Date.now(),day:'',streak:0,snd:1,mus:1,vib:1,tut:0,kills:0,cxSeen:0,foeSeen:0,allBest:1,ults:0}}
+function fresh(){return {gold:20,board:Array(N).fill(0),stage:1,best:1,farm:false,n:0,up:freshUp(),disc:0,foes:{},souls:0,rebirths:0,seen:Date.now(),day:'',streak:0,snd:1,mus:1,vib:1,tut:0,kills:0,cxSeen:0,foeSeen:0,allBest:1,ults:0,gems:25,boost:0,owned:{},txs:[],giftDay:''}}
 let S=fresh();
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S=Object.assign(fresh(),o);S.up=Object.assign(freshUp(),o.up||{});if(!Array.isArray(S.board)||S.board.length!==N)S.board=Array(N).fill(0)}}catch(e){}
 function save(){S.seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -390,7 +476,7 @@ const soulMult=()=>1+.1*S.souls;
 const atkMult=()=>uv('atk')*soulMult();
 const dps=()=>S.board.reduce((s,t)=>s+(t?atkT(t):0),0)*atkMult();
 const teamMax=()=>S.board.reduce((s,t)=>s+(t?hpT(t):0),0)*uv('hp');
-const goldMult=()=>uv('goldU')*soulMult();
+const goldMult=()=>uv('goldU')*soulMult()*(S.owned.gold_x2?2:1)*(S.owned.starter_pack?1.5:1)*(Date.now()<S.boost?2:1);
 const tapDmg=()=>(2+dps()*.06)*uv('tap');
 const rbGain=()=>S.best>=RB_STAGE?Math.floor(Math.pow(S.best-15,1.5)/4):0;
 const topTier=()=>S.board.reduce((m,v)=>Math.max(m,v),0);
@@ -457,8 +543,10 @@ function sfx(k,arg){
  }
 }
 // ---------- müzik ----------
-const MUS={next:0,step:0,mode:'normal',want:'normal'};
+const MUS={next:0,step:0,mode:'menu',want:'menu'};
 const SONGS={
+ menu:{bpm:100,roots:[48,55,57,53],q:['M','M','m','M'],kick:[0,8,10],snare:[8],
+  mel:[[76,-1,-1,79,-1,-1,84,-1,83,-1,79,-1,76,-1,-1,-1],[74,-1,-1,79,-1,-1,83,-1,81,-1,79,-1,74,-1,-1,-1],[72,-1,-1,76,-1,-1,81,-1,79,-1,76,-1,72,-1,-1,-1],[77,-1,76,-1,74,-1,72,-1,74,-1,-1,-1,79,-1,-1,-1]]},
  normal:{bpm:132,roots:[57,53,48,55],q:['m','M','M','M'],kick:[0,4,8,12],snare:[4,12],
   mel:[[76,-1,81,-1,84,-1,83,81,79,-1,76,-1,-1,-1,74,76],[77,-1,-1,76,77,-1,79,-1,81,-1,79,77,76,-1,74,-1],[72,-1,76,-1,79,-1,84,-1,83,-1,81,-1,79,-1,76,-1],[74,-1,79,-1,83,-1,81,79,-1,-1,74,-1,79,-1,71,-1]]},
  boss:{bpm:156,roots:[50,46,43,45],q:['m','M','m','M'],kick:[0,3,6,8,11,14],snare:[4,12],
@@ -534,7 +622,7 @@ function killFoe(){
  for(let i=0;i<(foe.boss?22:9);i++)coins.push({x:cx,y:cy,vx:(Math.random()-.5)*260,vy:-120-Math.random()*200,t:-Math.random()*.15});
  floats.push({x:cx,y:cy-AH*.25,txt:'+'+fmt(g),c:'#ffcf3a',s:26,life:0,max:1.1,pop:1});
  if(foe.boss){toast(`${ENEMIES[foe.k].n} yenildi!`,1500);freeze=.12;shakeA=10;flash=.5}
- if(!S.farm){S.stage++;if(S.stage>S.best){S.best=S.stage;if(S.best>S.allBest)S.allBest=S.best}}
+ if(!S.farm){S.stage++;if(S.stage>S.best){S.best=S.stage;if(S.best>S.allBest)S.allBest=S.best;if(foe.boss){const gm=foe.k==='emperor'?15:5;S.gems+=gm;floats.push({x:cx,y:cy-AH*.42,txt:'+'+gm+' elmas',c:'#8fe8ff',s:22,life:0,max:1.4,pop:1})}}}
  foe.dead=tm;nextFoeT=tm+.8;victT=tm+.1;addUlt(foe.boss?15:5);
  if(S.tut===1&&S.stage>=3){S.tut=2;toast('Altınla Yükselt sekmesinden güçlen!',3000)}
 }
@@ -867,7 +955,7 @@ function drawCut(){
 }
 function drawHero(t,x,y,sc,sq){const s=cell*sc;if(t>BASE_T)glow(ctx,x,y,s*.55,`hsl(${(tm*60+t*40)%360},100%,70%)`,.5);ctx.save();ctx.translate(x,y+s*.42);ctx.scale(1/(sq||1),sq||1);ctx.drawImage(sprite(heroKey(t)),-s/2,-s*.92-s*.04+s*.04,s,s);ctx.restore();
  if(sc>.6){const txt=t>BASE_T?'★'+(t-BASE_T):String(t),r=cell*.13,w=Math.max(r*2,txt.length*r*.75+r*.6),bx=x+cell*.38-w/2,by=y+cell*.3;ctx.fillStyle='rgba(22,10,40,.85)';rr(ctx,bx-w/2,by-r,w,r*2,r);ctx.fill();ctx.fillStyle=t>BASE_T?'#ffe23a':'#fff';ctx.font=`700 ${Math.round(r*1.15)}px Fredoka,system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,bx,by+1)}}
-function frame(ts){const dt=Math.min(.1,(ts-last)/1000);last=ts;update(dt);draw();requestAnimationFrame(frame)}
+function frame(ts){const dt=Math.min(.1,(ts-last)/1000);last=ts;if(!inMenu){update(dt);draw()}requestAnimationFrame(frame)}
 
 // ================= ARAYÜZ =================
 const canBuy=()=>UPG.some(u=>S.up[u.id]<u.max&&S.gold>=u.cost(S.up[u.id]));
@@ -878,7 +966,7 @@ function renderTeam(){const el=$('team'),ts=top3(),L=leadT(),sig=ts.join(',')+'|
  if(ts.length>=2&&!S.leadTip&&S.tut>=2){S.leadTip=1;toast('Soldaki karakterlere dokun:\nlideri seç, onun süper saldırısını kullan!',3400)}}
 $('team').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ensureAudio();const t=+b.dataset.t,h=HEROES[t];S.lead=t;sfx('tap');buzz(8);ATK[t]=tm;renderTeam();toast(`Lider: ${h.n}\nSüper: ${h.u}\n${SPEC[t].d}`,2200)});
 function hud(){
- $('gold').textContent=fmt(S.gold);$('stg').textContent=(isBoss(S.stage)?'Boss · ':'Bölüm ')+S.stage;$('cost').textContent=fmt(sumCost(S.n));sb.classList.toggle('low',S.gold<sumCost(S.n));
+ $('gold').textContent=fmt(S.gold);$('gem').textContent=fmt(S.gems);$('stg').textContent=(isBoss(S.stage)?'Boss · ':'Bölüm ')+S.stage;$('cost').textContent=fmt(sumCost(S.n));sb.classList.toggle('low',S.gold<sumCost(S.n));
  const so=$('soul');so.hidden=!S.souls;so.textContent=`Ruh ${S.souls} · +%${S.souls*10}`;
  $('fwd').hidden=!S.farm;const cb=canBuy();$('dUpg').hidden=!cb;$('dRb').hidden=S.best<RB_STAGE;$('dCx').hidden=S.disc<=S.cxSeen&&Object.keys(S.foes).length<=S.foeSeen;
  document.querySelector('nav [data-s=upg]').classList.toggle('hint',S.tut===2&&cb);
@@ -888,7 +976,7 @@ function hud(){
 }
 let shKind=null;const sheet=$('sheet');
 function openSheet(k){shKind=k;sheet.hidden=false;render()}
-function closeSheet(){shKind=null;sheet.hidden=true}
+function closeSheet(){shKind=null;sheet.hidden=true;if(inMenu)menuRefresh()}
 $('shX').onclick=closeSheet;sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ensureAudio();openSheet(b.dataset.s)});
 let rbArm=0,resetArm=0;
@@ -901,14 +989,28 @@ function render(){
  else if(shKind==='rb'){T.textContent='Yeniden Doğuş';const ok=S.best>=RB_STAGE,g=rbGain();
   B.innerHTML=`<p class="note">Savaşçılarını, altınını, yükseltmelerini ve bölümünü sıfırla. Karşılığında kalıcı <b>Ruh</b> kazan: her biri hasarı ve altını <b>%10</b> artırır. Koleksiyonun silinmez.</p><div class="row"><span>Ruhların</span><b class="big">${S.souls}</b></div><div class="row"><span>Şimdi doğarsan</span><b class="big" style="color:var(--gold)">+${g}</b></div>${ok?'<p class="note">Ne kadar ileri gidersen o kadar çok ruh kazanırsın.</p>':`<p class="note">Açmak için <b>Bölüm ${RB_STAGE}</b>'e ulaş. En iyi: Bölüm ${S.best}.</p>`}<button class="btn" id="rbB" ${ok&&g>0?'':'disabled'}>Yeniden doğ!</button>`;
   const b=$('rbB');b.onclick=()=>{if(Date.now()-rbArm>3000){rbArm=Date.now();b.textContent='Emin misin? Tekrar dokun';return}rebirth()}}
+ else if(shKind==='shop'){T.textContent='Mağaza';const web=!IAP.store;
+  B.innerHTML=`<div class="gems-top">${GEM}<span>${fmt(S.gems)}</span></div>`
+  +(giftReady()?`<div class="gift"><div class="ico">${GEM}</div><div class="ui"><b>Günlük hediye</b><p>Her gün ücretsiz 10 elmas</p></div><button class="buy" id="gift">Al</button></div>`:'')
+  +`<h4>Özel teklifler</h4>`+OFFERS.map(o=>`<div class="offer"><img src="${spriteURL(o.img)}" alt=""><div class="oi"><b>${o.n}</b><ul>${o.items.map(i=>`<li>${i}</li>`).join('')}</ul></div>${S.owned[o.id]?'<span class="own">✓ Sende</span>':`<button class="price" data-p="${o.id}" ${web?'disabled':''}>${priceOf(o.id)}</button>`}</div>`).join('')
+  +`<h4>Elmas paketleri</h4><div class="packs">`+PACKS.map(k=>`<div class="pack">${k.tag?`<span class="tag">${k.tag}</span>`:''}<div class="gi">${GEM.repeat(k.c)}</div><b>${k.g}</b><small>${k.n}</small><button class="price" data-p="${k.id}" ${web?'disabled':''}>${priceOf(k.id)}</button></div>`).join('')+`</div>`
+  +(web?`<p class="note">Gerçek parayla satın alma yalnızca Google Play uygulamasında çalışır.</p>`:'')
+  +`<h4>Elmasla al</h4>`+GITEMS.map(g=>{const nd=g.need?g.need():'';return `<div class="up"><div class="ico">${shopIcon(g.ic)}</div><div class="ui"><b>${g.n}</b><p>${nd||g.d()}</p></div><button class="buy gbuy" data-g="${g.id}" ${nd?'disabled':''}>${GEM}${g.cost}</button></div>`}).join('')
+  +(web?'':`<button class="link" id="restore">Satın alımları geri yükle</button>`);
+  const gf=$('gift');if(gf)gf.onclick=()=>{S.gems+=10;S.giftDay=localDay();sfx('new');buzz(20);save();render();menuRefresh()};
+  B.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>iapBuy(b.dataset.p));
+  B.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=GITEMS.find(x=>x.id===b.dataset.g);if(S.gems<g.cost){toast('Yeterli elmasın yok.\nElmas paketlerine göz at!',1800);B.querySelector('.packs').scrollIntoView({behavior:'smooth',block:'center'});return}
+   S.gems-=g.cost;g.f();sfx('buy');buzz(15);save();hud();render();menuRefresh();toast(g.n+' alındı!',1200)});
+  const rs=$('restore');if(rs)rs.onclick=()=>{IAP.store.restorePurchases().then(()=>toast('Satın alımların kontrol edildi.',1600))};
+ }
  else if(shKind==='set'){T.textContent='Ayarlar';B.innerHTML=`<div class="row"><span>Müzik</span><button class="tg ${S.mus?'on':''}" id="tgM" aria-label="Müzik"></button></div><div class="row"><span>Ses efektleri</span><button class="tg ${S.snd?'on':''}" id="tgS" aria-label="Ses efektleri"></button></div><div class="row"><span>Titreşim</span><button class="tg ${S.vib?'on':''}" id="tgV" aria-label="Titreşim"></button></div>
   <div style="margin-top:10px"><div class="stat"><span>En iyi bölüm (tüm zamanlar)</span><b>${S.allBest}</b></div><div class="stat"><span>Yenilen düşman</span><b>${fmt(S.kills)}</b></div><div class="stat"><span>Süper saldırı</span><b>${fmt(S.ults)}</b></div><div class="stat"><span>Yeniden doğuş</span><b>${S.rebirths}</b></div><div class="stat"><span>Saniyede hasar</span><b>${fmt(dps())}</b></div></div>
-  <p class="note">Her 5. bölüm bir boss: 30 saniyede yenmen gerek. Kaybedersen bir bölüm geri çekilir. Arenaya dokunarak ek hasar verirsin; vuruşlar sol alttaki SÜPER düğmesini doldurur.</p><button class="btn warn" id="rsB">İlerlemeyi sıfırla</button>`;
+  <p class="note">Her 5. bölüm bir boss: 30 saniyede yenmen gerek. Kaybedersen bir bölüm geri çekilir. Arenaya dokunarak ek hasar verirsin; vuruşlar sağ alttaki SÜPER düğmesini doldurur.</p><button class="btn warn" id="rsB">İlerlemeyi sıfırla</button>`;
   $('tgM').onclick=()=>{S.mus^=1;ensureAudio();if(musG)musG.gain.setTargetAtTime(S.mus?.32:0,ac.currentTime,.1);render()};
   $('tgS').onclick=()=>{S.snd^=1;ensureAudio();if(sfxG)sfxG.gain.value=S.snd?1:0;render();sfx('buy')};$('tgV').onclick=()=>{S.vib^=1;render();buzz(20)};
-  const rb=$('rsB');rb.onclick=()=>{if(Date.now()-resetArm>3000){resetArm=Date.now();rb.textContent='Her şey silinecek. Tekrar dokun';return}const keep={snd:S.snd,mus:S.mus,vib:S.vib};S=Object.assign(fresh(),keep);S.day=localDay();seed();foe=null;nextFoeT=tm+.5;ult=0;save();closeSheet();toast('Yeni bir macera başladı.')}}
+  const rb=$('rsB');rb.onclick=()=>{if(Date.now()-resetArm>3000){resetArm=Date.now();rb.textContent='Her şey silinecek. Tekrar dokun';return}const keep={snd:S.snd,mus:S.mus,vib:S.vib,gems:S.gems,owned:S.owned,txs:S.txs,giftDay:S.giftDay};S=Object.assign(fresh(),keep);S.day=localDay();seed();foe=null;nextFoeT=tm+.5;ult=0;save();closeSheet();toast('Yeni bir macera başladı.')}}
 }
-$('shB').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;const u=U(b.dataset.u),l=S.up[u.id],c=u.cost(l);if(l>=u.max||S.gold<c)return;S.gold-=c;S.up[u.id]++;sfx('buy');buzz(12);if(S.tut===2)S.tut=3;render();hud()});
+$('shB').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled||!b.dataset.u)return;const u=U(b.dataset.u),l=S.up[u.id],c=u.cost(l);if(l>=u.max||S.gold<c)return;S.gold-=c;S.up[u.id]++;sfx('buy');buzz(12);if(S.tut===2)S.tut=3;render();hud()});
 function rebirth(){
  const g=rbGain();if(g<=0)return;
  Object.assign(S,{souls:S.souls+g,rebirths:S.rebirths+1,gold:20,board:Array(N).fill(0),stage:1,best:1,farm:false,n:0,up:freshUp()});
@@ -929,18 +1031,81 @@ function welcomeBack(){
  if(gone>60&&S.tut>=1){let s=S.stage;while(s>1&&enemyHP(s)/Math.max(1,dps())>teamMax()/enemyDPS(s))s--;if(isBoss(s)&&s>1)s--;const ttk=Math.max(1.5,enemyHP(s)/Math.max(1,dps())+.8),v=gone/ttk*enemyGold(s)*goldMult()*.4;
   if(v>=1){const h=Math.floor(gone/3600),m=Math.floor(gone%3600/60);modal({img:spriteURL(heroKey(Math.max(1,topTier()))),t:'Hoş geldin!',h:`Sen yokken (${h?h+' sa ':''}${m} dk) savaşçıların ${s}. bölümde savaştı.<br><span class="g" style="font-size:26px">+${fmt(v)} altın</span>`,b:[['Topla',()=>{S.gold+=v;sfx('kill')}]]})}}
  S.seen=Date.now();
- const today=localDay();if(S.day!==today&&S.tut>=1){const y=localDay(new Date(Date.now()-864e5));S.streak=S.day===y?S.streak+1:1;S.day=today;const d=Math.min(S.streak,7),v=Math.max(50,enemyGold(Math.max(1,S.stage))*8)*d;
-  modal({t:'Günlük ödül',h:`<div class="days">${[1,2,3,4,5,6,7].map(i=>`<span class="${i<=d?'on':''}">${i}</span>`).join('')}</div>${S.streak}. gün üst üste! Ödül 7 güne kadar büyür.<br><span class="g" style="font-size:24px">+${fmt(v)} altın</span>`,b:[['Al',()=>{S.gold+=v;sfx('new')}]]})}
+ const today=localDay();if(S.day!==today&&S.tut>=1){const y=localDay(new Date(Date.now()-864e5));S.streak=S.day===y?S.streak+1:1;S.day=today;const d=Math.min(S.streak,7),v=Math.max(50,enemyGold(Math.max(1,S.stage))*8)*d,gm=d*3;
+  modal({t:'Günlük ödül',h:`<div class="days">${[1,2,3,4,5,6,7].map(i=>`<span class="${i<=d?'on':''}">${i}</span>`).join('')}</div>${S.streak}. gün üst üste! Ödül 7 güne kadar büyür.<br><span class="g" style="font-size:24px">+${fmt(v)} altın</span> <span style="font-size:22px;color:#8fe8ff;font-weight:600">+${gm} ${GEM}</span>`,b:[['Al',()=>{S.gold+=v;S.gems+=gm;sfx('new')}]]})}
  else if(!S.day)S.day=today;
 }
 const CapApp=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
-if(CapApp)CapApp.addListener('backButton',()=>{if(!sheet.hidden)closeSheet();else if(!mOpen)CapApp.minimizeApp()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(ac)ac.suspend().catch(()=>{})}else{last=performance.now();if(ac)ac.resume().catch(()=>{});welcomeBack()}});
+if(CapApp)CapApp.addListener('backButton',()=>{if(!sheet.hidden)closeSheet();else if(mOpen)return;else if(!inMenu)showMenu();else CapApp.minimizeApp()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(ac)ac.suspend().catch(()=>{})}else{last=performance.now();if(ac)ac.resume().catch(()=>{});if(!inMenu)welcomeBack()}});
 window.addEventListener('pagehide',save);
 
+// ================= MAĞAZA =================
+const PACKS=[{id:'gems_small',n:'Avuç Elmas',g:120,c:1},{id:'gems_medium',n:'Elmas Kesesi',g:650,c:2,tag:'Popüler'},{id:'gems_large',n:'Elmas Sandığı',g:1400,c:3,tag:'En iyi değer'}];
+const OFFERS=[{id:'starter_pack',n:'Başlangıç Paketi',img:'h6',items:['300 elmas','Kalıcı +%50 altın','Seviye 6 savaşçı: Tetsu']},{id:'gold_x2',n:'Kalıcı 2× Altın',img:'h15',items:['Her düşmandan iki kat altın','Çevrimdışı kazanç da iki kat']}];
+const giftReady=()=>S.giftDay!==localDay();
+const goldPack=k=>Math.max(200,enemyGold(Math.max(1,S.best))*60*goldMult())*k;
+const chestT=()=>Math.max(2,Math.min(13,topTier()-3));
+function placeHero(t){const e=[];S.board.forEach((v,i)=>{if(!v)e.push(i)});if(!e.length)return false;const i=e[Math.floor(Math.random()*e.length)];S.board[i]=t;anim[i]={k:'in',t0:tm};discover(t);return true}
+const GITEMS=[
+ {id:'gold1',n:'Altın Kesesi',ic:'coins',cost:40,d:()=>`+${fmt(goldPack(1))} altın`,f:()=>{S.gold+=goldPack(1)}},
+ {id:'gold2',n:'Altın Sandığı',ic:'coins2',cost:220,d:()=>`+${fmt(goldPack(7))} altın`,f:()=>{S.gold+=goldPack(7)}},
+ {id:'hero',n:'Kahraman Sandığı',ic:'hero',cost:60,d:()=>`Seviye ${chestT()} savaşçı: ${HEROES[chestT()].n}`,f:()=>placeHero(chestT()),need:()=>S.board.some(t=>!t)?'':'Tahtada boş yer yok'},
+ {id:'boost',n:'2× Altın · 30 dk',ic:'x2',cost:50,d:()=>S.boost>Date.now()?`Aktif: ${Math.ceil((S.boost-Date.now())/60000)} dk kaldı. Alırsan süre uzar.`:'30 dakika boyunca iki kat altın',f:()=>{S.boost=Math.max(Date.now(),S.boost)+30*60000}},
+ {id:'ult',n:'Süper Dolum',ic:'bolt',cost:15,d:()=>'Süper saldırı anında dolar',f:()=>{ult=100},need:()=>ult>=100?'Süper zaten dolu':''}];
+const GEM='<svg class="gem"><use href="#gemI"/></svg>';
+function shopIcon(k){
+ if(k==='hero')return `<img src="${spriteURL(HEROES[chestT()].k)}" alt="">`;
+ if(k==='bolt')return '<svg viewBox="0 0 40 40"><path d="M23 3 8 23h10l-3 14 17-21H21z" fill="#ffe23a" stroke="#a86a00" stroke-width="2" stroke-linejoin="round"/></svg>';
+ if(k==='x2')return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffcf3a" stroke="#9a6400" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#5a3200" font-family="Fredoka,sans-serif">2×</text></svg>';
+ const st=(x,n)=>Array.from({length:n},(_,i)=>`<ellipse cx="${x}" cy="${33-i*4.5}" rx="9" ry="3.6" fill="${i%2?'#ffd75a':'#ffcf3a'}" stroke="#9a6400" stroke-width="1.3"/>`).join('');
+ return `<svg viewBox="0 0 40 40">${k==='coins2'?st(12,5)+st(28,6)+st(20,4):st(20,5)}</svg>`}
+// Google Play ödemeleri (cordova-plugin-purchase); web'de yoktur
+const IAP={store:null,CP:null};
+function priceOf(id){if(!IAP.store)return 'Uygulamada';const p=IAP.store.get(id,IAP.CP.Platform.GOOGLE_PLAY);return p&&p.pricing?p.pricing.price:'…'}
+function grant(id,isNew){
+ const pk=PACKS.find(x=>x.id===id),of=OFFERS.find(x=>x.id===id);
+ if(pk)S.gems+=pk.g;
+ else if(id==='starter_pack'){if(S.owned.starter_pack)return;S.owned.starter_pack=1;S.gems+=300;if(!placeHero(6))S.gold+=goldPack(3)}
+ else if(id==='gold_x2'){if(S.owned.gold_x2)return;S.owned.gold_x2=1}
+ else return;
+ save();hud();menuRefresh();if(shKind==='shop')render();
+ if(isNew){sfx('new');buzz([30,40,60]);modal({img:of?spriteURL(of.img):null,t:'Teşekkürler!',role:(pk||of).n,h:pk?`<span style="font-size:24px;color:#8fe8ff;font-weight:600">+${pk.g} ${GEM}</span><br>Elmasların hesabına eklendi.`:'Satın alımın etkinleşti. İyi savaşlar!',b:[['Harika!']]})}}
+function iapInit(){const CP=window.CdvPurchase;if(!CP||IAP.store)return;IAP.CP=CP;const st=CP.store;IAP.store=st;const G=CP.Platform.GOOGLE_PLAY;
+ st.register([...PACKS.map(k=>({id:k.id,type:CP.ProductType.CONSUMABLE,platform:G})),...OFFERS.map(o=>({id:o.id,type:CP.ProductType.NON_CONSUMABLE,platform:G}))]);
+ st.when().productUpdated(pr=>{if(pr&&pr.owned&&OFFERS.some(o=>o.id===pr.id)&&!S.owned[pr.id])grant(pr.id,false);if(shKind==='shop')render()})
+  .approved(tx=>{const tid=tx.transactionId;if(tid&&S.txs.includes(tid)){tx.finish();return}for(const pr of tx.products)grant(pr.id,true);if(tid){S.txs.push(tid);S.txs=S.txs.slice(-80)}save();tx.finish()});
+ st.initialize([G]).then(()=>{if(shKind==='shop')render()})}
+function iapBuy(id){if(!IAP.store){toast('Satın alma yalnızca uygulamada çalışır.',1600);return}
+ const p=IAP.store.get(id,IAP.CP.Platform.GOOGLE_PLAY),of=p&&p.getOffer();if(!of){toast('Ürün şu an yüklenemedi.\nİnternetini kontrol edip tekrar dene.',2000);return}
+ of.order().then(err=>{if(err&&err.code!==IAP.CP.ErrorCode.PAYMENT_CANCELLED)toast('Satın alma tamamlanamadı.',1800)})}
+document.addEventListener('deviceready',iapInit,false);iapInit();
+
+// ================= ANA MENÜ =================
+let inMenu=true;const menuEl=$('menu');
+(()=>{const fx=$('mFx');let h='';for(let i=0;i<26;i++)h+=`<i class="m-star" style="left:${(i*37+11)%100}%;top:${(i*53+7)%42}%;animation-delay:-${(i*.37)%3}s"></i>`;
+ for(let i=0;i<14;i++)h+=`<i class="m-emb" style="left:${(i*29+5)%100}%;--dx:${((i*17)%60)-30}px;animation-duration:${6+(i*7)%7}s;animation-delay:-${(i*1.3)%9}s"></i>`;fx.innerHTML=h})();
+function menuRefresh(){$('mGold').textContent=fmt(S.gold);$('mGem').textContent=fmt(S.gems);$('dShop').hidden=!giftReady();
+ const ts=[...new Set(S.board.filter(Boolean).map(t=>Math.min(t,BASE_T)))].sort((a,b)=>b-a),pick=ts.length>=3?[ts[1],ts[0],ts[2]]:[5,4,2],sig=pick.join();
+ const mh=$('mHeroes');if(mh.dataset.s!==sig){mh.dataset.s=sig;mh.innerHTML=pick.map((t,i)=>`<img src="${spriteURL(HEROES[t].k)}" alt="${HEROES[t].n}" class="${i===1?'c':''}">`).join('');
+  mh.querySelectorAll('img').forEach(im=>im.onclick=()=>{ensureAudio();im.classList.remove('hop');void im.offsetWidth;im.classList.add('hop');sfx('tap');buzz(8)})}
+ const fresh_=S.tut===0&&S.stage===1;
+ $('mBest').innerHTML=fresh_?'Yeni bir macera seni bekliyor!':`En iyi bölüm <b>${S.allBest}</b> · Kahraman <b>${S.disc}/${BASE_T}</b>`+(S.boost>Date.now()?' · <b style="color:#ffcf3a">2× altın aktif</b>':'');
+ $('mPlay').innerHTML=fresh_?'OYNA':`DEVAM ET<small>${isBoss(S.stage)?'Boss':'Bölüm'} ${S.stage}</small>`}
+function showMenu(){save();inMenu=true;closeSheet();menuEl.hidden=false;menuEl.classList.remove('out');menuRefresh();setMusic('menu')}
+function startGame(){ensureAudio();if(!inMenu)return;inMenu=false;sfx('new');buzz(20);menuEl.classList.add('out');setTimeout(()=>{if(!inMenu)menuEl.hidden=true},380);
+ last=performance.now();setMusic(foe&&foe.boss?'boss':'normal');hud();welcomeBack();
+ if(S.tut===0)setTimeout(()=>toast('Aynı iki savaşçıyı üst üste sürükle!',3500),450)}
+menuEl.addEventListener('pointerdown',()=>ensureAudio());
+$('mPlay').onclick=startGame;
+$('mShop').onclick=()=>{ensureAudio();openSheet('shop')};
+$('mSet').onclick=()=>{ensureAudio();openSheet('set')};
+$('mHelp').onclick=()=>{ensureAudio();modal({t:'Nasıl oynanır?',h:`<ol class="how"><li><b>Çağır:</b> altınla yeni savaşçı çağır.</li><li><b>Birleştir:</b> aynı iki savaşçıyı üst üste sürükle, daha güçlüsü doğar.</li><li><b>Savaş:</b> takımın kendiliğinden dövüşür. Arenaya dokunarak ek hasar ver.</li><li><b>Süper:</b> soldan lider seç, daire dolunca SÜPER'e bas.</li><li><b>Boss:</b> her 5 bölümde bir boss gelir. 30 saniyede yen, elmas kazan!</li></ol>`,b:[['Anladım!']]})};
+$('pause').onclick=showMenu;
+$('gemB').onclick=()=>{ensureAudio();openSheet('shop')};
+
 // ================= BAŞLAT =================
-seed();layout();welcomeBack();hud();
-if(S.tut===0){toast('Aynı iki savaşçıyı üst üste sürükle!',3500)}
+seed();layout();hud();menuRefresh();
 requestAnimationFrame(ts=>{last=ts;frame(ts)});
 }
 </script>
