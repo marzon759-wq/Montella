@@ -1,0 +1,11 @@
+{
+  "appId": "com.ruhsavascilari.game",
+  "appName": "Ruh Savaşçıları",
+  "webDir": "www",
+  "backgroundColor": "#1a0b2e",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

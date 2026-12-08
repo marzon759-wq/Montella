@@ -935,6 +935,8 @@ function welcomeBack(){
   modal({t:'Günlük ödül',h:`<div class="days">${[1,2,3,4,5,6,7].map(i=>`<span class="${i<=d?'on':''}">${i}</span>`).join('')}</div>${S.streak}. gün üst üste! Ödül 7 güne kadar büyür.<br><span class="g" style="font-size:24px">+${fmt(v)} altın</span>`,b:[['Al',()=>{S.gold+=v;sfx('new')}]]})}
  else if(!S.day)S.day=today;
 }
+const CapApp=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+if(CapApp)CapApp.addListener('backButton',()=>{if(!sheet.hidden)closeSheet();else if(!mOpen)CapApp.minimizeApp()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(ac)ac.suspend().catch(()=>{})}else{last=performance.now();if(ac)ac.resume().catch(()=>{});welcomeBack()}});
 window.addEventListener('pagehide',save);
 
