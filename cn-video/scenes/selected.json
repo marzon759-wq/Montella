@@ -1,0 +1,122 @@
+{
+ "ben10": [
+  "scenes/ben10_0.png",
+  "scenes/ben10_5.png",
+  "scenes/ben10_2.png"
+ ],
+ "alienforce": [
+  "scenes/alienforce_1.jpg",
+  "scenes/alienforce_3.jpg",
+  "scenes/alienforce_2.jpg",
+  "scenes/alienforce_4.jpg"
+ ],
+ "ultimate": [
+  "scenes/ultimate_0.jpg",
+  "scenes/ultimate_1.jpg"
+ ],
+ "bravo": [
+  "scenes/bravo_2.jpg",
+  "scenes/bravo_3.jpg",
+  "scenes/bravo_5.jpg"
+ ],
+ "dexter": [
+  "scenes/dexter_0.jpg",
+  "scenes/dexter_1.jpg",
+  "scenes/dexter_5.jpg"
+ ],
+ "ppg": [
+  "scenes/ppg_0.jpg",
+  "scenes/ppg_1.jpg",
+  "scenes/ppg_2.jpg"
+ ],
+ "courage": [
+  "scenes/courage_1.jpg",
+  "scenes/courage_2.jpg",
+  "scenes/courage_3.jpg"
+ ],
+ "eddy": [
+  "scenes/eddy_0.jpg",
+  "scenes/eddy_2.jpg",
+  "scenes/eddy_1.jpg",
+  "scenes/eddy_3.jpg"
+ ],
+ "billy": [
+  "scenes/billy_0.jpg",
+  "scenes/billy_2.jpg",
+  "scenes/billy_5.jpg"
+ ],
+ "foster": [
+  "scenes/foster_0.jpg",
+  "scenes/foster_2.jpg",
+  "scenes/foster_3.jpg"
+ ],
+ "knd": [
+  "scenes/knd_2.jpg",
+  "scenes/knd_3.jpg"
+ ],
+ "lazlo": [
+  "scenes/lazlo_0.jpg",
+  "scenes/lazlo_1.jpg",
+  "scenes/lazlo_2.jpg"
+ ],
+ "monkey": [
+  "scenes/monkey_0.jpg",
+  "scenes/monkey_1.jpg",
+  "scenes/monkey_2.jpg"
+ ],
+ "robotboy": [
+  "scenes/robotboy_0.jpg",
+  "scenes/robotboy_3.jpg",
+  "scenes/robotboy_4.jpg"
+ ],
+ "chowder": [
+  "scenes/chowder_1.jpg",
+  "scenes/chowder_2.jpg",
+  "scenes/chowder_0.jpg"
+ ],
+ "flapjack": [
+  "scenes/flapjack_2.jpg",
+  "scenes/flapjack_1.jpg"
+ ],
+ "tdi": [
+  "scenes/tdi_0.jpg",
+  "scenes/tdi_3.jpg",
+  "scenes/tdi_4.jpg"
+ ],
+ "saturdays": [
+  "scenes/saturdays_0.jpg",
+  "scenes/saturdays_5.jpg"
+ ],
+ "clonewars": [
+  "scenes/clonewars_1.jpg",
+  "scenes/clonewars_5.jpg"
+ ],
+ "bakugan": [
+  "scenes/bakugan_0.jpg",
+  "scenes/bakugan_4.jpg"
+ ],
+ "rex": [
+  "scenes/rex_1.jpg",
+  "scenes/rex_2.jpg",
+  "scenes/rex_3.jpg"
+ ],
+ "adventure": [
+  "scenes/adventure_1.jpg",
+  "scenes/adventure_4.jpg",
+  "scenes/adventure_5.jpg"
+ ],
+ "regular": [
+  "scenes/regular_4.jpg",
+  "scenes/regular_2.jpg"
+ ],
+ "gumball": [
+  "scenes/gumball_2.jpg",
+  "scenes/gumball_5.jpg",
+  "scenes/gumball_4.jpg"
+ ],
+ "tomjerry": [
+  "scenes/tomjerry_1.jpg",
+  "scenes/tomjerry_4.jpg",
+  "scenes/tomjerry_5.jpg"
+ ]
+}

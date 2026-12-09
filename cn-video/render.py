@@ -82,6 +82,12 @@ def stripes(i):
         d.polygon([(x, 0), (x + 50, 0), (x + 50 - H, H), (x - H, H)], fill=c2)
     return im
 
+SCENES = json.load(open("scenes/selected.json")) if os.path.exists("scenes/selected.json") else {}
+
+def scene_content(path):
+    big = (int(SCW * 1.12), int(SCH * 1.12))
+    return ImageOps.fit(Image.open(path).convert("RGB"), big, Image.LANCZOS, centering=(0.5, 0.3))
+
 def screen_content(k, i):
     """Image for the TV screen (oversized for Ken Burns)."""
     big = (int(SCW * 1.12), int(SCH * 1.12))
@@ -142,6 +148,7 @@ def render_segment(i):
     rng = np.random.default_rng(i)
     st = stripes(i)
     sc = screen_content(k, i)
+    slides = [sc] + [scene_content(p) for p in SCENES.get(k, [])]
     idx = show_keys.index(k) + 1 if k in show_keys else 0
     lt = lower_third(k, idx)
     logo = Image.open("logo_ilginc_konsept.png").convert("RGBA")
@@ -167,7 +174,18 @@ def render_segment(i):
             fr.alpha_composite(lg, ((W - sz) // 2, (H - sz) // 2))
             frame = fr
         else:
-            z = 1.0 + 0.10 * (u if zin else 1 - u)
+            # slideshow: logo first, then scenes
+            if len(slides) > 1:
+                first = min(3.0, dur * 0.3)
+                rest = (dur - first) / (len(slides) - 1)
+                si = 0 if t < first else min(len(slides) - 1, 1 + int((t - first) / rest))
+                ss = 0 if si == 0 else first + (si - 1) * rest
+                se = first if si == 0 else ss + rest
+                sc = slides[si]; u = (t - ss) / max(se - ss, 0.1)
+                flash = max(0.0, 1 - (t - ss) / 0.18) if si > 0 else 0.0
+            else:
+                flash = 0.0
+            z = 1.0 + 0.10 * (u if (zin ^ (len(slides) > 1 and si % 2 == 1)) else 1 - u)
             cw, ch = int(sc.width / z * 0.9), int(sc.height / z * 0.9)
             ox = int((sc.width - cw) * (0.3 + 0.4 * u)); oy = (sc.height - ch) // 2
             if clip is not None:
@@ -175,6 +193,8 @@ def render_segment(i):
                 crop = Image.frombytes("RGB", (SCW, SCH), buf).convert("RGBA")
             else:
                 crop = sc.crop((ox, oy, ox + cw, oy + ch)).resize((SCW, SCH), Image.BILINEAR).convert("RGBA")
+            if flash > 0:
+                crop = Image.blend(crop, Image.new("RGBA", crop.size, (255, 255, 255, 255)), flash * 0.8)
             layer = Image.new("RGBA", (W, H), (0, 0, 0, 0)); layer.paste(crop, (SCX, SCY))
             fr.paste(layer, (0, 0), SCREEN_MASK)
             fr.alpha_composite(TVF)
