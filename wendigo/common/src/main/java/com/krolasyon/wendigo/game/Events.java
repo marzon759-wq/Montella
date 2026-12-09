@@ -23,6 +23,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 public final class Events {
     private Events() {}
 
+    /** a new world in the cold: build the cabin the party wakes up at */
+    @SubscribeEvent
+    public static void started(net.minecraftforge.event.server.ServerStartedEvent e) { Camp.onServerStarted(e.getServer()); }
+
     @SubscribeEvent
     public static void chat(ServerChatEvent e) {
         Mimicry.heardChat(e.getPlayer(), e.getRawText());
@@ -83,6 +87,9 @@ public final class Events {
                     c.getSource().sendSuccess(() -> Component.literal(Settings.describe()), false);
                     return 1;
                 }))
+                .then(Commands.literal("voice").requires(s -> s.hasPermission(2))
+                        .executes(c -> voice(c.getSource(), false))
+                        .then(Commands.literal("test").executes(c -> voice(c.getSource(), true))))
                 .then(Commands.literal("set").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .then(Commands.argument("value", StringArgumentType.word()).executes(c -> {
@@ -91,6 +98,28 @@ public final class Events {
                                     else c.getSource().sendFailure(Component.translatable("wendigo.cmd.bad"));
                                     return ok ? 1 : 0;
                                 })))));
+    }
+
+    /** the nearest Wendigo says back the last thing you said into your microphone (Simple Voice Chat) */
+    static int voice(CommandSourceStack src, boolean test) {
+        ServerPlayer p = src.getPlayer();
+        if (p == null) return 0;
+        if (!com.krolasyon.wendigo.voice.VoiceBridge.available()) {
+            src.sendFailure(Component.translatable("wendigo.cmd.novoice"));
+            return 0;
+        }
+        if (test) com.krolasyon.wendigo.voice.VoiceBridge.injectTest(p.getUUID());
+        if (!com.krolasyon.wendigo.voice.VoiceBridge.hasClips(p.getUUID())) {
+            src.sendFailure(Component.translatable("wendigo.cmd.noclips"));
+            return 0;
+        }
+        var ws = p.serverLevel().getEntitiesOfClass(WendigoEntity.class, p.getBoundingBox().inflate(64));
+        net.minecraft.world.phys.Vec3 at = ws.isEmpty() ? p.position().add(p.getViewVector(1f).scale(-8)).add(0, 2, 0)
+                : ws.stream().min(java.util.Comparator.comparingDouble(w -> w.distanceTo(p))).get().position().add(0, 2.6, 0);
+        boolean ok = com.krolasyon.wendigo.voice.VoiceBridge.play(p.serverLevel(), at, p.getUUID(), p.getUUID(), 0.5f);
+        com.krolasyon.wendigo.WendigoMod.LOG.info("[Wendigo] voice playback {} at {}", ok ? "started" : "failed", at);
+        if (ok) src.sendSuccess(() -> Component.translatable("wendigo.cmd.voice"), false);
+        return ok ? 1 : 0;
     }
 
     static int summon(CommandSourceStack src, boolean here) {

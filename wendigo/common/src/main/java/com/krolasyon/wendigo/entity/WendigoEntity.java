@@ -174,7 +174,9 @@ public class WendigoEntity extends CreatureBase {
             for (ServerPlayer o : all) if (o != p && o.distanceTo(p) < 16) near++;
             double s = -distanceTo(p) * 0.05 - near * 3 - Senses.light(l, p.blockPosition()) * 0.3
                     - (Senses.holdsFire(p) ? 3 : 0) - wary.getOrDefault(p.getUUID(), 0) * 1.5
-                    + (p.getUUID().equals(targetId) ? 2 : 0);
+                    + (p.getUUID().equals(targetId) ? 2 : 0)
+                    // it hears you talking
+                    + (com.krolasyon.wendigo.voice.VoiceBridge.spokeWithin(p.getUUID(), 8000) && distanceTo(p) < 48 ? 2.5 : 0);
             if (s > bs) { bs = s; best = p; }
         }
         return best;
@@ -358,7 +360,7 @@ public class WendigoEntity extends CreatureBase {
         String what = Mimicry.call(this, p, learned);
         mimicCd = cd + random.nextInt(cd);
         if (what == null) return;
-        lure = what.startsWith("voice:") ? what.substring(6) : null;
+        lure = what.startsWith("voice:") ? what.substring(6) : what.equals("real") ? "real" : null;
         lureT = 160;
         lureFrom = d;
         state(random.nextInt(3) == 0 ? BECKON : MIMIC);

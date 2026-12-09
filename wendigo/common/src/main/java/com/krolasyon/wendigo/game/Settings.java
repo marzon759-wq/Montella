@@ -14,6 +14,8 @@ public final class Settings {
     public static int spawnRate = 1;
     /** it talks in the voices it has stolen */
     public static boolean voiceMimic = true;
+    /** with Simple Voice Chat: it repeats what you really said into your microphone */
+    public static boolean realVoice = true;
     /** it writes in the chat under your friends' names */
     public static boolean chatMimic = true;
     /** it puts out torches and lanterns at the edge of your camp */
@@ -34,6 +36,7 @@ public final class Settings {
             spawnRate = Integer.parseInt(p.getProperty("spawnRate", "" + spawnRate));
             voiceMimic = Boolean.parseBoolean(p.getProperty("voiceMimic", "" + voiceMimic));
             chatMimic = Boolean.parseBoolean(p.getProperty("chatMimic", "" + chatMimic));
+            realVoice = Boolean.parseBoolean(p.getProperty("realVoice", "" + realVoice));
             douse = Boolean.parseBoolean(p.getProperty("douse", "" + douse));
             anyBiome = Boolean.parseBoolean(p.getProperty("anyBiome", "" + anyBiome));
             daytime = Boolean.parseBoolean(p.getProperty("daytime", "" + daytime));
@@ -49,6 +52,7 @@ public final class Settings {
         p.setProperty("spawnRate", "" + spawnRate);
         p.setProperty("voiceMimic", "" + voiceMimic);
         p.setProperty("chatMimic", "" + chatMimic);
+        p.setProperty("realVoice", "" + realVoice);
         p.setProperty("douse", "" + douse);
         p.setProperty("anyBiome", "" + anyBiome);
         p.setProperty("daytime", "" + daytime);
@@ -68,6 +72,7 @@ public final class Settings {
                 case "spawnRate" -> spawnRate = Math.max(0, Math.min(3, Integer.parseInt(v)));
                 case "voiceMimic" -> voiceMimic = Boolean.parseBoolean(v);
                 case "chatMimic" -> chatMimic = Boolean.parseBoolean(v);
+                case "realVoice" -> realVoice = Boolean.parseBoolean(v);
                 case "douse" -> douse = Boolean.parseBoolean(v);
                 case "anyBiome" -> anyBiome = Boolean.parseBoolean(v);
                 case "daytime" -> daytime = Boolean.parseBoolean(v);
@@ -82,7 +87,7 @@ public final class Settings {
     }
 
     public static String describe() {
-        return "spawnRate=" + spawnRate + " voiceMimic=" + voiceMimic + " chatMimic=" + chatMimic + " douse=" + douse
+        return "spawnRate=" + spawnRate + " voiceMimic=" + voiceMimic + " chatMimic=" + chatMimic + " realVoice=" + realVoice + " douse=" + douse
                 + " anyBiome=" + anyBiome + " daytime=" + daytime + " damage=" + damage;
     }
 

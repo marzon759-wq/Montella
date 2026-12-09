@@ -35,10 +35,15 @@ sourceSets.main {
 }
 repositories {
     maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+    flatDir { dirs '../libs/dev' }
 }
 dependencies {
     minecraft "net.minecraftforge:forge:${mc_version}-${forge_version}"
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${mc_version}:${gecko_version}")
+    // Simple Voice Chat is optional: compile against its API only; in dev, run with the mod itself if it is in libs/dev
+    compileOnly files('../libs/voicechat-api-2.6.27.jar')
+    if (file("../libs/dev/voicechat-forge-${mc_version}-2.6.27.jar").exists())
+        runtimeOnly fg.deobf("dev:voicechat-forge-${mc_version}:2.6.27")
 }
 tasks.named('processResources', ProcessResources).configure {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE

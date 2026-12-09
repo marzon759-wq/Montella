@@ -38,6 +38,14 @@ final class AutoTestRun {
         s.execute(() -> { ServerPlayer p = s.getPlayerList().getPlayer(mc.player.getUUID()); if (p != null) f.accept(p); });
     }
 
+    /** stand at an offset from the world spawn (the cabin's door) */
+    static void at(double dx, double dy, double dz, float yaw, float pitch) {
+        server(p -> {
+            var sp = p.serverLevel().getSharedSpawnPos();
+            p.teleportTo(p.serverLevel(), sp.getX() + 0.5 + dx, sp.getY() + dy, sp.getZ() + 0.5 + dz, yaw, pitch);
+        });
+    }
+
     static void shot(String name) {
         Minecraft mc = Minecraft.getInstance();
         WendigoMod.LOG.info("[AUTOTEST] shot {}", name);
@@ -45,6 +53,18 @@ final class AutoTestRun {
     }
 
     static void build(String mode) {
+        // where a new world starts: the cabin in the frozen forest
+        cue(140, () -> { Minecraft.getInstance().options.hideGui = true; Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); });
+        cue(20, () -> shot("w_camp_door"));
+        cue(5, () -> at(0, 4, 9, 180, 16));
+        cue(30, () -> shot("w_camp_view"));
+        cue(5, () -> at(9, 3, 0, 120, 15));
+        cue(30, () -> shot("w_camp_side"));
+        cue(5, () -> at(0, 0, -4, 180, 18));
+        cue(30, () -> shot("w_camp_inside"));
+        cue(5, () -> at(0, 0, -3, 90, 25));
+        cue(30, () -> shot("w_camp_inside2"));
+        cue(5, () -> Minecraft.getInstance().options.hideGui = false);
         cue(200, () -> {
             cmd("gamerule doDaylightCycle false");
             cmd("gamerule doWeatherCycle false");
@@ -94,6 +114,7 @@ final class AutoTestRun {
             cue(100, () -> {
                 // turn round now and then, as a nervous player would
                 if (k % 4 == 3) cmd("tp @s ~ ~ ~ ~180 0");
+                if (k == 2 || k == 6) cmd("wendigo voice test");
                 shot("w_hunt_" + k);
             });
         }

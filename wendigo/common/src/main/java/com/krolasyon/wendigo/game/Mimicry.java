@@ -3,6 +3,7 @@ package com.krolasyon.wendigo.game;
 import com.krolasyon.wendigo.compat.Compat;
 import com.krolasyon.wendigo.entity.WendigoEntity;
 import com.krolasyon.wendigo.registry.ModSounds;
+import com.krolasyon.wendigo.voice.VoiceBridge;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -48,7 +49,7 @@ public final class Mimicry {
     public static String voiceOf(String name) { return ModSounds.VOICES[Math.floorMod(name.hashCode() * 31 + 7, 3)]; }
 
     /** what it can do to lure p, each with a weight it changes as it learns what works on them */
-    public enum Trick { VOICE, CHAT, SOUND, OWN, LAUGH }
+    public enum Trick { REAL, VOICE, CHAT, SOUND, OWN, LAUGH }
 
     /**
      * Call to p from where `w` is standing. Returns a short label of what it did (for the lure it is waiting on), or
@@ -65,6 +66,15 @@ public final class Mimicry {
 
         List<Trick> can = new ArrayList<>();
         List<Integer> wt = new ArrayList<>();
+        // with Simple Voice Chat: their real voice, caught from the microphone. A friend's if it has one; alone, your own
+        UUID stolen = null;
+        if (Settings.realVoice && VoiceBridge.available()) {
+            List<ServerPlayer> withClips = new ArrayList<>();
+            for (ServerPlayer o : others) if (VoiceBridge.hasClips(o.getUUID())) withClips.add(o);
+            if (!withClips.isEmpty()) stolen = withClips.get(r.nextInt(withClips.size())).getUUID();
+            else if (VoiceBridge.hasClips(p.getUUID()) && (others.isEmpty() || r.nextFloat() < 0.3f)) stolen = p.getUUID();
+            if (stolen != null) { can.add(Trick.REAL); wt.add(18 + learned.getOrDefault("real", 0) * 5); }
+        }
         if (Settings.voiceMimic) { can.add(Trick.VOICE); wt.add(10); }
         if (Settings.chatMimic && victim != null) { can.add(Trick.CHAT); wt.add(6); }
         if (!HEARD.isEmpty()) { can.add(Trick.SOUND); wt.add(4); }
@@ -74,6 +84,13 @@ public final class Mimicry {
         Trick t = pick(can, wt, r);
         Vec3 at = w.position().add(0, 2.6, 0);
         switch (t) {
+            case REAL -> {
+                if (VoiceBridge.play(l, at, stolen, p.getUUID(), Math.min(1f, w.aggression() / 1.5f))) return "real";
+                // could not: fall back to a recorded line
+                String line = pickLine(learned, r, Senses.indoors(l, p.blockPosition()));
+                play(l, at, ModSounds.get("voice.en." + line + "." + (victimName != null ? voiceOf(victimName) : w.voice())), 4.0f, 1f);
+                return "voice:" + line;
+            }
             case VOICE -> {
                 String line = pickLine(learned, r, Senses.indoors(l, p.blockPosition()));
                 String voice = victimName != null ? voiceOf(victimName) : w.voice();
