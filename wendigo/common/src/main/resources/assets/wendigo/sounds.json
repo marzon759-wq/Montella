@@ -1,0 +1,1052 @@
+{
+ "growl": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/growl0",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "wendigo:fx/growl1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "wendigo:fx/growl2",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.wendigo.growl"
+ },
+ "breath": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/breath0",
+    "attenuation_distance": 12
+   },
+   {
+    "name": "wendigo:fx/breath1",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.wendigo.breath"
+ },
+ "clack": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/clack0",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/clack1",
+    "attenuation_distance": 20
+   }
+  ],
+  "subtitle": "subtitles.wendigo.clack"
+ },
+ "crack": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/crack0",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/crack1",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/crack2",
+    "attenuation_distance": 20
+   }
+  ],
+  "subtitle": "subtitles.wendigo.crack"
+ },
+ "scream": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/scream0",
+    "attenuation_distance": 96
+   },
+   {
+    "name": "wendigo:fx/scream1",
+    "attenuation_distance": 96
+   }
+  ],
+  "subtitle": "subtitles.wendigo.scream"
+ },
+ "roar": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/roar0",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "wendigo:fx/roar1",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.wendigo.roar"
+ },
+ "step": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/step0",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/step1",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/step2",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/step3",
+    "attenuation_distance": 20
+   }
+  ],
+  "subtitle": "subtitles.wendigo.step"
+ },
+ "wind": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/wind0",
+    "stream": true
+   }
+  ],
+  "subtitle": "subtitles.wendigo.wind"
+ },
+ "heartbeat": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/heartbeat0",
+    "stream": false
+   }
+  ],
+  "subtitle": "subtitles.wendigo.heartbeat"
+ },
+ "stinger": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/stinger0",
+    "stream": false
+   }
+  ],
+  "subtitle": "subtitles.wendigo.stinger"
+ },
+ "whisper": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/whisper0",
+    "attenuation_distance": 14
+   },
+   {
+    "name": "wendigo:fx/whisper1",
+    "attenuation_distance": 14
+   },
+   {
+    "name": "wendigo:fx/whisper2",
+    "attenuation_distance": 14
+   }
+  ],
+  "subtitle": "subtitles.wendigo.whisper"
+ },
+ "sniff": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/sniff0",
+    "attenuation_distance": 16
+   },
+   {
+    "name": "wendigo:fx/sniff1",
+    "attenuation_distance": 16
+   }
+  ],
+  "subtitle": "subtitles.wendigo.sniff"
+ },
+ "hurt": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/hurt0",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "wendigo:fx/hurt1",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.wendigo.hurt"
+ },
+ "death": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/death0",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.wendigo.death"
+ },
+ "voice.en.help.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/help_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.help.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/help_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.help.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/help_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.help.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/help_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.help.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/help_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.help.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/help_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.over_here.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/over_here_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.over_here.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/over_here_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.over_here.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/over_here_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.over_here.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/over_here_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.over_here.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/over_here_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.over_here.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/over_here_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.come_here.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/come_here_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.come_here.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/come_here_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.come_here.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/come_here_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.come_here.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/come_here_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.come_here.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/come_here_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.come_here.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/come_here_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.found.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/found_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.found.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/found_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.found.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/found_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.found.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/found_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.found.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/found_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.found.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/found_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.where.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/where_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.where.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/where_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.where.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/where_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.where.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/where_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.where.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/where_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.where.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/where_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hurt.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hurt_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hurt.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hurt_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hurt.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hurt_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hurt.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hurt_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hurt.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hurt_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hurt.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hurt_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.gone.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/gone_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.gone.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/gone_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.gone.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/gone_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.gone.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/gone_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.gone.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/gone_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.gone.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/gone_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.dont_leave.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/dont_leave_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.dont_leave.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/dont_leave_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.dont_leave.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/dont_leave_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.dont_leave.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/dont_leave_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.dont_leave.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/dont_leave_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.dont_leave.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/dont_leave_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hear_me.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hear_me_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hear_me.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hear_me_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hear_me.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hear_me_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hear_me.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hear_me_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hear_me.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hear_me_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hear_me.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hear_me_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.cold.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/cold_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.cold.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/cold_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.cold.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/cold_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.cold.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/cold_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.cold.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/cold_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.cold.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/cold_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.follow.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/follow_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.follow.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/follow_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.follow.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/follow_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.follow.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/follow_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.follow.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/follow_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.follow.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/follow_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hello.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hello_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hello.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hello_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.hello.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/hello_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hello.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hello_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hello.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hello_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.hello.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/hello_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.let_in.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/let_in_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.let_in.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/let_in_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.let_in.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/let_in_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.let_in.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/let_in_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.let_in.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/let_in_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.let_in.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/let_in_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.its_me.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/its_me_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.its_me.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/its_me_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.its_me.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/its_me_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.its_me.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/its_me_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.its_me.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/its_me_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.its_me.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/its_me_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.laugh.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/laugh_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.laugh.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/laugh_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.en.laugh.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/en/laugh_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.laugh.a": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/laugh_a",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.laugh.b": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/laugh_b",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "voice.tr.laugh.c": {
+  "sounds": [
+   {
+    "name": "wendigo:voice/tr/laugh_c",
+    "attenuation_distance": 80
+   }
+  ],
+  "subtitle": "subtitles.wendigo.voice"
+ },
+ "own.en.hungry": {
+  "sounds": [
+   {
+    "name": "wendigo:own/en/hungry",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.wendigo.own"
+ },
+ "own.tr.hungry": {
+  "sounds": [
+   {
+    "name": "wendigo:own/tr/hungry",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.wendigo.own"
+ },
+ "own.en.see_you": {
+  "sounds": [
+   {
+    "name": "wendigo:own/en/see_you",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.wendigo.own"
+ },
+ "own.tr.see_you": {
+  "sounds": [
+   {
+    "name": "wendigo:own/tr/see_you",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.wendigo.own"
+ },
+ "own.en.run": {
+  "sounds": [
+   {
+    "name": "wendigo:own/en/run",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.wendigo.own"
+ },
+ "own.tr.run": {
+  "sounds": [
+   {
+    "name": "wendigo:own/tr/run",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.wendigo.own"
+ }
+}

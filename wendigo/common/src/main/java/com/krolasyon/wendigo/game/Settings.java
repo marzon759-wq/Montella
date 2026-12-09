@@ -1,0 +1,90 @@
+package com.krolasyon.wendigo.game;
+
+import com.krolasyon.wendigo.WendigoMod;
+
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+/** A handful of switches, kept in config/wendigo.properties and changed in game with /wendigo set. */
+public final class Settings {
+    /** 0 never comes by itself .. 3 every night it can */
+    public static int spawnRate = 1;
+    /** it talks in the voices it has stolen */
+    public static boolean voiceMimic = true;
+    /** it writes in the chat under your friends' names */
+    public static boolean chatMimic = true;
+    /** it puts out torches and lanterns at the edge of your camp */
+    public static boolean douse = true;
+    /** it can come anywhere at night, not only in the cold */
+    public static boolean anyBiome = false;
+    /** it comes in the daytime too, under a heavy fog */
+    public static boolean daytime = false;
+    /** its bite: 1.0 is the default */
+    public static double damage = 1.0;
+
+    private static Path file() { return Path.of("config", "wendigo.properties"); }
+
+    public static void load() {
+        Properties p = new Properties();
+        try {
+            if (Files.exists(file())) try (Reader r = Files.newBufferedReader(file())) { p.load(r); }
+            spawnRate = Integer.parseInt(p.getProperty("spawnRate", "" + spawnRate));
+            voiceMimic = Boolean.parseBoolean(p.getProperty("voiceMimic", "" + voiceMimic));
+            chatMimic = Boolean.parseBoolean(p.getProperty("chatMimic", "" + chatMimic));
+            douse = Boolean.parseBoolean(p.getProperty("douse", "" + douse));
+            anyBiome = Boolean.parseBoolean(p.getProperty("anyBiome", "" + anyBiome));
+            daytime = Boolean.parseBoolean(p.getProperty("daytime", "" + daytime));
+            damage = Double.parseDouble(p.getProperty("damage", "" + damage));
+            save();
+        } catch (Exception e) {
+            WendigoMod.LOG.warn("wendigo.properties: {}", e.toString());
+        }
+    }
+
+    public static void save() {
+        Properties p = new Properties();
+        p.setProperty("spawnRate", "" + spawnRate);
+        p.setProperty("voiceMimic", "" + voiceMimic);
+        p.setProperty("chatMimic", "" + chatMimic);
+        p.setProperty("douse", "" + douse);
+        p.setProperty("anyBiome", "" + anyBiome);
+        p.setProperty("daytime", "" + daytime);
+        p.setProperty("damage", "" + damage);
+        try {
+            Files.createDirectories(file().getParent());
+            try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "Wendigo settings (also: /wendigo set <name> <value>)"); }
+        } catch (Exception e) {
+            WendigoMod.LOG.warn("wendigo.properties: {}", e.toString());
+        }
+    }
+
+    /** set one by name; false if there is no such setting or the value does not fit */
+    public static boolean set(String k, String v) {
+        try {
+            switch (k) {
+                case "spawnRate" -> spawnRate = Math.max(0, Math.min(3, Integer.parseInt(v)));
+                case "voiceMimic" -> voiceMimic = Boolean.parseBoolean(v);
+                case "chatMimic" -> chatMimic = Boolean.parseBoolean(v);
+                case "douse" -> douse = Boolean.parseBoolean(v);
+                case "anyBiome" -> anyBiome = Boolean.parseBoolean(v);
+                case "daytime" -> daytime = Boolean.parseBoolean(v);
+                case "damage" -> damage = Math.max(0.1, Math.min(5, Double.parseDouble(v)));
+                default -> { return false; }
+            }
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        save();
+        return true;
+    }
+
+    public static String describe() {
+        return "spawnRate=" + spawnRate + " voiceMimic=" + voiceMimic + " chatMimic=" + chatMimic + " douse=" + douse
+                + " anyBiome=" + anyBiome + " daytime=" + daytime + " damage=" + damage;
+    }
+
+    private Settings() {}
+}

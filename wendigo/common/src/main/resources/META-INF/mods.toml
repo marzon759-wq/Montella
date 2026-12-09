@@ -1,0 +1,39 @@
+modLoader="javafml"
+loaderVersion="${loader_range}"
+license="All Rights Reserved"
+
+[[mods]]
+modId="wendigo"
+version="${mod_version}"
+displayName="Wendigo"
+authors="krolasyon"
+description='''
+Something lives in the cold forests now. It is too tall and too thin, it wears a deer's skull, and it is always hungry.
+
+It follows you from behind the trees and stops when you look. It calls to you in your friends' voices, and in the chat
+under their names. It knocks on your door and asks to be let in. It hates fire. And when you are alone in the dark
+and the fog closes in, it comes down on all fours.
+
+Snowy and taiga biomes at night, singleplayer or with friends (Forge, GeckoLib).
+'''
+
+[[dependencies.wendigo]]
+    modId="forge"
+    mandatory=true
+    versionRange="${loader_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.wendigo]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${mc_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.wendigo]]
+    modId="geckolib"
+    mandatory=true
+    versionRange="${gecko_range}"
+    ordering="AFTER"
+    side="BOTH"

@@ -1,0 +1,116 @@
+package com.krolasyon.wendigo.game;
+
+import com.krolasyon.wendigo.entity.WendigoEntity;
+import com.krolasyon.wendigo.registry.ModEntities;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.ServerChatEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+/** It listens: chat, doors, chests, axes, eating. And the /wendigo command. */
+public final class Events {
+    private Events() {}
+
+    @SubscribeEvent
+    public static void chat(ServerChatEvent e) {
+        Mimicry.heardChat(e.getPlayer(), e.getRawText());
+    }
+
+    @SubscribeEvent
+    public static void use(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getLevel() instanceof ServerLevel l)) return;
+        BlockState s = l.getBlockState(e.getPos());
+        String id = s.is(BlockTags.WOODEN_DOORS) ? "minecraft:block.wooden_door.open"
+                : s.is(BlockTags.WOODEN_TRAPDOORS) ? "minecraft:block.wooden_trapdoor.open"
+                : s.is(BlockTags.FENCE_GATES) ? "minecraft:block.fence_gate.open"
+                : s.is(net.minecraft.world.level.block.Blocks.CHEST) ? "minecraft:block.chest.open"
+                : s.is(net.minecraft.world.level.block.Blocks.BARREL) ? "minecraft:block.barrel.open"
+                : s.is(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE) ? "minecraft:block.wood.place" : null;
+        if (id != null) Mimicry.heardSound(l, id);
+    }
+
+    @SubscribeEvent
+    public static void broke(BlockEvent.BreakEvent e) {
+        if (!(e.getLevel() instanceof ServerLevel l)) return;
+        BlockState s = e.getState();
+        if (s.is(BlockTags.LOGS)) Mimicry.heardSound(l, "minecraft:block.wood.break");
+        else if (s.is(BlockTags.BASE_STONE_OVERWORLD)) Mimicry.heardSound(l, "minecraft:block.stone.break");
+        else if (s.is(BlockTags.SNOW)) Mimicry.heardSound(l, "minecraft:block.snow.break");
+    }
+
+    @SubscribeEvent
+    public static void ate(LivingEntityUseItemEvent.Finish e) {
+        if (e.getEntity() instanceof ServerPlayer p && p.level() instanceof ServerLevel l && com.krolasyon.wendigo.compat.Compat.MC != null
+                && e.getItem().getUseAnimation() == net.minecraft.world.item.UseAnim.EAT) {
+            Mimicry.heardSound(l, "minecraft:entity.player.burp");
+        }
+    }
+
+    @SubscribeEvent
+    public static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("wendigo")
+                .then(Commands.literal("summon").requires(s -> s.hasPermission(2)).executes(c -> summon(c.getSource(), false)))
+                .then(Commands.literal("here").requires(s -> s.hasPermission(2)).executes(c -> summon(c.getSource(), true)))
+                .then(Commands.literal("remove").requires(s -> s.hasPermission(2)).executes(c -> {
+                    int n = 0;
+                    for (ServerLevel l : c.getSource().getServer().getAllLevels())
+                        for (var w : l.getEntities(ModEntities.WENDIGO.get(), x -> true)) { w.discard(); n++; }
+                    int k = n;
+                    c.getSource().sendSuccess(() -> Component.translatable("wendigo.cmd.removed", k), true);
+                    return n;
+                }))
+                .then(Commands.literal("anim").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
+                            String a = StringArgumentType.getString(c, "name");
+                            var pos = c.getSource().getPosition();
+                            for (var w : c.getSource().getLevel().getEntitiesOfClass(WendigoEntity.class, new AABB(pos, pos).inflate(24)))
+                                w.setAnim(a.equals("none") ? "" : a);
+                            return 1;
+                        })))
+                .then(Commands.literal("settings").executes(c -> {
+                    c.getSource().sendSuccess(() -> Component.literal(Settings.describe()), false);
+                    return 1;
+                }))
+                .then(Commands.literal("set").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .then(Commands.argument("value", StringArgumentType.word()).executes(c -> {
+                                    boolean ok = Settings.set(StringArgumentType.getString(c, "name"), StringArgumentType.getString(c, "value"));
+                                    if (ok) c.getSource().sendSuccess(() -> Component.literal(Settings.describe()), true);
+                                    else c.getSource().sendFailure(Component.translatable("wendigo.cmd.bad"));
+                                    return ok ? 1 : 0;
+                                })))));
+    }
+
+    static int summon(CommandSourceStack src, boolean here) {
+        ServerPlayer p = src.getPlayer();
+        if (p == null) return 0;
+        ServerLevel l = p.serverLevel();
+        WendigoEntity w;
+        if (here) {
+            Vec3 at = p.position().add(p.getViewVector(1f).multiply(1, 0, 1).normalize().scale(8));
+            var g = Senses.ground(l, at.x, at.z);
+            w = ModEntities.WENDIGO.get().create(l);
+            if (w == null) return 0;
+            w.moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, p.getYRot() + 180, 0);
+            l.addFreshEntity(w);
+            w.emerge();
+        } else {
+            w = Spawner.spawnNear(l, p, 28, 44);
+        }
+        if (w == null) { src.sendFailure(Component.translatable("wendigo.cmd.nospot")); return 0; }
+        src.sendSuccess(() -> Component.translatable("wendigo.cmd.summoned"), true);
+        return 1;
+    }
+}
