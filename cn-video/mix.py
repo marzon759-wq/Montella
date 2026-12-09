@@ -10,14 +10,15 @@ def load(p):
 
 N = int(END * SR)
 voice = np.zeros((N, 2), np.float32)
-for p, t in [("audio/part1.mp3", INTRO), ("audio/part2.mp3", P2S)]:
+for p, t in [("audio/part1b.mp3", INTRO), ("audio/part2b.mp3", P2S)]:
     a = load(p); i = int(t * SR); voice[i:i + len(a)] += a[: N - i]
-music = load("audio/music.wav")
+import os
+music = load("audio/bg_music.mp3" if os.path.exists("audio/bg_music.mp3") else "audio/music.wav")
 music = np.tile(music, (int(np.ceil(N / len(music))), 1))[:N]
 
 # music gain: louder in intro / end card, soft under the voice (smooth)
 t = np.arange(N) / SR
-voice_end = P2S + 166.61
+voice_end = END - 4.5
 g = np.full(N, 10 ** (-23 / 20))
 loud = 10 ** (-9 / 20)
 g = np.where(t < INTRO - 0.5, loud, g)

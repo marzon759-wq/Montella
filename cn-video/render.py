@@ -8,8 +8,9 @@ FB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 OUT = (25, 20, 35)
 INTRO = 4.5
 GAP = 0.7
-P1 = 181.63
-P2 = 166.61
+def _dur(p): return float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",p],capture_output=True,text=True).stdout)
+P1 = _dur("audio/part1b.mp3")
+P2 = _dur("audio/part2b.mp3")
 P2START = INTRO + P1 + GAP
 END = P2START + P2 + 4.5
 TR = 0.35  # transition length
@@ -39,12 +40,12 @@ def scanlines():
     return Image.fromarray(a, "RGBA")
 
 def bug():
-    m = Image.open("mascot_transparent.png").resize((150, 150), Image.LANCZOS)
+    m = Image.open("avatar_round.png").resize((120, 120), Image.LANCZOS)
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([W - 470, 40, W - 50, 140], 40, fill=(250, 210, 60, 235), outline=OUT, width=5)
-    d.text((W - 250, 90), "KUMANDA BENDE", font=font(36), fill=(240, 80, 50), anchor="mm", stroke_width=3, stroke_fill=OUT)
-    im.alpha_composite(m, (W - 560, 15))
+    d.text((W - 250, 90), "İLGİNÇ KONSEPT", font=font(34), fill=(240, 80, 50), anchor="mm", stroke_width=3, stroke_fill=OUT)
+    im.alpha_composite(m, (W - 540, 30))
     return im
 
 SCX, SCY, SCW, SCH = 300, 170, 1320, 700  # TV screen area
@@ -85,7 +86,7 @@ def screen_content(k, i):
     """Image for the TV screen (oversized for Ken Burns)."""
     big = (int(SCW * 1.12), int(SCH * 1.12))
     if k in ("intro", "outro"):
-        bg = Image.open("logo_kumanda_bende.png").convert("RGB")
+        bg = Image.open("logo_ilginc_konsept.png").convert("RGB")
         return ImageOps.fit(bg, big, Image.LANCZOS, centering=(0.5, 0.35))
     path = [f for f in os.listdir("img") if f.split(".")[0] == k][0]
     src = Image.open("img/" + path).convert("RGBA")
@@ -143,12 +144,18 @@ def render_segment(i):
     sc = screen_content(k, i)
     idx = show_keys.index(k) + 1 if k in show_keys else 0
     lt = lower_third(k, idx)
-    logo = Image.open("logo_kumanda_bende.png").convert("RGBA")
+    logo = Image.open("logo_ilginc_konsept.png").convert("RGBA")
     n = int(round(t1 * FPS)) - int(round(t0 * FPS))
     p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
                           "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", out],
                          stdin=subprocess.PIPE)
     zin = (i % 2 == 0)
+    clip = None
+    cp = [c for c in (os.listdir("clips") if os.path.isdir("clips") else []) if c.split(".")[0] == k]
+    if cp:
+        clip = subprocess.Popen(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", "clips/" + cp[0], "-an", "-vf",
+                                 f"scale={SCW}:{SCH}:force_original_aspect_ratio=increase,crop={SCW}:{SCH},fps={FPS}",
+                                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     for f in range(n):
         t = f / FPS; dur = n / FPS; u = t / dur
         fr = st.crop((int(t * 40) % 100, 0, int(t * 40) % 100 + W, H)).convert("RGBA")
@@ -163,7 +170,11 @@ def render_segment(i):
             z = 1.0 + 0.10 * (u if zin else 1 - u)
             cw, ch = int(sc.width / z * 0.9), int(sc.height / z * 0.9)
             ox = int((sc.width - cw) * (0.3 + 0.4 * u)); oy = (sc.height - ch) // 2
-            crop = sc.crop((ox, oy, ox + cw, oy + ch)).resize((SCW, SCH), Image.BILINEAR).convert("RGBA")
+            if clip is not None:
+                buf = clip.stdout.read(SCW * SCH * 3)
+                crop = Image.frombytes("RGB", (SCW, SCH), buf).convert("RGBA")
+            else:
+                crop = sc.crop((ox, oy, ox + cw, oy + ch)).resize((SCW, SCH), Image.BILINEAR).convert("RGBA")
             layer = Image.new("RGBA", (W, H), (0, 0, 0, 0)); layer.paste(crop, (SCX, SCY))
             fr.paste(layer, (0, 0), SCREEN_MASK)
             fr.alpha_composite(TVF)
@@ -188,6 +199,7 @@ def render_segment(i):
             bar_y = rng.integers(0, H - 80); a[bar_y:bar_y + 60] = (a[bar_y:bar_y + 60] * 0.5 + 120).astype(np.uint8)
         p.stdin.write(a.tobytes())
     p.stdin.close(); p.wait()
+    if clip is not None: clip.kill()
     return out
 
 if __name__ == "__main__":
