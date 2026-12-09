@@ -686,7 +686,7 @@ def build():
             for bone, (r, p) in P.items():
                 b = bones.setdefault(bone, {})
                 if r is not None:
-                    b.setdefault("rotation", {})[f"{t:.2f}"] = [round(v, 2) for v in r]
+                    b.setdefault("rotation", {})[f"{t:.2f}"] = [round(r[0], 2), round(-r[1], 2), round(-r[2], 2)]   # GeckoLib mirrors x: y and z flip
                 if p is not None:
                     b.setdefault("position", {})[f"{t:.2f}"] = [round(v, 3) for v in p]
         # a bone keyed in some frames and not others would jump: fill the gaps with rest

@@ -53,11 +53,16 @@ class Model:
         a = np.array(a, float)
         self.box(bone, (a[0] - t / 2, a[1] - over, a[2] - tz / 2), (t, L + 2 * over, tz), mat, rot=r, pivot=a, tag=tag)
 
-    def chain(self, bone, pts, t0, t1, mat, tag=None):
+    def chain(self, bone, pts, t0, t1, mat, tag=None, joints=True):
+        """bars through the points, tapering t0 -> t1; a knuckle block at every bend so no corner ever opens"""
         n = len(pts) - 1
         for i in range(n):
             t = t0 + (t1 - t0) * i / max(1, n - 1)
             self.rod(bone, pts[i], pts[i + 1], t, mat, tag=tag, over=t * 0.35)
+            if joints and i > 0:
+                tp = t0 + (t1 - t0) * (i - 1) / max(1, n - 1)
+                j = max(t, tp) * 1.18
+                self.cbox(bone, pts[i], (j, j, j), mat, tag=tag)
 
     # ------------------------------------------------------------------ build
     def build(self, A, quiet=False):
@@ -113,7 +118,8 @@ class Model:
                 uv[f] = {"uv": [px, py], "uv_size": [im.shape[1], im.shape[0]]}
             cube = {"origin": [round(v, 3) for v in c["origin"]], "size": [round(v, 3) for v in c["size"]], "uv": uv}
             if c["rot"]:
-                cube["rotation"] = c["rot"]
+                # designed as Rz(z)·Ry(-y)·Rx(-x) in model space; GeckoLib mirrors x before it rotates, so y and z flip
+                cube["rotation"] = [c["rot"][0], -c["rot"][1], -c["rot"][2]]
                 cube["pivot"] = [round(v, 3) for v in (c["pivot"] if c["pivot"] is not None else
                                                        np.array(c["origin"]) + np.array(c["size"]) / 2)]
             per_bone[c["bone"]].append(cube)

@@ -13,7 +13,7 @@ from PIL import Image
 from mckit import Model
 
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "src", "main", "resources", "assets", "wendigo")
-SKIN, BONE, FUR, CLAW, TOOTH, MOSS, HOLE, DARK, EYE = range(1, 10)
+SKIN, BONE, FUR, CLAW, TOOTH, MOSS, HOLE, DARK, EYE, BLOOD, FLESH = range(1, 12)
 EYE_L, EYE_R = np.array([2.0, 52.35, -2.85]), np.array([-2.0, 52.35, -2.85])
 
 
@@ -45,7 +45,10 @@ PALS = {
     HOLE: ["#020203", "#050506"],
     DARK: ["#0a0a0d", "#101014"],
     EYE: ["#fbfdff"],
+    BLOOD: ["#240303", "#360505", "#4a0808", "#5e0b0b", "#721110"],
+    FLESH: ["#3e0f0f", "#561717", "#6e211e", "#853028", "#9a3e33"],
 }
+GORE = ["#2a0404", "#3e0606", "#540a0a", "#6a100e"]
 LIGHT = {"up": 1.18, "north": 1.0, "south": 0.82, "west": 0.92, "east": 0.92, "down": 0.62}
 RING = (hexc("#7d93b8") * 0.6).astype(int)
 
@@ -71,7 +74,30 @@ def paint(mat, P, N, LU, LV, n, face, tag):
         if tag == "belly":
             col = col * 0.7
     if tag == "socket":
-        col = np.full_like(col, hexc("#030304"))
+        col = np.where((h(x * 3, y * 3, z * 3, 51) > 0.6)[:, None], hexc("#2c0505"), hexc("#030304"))
+    # ---------------------------------------------------------------- blood
+    bl = np.zeros(len(x), bool)
+    if mat == SKIN and tag in (None, "rib") :
+        # it has fed: runs of blood from the mouth down the throat and the chest, column by column
+        c = h(np.floor(x * 2), 7, np.floor(z * 2), 41)
+        bl |= (z < -1.3) & (np.abs(x) < 4.6) & (y > 37) & (y > 47.5 - (c - 0.45) * 16) & (c > 0.45)
+    if tag == "hand":
+        # soaked to the wrist, darker toward the claws
+        bl |= h(x * 2, y * 2, z * 2, 43) > 1.0 - np.clip((19.5 - y) / 9.0, 0, 1) * 1.1
+    if tag == "foot":
+        bl |= h(x * 2, y * 2, z * 2, 47) > 0.55 + y * 0.12
+    if mat == TOOTH:
+        bl |= h(x * 3, y * 3, z * 3, 44) > 0.45
+    if mat == CLAW:
+        bl |= h(x * 3, y * 3, z * 3, 45) > 0.35
+    if mat == BONE and tag != "antler":
+        # the muzzle and the jaw red with it; tears of blood under each socket
+        bl |= (y < 51.0) & (z < -3.2) & (h(x * 2, y * 2, z * 2, 46) > 0.5)
+        bl |= (np.abs(np.abs(x) - 2.0) < 0.6) & (y < 51.4) & (y > 49.6) & (z < -2.6) & (h(np.floor(x * 2), 1, 1, 48) > 0.25)
+    if mat == BONE and tag == "antler":
+        bl |= h(x * 2, y * 2, z * 2, 49) > 0.94
+    if bl.any():
+        col = np.where(bl[:, None], pal(h(x * 3, y * 3, z * 3, 42), GORE), col)
     col = col * LIGHT[face]
     # a darker rim round every face of a bigger box: the crisp edges of a Minecraft model
     nu, nv = n
@@ -80,8 +106,12 @@ def paint(mat, P, N, LU, LV, n, face, tag):
         col = np.where(edge[:, None], col * 0.8, col)
     # snow settled on what faces up: shoulders, antlers, skull, collar
     if face == "up" and mat in (SKIN, BONE, FUR, MOSS) and tag != "socket":
-        snow = h(x * 2, 3, z * 2, 77) > 0.45
+        snow = (h(x * 2, 3, z * 2, 77) > 0.45) & ~bl & (tag not in ("hand", "foot"))
         col = np.where(snow[:, None], pal(h(x * 2, 5, z * 2, 78), ["#aab4c0", "#c6ced8", "#dfe5ec"]), col)
+    if mat == BLOOD:
+        # wet: a lit pixel here and there
+        wet = h(x * 3, y * 3, z * 3, 50) > 0.9
+        col = np.where(wet[:, None], hexc("#8e1c16"), col)
     if mat == EYE:
         col = np.full_like(col, hexc("#fbfdff"))
     return col
@@ -109,7 +139,10 @@ def wendigo():
     m.box("waist", (-2, 31.5, -0.5), (4, 7, 3), SKIN, tag="belly")                        # a waist you could ring with a hand
     m.box("waist", (-2.5, 31.5, 0.5), (5, 7, 2.5), SKIN)
     for k in range(5):
-        m.cbox("waist", (0, 32.2 + k * 1.4, 3.1), (1.2, 0.8, 0.8), SKIN)                    # the spine
+        m.cbox("waist", (0, 32.2 + k * 1.4, 3.2), (1.3, 0.9, 1.0), BONE)                    # the spine, through the skin
+    m.box("waist", (0.3, 33.0, -0.75), (1.7, 3.2, 0.35), FLESH)                          # a wound in the belly, gnawed
+    m.box("waist", (0.7, 33.6, -0.85), (0.8, 1.6, 0.2), BLOOD)
+    m.rod("waist", (1.1, 33.2, -0.7), (1.2, 30.6, -0.9), 0.35, BLOOD, over=0.1)
     m.box("chest", (-4.5, 37.5, -1.8), (9, 7, 4.8), SKIN)
     for k in range(4):                                                                   # the ribs, bar by bar
         yy = 38.0 + k * 1.5
@@ -118,12 +151,20 @@ def wendigo():
             m.box("chest", (0.7 if sx > 0 else -0.7 - w, yy, -2.3), (w, 0.8, 0.6), SKIN, tag="rib")
             m.box("chest", (4.4 if sx > 0 else -4.9, yy, -1.6), (0.5, 0.8, 3.8), SKIN, tag="rib")
     m.box("chest", (-0.5, 38.2, -2.2), (1, 5.4, 0.5), SKIN, tag="rib")                    # breastbone
+    m.box("chest", (-4.0, 37.7, -2.05), (8.0, 6.4, 0.3), FLESH)                          # raw meat behind the ribs
+    m.box("chest", (-4.6, 38.0, -1.4), (0.3, 5.6, 3.2), FLESH)                           # and down the left flank
+    for xx, ln in ((-2.6, 2.4), (1.8, 3.4), (3.1, 1.6)):                                 # rags of it hanging below
+        m.rod("chest", (xx, 38.2, -2.0), (xx + 0.2, 38.2 - ln, -2.1), 0.45, FLESH, over=0.2)
     m.box("chest", (-6.5, 43.0, -1.5), (13, 3.2, 4.2), SKIN)                             # the shoulder yoke, hunched
     m.box("chest", (-3.5, 43.5, 1.5), (7, 3.2, 2.2), SKIN)                               # hump between the shoulders
     for sx in (1, -1):
         m.rod("chest", (sx * 0.8, 45.4, -1.7), (sx * 5.5, 45.9, -1.2), 0.8, SKIN, tag="rib")  # collarbones
     for k in range(5):
-        m.cbox("chest", (0, 38.5 + k * 1.4, 3.2), (1.2, 0.8, 0.8), SKIN)
+        m.cbox("chest", (0, 38.5 + k * 1.4, 3.2), (1.3, 0.9, 1.0), BONE)
+        if k % 2 == 0:
+            m.rod("chest", (0, 38.5 + k * 1.4, 3.4), (0, 39.3 + k * 1.4, 4.6), 0.5, BONE, over=0.2)   # spikes of vertebra
+    for sx in (1, -1):
+        m.box("chest", (sx * 1.2 - (0 if sx > 0 else 2.6), 40.5, 2.9), (2.6, 3.4, 0.5), BONE)  # shoulder blades jutting
 
     # ------------------------------------------------------------------ fur over the shoulders
     m.box("collar", (-5.5, 45.5, -1.2), (11, 2.2, 5.2), FUR)
@@ -139,58 +180,80 @@ def wendigo():
     # ------------------------------------------------------------------ neck
     m.rod("neck", (0, 45.5, 1.2), (0, 50.5, -0.6), 2.6, SKIN)
     for k in range(3):
-        m.cbox("neck", (0, 47.0 + k * 1.3, 2.4 - k * 0.6), (0.9, 0.8, 0.9), SKIN)
+        m.cbox("neck", (0, 47.0 + k * 1.3, 2.4 - k * 0.6), (1.1, 0.9, 1.1), BONE)
+    m.rod("neck", (0.9, 45.6, -0.4), (0.4, 49.8, -1.8), 0.6, SKIN)                        # the windpipe, standing out
+    m.rod("neck", (-0.9, 45.6, -0.4), (-0.4, 49.8, -1.8), 0.6, SKIN)
 
     # ------------------------------------------------------------------ the deer's skull
     m.box("head", (-2.6, 50, -2.6), (5.2, 5.2, 5.4), BONE)                               # cranium
     m.box("head", (-2.9, 53.2, -3.0), (5.8, 1.3, 1.4), BONE)                             # brow ridge over the sockets
     m.box("head", (-1.5, 54.8, -2.4), (3, 1.2, 4.2), BONE)                               # crest between the antlers
+    m.box("head", (-2.2, 50.4, 2.6), (4.4, 3.8, 0.8), BONE)                              # the back of the skull
+    m.box("head", (-0.3, 52.0, -2.75), (0.6, 2.6, 0.3), BONE)                            # a seam down the brow
     for sx in (1, -1):
-        m.box("head", (1.2 if sx > 0 else -2.8, 51.4, -2.85), (1.6, 1.9, 0.4), HOLE, tag="socket")   # the sockets
-        m.box("head", (2.45 if sx > 0 else -2.8, 51.4, -2.6), (0.35, 1.9, 1.6), HOLE, tag="socket")
-        m.box("head", (1.0 if sx > 0 else -3.1, 50.6, -3.0), (2.1, 0.8, 2.0), BONE)       # cheekbone under each
-        m.cbox("head", (sx * 2.2, 55.4, 0), (1.8, 1.0, 1.8), BONE)                         # pedicles
-        m.cbox("head", (sx * 2.0, 52.3, -2.9), (1.0, 1.0, 0.4), EYE)                       # a pinprick of cold light
+        m.box("head", (0.95 if sx > 0 else -3.05, 51.1, -2.85), (2.1, 2.2, 0.4), HOLE, tag="socket")  # deep sockets
+        m.box("head", (2.6 if sx > 0 else -3.0, 51.1, -2.6), (0.4, 2.2, 1.8), HOLE, tag="socket")
+        m.box("head", (0.8 if sx > 0 else -3.2, 50.3, -3.05), (2.4, 0.85, 2.2), BONE)     # cheekbone under each
+        m.box("head", (2.6 if sx > 0 else -3.0, 49.6, -1.8), (0.4, 1.4, 3.2), BONE)       # the cheek plate back to the hinge
+        m.cbox("head", (sx * 2.2, 55.4, 0), (1.9, 1.1, 1.9), BONE)                         # pedicles
+        m.cbox("head", (sx * 2.0, 52.2, -2.95), (1.2, 1.2, 0.4), EYE)                      # cold light, deep in
+        m.rod("head", (sx * 2.0, 51.3, -3.12), (sx * 2.15, 49.7, -3.15), 0.35, BLOOD, over=0.1)  # it weeps blood
     # the long muzzle, dipping toward the nose
     piv = (0, 52.2, -2.6)
     m.box("head", (-1.6, 50.2, -8.6), (3.2, 2.4, 6.1), BONE, rot=[14, 0, 0], pivot=piv)
     m.box("head", (-1.2, 52.6, -8.2), (2.4, 0.8, 5.6), BONE, rot=[14, 0, 0], pivot=piv)  # the bridge of the nose
     m.box("head", (-1.0, 51.9, -8.75), (2.0, 0.9, 1.3), HOLE, rot=[14, 0, 0], pivot=piv)  # the nasal hole
-    for k in range(7):                                                                   # upper teeth, uneven
-        zz = -3.0 - k * 0.8
+    m.box("head", (-1.9, 50.0, -6.0), (3.8, 1.0, 3.6), BONE, rot=[14, 0, 0], pivot=piv)  # the upper jaw, wider at the back
+    for k in range(8):                                                                   # upper teeth, uneven, long
+        zz = -3.0 - k * 0.72
         for sx in (1, -1):
-            ln = 0.9 + rng.uniform(0, 0.8) + (0.7 if k == 1 else 0)
-            m.box("head", (sx * 1.15 - 0.25, 50.2 - ln, zz - 0.25), (0.5, ln, 0.5), TOOTH, rot=[14, 0, 0], pivot=piv)
+            ln = 1.0 + rng.uniform(0, 0.9) + (1.3 if k == 1 else 0)                      # a fang at the front
+            m.box("head", (sx * 1.2 - 0.25, 50.3 - ln, zz - 0.25), (0.5, ln + 0.2, 0.5), TOOTH, rot=[14, 0, 0], pivot=piv)
+    for k in range(3):                                                                   # gore strung from the gums
+        zz = -4.0 - k * 1.5
+        m.rod("head", (0.4 - k * 0.4, 50.3, zz), (0.5 - k * 0.4, 47.8 - k * 0.6, zz - 0.3), 0.35, BLOOD, over=0.2)
 
     # ------------------------------------------------------------------ the jaw
     for sx in (1, -1):
-        m.rod("jaw", (sx * 1.7, 50.6, -1.4), (sx * 1.2, 49.0, -7.8), 0.9, BONE)
-    m.box("jaw", (-1.4, 48.6, -8.8), (2.8, 0.9, 1.2), BONE)
-    for k in range(6):
-        zz = -3.0 - k * 0.8
+        m.cbox("jaw", (sx * 1.8, 50.1, -1.9), (0.9, 2.2, 1.6), BONE)                       # the hinge
+        m.rod("jaw", (sx * 1.8, 50.4, -1.6), (sx * 1.25, 48.9, -8.0), 1.15, BONE, over=0.3)
+        m.rod("jaw", (sx * 1.6, 49.4, -3.2), (sx * 1.3, 48.6, -7.2), 0.7, BLOOD, over=0.2)  # gums, wet
+    m.box("jaw", (-1.6, 48.3, -9.0), (3.2, 1.3, 1.6), BONE)                              # the chin
+    m.box("jaw", (-1.1, 48.9, -7.6), (2.2, 0.5, 5.2), FLESH)                             # the floor of the mouth
+    for k in range(7):
+        zz = -3.0 - k * 0.78
         for sx in (1, -1):
-            xx = sx * (1.55 - k * 0.07)
-            ln = 0.7 + rng.uniform(0, 0.6)
-            m.box("jaw", (xx - 0.22, 49.6 - k * 0.2, zz - 0.22), (0.45, ln, 0.45), TOOTH)
+            xx = sx * (1.5 - k * 0.06)
+            ln = 0.8 + rng.uniform(0, 0.7) + (1.0 if k == 6 else 0)                      # tusks at the chin
+            m.box("jaw", (xx - 0.22, 49.3 - k * 0.12, zz - 0.22), (0.45, ln, 0.45), TOOTH)
+    # a long dead tongue lolling out over the chin
+    m.chain("jaw", [np.array([0, 49.2, -3.2]), np.array([0, 49.1, -7.6]), np.array([0.2, 47.8, -9.9]), np.array([0.5, 45.4, -10.4])],
+            1.3, 0.8, FLESH)
+    for zz, ln in ((-8.6, 3.6), (-9.6, 5.0)):                                            # drool and blood off the chin
+        m.rod("jaw", (-0.9 if zz > -9 else 0.9, 48.6, zz), (-0.95 if zz > -9 else 1.0, 48.6 - ln, zz - 0.2), 0.35, BLOOD, over=0.2)
 
-    # ------------------------------------------------------------------ the antlers: a crown of bars, moss hanging off
+    # ------------------------------------------------------------------ the antlers: a crown of bars, moss and rags of flesh hanging off
     for side, sx in (("l", 1), ("r", -1)):
         b = f"antler_{side}"
         P = lambda x, y, z, sx=sx: np.array([sx * x, y, z])
         beam = [P(2.2, 55.2, 0), P(5.0, 58.0, 0.6), P(8.5, 61.5, 0.9), P(11.0, 65.5, 0.6), P(11.5, 69.5, 0.0), P(10.0, 72.5, -0.6)]
-        m.chain(b, beam, 1.5, 0.9, BONE)
+        m.cbox(b, beam[0] + [0, 0.5, 0], (2.4, 1.2, 2.4), BONE, tag="antler")              # the burr, gnarled
+        m.chain(b, beam, 1.7, 1.0, BONE, tag="antler")
         tines = [(1, P(4.2, 61.5, -2.8), 1.0), (2, P(7.0, 67.0, -0.6), 1.0), (2, P(12.5, 63.0, 2.4), 0.9),
                  (3, P(9.0, 70.0, 1.5), 0.9), (3, P(14.5, 68.5, 0.0), 0.8), (4, P(13.5, 73.0, 0.6), 0.7),
                  (1, P(6.5, 57.2, -2.5), 0.8)]
         for i, tip, t in tines:
-            a = beam[i] + (beam[i + 1] - beam[i]) * 0.5
+            a = beam[i] + (beam[i + 1] - beam[i]) * 0.5                                  # rooted on the beam's axis
             mid = a + (tip - a) * 0.55 + np.array([0, 0.6, 0])
-            m.chain(b, [a, mid, tip], t, t * 0.7, BONE)
-        for i in range(1, 5):                                                            # moss and sinew in strings
+            m.cbox(b, a, (t * 1.25, t * 1.25, t * 1.25), BONE, tag="antler")              # a knot where it branches
+            m.chain(b, [a, mid, tip], t, t * 0.7, BONE, tag="antler")
+        for i in range(1, 5):                                                            # moss and sinew in strings, hung from inside the beam
             for j in range(2):
-                top = beam[i] + (beam[i + 1] - beam[i]) * (0.3 + 0.4 * j) + np.array([0, -0.4, rng.uniform(-0.4, 0.4)])
+                top = beam[i] + (beam[i + 1] - beam[i]) * (0.3 + 0.4 * j)
                 ln = rng.uniform(2.5, 7.5)
-                m.rod(b, top, top + np.array([rng.uniform(-0.5, 0.5), -ln, rng.uniform(-0.4, 0.4)]), rng.choice([0.5, 0.7]), MOSS)
+                mat = FLESH if (i + j) % 3 == 0 else MOSS
+                m.rod(b, top + [0, 0.3, 0], top + np.array([rng.uniform(-0.5, 0.5), -ln, rng.uniform(-0.4, 0.4)]),
+                      rng.choice([0.5, 0.7]), mat, over=0.1)
 
     # ------------------------------------------------------------------ arms and hands
     for side, sx in (("l", 1), ("r", -1)):
@@ -199,33 +262,43 @@ def wendigo():
         m.bone(f"fore_{side}", E_, f"arm_{side}")
         m.bone(f"hand_{side}", W_, f"fore_{side}")
         m.cbox(f"arm_{side}", S_ + [0, 0.2, 0], (3.0, 3.0, 3.4), SKIN)                     # the shoulder knob
+        m.cbox(f"arm_{side}", S_ + [sx * 0.6, 1.4, 0.4], (1.2, 1.0, 1.2), BONE)            # the shoulder's bone through the skin
         m.rod(f"arm_{side}", S_, E_, 2.2, SKIN, over=0.4)
-        m.cbox(f"arm_{side}", E_ + [0, 0, 0.5], (2.2, 2.0, 2.2), SKIN)                     # the elbow
+        m.rod(f"arm_{side}", S_ + [0, -2.0, -0.9], E_ + [0, 2.5, -0.9], 0.8, SKIN)          # a stringy biceps
+        m.cbox(f"arm_{side}", E_ + [0, 0, 0.5], (2.3, 2.3, 2.3), SKIN)                     # the elbow
+        m.cbox(f"fore_{side}", E_ + [0, -0.2, 1.6], (1.0, 1.4, 1.0), BONE)                 # the point of the elbow, bare
         m.rod(f"fore_{side}", E_, W_, 1.8, SKIN, over=0.3)
         m.rod(f"fore_{side}", E_ + [0, -1.5, 0.9], W_ + [0, 2.5, 0.8], 0.7, SKIN)          # a tendon down the back
-        for k in range(9):                                                               # fur at the wrist
-            base = W_ + np.array([sx * rng.uniform(0.3, 0.9), rng.uniform(2.0, 5.0), rng.uniform(-0.6, 1.0)])
+        for k in range(9):                                                               # fur at the wrist, rooted in it
+            base = W_ + np.array([sx * rng.uniform(0.0, 0.4), rng.uniform(2.0, 5.0), rng.uniform(-0.3, 0.5)])
             tip = base + np.array([sx * rng.uniform(0.8, 1.8), -rng.uniform(1.0, 2.4), rng.uniform(0, 1.2)])
             m.rod(f"fore_{side}", base, tip, rng.choice([0.6, 0.8]), FUR)
-        m.box(f"hand_{side}", (W_[0] - 0.8, W_[1] - 3.6, W_[2] - 1.4), (1.6, 3.8, 2.8), SKIN)   # a long narrow palm
+        m.cbox(f"hand_{side}", W_ + [0, 0.2, 0], (2.0, 1.8, 2.4), SKIN, tag="hand")         # the wrist knob
+        m.box(f"hand_{side}", (W_[0] - 0.8, W_[1] - 3.6, W_[2] - 1.4), (1.6, 3.8, 2.8), SKIN, tag="hand")   # a long narrow palm
+        for k, dz in enumerate((-1.05, -0.35, 0.35, 1.05)):
+            m.rod(f"hand_{side}", W_ + [sx * 0.85, -0.3, dz * 0.6], W_ + [sx * 0.85, -3.3, dz], 0.35, SKIN, tag="hand")  # tendons on the back
         for k, dz in enumerate((-1.05, -0.35, 0.35, 1.05)):
             K0 = W_ + np.array([0, -3.4, dz])
             fb = m.bone(f"fing{k}_{side}", K0, f"hand_{side}")
             L = 7.6 - abs(dz) * 1.6
-            # three joints curling in toward the palm and forward, then a black claw
+            # three joints curling in toward the palm and forward, then a long hooked claw
             p1 = K0 + np.array([sx * 0.15, -L * 0.42, -0.25])
             p2 = p1 + np.array([-sx * 0.35, -L * 0.33, -0.65])
             p3 = p2 + np.array([-sx * 0.55, -L * 0.22, -0.9])
-            m.chain(fb, [K0, p1, p2, p3], 0.75, 0.6, SKIN)
-            for p in (p1, p2):
-                m.cbox(fb, p, (0.8, 0.7, 0.8), SKIN)                                     # knuckles
-            m.rod(fb, p3, p3 + (p3 - p2) / np.linalg.norm(p3 - p2) * 1.7, 0.5, CLAW)
+            m.cbox(fb, K0, (0.95, 0.95, 0.95), SKIN, tag="hand")                          # the knuckle
+            m.chain(fb, [K0, p1, p2, p3], 0.75, 0.6, SKIN, tag="hand")
+            d = (p3 - p2) / np.linalg.norm(p3 - p2)
+            c1 = p3 + d * 1.4
+            c2 = c1 + d * 1.0 + np.array([-sx * 0.25, 0.1, -0.6])
+            m.chain(fb, [p3, c1, c2], 0.6, 0.42, CLAW, tag="hand")
         T0 = W_ + np.array([-sx * 0.3, -2.0, -1.4])
         m.bone(f"thumb_{side}", T0, f"hand_{side}")
         t1 = T0 + np.array([-sx * 0.6, -2.0, -0.9])
         t2 = t1 + np.array([-sx * 0.5, -1.4, 0.2])
-        m.chain(f"thumb_{side}", [T0, t1, t2], 0.7, 0.6, SKIN)
-        m.rod(f"thumb_{side}", t2, t2 + (t2 - t1) / np.linalg.norm(t2 - t1) * 1.4, 0.5, CLAW)
+        m.cbox(f"thumb_{side}", T0, (0.9, 0.9, 0.9), SKIN, tag="hand")
+        m.chain(f"thumb_{side}", [T0, t1, t2], 0.7, 0.6, SKIN, tag="hand")
+        d = (t2 - t1) / np.linalg.norm(t2 - t1)
+        m.chain(f"thumb_{side}", [t2, t2 + d * 1.2, t2 + d * 2.0 + np.array([sx * 0.2, 0, -0.4])], 0.55, 0.4, CLAW, tag="hand")
 
     # ------------------------------------------------------------------ legs and feet
     for side, sx in (("l", 1), ("r", -1)):
@@ -233,24 +306,39 @@ def wendigo():
         m.bone(f"thigh_{side}", H_, "root")
         m.bone(f"shin_{side}", K_, f"thigh_{side}")
         m.bone(f"foot_{side}", A_, f"shin_{side}")
+        m.cbox(f"thigh_{side}", H_ + [0, 0.4, 0.2], (3.0, 2.6, 3.0), SKIN)                  # the hip joint
         m.rod(f"thigh_{side}", H_ + [0, 0.8, 0], K_, 2.8, SKIN, over=0.3)
         m.rod(f"thigh_{side}", H_ + [0, -1, 1.2], K_ + [0, 3, 1.0], 1.2, SKIN)             # hamstring
-        m.cbox(f"shin_{side}", K_ + [0, 0, -0.5], (2.3, 2.2, 2.1), SKIN)                    # the knee, a knot in a rope
+        m.rod(f"thigh_{side}", H_ + [sx * 0.9, -2, -0.6], K_ + [sx * 0.6, 2.5, -0.7], 0.6, SKIN)  # a cord on the outside
+        m.cbox(f"shin_{side}", K_ + [0, 0, -0.5], (2.4, 2.4, 2.3), SKIN)                    # the knee, a knot in a rope
+        m.cbox(f"shin_{side}", K_ + [0, 0.1, -1.75], (1.3, 1.5, 0.6), BONE)                 # the kneecap, bare
         m.rod(f"shin_{side}", K_, A_, 1.9, SKIN, over=0.3)
         m.rod(f"shin_{side}", K_ + [0, -1.5, 1.0], K_ + [0, -7.0, 1.3], 1.5, SKIN)          # a starved calf
         for k in range(10):
-            base = A_ + np.array([sx * rng.uniform(-0.9, 0.9), rng.uniform(1.0, 4.5), rng.uniform(-0.9, 0.9)])
+            base = A_ + np.array([sx * rng.uniform(-0.5, 0.5), rng.uniform(1.5, 4.5), rng.uniform(-0.5, 0.5)])
             out = np.array([rng.uniform(-1, 1), -1.0, rng.uniform(-1, 1)])
             out[0] += sx * 0.6
             tip = base + out / np.linalg.norm(out) * rng.uniform(1.4, 2.6)
             m.rod(f"shin_{side}", base, tip, rng.choice([0.6, 0.8]), FUR)
-        m.box(f"foot_{side}", (A_[0] - 1.0, 0.8, A_[2] - 1.2), (2.0, 3.0, 2.2), SKIN)       # the heel, off the ground
-        m.box(f"foot_{side}", (A_[0] - 1.4, 0, A_[2] - 4.6), (2.8, 1.4, 3.8), SKIN)         # the foot
-        for i, dx in enumerate((-0.95, 0.0, 0.95)):
-            t0 = np.array([A_[0] + dx, 0.6, A_[2] - 4.4])
-            t1 = t0 + np.array([dx * 0.3, -0.1, -1.6])
-            m.rod(f"foot_{side}", t0, t1, 0.8, SKIN)
-            m.rod(f"foot_{side}", t1, t1 + np.array([dx * 0.1, -0.4, -1.3]), 0.5, CLAW)
+        f = f"foot_{side}"
+        m.cbox(f, A_ + [0, -0.2, 0], (2.3, 2.2, 2.3), SKIN, tag="foot")                    # the ankle
+        m.box(f, (A_[0] - 1.0, 0.6, A_[2] - 1.2), (2.0, 2.8, 2.2), SKIN, tag="foot")        # the heel, off the ground
+        m.rod(f, A_ + [0, -0.6, 0.9], A_ + [0, -1.2, 3.0], 0.7, BONE, over=0.2)             # a spur of bone out of the heel
+        M_ = np.array([A_[0], 1.1, A_[2] - 3.2])
+        m.rod(f, A_, M_, 1.7, SKIN, over=0.4, tag="foot")                                 # the long instep
+        m.box(f, (A_[0] - 1.45, 0, A_[2] - 4.4), (2.9, 1.2, 3.0), SKIN, tag="foot")        # the sole
+        for i, dx in enumerate((-1.0, 0.0, 1.0)):
+            t0 = np.array([A_[0] + dx, 0.75, A_[2] - 4.0])
+            t1 = t0 + np.array([dx * 0.35, 0.55, -1.5])                                   # knuckles raised like a bird's
+            t2 = t1 + np.array([dx * 0.15, -0.9, -1.3])
+            m.cbox(f, t0, (0.95, 0.95, 0.95), SKIN, tag="foot")
+            m.chain(f, [t0, t1, t2], 0.85, 0.7, SKIN, tag="foot")
+            c1 = t2 + np.array([0, -0.15, -0.95])
+            c2 = c1 + np.array([dx * 0.1, -0.25, -0.6])
+            m.chain(f, [t2, c1, c2], 0.55, 0.4, CLAW, tag="foot")
+        d0 = A_ + np.array([-sx * 0.9, -1.4, -0.6])                                       # a dewclaw on the inside
+        d1 = d0 + np.array([-sx * 0.6, -0.9, -0.8])
+        m.chain(f, [d0, d1, d1 + np.array([-sx * 0.1, -0.5, -0.6])], 0.55, 0.4, CLAW, tag="foot")
     return m
 
 

@@ -15,7 +15,8 @@ from PIL import Image, ImageDraw
 
 def rot(deg):
     x, y, z = (math.radians(v) for v in deg)
-    x, y = -x, -y
+    # GeckoLib mirrors x, then applies Rz(z)·Ry(-y)·Rx(-x); seen unmirrored that is Rz(-z)·Ry(y)·Rx(-x)
+    x, z = -x, -z
     cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
     Rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
     Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
