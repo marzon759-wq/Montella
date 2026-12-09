@@ -63,8 +63,16 @@ final class AutoTestRun {
                 p.teleportTo(l, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, 0f, 0f);
             });
         });
-        cue(200, () -> cmd("time set 6000"));
-        cue(60, () -> cmd("summon wendigo:wendigo ^ ^ ^7 {NoAI:1b,Rotation:[180f,0f]}"));
+        cue(100, () -> {
+            cmd("fill ~-10 ~ ~-4 ~10 ~24 ~18 air");
+            cmd("fill ~-10 ~-1 ~-4 ~10 ~-1 ~18 snow_block");
+            cmd("tp @s ~ ~ ~ 0 8");
+            Minecraft mc = Minecraft.getInstance();
+            mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            mc.options.hideGui = true;
+        });
+        cue(100, () -> cmd("time set 6000"));
+        cue(60, () -> cmd("summon wendigo:wendigo ~ ~ ~7 {NoAI:1b,Rotation:[180f,0f]}"));
         cue(80, () -> shot("w_day_model"));
         String[] poses = {"sprint", "scream", "crouch", "hide", "beckon", "stalk", "mimic"};
         for (String a : poses) {
@@ -72,7 +80,7 @@ final class AutoTestRun {
             cue(a.equals("scream") ? 22 : 40, () -> shot("w_pose_" + a));
         }
         cue(10, () -> cmd("wendigo anim none"));
-        cue(10, () -> cmd("tp @e[type=wendigo:wendigo] ~ ~ ~ 140 0"));
+        cue(10, () -> cmd("execute as @e[type=wendigo:wendigo] at @s run tp @s ~ ~ ~ 120 0"));
         cue(20, () -> shot("w_day_side"));
         cue(10, () -> { cmd("time set 18000"); cmd("effect give @s night_vision 99999 0 true"); });
         cue(80, () -> shot("w_night_vision"));
@@ -80,7 +88,7 @@ final class AutoTestRun {
         cue(60, () -> shot("w_night_fog"));
         cue(10, () -> cmd("kill @e[type=wendigo:wendigo]"));
         // now a live one: let it hunt for a while
-        cue(40, () -> { cmd("wendigo summon"); cmd("tp @s ~ ~ ~ 0 0"); });
+        cue(40, () -> { Minecraft.getInstance().options.hideGui = false; cmd("wendigo summon"); cmd("tp @s ~ ~ ~ 0 0"); });
         for (int i = 0; i < 24; i++) {
             final int k = i;
             cue(100, () -> {
