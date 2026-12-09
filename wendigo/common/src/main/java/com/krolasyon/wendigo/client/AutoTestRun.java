@@ -95,7 +95,7 @@ final class AutoTestRun {
     static void tick(String mode) {
         Minecraft mc = Minecraft.getInstance();
         if (!created) {
-            if (mc.screen instanceof TitleScreen && ++menu > 40) {
+            if ((mc.screen instanceof TitleScreen || (mc.screen != null && mc.screen.getClass().getSimpleName().contains("Onboarding"))) && ++menu > 40) {
                 created = true;
                 TestWorld.create("wendigo_test_" + System.currentTimeMillis() % 100000);
             }
