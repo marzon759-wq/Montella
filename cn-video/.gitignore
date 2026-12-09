@@ -2,3 +2,4 @@ build/
 *.mp4
 audio/music.wav
 build_log.txt
+cc/log.txt
