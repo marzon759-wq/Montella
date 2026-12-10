@@ -1,0 +1,396 @@
+{
+ "alienx": {
+  "pages": [
+   "Alien X (Classic)/Gallery/Alien Force",
+   "Alien X (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/alienx_0.jpg",
+   "gal/alienx_1.jpg",
+   "gal/alienx_2.jpg",
+   "gal/alienx_3.jpg",
+   "gal/alienx_4.jpg"
+  ]
+ },
+ "fourarms": {
+  "pages": [
+   "Four Arms (Classic)/Gallery/Ben 10",
+   "Four Arms (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/fourarms_0.jpg",
+   "gal/fourarms_1.jpg",
+   "gal/fourarms_2.jpg",
+   "gal/fourarms_3.jpg",
+   "gal/fourarms_4.jpg"
+  ]
+ },
+ "rath": {
+  "pages": [
+   "Rath (Classic)/Gallery/Alien Force",
+   "Rath (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/rath_0.jpg",
+   "gal/rath_1.jpg",
+   "gal/rath_3.jpg",
+   "gal/rath_4.jpg"
+  ]
+ },
+ "waybig": {
+  "pages": [
+   "Way Big (Classic)/Gallery/Alien Force",
+   "Way Big (Classic)/Gallery/Ultimate Alien",
+   "Way Big (Classic)/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/waybig_0.jpg",
+   "gal/waybig_1.jpg",
+   "gal/waybig_2.jpg",
+   "gal/waybig_3.jpg",
+   "gal/waybig_4.jpg"
+  ]
+ },
+ "humungousaur": {
+  "pages": [
+   "Humungousaur (Classic)/Gallery/Alien Force",
+   "Humungousaur (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/humungousaur_0.jpg",
+   "gal/humungousaur_1.jpg",
+   "gal/humungousaur_2.jpg",
+   "gal/humungousaur_4.jpg"
+  ]
+ },
+ "diamondhead": {
+  "pages": [
+   "Diamondhead (Classic)/Gallery/Ben 10",
+   "Diamondhead (Classic)/Gallery/Alien Force"
+  ],
+  "files": [
+   "gal/diamondhead_0.jpg",
+   "gal/diamondhead_1.jpg",
+   "gal/diamondhead_2.jpg",
+   "gal/diamondhead_3.jpg",
+   "gal/diamondhead_4.jpg"
+  ]
+ },
+ "heatblast": {
+  "pages": [
+   "Heatblast (Classic)/Gallery/Ben 10",
+   "Heatblast (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/heatblast_0.jpg",
+   "gal/heatblast_1.jpg",
+   "gal/heatblast_2.jpg",
+   "gal/heatblast_3.jpg",
+   "gal/heatblast_4.jpg"
+  ]
+ },
+ "swampfire": {
+  "pages": [
+   "Swampfire/Gallery/Alien Force",
+   "Swampfire/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/swampfire_0.jpg",
+   "gal/swampfire_1.jpg",
+   "gal/swampfire_2.jpg",
+   "gal/swampfire_3.jpg"
+  ]
+ },
+ "bigchill": {
+  "pages": [
+   "Big Chill (Classic)/Gallery/Alien Force",
+   "Big Chill (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/bigchill_0.jpg",
+   "gal/bigchill_1.jpg",
+   "gal/bigchill_2.jpg",
+   "gal/bigchill_3.jpg"
+  ]
+ },
+ "xlr8": {
+  "pages": [
+   "XLR8 (Classic)/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/xlr8_0.jpg",
+   "gal/xlr8_1.jpg",
+   "gal/xlr8_2.jpg",
+   "gal/xlr8_3.jpg",
+   "gal/xlr8_4.jpg"
+  ]
+ },
+ "upgrade": {
+  "pages": [
+   "Upgrade (Classic)/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/upgrade_0.jpg",
+   "gal/upgrade_1.jpg",
+   "gal/upgrade_2.jpg"
+  ]
+ },
+ "ghostfreak": {
+  "pages": [
+   "Ghostfreak/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/ghostfreak_0.jpg",
+   "gal/ghostfreak_1.jpg",
+   "gal/ghostfreak_2.jpg",
+   "gal/ghostfreak_3.jpg"
+  ]
+ },
+ "echoecho": {
+  "pages": [
+   "Echo Echo/Gallery/Alien Force",
+   "Echo Echo/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/echoecho_0.jpg",
+   "gal/echoecho_1.jpg",
+   "gal/echoecho_2.jpg",
+   "gal/echoecho_4.jpg"
+  ]
+ },
+ "ripjaws": {
+  "pages": [
+   "Ripjaws (Classic)/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/ripjaws_0.jpg",
+   "gal/ripjaws_1.jpg",
+   "gal/ripjaws_2.jpg",
+   "gal/ripjaws_3.jpg",
+   "gal/ripjaws_4.jpg"
+  ]
+ },
+ "ditto": {
+  "pages": [
+   "Ditto/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/ditto_0.jpg",
+   "gal/ditto_1.jpg",
+   "gal/ditto_2.jpg",
+   "gal/ditto_3.jpg"
+  ]
+ },
+ "greymatter": {
+  "pages": [
+   "Grey Matter (Classic)/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/greymatter_0.jpg",
+   "gal/greymatter_1.jpg",
+   "gal/greymatter_2.jpg"
+  ]
+ },
+ "chromastone": {
+  "pages": [
+   "Chromastone (Classic)/Gallery/Alien Force",
+   "Chromastone (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/chromastone_0.jpg",
+   "gal/chromastone_1.jpg",
+   "gal/chromastone_2.jpg",
+   "gal/chromastone_3.jpg",
+   "gal/chromastone_4.jpg"
+  ]
+ },
+ "armodrillo": {
+  "pages": [
+   "Armodrillo/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/armodrillo_0.jpg",
+   "gal/armodrillo_1.jpg",
+   "gal/armodrillo_2.jpg",
+   "gal/armodrillo_3.jpg"
+  ]
+ },
+ "brainstorm": {
+  "pages": [
+   "Brainstorm/Gallery/Alien Force",
+   "Brainstorm/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/brainstorm_0.jpg",
+   "gal/brainstorm_1.jpg",
+   "gal/brainstorm_2.jpg",
+   "gal/brainstorm_3.jpg",
+   "gal/brainstorm_4.jpg"
+  ]
+ },
+ "jetray": {
+  "pages": [
+   "Jetray (Classic)/Gallery/Alien Force",
+   "Jetray (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/jetray_0.jpg",
+   "gal/jetray_1.jpg",
+   "gal/jetray_2.jpg",
+   "gal/jetray_3.jpg",
+   "gal/jetray_4.jpg"
+  ]
+ },
+ "cannonbolt": {
+  "pages": [
+   "Cannonbolt (Classic)/Gallery/Ben 10",
+   "Cannonbolt (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/cannonbolt_0.jpg",
+   "gal/cannonbolt_1.jpg",
+   "gal/cannonbolt_2.jpg",
+   "gal/cannonbolt_3.jpg"
+  ]
+ },
+ "goop": {
+  "pages": [
+   "Goop (Classic)/Gallery/Alien Force",
+   "Goop (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/goop_0.jpg",
+   "gal/goop_1.jpg",
+   "gal/goop_2.jpg"
+  ]
+ },
+ "spidermonkey": {
+  "pages": [
+   "Spidermonkey (Classic)/Gallery/Alien Force",
+   "Spidermonkey (Classic)/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/spidermonkey_0.jpg",
+   "gal/spidermonkey_1.jpg",
+   "gal/spidermonkey_2.jpg",
+   "gal/spidermonkey_3.jpg",
+   "gal/spidermonkey_4.jpg"
+  ]
+ },
+ "wildvine": {
+  "pages": [
+   "Wildvine (Classic)/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/wildvine_0.jpg",
+   "gal/wildvine_1.jpg",
+   "gal/wildvine_2.jpg",
+   "gal/wildvine_3.jpg"
+  ]
+ },
+ "wildmutt": {
+  "pages": [
+   "Wildmutt/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/wildmutt_0.jpg",
+   "gal/wildmutt_2.jpg",
+   "gal/wildmutt_3.jpg"
+  ]
+ },
+ "stinkfly": {
+  "pages": [
+   "Stinkfly (Classic)/Gallery/Ben 10"
+  ],
+  "files": [
+   "gal/stinkfly_0.jpg",
+   "gal/stinkfly_1.jpg",
+   "gal/stinkfly_2.jpg"
+  ]
+ },
+ "upchuck": {
+  "pages": [
+   "Upchuck/Gallery/Ben 10",
+   "Upchuck/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/upchuck_0.jpg",
+   "gal/upchuck_1.jpg",
+   "gal/upchuck_2.jpg",
+   "gal/upchuck_3.jpg",
+   "gal/upchuck_4.jpg"
+  ]
+ },
+ "ult_humungousaur": {
+  "pages": [
+   "Ultimate Humungousaur/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/ult_humungousaur_0.jpg",
+   "gal/ult_humungousaur_1.jpg",
+   "gal/ult_humungousaur_2.jpg"
+  ]
+ },
+ "ult_swampfire": {
+  "pages": [
+   "Ultimate Swampfire/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/ult_swampfire_0.jpg",
+   "gal/ult_swampfire_1.jpg",
+   "gal/ult_swampfire_2.jpg",
+   "gal/ult_swampfire_3.jpg",
+   "gal/ult_swampfire_4.jpg"
+  ]
+ },
+ "ult_bigchill": {
+  "pages": [
+   "Ultimate Big Chill/Gallery"
+  ],
+  "files": [
+   "gal/ult_bigchill_0.jpg",
+   "gal/ult_bigchill_1.jpg",
+   "gal/ult_bigchill_2.jpg",
+   "gal/ult_bigchill_3.jpg"
+  ]
+ },
+ "ult_echoecho": {
+  "pages": [
+   "Ultimate Echo Echo/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/ult_echoecho_0.jpg",
+   "gal/ult_echoecho_1.jpg",
+   "gal/ult_echoecho_2.jpg"
+  ]
+ },
+ "ult_spidermonkey": {
+  "pages": [
+   "Ultimate Spidermonkey/Gallery/Ultimate Alien"
+  ],
+  "files": [
+   "gal/ult_spidermonkey_0.jpg",
+   "gal/ult_spidermonkey_1.jpg"
+  ]
+ },
+ "ult_cannonbolt": {
+  "pages": [
+   "Ultimate Cannonbolt/Gallery"
+  ],
+  "files": [
+   "gal/ult_cannonbolt_0.jpg",
+   "gal/ult_cannonbolt_1.jpg",
+   "gal/ult_cannonbolt_2.jpg",
+   "gal/ult_cannonbolt_3.jpg",
+   "gal/ult_cannonbolt_4.jpg"
+  ]
+ },
+ "ult_wildmutt": {
+  "pages": [
+   "Ultimate Wildmutt/Gallery"
+  ],
+  "files": [
+   "gal/ult_wildmutt_0.jpg"
+  ]
+ }
+}
