@@ -1,0 +1,187 @@
+[
+ {
+  "key": "intro",
+  "start": 0.0,
+  "end": 20.68
+ },
+ {
+  "key": "rules",
+  "start": 22.88,
+  "end": 60.72
+ },
+ {
+  "key": "greymatter",
+  "start": 62.92,
+  "end": 76.28
+ },
+ {
+  "key": "upchuck",
+  "start": 78.48,
+  "end": 92.98
+ },
+ {
+  "key": "ditto",
+  "start": 95.18,
+  "end": 109.9
+ },
+ {
+  "key": "stinkfly",
+  "start": 112.1,
+  "end": 125.74
+ },
+ {
+  "key": "ripjaws",
+  "start": 127.94,
+  "end": 142.1
+ },
+ {
+  "key": "wildmutt",
+  "start": 144.3,
+  "end": 158.68
+ },
+ {
+  "key": "echoecho",
+  "start": 160.88,
+  "end": 175.6
+ },
+ {
+  "key": "wildvine",
+  "start": 177.8,
+  "end": 193.08
+ },
+ {
+  "key": "spidermonkey",
+  "start": 195.28,
+  "end": 209.22
+ },
+ {
+  "key": "ghostfreak",
+  "start": 211.42,
+  "end": 225.66
+ },
+ {
+  "key": "upgrade",
+  "start": 227.86,
+  "end": 240.5
+ },
+ {
+  "key": "goop",
+  "start": 242.7,
+  "end": 258.08
+ },
+ {
+  "key": "xlr8",
+  "start": 260.28,
+  "end": 273.94
+ },
+ {
+  "key": "cannonbolt",
+  "start": 276.14,
+  "end": 286.56
+ },
+ {
+  "key": "ult_wildmutt",
+  "start": 288.76,
+  "end": 301.2
+ },
+ {
+  "key": "bigchill",
+  "start": 303.4,
+  "end": 317.54
+ },
+ {
+  "key": "jetray",
+  "start": 319.74,
+  "end": 333.46
+ },
+ {
+  "key": "swampfire",
+  "start": 335.66,
+  "end": 347.76
+ },
+ {
+  "key": "brainstorm",
+  "start": 349.96,
+  "end": 361.76
+ },
+ {
+  "key": "ult_cannonbolt",
+  "start": 363.96,
+  "end": 376.74
+ },
+ {
+  "key": "heatblast",
+  "start": 378.94,
+  "end": 392.52
+ },
+ {
+  "key": "ult_spidermonkey",
+  "start": 394.72,
+  "end": 406.9
+ },
+ {
+  "key": "armodrillo",
+  "start": 409.1,
+  "end": 420.3
+ },
+ {
+  "key": "diamondhead",
+  "start": 422.5,
+  "end": 436.67
+ },
+ {
+  "key": "fourarms",
+  "start": 438.87,
+  "end": 451.53
+ },
+ {
+  "key": "ult_echoecho",
+  "start": 453.73,
+  "end": 465.43
+ },
+ {
+  "key": "rath",
+  "start": 467.63,
+  "end": 480.49
+ },
+ {
+  "key": "humungousaur",
+  "start": 482.69,
+  "end": 495.27
+ },
+ {
+  "key": "ult_bigchill",
+  "start": 497.47,
+  "end": 510.13
+ },
+ {
+  "key": "chromastone",
+  "start": 512.33,
+  "end": 524.79
+ },
+ {
+  "key": "ult_swampfire",
+  "start": 526.99,
+  "end": 539.77
+ },
+ {
+  "key": "ult_humungousaur",
+  "start": 541.97,
+  "end": 555.97
+ },
+ {
+  "key": "waybig",
+  "start": 558.17,
+  "end": 568.79
+ },
+ {
+  "key": "alienx",
+  "start": 570.99,
+  "end": 592.63
+ },
+ {
+  "key": "outro",
+  "start": 594.83,
+  "end": 607.69
+ }
+]
