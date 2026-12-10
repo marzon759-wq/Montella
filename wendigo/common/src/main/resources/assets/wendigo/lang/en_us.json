@@ -46,5 +46,10 @@
   "wendigo.sign.1": "Never go alone.",
   "wendigo.sign.2": "If a friend calls",
   "wendigo.sign.3": "from the trees: DON'T.",
-  "generator.minecraft.normal.info": "An endless frozen forest. Something lives in it."
+  "generator.minecraft.normal.info": "An endless frozen forest. Something lives in it.",
+  "subtitles.wendigo.eat": "Something eats",
+  "subtitles.wendigo.tear": "Flesh tears",
+  "block.wendigo.blood": "Blood",
+  "block.wendigo.bloody_snow": "Bloody Snow",
+  "entity.wendigo.corpse": "Remains"
 }

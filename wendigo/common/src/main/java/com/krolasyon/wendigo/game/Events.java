@@ -25,7 +25,27 @@ public final class Events {
 
     /** a new world in the cold: build the cabin the party wakes up at */
     @SubscribeEvent
-    public static void started(net.minecraftforge.event.server.ServerStartedEvent e) { Camp.onServerStarted(e.getServer()); }
+    public static void started(net.minecraftforge.event.server.ServerStartedEvent e) {
+        Memory.load(e.getServer());
+        Camp.onServerStarted(e.getServer());
+    }
+
+    /** whatever it kills is not gone: the body stays where it fell, and it eats it */
+    @SubscribeEvent
+    public static void died(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
+        var v = e.getEntity();
+        if (!(v.level() instanceof ServerLevel l) || v instanceof WendigoEntity) return;
+        if (!(e.getSource().getEntity() instanceof WendigoEntity w)) return;
+        var c = com.krolasyon.wendigo.entity.CorpseEntity.of(l, v);
+        if (c != null) w.feedOn(c);
+        if (!(v instanceof net.minecraft.world.entity.player.Player)) Gore.removeLater(v);
+    }
+
+    /** what it kills drops nothing but what was in their hands and pockets: the meat is its */
+    @SubscribeEvent
+    public static void drops(net.minecraftforge.event.entity.living.LivingDropsEvent e) {
+        if (e.getSource().getEntity() instanceof WendigoEntity && !(e.getEntity() instanceof net.minecraft.world.entity.player.Player)) e.setCanceled(true);
+    }
 
     @SubscribeEvent
     public static void chat(ServerChatEvent e) {
@@ -83,6 +103,32 @@ public final class Events {
                                 w.setAnim(a.equals("none") ? "" : a);
                             return 1;
                         })))
+                .then(Commands.literal("memory").requires(s -> s.hasPermission(2)).executes(c -> {
+                    c.getSource().sendSuccess(() -> Component.literal(Memory.describe()), false);
+                    return 1;
+                }))
+                .then(Commands.literal("forget").requires(s -> s.hasPermission(2)).executes(c -> {
+                    Memory.forget();
+                    c.getSource().sendSuccess(() -> Component.literal(Memory.describe()), true);
+                    return 1;
+                }))
+                .then(Commands.literal("omen").requires(s -> s.hasPermission(2)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayer();
+                    return p != null && Spawner.omen(p.serverLevel(), p, true) ? 1 : 0;
+                }))
+                .then(Commands.literal("hunt").requires(s -> s.hasPermission(2)).executes(c -> {
+                    var pos = c.getSource().getPosition();
+                    int n = 0;
+                    for (var w : c.getSource().getLevel().getEntitiesOfClass(WendigoEntity.class, new AABB(pos, pos).inflate(64))) n += w.huntNow() ? 1 : 0;
+                    return n;
+                }))
+                .then(Commands.literal("grab").requires(s -> s.hasPermission(2)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayer();
+                    if (p == null) return 0;
+                    int n = 0;
+                    for (var w : p.serverLevel().getEntitiesOfClass(WendigoEntity.class, p.getBoundingBox().inflate(32))) { if (w.grabNow(p)) { n++; break; } }
+                    return n;
+                }))
                 .then(Commands.literal("settings").executes(c -> {
                     c.getSource().sendSuccess(() -> Component.literal(Settings.describe()), false);
                     return 1;

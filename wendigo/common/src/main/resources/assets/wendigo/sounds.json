@@ -1,4 +1,38 @@
 {
+ "scream": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/scream0",
+    "attenuation_distance": 96
+   },
+   {
+    "name": "wendigo:fx/scream1",
+    "attenuation_distance": 96
+   },
+   {
+    "name": "wendigo:fx/scream2",
+    "attenuation_distance": 96
+   }
+  ],
+  "subtitle": "subtitles.wendigo.scream"
+ },
+ "roar": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/roar0",
+    "attenuation_distance": 56
+   },
+   {
+    "name": "wendigo:fx/roar1",
+    "attenuation_distance": 56
+   },
+   {
+    "name": "wendigo:fx/roar2",
+    "attenuation_distance": 56
+   }
+  ],
+  "subtitle": "subtitles.wendigo.roar"
+ },
  "growl": {
   "sounds": [
    {
@@ -11,6 +45,10 @@
    },
    {
     "name": "wendigo:fx/growl2",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "wendigo:fx/growl3",
     "attenuation_distance": 24
    }
   ],
@@ -25,9 +63,77 @@
    {
     "name": "wendigo:fx/breath1",
     "attenuation_distance": 12
+   },
+   {
+    "name": "wendigo:fx/breath2",
+    "attenuation_distance": 12
    }
   ],
   "subtitle": "subtitles.wendigo.breath"
+ },
+ "sniff": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/sniff0",
+    "attenuation_distance": 16
+   },
+   {
+    "name": "wendigo:fx/sniff1",
+    "attenuation_distance": 16
+   },
+   {
+    "name": "wendigo:fx/sniff2",
+    "attenuation_distance": 16
+   }
+  ],
+  "subtitle": "subtitles.wendigo.sniff"
+ },
+ "whisper": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/whisper0",
+    "attenuation_distance": 18
+   },
+   {
+    "name": "wendigo:fx/whisper1",
+    "attenuation_distance": 18
+   },
+   {
+    "name": "wendigo:fx/whisper2",
+    "attenuation_distance": 18
+   }
+  ],
+  "subtitle": "subtitles.wendigo.whisper"
+ },
+ "hurt": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/hurt0",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "wendigo:fx/hurt1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "wendigo:fx/hurt2",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.wendigo.hurt"
+ },
+ "death": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/death0",
+    "attenuation_distance": 56
+   },
+   {
+    "name": "wendigo:fx/death1",
+    "attenuation_distance": 56
+   }
+  ],
+  "subtitle": "subtitles.wendigo.death"
  },
  "clack": {
   "sounds": [
@@ -38,6 +144,10 @@
    {
     "name": "wendigo:fx/clack1",
     "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/clack2",
+    "attenuation_distance": 20
    }
   ],
   "subtitle": "subtitles.wendigo.clack"
@@ -46,44 +156,67 @@
   "sounds": [
    {
     "name": "wendigo:fx/crack0",
-    "attenuation_distance": 20
+    "attenuation_distance": 24
    },
    {
     "name": "wendigo:fx/crack1",
-    "attenuation_distance": 20
+    "attenuation_distance": 24
    },
    {
     "name": "wendigo:fx/crack2",
-    "attenuation_distance": 20
+    "attenuation_distance": 24
    }
   ],
   "subtitle": "subtitles.wendigo.crack"
  },
- "scream": {
+ "eat": {
   "sounds": [
    {
-    "name": "wendigo:fx/scream0",
-    "attenuation_distance": 96
+    "name": "wendigo:fx/eat0",
+    "attenuation_distance": 20
    },
    {
-    "name": "wendigo:fx/scream1",
-    "attenuation_distance": 96
+    "name": "wendigo:fx/eat1",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/eat2",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "wendigo:fx/eat3",
+    "attenuation_distance": 20
    }
   ],
-  "subtitle": "subtitles.wendigo.scream"
+  "subtitle": "subtitles.wendigo.eat"
  },
- "roar": {
+ "tear": {
   "sounds": [
    {
-    "name": "wendigo:fx/roar0",
-    "attenuation_distance": 48
+    "name": "wendigo:fx/tear0",
+    "attenuation_distance": 22
    },
    {
-    "name": "wendigo:fx/roar1",
-    "attenuation_distance": 48
+    "name": "wendigo:fx/tear1",
+    "attenuation_distance": 22
+   },
+   {
+    "name": "wendigo:fx/tear2",
+    "attenuation_distance": 22
    }
   ],
-  "subtitle": "subtitles.wendigo.roar"
+  "subtitle": "subtitles.wendigo.tear"
+ },
+ "stinger": {
+  "sounds": [
+   {
+    "name": "wendigo:fx/stinger0"
+   },
+   {
+    "name": "wendigo:fx/stinger1"
+   }
+  ],
+  "subtitle": "subtitles.wendigo.stinger"
  },
  "step": {
   "sounds": [
@@ -123,67 +256,6 @@
    }
   ],
   "subtitle": "subtitles.wendigo.heartbeat"
- },
- "stinger": {
-  "sounds": [
-   {
-    "name": "wendigo:fx/stinger0",
-    "stream": false
-   }
-  ],
-  "subtitle": "subtitles.wendigo.stinger"
- },
- "whisper": {
-  "sounds": [
-   {
-    "name": "wendigo:fx/whisper0",
-    "attenuation_distance": 14
-   },
-   {
-    "name": "wendigo:fx/whisper1",
-    "attenuation_distance": 14
-   },
-   {
-    "name": "wendigo:fx/whisper2",
-    "attenuation_distance": 14
-   }
-  ],
-  "subtitle": "subtitles.wendigo.whisper"
- },
- "sniff": {
-  "sounds": [
-   {
-    "name": "wendigo:fx/sniff0",
-    "attenuation_distance": 16
-   },
-   {
-    "name": "wendigo:fx/sniff1",
-    "attenuation_distance": 16
-   }
-  ],
-  "subtitle": "subtitles.wendigo.sniff"
- },
- "hurt": {
-  "sounds": [
-   {
-    "name": "wendigo:fx/hurt0",
-    "attenuation_distance": 24
-   },
-   {
-    "name": "wendigo:fx/hurt1",
-    "attenuation_distance": 24
-   }
-  ],
-  "subtitle": "subtitles.wendigo.hurt"
- },
- "death": {
-  "sounds": [
-   {
-    "name": "wendigo:fx/death0",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.wendigo.death"
  },
  "voice.en.help.a": {
   "sounds": [

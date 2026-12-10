@@ -19,8 +19,8 @@ public final class Dread {
     private Dread() {}
 
     /** smoothed 0..1: the cold night fog; how near it is; how close it is to catching you */
-    static float cold, near, hunt, shake;
-    static float coldT, nearT, huntT;
+    static float cold, near, hunt, shake, bank, feed;
+    static float coldT, nearT, huntT, feedT;
     static int windT, beatT;
     static boolean inCold;
 
@@ -33,6 +33,7 @@ public final class Dread {
         coldT = inCold ? 0.45f + 0.55f * night : 0f;
         nearT = 0f;
         huntT = 0f;
+        feedT = 0f;
         boolean scream = false;
         double best = 1e9;
         for (WendigoEntity w : mc.level.getEntitiesOfClass(WendigoEntity.class, new AABB(p.blockPosition()).inflate(96))) {
@@ -42,13 +43,18 @@ public final class Dread {
             nearT = Math.max(nearT, (float) Mth.clamp(1 - (d - 12) / 80, 0, 1));
             if (w.state() == WendigoEntity.CHASE) huntT = Math.max(huntT, (float) Mth.clamp(1 - (d - 4) / 40, 0, 1));
             if (w.screaming() && d < 64) scream = true;
+            // while it eats, the fog comes down thick round it
+            if (w.state() == WendigoEntity.FEED || w.state() == WendigoEntity.CARRY) feedT = Math.max(feedT, (float) Mth.clamp(1 - (d - 16) / 48, 0, 1));
         }
+        feed += (feedT - feed) * 0.01f;
+        float bankT = inCold && !Senses.indoors(mc.level, p.blockPosition()) ? bank(mc.level.getGameTime()) : 0f;
+        bank += (bankT - bank) * 0.03f;
         cold += (coldT - cold) * 0.01f;
         near += (nearT - near) * 0.02f;
         hunt += (huntT - hunt) * (huntT > hunt ? 0.08f : 0.02f);
         shake = scream ? Math.min(1f, shake + 0.15f) : shake * 0.9f;
 
-        float dread = Math.max(cold * 0.6f, Math.max(near, hunt));
+        float dread = Math.max(Math.max(cold * 0.6f, bank * 0.7f), Math.max(near, Math.max(hunt, feed)));
         // snow driven across your view
         if (inCold && dread > 0.15f && !Senses.indoors(mc.level, p.blockPosition())) {
             int n = (int) (dread * 9);
@@ -70,11 +76,24 @@ public final class Dread {
         }
     }
 
+    /**
+     * A fog bank rolling through, day or night, out in the cold: 0 clear .. 1 thick. It is worked out from the world's
+     * clock alone, so everyone in the same world is in the same fog at the same moment without anything being sent.
+     * A few times a day, for a minute or three.
+     */
+    static float bank(long t) {
+        double x = t / 1200.0;
+        double n = Math.sin(x * 0.61 + 1.7) * 0.45 + Math.sin(x * 1.37 + 4.2) * 0.35 + Math.sin(x * 2.93 + 0.3) * 0.2;
+        return (float) Mth.clamp((n - 0.42) / 0.25, 0, 1);
+    }
+
     /** how far you can see: null leaves the game's own fog alone */
     public static float[] fog(float nearPlane, float farPlane) {
-        float d = Math.max(cold * 0.75f, Math.max(near, hunt * 1.2f));
+        float d = Math.max(Math.max(cold * 0.75f, bank), Math.max(near, Math.max(hunt * 1.2f, feed)));
         if (d < 0.01f) return null;
         float far = farPlane;
+        far = Math.min(far, Mth.lerp(bank, farPlane, 18f));
+        far = Math.min(far, Mth.lerp(feed, farPlane, 14f));
         far = Math.min(far, Mth.lerp(cold * 0.75f, farPlane, 40f));
         far = Math.min(far, Mth.lerp(near, farPlane, 22f));
         far = Math.min(far, Mth.lerp(Math.min(1f, hunt * 1.2f), farPlane, 12f));
@@ -83,7 +102,7 @@ public final class Dread {
     }
 
     public static float[] fogColor(float r, float g, float b) {
-        float d = Math.max(cold * 0.75f, Math.max(near, hunt));
+        float d = Math.max(Math.max(cold * 0.75f, bank), Math.max(near, Math.max(hunt, feed)));
         if (d < 0.01f) return null;
         Minecraft mc = Minecraft.getInstance();
         float day = mc.level == null ? 0f : 1f - (Senses.night(mc.level) ? 1f : 0f) * 0.85f;

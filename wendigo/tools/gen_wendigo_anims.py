@@ -406,6 +406,26 @@ def sprint(t):
     return P
 
 
+@anim("carry", 1.1)
+def carry(t):
+    """running upright with someone clutched to its chest: both arms locked round them, the skull low over their head"""
+    ph = t / 1.1
+    P = Pose().put(STAND)
+    P.r("body", 18).r("chest", 8).r("neck", 4).r("head", 6 + 6 * math.sin(ph * TAU * 2))
+    for s, sg in SIDES:
+        a = (ph + (0 if sg > 0 else 0.5)) * TAU
+        up = max(0.0, math.cos(a))
+        P.r(f"thigh_{s}", -math.sin(a) * 40 - up * 22, 0, sg * 2)
+        P.r(f"shin_{s}", 20 + up * 60 + max(0.0, -math.sin(a)) * 14)
+        P.r(f"foot_{s}", -up * 18)
+        P.r(f"arm_{s}", -62 + math.sin(a) * 4, 0, -sg * 22).r(f"fore_{s}", -70).r(f"hand_{s}", 0, 0, -sg * 20)
+    P.p("root", 0, -1.4 * abs(math.sin(ph * TAU)), 0)
+    jaw(P, 0.3 + 0.2 * abs(math.sin(ph * TAU)))
+    fingers(P, t, curl=0.95, twitchy=0.3)
+    antler_sway(P, t, 2)
+    return P
+
+
 @anim("crawl", 3.0)
 def crawl(t):
     """on all fours, slow, flat to the snow, limb by limb like an insect"""

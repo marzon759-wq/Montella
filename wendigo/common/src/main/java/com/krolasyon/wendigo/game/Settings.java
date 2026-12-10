@@ -24,6 +24,10 @@ public final class Settings {
     public static boolean anyBiome = false;
     /** it comes in the daytime too, under a heavy fog */
     public static boolean daytime = false;
+    /** it can carry someone off alive instead of killing them */
+    public static boolean kidnap = true;
+    /** what it has killed is left lying in the forest for you to find */
+    public static boolean omens = true;
     /** its bite: 1.0 is the default */
     public static double damage = 1.0;
 
@@ -41,6 +45,8 @@ public final class Settings {
             anyBiome = Boolean.parseBoolean(p.getProperty("anyBiome", "" + anyBiome));
             daytime = Boolean.parseBoolean(p.getProperty("daytime", "" + daytime));
             damage = Double.parseDouble(p.getProperty("damage", "" + damage));
+            kidnap = Boolean.parseBoolean(p.getProperty("kidnap", "" + kidnap));
+            omens = Boolean.parseBoolean(p.getProperty("omens", "" + omens));
             save();
         } catch (Exception e) {
             WendigoMod.LOG.warn("wendigo.properties: {}", e.toString());
@@ -57,6 +63,8 @@ public final class Settings {
         p.setProperty("anyBiome", "" + anyBiome);
         p.setProperty("daytime", "" + daytime);
         p.setProperty("damage", "" + damage);
+        p.setProperty("kidnap", "" + kidnap);
+        p.setProperty("omens", "" + omens);
         try {
             Files.createDirectories(file().getParent());
             try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "Wendigo settings (also: /wendigo set <name> <value>)"); }
@@ -76,6 +84,8 @@ public final class Settings {
                 case "douse" -> douse = Boolean.parseBoolean(v);
                 case "anyBiome" -> anyBiome = Boolean.parseBoolean(v);
                 case "daytime" -> daytime = Boolean.parseBoolean(v);
+                case "kidnap" -> kidnap = Boolean.parseBoolean(v);
+                case "omens" -> omens = Boolean.parseBoolean(v);
                 case "damage" -> damage = Math.max(0.1, Math.min(5, Double.parseDouble(v)));
                 default -> { return false; }
             }
@@ -88,7 +98,7 @@ public final class Settings {
 
     public static String describe() {
         return "spawnRate=" + spawnRate + " voiceMimic=" + voiceMimic + " chatMimic=" + chatMimic + " realVoice=" + realVoice + " douse=" + douse
-                + " anyBiome=" + anyBiome + " daytime=" + daytime + " damage=" + damage;
+                + " anyBiome=" + anyBiome + " daytime=" + daytime + " kidnap=" + kidnap + " omens=" + omens + " damage=" + damage;
     }
 
     private Settings() {}

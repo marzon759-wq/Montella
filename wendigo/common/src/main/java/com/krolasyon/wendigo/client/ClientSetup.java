@@ -15,7 +15,12 @@ public final class ClientSetup {
     private ClientSetup() {}
 
     public static void init(IEventBus bus) {
-        bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(ModEntities.WENDIGO.get(), WendigoRenderer::new));
+        bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerEntityRenderer(ModEntities.WENDIGO.get(), WendigoRenderer::new);
+            e.registerEntityRenderer(ModEntities.CORPSE.get(), CorpseRenderer::new);
+        });
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> CorpseRenderer.before(e.getEntity(), e.getRenderer().getModel()));
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLivingEvent.Post<?, ?> e) -> CorpseRenderer.after(e.getEntity(), e.getRenderer().getModel()));
         Compat.onClientTick(() -> {
             Dread.tick();
             AutoTest.tick();

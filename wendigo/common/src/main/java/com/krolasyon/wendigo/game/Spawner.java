@@ -28,6 +28,7 @@ public final class Spawner {
     private static final Map<UUID, Integer> EXPOSED = new HashMap<>();
 
     public static void tick(MinecraftServer server) {
+        Gore.tick();
         ServerLevel l = server.getLevel(Level.OVERWORLD);
         if (l == null || l.getGameTime() % 100 != 0) return;
         if (Settings.spawnRate <= 0 || l.getDifficulty() == Difficulty.PEACEFUL) return;
@@ -37,6 +38,7 @@ public final class Spawner {
             boolean cold = Senses.cold(l, p.blockPosition());
             if (!night || !cold) { EXPOSED.merge(p.getUUID(), -100, (a, b) -> Math.max(0, a + b)); continue; }
             int exp = EXPOSED.merge(p.getUUID(), 100, Integer::sum);
+            if (exp > 600) omen(l, p, false);
             if (l.getGameTime() < QUIET.getOrDefault(p.getUUID(), 0L)) continue;
             if (!l.getEntitiesOfClass(WendigoEntity.class, new AABB(p.blockPosition()).inflate(192)).isEmpty()) continue;
             // a minute of night in the cold first, then a chance every five seconds that grows with the exposure
@@ -72,5 +74,44 @@ public final class Spawner {
         return null;
     }
 
-    public static void forget() { QUIET.clear(); EXPOSED.clear(); }
+    /** game time before which this player will not come across another carcass */
+    private static final Map<UUID, Long> OMEN = new HashMap<>();
+    private static final String[] CARCASS = {"minecraft:cow", "minecraft:sheep", "minecraft:pig", "minecraft:fox", "minecraft:rabbit",
+            "minecraft:wolf", "minecraft:goat", "minecraft:cow", "minecraft:sheep", "minecraft:villager"};
+
+    /**
+     * Something it killed earlier, left in the snow ahead of you: a carcass torn open, the blood dragged off into the
+     * trees. Whether or not it is anywhere near. Sometimes you hear the last of it being torn.
+     */
+    public static boolean omen(ServerLevel l, ServerPlayer p, boolean force) {
+        if (!force) {
+            if (!Settings.omens || Settings.spawnRate <= 0) return false;
+            if (l.getGameTime() < OMEN.getOrDefault(p.getUUID(), 0L)) return false;
+            if (l.random.nextFloat() > 0.012f * Settings.spawnRate) return false;
+            if (!l.getEntitiesOfClass(com.krolasyon.wendigo.entity.CorpseEntity.class, p.getBoundingBox().inflate(48)).isEmpty()) return false;
+        }
+        Vec3 look = p.getViewVector(1f).multiply(1, 0, 1).normalize();
+        for (int tries = 0; tries < 20; tries++) {
+            // ahead of them, a little off the way they are going: they will walk into it
+            double a = Math.atan2(look.z, look.x) + (l.random.nextDouble() - 0.5) * (force ? 0.6 : 1.6);
+            double r = force ? 7 + l.random.nextDouble() * 3 : 18 + l.random.nextDouble() * 14;
+            double x = p.getX() + Math.cos(a) * r, z = p.getZ() + Math.sin(a) * r;
+            if (!l.hasChunkAt(BlockPos.containing(x, 64, z))) continue;
+            BlockPos g = Senses.ground(l, x, z);
+            if (!l.getBlockState(g.below()).isSolid() || Math.abs(g.getY() - p.getY()) > 8 || Senses.light(l, g) > 7) continue;
+            Vec3 at = Vec3.atBottomCenterOf(g);
+            String kind = CARCASS[l.random.nextInt(CARCASS.length)];
+            var c = com.krolasyon.wendigo.entity.CorpseEntity.left(l, at, kind, 0.5f + l.random.nextFloat() * 0.45f, l.random.nextFloat() * 360);
+            if (c == null) return false;
+            double b = l.random.nextDouble() * Math.PI * 2;
+            Gore.trail(l, at, at.add(Math.cos(b) * 9, 0, Math.sin(b) * 9));
+            if (l.random.nextInt(3) == 0)
+                l.playSound(null, at.x, at.y, at.z, com.krolasyon.wendigo.registry.ModSounds.get("tear"), net.minecraft.sounds.SoundSource.HOSTILE, 1.2f, 0.8f);
+            OMEN.put(p.getUUID(), l.getGameTime() + 20L * 60 * 6);
+            return true;
+        }
+        return false;
+    }
+
+    public static void forget() { QUIET.clear(); EXPOSED.clear(); OMEN.clear(); }
 }

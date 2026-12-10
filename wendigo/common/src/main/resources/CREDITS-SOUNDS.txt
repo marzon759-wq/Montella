@@ -1,0 +1,17 @@
+Wendigo - sound credits
+
+The creature's sounds (assets/wendigo/sounds/fx) are built from these recordings, all released
+into the public domain (CC0) on OpenGameArt.org, then pitched, layered and processed for this mod
+(tools/gen_sounds2.py):
+
+  80 CC0 creature SFX, 80 CC0 creature SFX #2      (creature breath, eating, hurt, death, nose)
+  Bear, Gorilla                                     (growls, snarls, roar, grunt)
+  Monster sounds (starninjas)                       (monster vocals)
+  Ghost moans (qubodup), ghost breath               (moans, breathing)
+  Troll roars, troll idle noises, scrapped troll    (roars, grunts)
+  Monster roar                                      (deep roar)
+  Screams, female scream, high pitch scream         (screams)
+  Wet squish / slurp impacts                        (eating, tearing, bone)
+
+Thank you to everyone who gives their work away.
+The voice lines are synthesized speech (Kokoro, Piper) treated for this mod.

@@ -45,5 +45,10 @@
   "wendigo.sign.0": "Ateşi söndürme.",
   "wendigo.sign.1": "Asla yalnız gitme.",
   "wendigo.sign.2": "Ağaçlardan biri",
-  "wendigo.sign.3": "seslenirse: GİTME."
+  "wendigo.sign.3": "seslenirse: GİTME.",
+  "subtitles.wendigo.eat": "Bir şey yiyor",
+  "subtitles.wendigo.tear": "Et parçalanıyor",
+  "block.wendigo.blood": "Kan",
+  "block.wendigo.bloody_snow": "Kanlı Kar",
+  "entity.wendigo.corpse": "Kalıntılar"
 }

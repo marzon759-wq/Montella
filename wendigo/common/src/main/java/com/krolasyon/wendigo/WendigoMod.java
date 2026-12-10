@@ -24,6 +24,7 @@ public class WendigoMod {
     public WendigoMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ModEntities.ENTITIES.register(bus);
+        com.krolasyon.wendigo.registry.ModBlocks.BLOCKS.register(bus);
         ModItems.ITEMS.register(bus);
         ModSounds.SOUNDS.register(bus);
         bus.addListener(ModEntities::attributes);

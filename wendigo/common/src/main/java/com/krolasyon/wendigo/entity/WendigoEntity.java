@@ -21,6 +21,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
@@ -53,7 +54,9 @@ import java.util.*;
  */
 public class WendigoEntity extends CreatureBase {
     public static final int ROAM = 0, STALK = 1, HIDE = 2, STARE = 3, MIMIC = 4, CIRCLE = 5, CHASE = 6, FLEE = 7, CROUCH = 8,
-            FEED = 9, KNOCK = 10, BECKON = 11, EMERGE = 12;
+            FEED = 9, KNOCK = 10, BECKON = 11, EMERGE = 12, HUNT = 13, CARRY = 14;
+    /** how long it watches someone before it will ever go for them (unless they hurt it) */
+    static final int PATIENCE = 20 * 180;
     public static final int SCREAMING = 0x100;
     static final boolean DEBUG = System.getProperty("wendigo.test") != null;
 
@@ -78,6 +81,21 @@ public class WendigoEntity extends CreatureBase {
     private final Map<UUID, Integer> wary = new HashMap<>();
     /** which of its lines have worked: the line -> times a player came toward it */
     private final Map<String, Integer> learned = new HashMap<>();
+    /** how long it has been watching each player */
+    private final Map<UUID, Integer> known = new HashMap<>();
+    private double lastD = -1;
+    private int approachT;
+    // feeding: the body it is at, and how long it has left to drag it
+    private UUID feedOn;
+    private int feedT, dragT;
+    // hunting something that is not a person
+    private UUID preyId;
+    private int huntT, huntCd = 20 * 40;
+    // carrying someone off
+    private UUID carryId;
+    private int carryT, struggle, struggleCd;
+    private float carryDmg;
+    private Vec3 lair;
 
     public WendigoEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -129,7 +147,9 @@ public class WendigoEntity extends CreatureBase {
             case BECKON -> "beckon";
             case CIRCLE -> moving ? "circle" : "stare";
             case CROUCH -> "crouch";
-            case FEED -> "feed";
+            case FEED -> moving ? "carry" : "feed";
+            case HUNT -> moving ? "sprint" : "crouch";
+            case CARRY -> moving ? "carry" : "stare";
             case KNOCK -> moving ? "walk" : "stare";
             case EMERGE -> "crouch";
             default -> moving ? "walk" : switch ((int) ((tickCount / 160 + getId()) % 3)) {
@@ -203,7 +223,11 @@ public class WendigoEntity extends CreatureBase {
             return;
         }
 
+        if (state() == CARRY) { carry(l); return; }
+
         ServerPlayer p = target(l);
+        if (state() == FEED) { feed(l, p); return; }
+        if (state() == HUNT) { hunt(l); return; }
         if (p == null || tickCount % 60 == 0) {
             ServerPlayer c = choose(l);
             if (c != null && c != p) {
@@ -214,11 +238,14 @@ public class WendigoEntity extends CreatureBase {
         }
         if (p == null) {
             targetId = null;
-            if (++noTarget > 20 * 60) { discard(); return; }
+            // nobody to hunt: something else, then
+            if (huntCd <= 0 && tickCount % 40 == 0 && startHunt(l, 40)) return;
+            if (++noTarget > 20 * 90) { discard(); return; }
             roam(l);
             return;
         }
         noTarget = 0;
+        int acquainted = known.merge(p.getUUID(), 1, Integer::sum);
         getLookControl().setLookAt(p, 20, 20);
         double d = distanceTo(p);
         boolean seen = Senses.seenBy(p, this);
@@ -242,42 +269,63 @@ public class WendigoEntity extends CreatureBase {
         // it heals in the cold, faster while nobody can see it
         if (tickCount % (unseenTicks > 40 ? 30 : 80) == 0 && getHealth() < getMaxHealth()) heal(1);
 
-        // the hunger grows: faster when they are alone and in the dark, slowly even when they are not
-        aggression += (alone ? 0.0011f : 0.0003f) * (dark ? 1.6f : 0.6f) * (provoked ? 2f : 1f);
+        // the hunger grows, slowly: faster when they are alone and in the dark; it is in no hurry
+        aggression += (alone ? 0.00028f : 0.00008f) * (dark ? 1.5f : 0.6f) * (provoked ? 2f : 1f);
         aggression = Math.min(1.5f, aggression);
+        huntCd--;
 
         // a lure is answered when the player has come a good way toward the voice: it remembers what worked
         if (lure != null && lureT == 0) {
             if (lureFrom - d > 6) {
                 learned.merge(lure, 1, Integer::sum);
-                aggression += 0.25f;
+                if (lure.indexOf(':') < 0 && !lure.equals("real") && !lure.equals("creature") && !lure.equals("sound")) learned.merge("voice", 1, Integer::sum);
+                aggression += 0.12f;
             }
             lure = null;
         }
 
         if (busy > 0) { getNavigation().stop(); return; }
 
+        // still getting to know them: now and then, while they are far off and not looking, it goes and kills something
+        // else out in the fog instead; they hear it
+        if (state() != CHASE && state() != FLEE && state() != KNOCK && huntCd <= 0 && !seen && d > 24
+                && (acquainted < PATIENCE || aggression < 0.5f) && random.nextInt(200) == 0 && startHunt(l, 36)) return;
+
+        boolean patient = !provoked && acquainted < PATIENCE && aggression < 1.4f;
         switch (state()) {
             case CHASE -> chase(l, p, d, fire, torch, alone);
             case FLEE -> flee(l, p, d);
             case KNOCK -> knock(l, p, d);
-            default -> stalk(l, p, d, seen, fire, torch, alone, dark);
+            default -> stalk(l, p, d, seen, fire, torch, alone, dark, patient);
         }
+        lastD = d;
         sounds(l, p, d, seen);
     }
 
     // ------------------------------------------------------------------ out of sight, closing in
-    void stalk(ServerLevel l, ServerPlayer p, double d, boolean seen, boolean fire, boolean torch, boolean alone, boolean dark) {
+    void stalk(ServerLevel l, ServerPlayer p, double d, boolean seen, boolean fire, boolean torch, boolean alone, boolean dark, boolean patient) {
         int wariness = wary.getOrDefault(p.getUUID(), 0);
+        // they are walking toward it: it does not let them come close, not yet; it slips back into the trees
+        approachT = lastD > 0 && lastD - d > 0.05 ? approachT + 1 : Math.max(0, approachT - 2);
+        if (approachT > 12 && d < 18 && (patient || aggression < 1.0f)) {
+            approachT = 0;
+            if (actCd <= 0) { act(random.nextBoolean() ? "leap_back" : "duck", 12); actCd = 40; }
+            if (random.nextInt(3) == 0) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("clack"), SoundSource.HOSTILE, 1.0f, 0.9f);
+            startFlee(p, 50 + random.nextInt(60));
+            return;
+        }
         // seen: it freezes, ducks or hides; it never just walks on while you watch
         if (seen) {
             getNavigation().stop();
             if (seenTicks == 1) {
-                if (d < 6 && !scareDone) {
-                    // you turned round and it was right there
+                if (d < 7 && !scareDone) {
+                    // you turned round and it was right there; most nights it is simply gone again the next moment
                     scareDone = true;
                     l.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("stinger"), SoundSource.HOSTILE, 1.0f, 1f);
-                    if (!fire && !torch) { startChase(p, true); return; }
+                    if (!fire && !torch && !patient && aggression > 0.9f) { startChase(p, true); return; }
+                    act("leap_back", 12);
+                    startFlee(p, 70);
+                    return;
                 }
                 BlockPos trunk = Senses.trunkNear(l, blockPosition(), 2);
                 float r = random.nextFloat();
@@ -295,7 +343,7 @@ public class WendigoEntity extends CreatureBase {
             }
             if (seenTicks > 200) {
                 // you looked too long: close, hungry and nothing burning - it comes; otherwise it melts back into the trees
-                if (d < 16 && aggression > 0.5f && !fire && !torch) startChase(p, false);
+                if (d < 12 && !patient && aggression > 0.9f && !fire && !torch) startChase(p, false);
                 else { startFlee(p, 60); seenTicks = 0; }
             }
             return;
@@ -303,8 +351,8 @@ public class WendigoEntity extends CreatureBase {
         if ((state() == STARE || state() == HIDE || state() == CROUCH) && unseenTicks < 10) return;
 
         // close, unseen, and they are alone in the dark: now
-        if (d < 8 + aggression * 4 && !fire && !torch && (alone || aggression > 0.9f) && dark) { startChase(p, false); return; }
-        if (aggression >= 1.0f && !fire && !torch && alone && d < 40 && screamCd <= 0) { startChase(p, true); return; }
+        if (!patient && d < 6 + aggression * 4 && aggression > 0.75f && !fire && !torch && (alone || aggression > 1.1f) && dark) { startChase(p, false); return; }
+        if (!patient && aggression >= 1.0f && !fire && !torch && alone && d < 40 && screamCd <= 0) { startChase(p, true); return; }
 
         // shut in: it goes to the door
         if (Senses.indoors(l, p.blockPosition()) && knockCd <= 0 && d < 48) {
@@ -331,7 +379,7 @@ public class WendigoEntity extends CreatureBase {
         if (lure != null && d > 10) { getNavigation().stop(); state(CROUCH); return; }
 
         // closer, a tree at a time, from behind
-        double want = Math.max(10, 30 - aggression * 16 + wariness * 4);
+        double want = Math.max(patient ? 18 : 10, 32 - aggression * 16 + wariness * 4);
         if (goal == null || ++goalAge > 120 || position().distanceTo(goal) < 1.5) {
             goal = Senses.cover(l, this, p, want);
             goalAge = 0;
@@ -359,8 +407,12 @@ public class WendigoEntity extends CreatureBase {
         getNavigation().stop();
         String what = Mimicry.call(this, p, learned);
         mimicCd = cd + random.nextInt(cd);
-        if (what == null) return;
-        lure = what.startsWith("voice:") ? what.substring(6) : what.equals("real") ? "real" : null;
+        if (what == null) {
+            // no stolen voice yet: only its own throat, low, somewhere out there
+            l.playSound(null, getX(), getY() + 2.5, getZ(), ModSounds.get(random.nextBoolean() ? "breath" : "growl"), SoundSource.HOSTILE, 1.4f, 0.85f + random.nextFloat() * 0.15f);
+            return;
+        }
+        lure = what.startsWith("voice:") ? what.substring(6) : what.equals("real") || what.equals("creature") || what.equals("sound") ? what : null;
         lureT = 160;
         lureFrom = d;
         state(random.nextInt(3) == 0 ? BECKON : MIMIC);
@@ -457,6 +509,12 @@ public class WendigoEntity extends CreatureBase {
         }
         if (stateTicks > 20 * 30 || d > 70) { startFlee(p, 100); return; }
         getNavigation().moveTo(p, d > 6 ? 1.45 : 1.15);
+        // instead of killing them here, it may take them: alone, nothing burning, after it has drawn blood
+        if (d < 3.0 && attackCd <= 0 && hits >= 1 && Settings.kidnap && alone && !torch && p.getVehicle() == null
+                && !Senses.indoors(l, p.blockPosition()) && random.nextInt(3) == 0 && hasLineOfSight(p)) {
+            kidnap(l, p);
+            return;
+        }
         if (d < 3.4 && attackCd <= 0 && hasLineOfSight(p)) {
             String[] hit = {"swipe_l", "swipe_r", "lunge"};
             String a = hit[random.nextInt(hit.length)];
@@ -474,7 +532,8 @@ public class WendigoEntity extends CreatureBase {
             if (hits >= 3 || (!alone && hits >= 2)) {
                 aggression = 0.15f;
                 startFlee(p, 120);
-                if (random.nextBoolean()) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("own.en." + ModSounds.OWN[random.nextInt(3)]), SoundSource.HOSTILE, 3f, 1f);
+                if (random.nextBoolean() && com.krolasyon.wendigo.game.Memory.human())
+                    l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("own.en." + ModSounds.OWN[random.nextInt(3)]), SoundSource.HOSTILE, 3f, 1f);
             }
         }
     }
@@ -522,6 +581,239 @@ public class WendigoEntity extends CreatureBase {
         if (s == ROAM && random.nextInt(3) == 0 && actCd <= 0) { act("sniff".equals(snd) ? "notice" : "head_snap", 10); actCd = 200; }
     }
 
+    // ------------------------------------------------------------------ other prey
+    /** something to kill that is not a person: a deer of a cow, a villager, a zombie; never anything near the fire */
+    boolean startHunt(ServerLevel l, double r) { return startHunt(l, r, false); }
+
+    boolean startHunt(ServerLevel l, double r, boolean anywhere) {
+        LivingEntity best = null;
+        double bd = 1e9;
+        for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
+                e -> e.isAlive() && (e instanceof net.minecraft.world.entity.animal.Animal || e instanceof net.minecraft.world.entity.npc.AbstractVillager
+                        || (e instanceof net.minecraft.world.entity.monster.Monster && !(e instanceof net.minecraft.world.entity.monster.Creeper)))
+                        && !(e instanceof WendigoEntity) && !Senses.fireNear(l, e.blockPosition(), 4))) {
+            if (!anywhere && !Senses.playersNear(l, e.position(), 14).isEmpty()) continue;
+            double dd = distanceToSqr(e);
+            if (dd < bd) { bd = dd; best = e; }
+        }
+        huntCd = 20 * 60 + random.nextInt(20 * 90);
+        if (best == null) return false;
+        preyId = best.getUUID();
+        huntT = 0;
+        goal = null;
+        state(HUNT);
+        return true;
+    }
+
+    void hunt(ServerLevel l) {
+        Entity e = preyId == null ? null : l.getEntity(preyId);
+        if (!(e instanceof LivingEntity prey) || !prey.isAlive() || ++huntT > 20 * 30 || distanceTo(prey) > 64) {
+            preyId = null;
+            state(STALK);
+            return;
+        }
+        double d = distanceTo(prey);
+        getLookControl().setLookAt(prey, 30, 30);
+        getNavigation().moveTo(prey, d > 8 ? 1.4 : 1.2);
+        if (d < 3.2 && attackCd <= 0) {
+            String a = random.nextBoolean() ? "swipe_l" : "lunge";
+            act(a, 8);
+            attackCd = 16;
+            prey.hurt(damageSources().mobAttack(this), 16f);
+            l.playSound(null, prey.getX(), prey.getY() + 1, prey.getZ(), ModSounds.get("tear"), SoundSource.HOSTILE, 1.4f, 0.9f + random.nextFloat() * 0.2f);
+        }
+    }
+
+    /** (commands) go and kill something now; take this player now */
+    public boolean huntNow() { huntCd = 0; return startHunt((ServerLevel) level(), 64, true); }
+
+    public boolean grabNow(ServerPlayer p) {
+        if (p.getVehicle() != null) return false;
+        kidnap((ServerLevel) level(), p);
+        return state() == CARRY;
+    }
+
+    // ------------------------------------------------------------------ eating
+    /** it has killed something: it goes to the body and eats */
+    public void feedOn(CorpseEntity c) {
+        if (state() == CARRY) return;
+        feedOn = c.getUUID();
+        feedT = 0;
+        dragT = 0;
+        preyId = null;
+        state(FEED);
+    }
+
+    CorpseEntity food(ServerLevel l) {
+        Entity e = feedOn == null ? null : l.getEntity(feedOn);
+        return e instanceof CorpseEntity c && c.isAlive() && !c.isDone() ? c : null;
+    }
+
+    void feed(ServerLevel l, ServerPlayer p) {
+        CorpseEntity c = food(l);
+        if (c == null) { leaveFood(l); return; }
+        feedT++;
+        double d = p == null ? 1e9 : distanceTo(p);
+        // dragging it off somewhere quiet
+        if (dragT > 0) {
+            dragT--;
+            c.setFeeding(false);
+            Vec3 fwd = Vec3.directionFromRotation(0, yBodyRot).scale(1.1);
+            Vec3 from = c.position();
+            c.carried = 3;
+            c.setPos(getX() + fwd.x, getY(), getZ() + fwd.z);
+            if (random.nextInt(5) == 0) com.krolasyon.wendigo.game.Gore.trail(l, from, c.position());
+            if (goal == null || position().distanceTo(goal) < 2 || dragT == 0) { dragT = 0; goal = null; getNavigation().stop(); }
+            else getNavigation().moveTo(goal.x, goal.y, goal.z, 1.15);
+            return;
+        }
+        double cd = distanceTo(c);
+        if (cd > 2.4) {
+            c.setFeeding(false);
+            getNavigation().moveTo(c.getX(), c.getY(), c.getZ(), 1.0);
+            if (feedT > 20 * 20) leaveFood(l);
+            return;
+        }
+        getNavigation().stop();
+        getLookControl().setLookAt(c.getX(), c.getY(), c.getZ());
+        c.setFeeding(true);
+        c.setEaten(c.getEaten() + (c.isPerson() ? 1f / (20 * 32) : 1f / (20 * 18)));
+        aggression = Math.max(0f, aggression - 0.0025f);
+        if (feedT % 24 == 0) {
+            String snd = random.nextInt(3) == 0 ? "tear" : "eat";
+            l.playSound(null, c.getX(), c.getY() + 0.5, c.getZ(), ModSounds.get(snd), SoundSource.HOSTILE, 1.6f, 0.85f + random.nextFloat() * 0.2f);
+            if (random.nextInt(4) == 0) l.playSound(null, c.getX(), c.getY() + 0.5, c.getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 1.2f, 0.9f);
+        }
+        if (random.nextInt(50) == 0) com.krolasyon.wendigo.game.Gore.splatter(l, c.position(), 1, 1.2);
+        // half eaten: its voice is in it now
+        if (!c.tasted && c.getEaten() >= 0.45f) taste(c);
+        if (c.getEaten() >= 1f) {
+            c.finish(l);
+            leaveFood(l);
+            l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("breath"), SoundSource.HOSTILE, 1.4f, 0.8f);
+            return;
+        }
+        // someone is coming: it lifts its head, and either drags the body away or comes for them
+        if (p != null && d < 16 && (Senses.seenBy(p, this) || d < 8)) {
+            if ((provoked || aggression > 1.2f) && !Senses.holdsFire(p)) {
+                leaveFood(l);
+                startChase(p, d > 8);
+            } else {
+                act("notice", 10);
+                l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("growl"), SoundSource.HOSTILE, 1.8f, 0.85f);
+                dragT = 20 * 8;
+                goal = Senses.away(l, position(), p.position(), 26);
+            }
+        }
+    }
+
+    void taste(CorpseEntity c) {
+        c.tasted = true;
+        if (c.isPerson()) {
+            UUID id = c.ownerId();
+            if (id != null) com.krolasyon.wendigo.game.Memory.ateHuman(id, c.ownerName(), Mimicry.said(id));
+        } else com.krolasyon.wendigo.game.Memory.ate(c.getKind());
+        if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[WENDIGO] tasted {} -> {}", c.getKind(), com.krolasyon.wendigo.game.Memory.describe());
+    }
+
+    void leaveFood(ServerLevel l) {
+        CorpseEntity c = food(l);
+        if (c != null) {
+            c.setFeeding(false);
+            if (!c.tasted && c.getEaten() >= 0.3f) taste(c);
+        }
+        feedOn = null;
+        dragT = 0;
+        goal = null;
+        if (state() == FEED) state(STALK);
+    }
+
+    // ------------------------------------------------------------------ taking someone
+    void kidnap(ServerLevel l, ServerPlayer p) {
+        act("grab", 16);
+        if (!p.startRiding(this, true)) return;
+        carryId = p.getUUID();
+        carryT = 0;
+        struggle = 0;
+        carryDmg = 0;
+        // its lair: a long way off, away from everyone else
+        Vec3 others = Vec3.ZERO;
+        int n = 0;
+        for (ServerPlayer o : Senses.playersNear(l, position(), 128)) if (o != p) { others = others.add(o.position()); n++; }
+        Vec3 from = n > 0 ? others.scale(1.0 / n) : p.position().add(p.getViewVector(1f));
+        lair = Senses.away(l, position(), from, 56 + random.nextInt(20));
+        state(CARRY);
+        p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 14, 0, false, false));
+        l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 2.5f, 0.9f);
+        if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[WENDIGO] took {} toward {}", p.getGameProfile().getName(), lair);
+    }
+
+    ServerPlayer carried(ServerLevel l) {
+        if (carryId == null) return null;
+        var p = l.getPlayerByUUID(carryId);
+        return p instanceof ServerPlayer sp && sp.isAlive() && !sp.isSpectator() ? sp : null;
+    }
+
+    void carry(ServerLevel l) {
+        ServerPlayer v = carried(l);
+        if (v == null || lair == null) { dropCarried(l, false); state(STALK); return; }
+        carryT++;
+        if (struggleCd > 0) struggleCd--;
+        // they fought free for a moment (sneaking): it takes them again, until they have fought enough
+        if (v.getVehicle() != this) {
+            if (struggleCd == 0) {
+                struggle++;
+                struggleCd = 10;
+                act(random.nextBoolean() ? "flinch" : "twitch", 4);
+            }
+            if (struggle >= 12 || v.distanceTo(this) > 4) {
+                dropCarried(l, false);
+                l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("hurt"), SoundSource.HOSTILE, 2f, 0.9f);
+                startFlee(v, 60);
+                return;
+            }
+            v.startRiding(this, true);
+        }
+        getNavigation().moveTo(lair.x, lair.y, lair.z, 1.4);
+        if (carryT % 50 == 0) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get(random.nextBoolean() ? "breath" : "growl"), SoundSource.HOSTILE, 1.5f, 0.9f);
+        if (carryT % 100 == 0) v.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 120, 0, false, false));
+        if (position().distanceTo(lair) < 3.5 || carryT > 20 * 30 || (carryT > 60 && getNavigation().isDone() && position().distanceTo(lair) > 6 && carryT % 40 == 0 && random.nextInt(3) == 0)) {
+            // there: it puts them down in the dark, far from the others, and leaves them to find their way back. For now.
+            dropCarried(l, true);
+            targetId = v.getUUID();
+            aggression = 0.55f;
+            known.put(v.getUUID(), Math.max(known.getOrDefault(v.getUUID(), 0), PATIENCE));
+            startFlee(v, 60);
+        }
+    }
+
+    void dropCarried(ServerLevel l, boolean atLair) {
+        ServerPlayer v = carried(l);
+        carryId = null;
+        lair = null;
+        if (v != null) {
+            if (v.getVehicle() == this) v.stopRiding();
+            if (atLair) {
+                v.hurt(damageSources().mobAttack(this), 3f);
+                v.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 10, 0, false, true));
+                v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 6, 1, false, true));
+                act("leap_back", 12);
+            }
+        }
+        if (state() == CARRY) state(STALK);
+    }
+
+    /** whoever it carries is held against its chest */
+    @Override
+    protected void positionRider(Entity e, MoveFunction f) {
+        if (!hasPassenger(e)) return;
+        Vec3 fwd = Vec3.directionFromRotation(0, yBodyRot).scale(0.45);
+        f.accept(e, getX() + fwd.x, getY() + 1.35, getZ() + fwd.z);
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity e) { return getPassengers().isEmpty() && e instanceof net.minecraft.world.entity.player.Player; }
+
     // ------------------------------------------------------------------ being hurt, dying
     @Override
     public boolean hurt(DamageSource src, float amt) {
@@ -531,6 +823,19 @@ public class WendigoEntity extends CreatureBase {
         boolean r = super.hurt(src, amt);
         if (r && !level().isClientSide && isAlive()) {
             Entity by = src.getEntity();
+            // hurt enough, or burnt, it lets go of whoever it is carrying
+            if (state() == CARRY) {
+                carryDmg += amt;
+                if (burn || carryDmg >= 10) {
+                    ServerPlayer v = carried((ServerLevel) level());
+                    dropCarried((ServerLevel) level(), false);
+                    level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("scream"), SoundSource.HOSTILE, 3f, 1.2f);
+                    if (by instanceof ServerPlayer sp) startFlee(sp, 200);
+                    else if (v != null) startFlee(v, 200);
+                    return r;
+                }
+            }
+            if (state() == FEED) leaveFood((ServerLevel) level());
             if (by instanceof ServerPlayer sp) {
                 targetId = sp.getUUID();
                 wary.merge(sp.getUUID(), src.getDirectEntity() != by ? 2 : 1, Integer::sum);   // arrows teach it more

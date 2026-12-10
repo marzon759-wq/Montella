@@ -1,0 +1,5 @@
+{"variants": {"": [
+  {"model": "wendigo:block/blood_0"}, {"model": "wendigo:block/blood_0", "y": 90},
+  {"model": "wendigo:block/blood_1"}, {"model": "wendigo:block/blood_1", "y": 180},
+  {"model": "wendigo:block/blood_2"}, {"model": "wendigo:block/blood_2", "y": 270}
+]}}
