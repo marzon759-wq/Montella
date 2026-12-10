@@ -65,9 +65,11 @@ public final class Dread {
             }
         }
         // the wind
-        if (--windT <= 0 && inCold && dread > 0.2f) {
-            windT = 240 + p.getRandom().nextInt(80);
-            mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), ModSounds.get("wind"), SoundSource.AMBIENT, 0.25f + dread * 0.5f, 0.9f + p.getRandom().nextFloat() * 0.2f, false);
+        // only when something is actually wrong (it is close, hunting, feeding, or a fog bank is in), and rarely
+        float wrong = Math.max(Math.max(near, hunt), Math.max(feed, bank * 0.7f));
+        if (--windT <= 0 && inCold && wrong > 0.3f && !Senses.indoors(mc.level, p.blockPosition())) {
+            windT = 900 + p.getRandom().nextInt(900);
+            mc.level.playLocalSound(p.getX(), p.getY() + 1, p.getZ(), ModSounds.get("wind"), SoundSource.AMBIENT, 0.15f + wrong * 0.25f, 0.9f + p.getRandom().nextFloat() * 0.15f, false);
         }
         // your heart
         if (hunt > 0.25f && --beatT <= 0) {
