@@ -30,6 +30,7 @@ rng = np.random.default_rng(1913)
 sys.path.insert(0, HERE)
 import gen_sounds as old  # noqa: E402  the steps, the wind and the heartbeat stay as they were
 old.WORK = WORK
+old.TTS = TTS
 
 
 # ---------------------------------------------------------------------------- plumbing
@@ -381,15 +382,25 @@ def treat(src, out_name, chain, pre=""):
 
 
 def voices():
-    for key in old.LINES:
-        for v in old.EN_VOICES:
+    """The Turkish lines are spoken by Kokoro (Apache-2.0) too, through its Turkish phonemes, in the same three
+    voices as the English; a little foreign, which suits something that only learned the words by listening."""
+    import soundfile as sf
+    k = old.kokoro()
+    for key, (en, tr) in old.LINES.items():
+        for v, (kv, sp) in old.EN_VOICES.items():
             treat(os.path.join(WORK, f"en_{key}_{v}.wav"), f"voice/en/{key}_{v}", MIMIC)
-        for v, pitch in old.TR_PITCH.items():
-            pre = "" if pitch == 1.0 else f"asetrate=22050*{pitch},aresample=22050,atempo={1 / pitch:.4f}"
-            treat(os.path.join(WORK, f"tr_{key}.wav"), f"voice/tr/{key}_{v}", MIMIC, pre)
-    for key in old.OWN:
+            w = os.path.join(WORK, f"ktr_{key}_{v}.wav")
+            if not os.path.exists(w):
+                smp, sr = k.create(tr, voice=kv, speed=sp * 0.95, lang="tr")
+                sf.write(w, smp, sr)
+            treat(w, f"voice/tr/{key}_{v}", MIMIC)
+    for key, (en, tr) in old.OWN.items():
         treat(os.path.join(WORK, f"own_en_{key}.wav"), f"own/en/{key}", OWNCHAIN)
-        treat(os.path.join(WORK, f"own_tr_{key}.wav"), f"own/tr/{key}", OWNCHAIN)
+        w = os.path.join(WORK, f"kown_tr_{key}.wav")
+        if not os.path.exists(w):
+            smp, sr = k.create(tr, voice="am_onyx", speed=0.8, lang="tr")
+            sf.write(w, smp, sr)
+        treat(w, f"own/tr/{key}", OWNCHAIN)
 
 
 # ---------------------------------------------------------------------------- all of it

@@ -14,4 +14,5 @@ into the public domain (CC0) on OpenGameArt.org, then pitched, layered and proce
   Wet squish / slurp impacts                        (eating, tearing, bone)
 
 Thank you to everyone who gives their work away.
-The voice lines are synthesized speech (Kokoro, Piper) treated for this mod.
+The voice lines (English and Turkish) are synthesized speech made with the Kokoro-82M model
+(Apache License 2.0, hexgrad), treated for this mod.

@@ -52,6 +52,9 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
     @Override
     public void render(CorpseEntity c, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         float eaten = c.getEaten();
+        // lie on the snow, not in it: a thin layer of snow has no floor to stand on
+        pose.pushPose();
+        pose.translate(0, lift(c), 0);
         if (eaten < 1f) {
             Entity px = proxy(c);
             if (px instanceof LivingEntity le) {
@@ -92,7 +95,15 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
             items.renderStatic(st, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buf, c.level(), i);
             pose.popPose();
         }
+        pose.popPose();
         super.render(c, yaw, pt, pose, buf, light);
+    }
+
+    static double lift(CorpseEntity c) {
+        var st = c.level().getBlockState(c.blockPosition());
+        if (st.is(net.minecraft.world.level.block.Blocks.SNOW)) return st.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) * 0.125 - Math.max(0, c.getY() - c.getBlockY());
+        if (st.getBlock() instanceof com.krolasyon.wendigo.block.BloodBlock) return st.getShape(c.level(), c.blockPosition()).max(net.minecraft.core.Direction.Axis.Y) - Math.max(0, c.getY() - c.getBlockY());
+        return 0;
     }
 
     static Entity proxy(CorpseEntity c) {
