@@ -157,11 +157,11 @@ def paint(mat, P, N, LU, LV, n, face, tag, res=4):
         bl = np.maximum(bl, sstep(0.6, 0.7, runs) * (z < -1.3) * (np.abs(x) < 1.8) * sstep(38, 41, y) * (y > 47.5 - (runs - 0.5) * 14))
     if tag == "hand":
         bl = np.maximum(bl, sstep(0.0, 0.4, fbm(x * 1.5, y * 1.5, z * 1.5, 72, 3) - 1 + np.clip((20 - y) / 9.0, 0, 1) * 1.1))
-    if tag == "foot":
+    if tag == "foot" and mat != CLAW:
         bl = np.maximum(bl, sstep(0.5, 0.7, fbm(x * 1.5, y * 1.5, z * 1.5, 73, 3) + 0.25 - y * 0.12))
     if mat == TOOTH:
         bl = np.maximum(bl, sstep(0.5, 0.65, fbm(x * 2, y * 2, z * 2, 74, 3)))
-    if mat == CLAW:
+    if mat == CLAW and tag != "foot":
         bl = np.maximum(bl, sstep(0.45, 0.6, fbm(x * 2, y * 2, z * 2, 75, 3)) * 0.8)
     if mat == BONE and tag != "antler":
         bl = np.maximum(bl, (y < 51.0) * (z < -3.2) * sstep(0.5, 0.62, fbm(x * 1.5, y * 1.5, z * 1.5, 76, 3)))

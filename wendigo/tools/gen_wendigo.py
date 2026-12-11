@@ -195,6 +195,12 @@ def write_strands():
     print("fur strands", sum(len(v) for v in STRANDS.values()), "on", len(STRANDS), "bones")
 
 
+def LEG(sx):
+    """hip, stifle, hock, fetlock of a deer's hind leg"""
+    return (np.array([sx * 2.8, 29.5, 0.8]), np.array([sx * 3.0, 21.0, -3.6]), np.array([sx * 3.0, 11.5, 5.4]),
+            np.array([sx * 2.9, 2.0, 1.4]))
+
+
 def wendigo():
     m = Model("wendigo", hdpaint.paint, res=RES, tex_width=1024)
     rng = np.random.default_rng(1913)
@@ -378,45 +384,38 @@ def wendigo():
         d = (t2 - t1) / np.linalg.norm(t2 - t1)
         m.chain(f"thumb_{side}", [t2, t2 + d * 1.2, t2 + d * 2.0 + np.array([sx * 0.2, 0, -0.4])], 0.55, 0.4, CLAW, tag="hand")
 
-    # ------------------------------------------------------------------ legs and feet
+    # ------------------------------------------------------------------ legs: a deer's hind legs, standing on its toes
+    # hip -> stifle (the knee, forward) -> hock (high, bent back) -> a long thin cannon bone -> fetlock -> cloven hoof
     for side, sx in (("l", 1), ("r", -1)):
-        H_, K_, A_ = np.array([sx * 2.6, 29.5, 0.5]), np.array([sx * 2.9, 16.5, -0.8]), np.array([sx * 2.9, 3.4, 0.8])
+        H_, K_, A_, F_ = LEG(sx)
         m.bone(f"thigh_{side}", H_, "root")
         m.bone(f"shin_{side}", K_, f"thigh_{side}")
         m.bone(f"foot_{side}", A_, f"shin_{side}")
-        m.cbox(f"thigh_{side}", H_ + [0, 0.4, 0.2], (3.0, 2.6, 3.0), SKIN)                  # the hip joint
-        m.rod(f"thigh_{side}", H_ + [0, 0.8, 0], K_, 2.8, SKIN, over=0.3)
-        m.rod(f"thigh_{side}", H_ + [0, -1, 1.2], K_ + [0, 3, 1.0], 1.2, SKIN)             # hamstring
-        m.rod(f"thigh_{side}", H_ + [sx * 0.9, -2, -0.6], K_ + [sx * 0.6, 2.5, -0.7], 0.6, SKIN)  # a cord on the outside
-        m.cbox(f"shin_{side}", K_ + [0, 0, -0.5], (2.4, 2.4, 2.3), SKIN)                    # the knee, a knot in a rope
-        m.cbox(f"shin_{side}", K_ + [0, 0.1, -1.75], (1.3, 1.5, 0.6), BONE)                 # the kneecap, bare
-        m.rod(f"shin_{side}", K_, A_, 1.9, SKIN, over=0.3)
-        m.rod(f"shin_{side}", K_ + [0, -1.5, 1.0], K_ + [0, -7.0, 1.3], 1.5, SKIN)          # a starved calf
-        for k in range(10):
-            base = A_ + np.array([sx * rng.uniform(-0.5, 0.5), rng.uniform(1.5, 4.5), rng.uniform(-0.5, 0.5)])
-            out = np.array([rng.uniform(-1, 1), -1.0, rng.uniform(-1, 1)])
-            out[0] += sx * 0.6
-            tip = base + out / np.linalg.norm(out) * rng.uniform(1.4, 2.6)
-            m.rod(f"shin_{side}", base, tip, rng.choice([0.6, 0.8]), FUR)
-        f = f"foot_{side}"
-        m.cbox(f, A_ + [0, -0.2, 0], (2.3, 2.2, 2.3), SKIN, tag="foot")                    # the ankle
-        m.box(f, (A_[0] - 1.0, 0.6, A_[2] - 1.2), (2.0, 2.8, 2.2), SKIN, tag="foot")        # the heel, off the ground
-        m.rod(f, A_ + [0, -0.6, 0.9], A_ + [0, -1.2, 3.0], 0.7, BONE, over=0.2)             # a spur of bone out of the heel
-        M_ = np.array([A_[0], 1.1, A_[2] - 3.2])
-        m.rod(f, A_, M_, 1.7, SKIN, over=0.4, tag="foot")                                 # the long instep
-        m.box(f, (A_[0] - 1.45, 0, A_[2] - 4.4), (2.9, 1.2, 3.0), SKIN, tag="foot")        # the sole
-        for i, dx in enumerate((-1.0, 0.0, 1.0)):
-            t0 = np.array([A_[0] + dx, 0.75, A_[2] - 4.0])
-            t1 = t0 + np.array([dx * 0.35, 0.55, -1.5])                                   # knuckles raised like a bird's
-            t2 = t1 + np.array([dx * 0.15, -0.9, -1.3])
-            m.cbox(f, t0, (0.95, 0.95, 0.95), SKIN, tag="foot")
-            m.chain(f, [t0, t1, t2], 0.85, 0.7, SKIN, tag="foot")
-            c1 = t2 + np.array([0, -0.15, -0.95])
-            c2 = c1 + np.array([dx * 0.1, -0.25, -0.6])
-            m.chain(f, [t2, c1, c2], 0.55, 0.4, CLAW, tag="foot")
-        d0 = A_ + np.array([-sx * 0.9, -1.4, -0.6])                                       # a dewclaw on the inside
-        d1 = d0 + np.array([-sx * 0.6, -0.9, -0.8])
-        m.chain(f, [d0, d1, d1 + np.array([-sx * 0.1, -0.5, -0.6])], 0.55, 0.4, CLAW, tag="foot")
+        t, s_, f = f"thigh_{side}", f"shin_{side}", f"foot_{side}"
+        m.cbox(t, H_ + [0, 0.2, 0.4], (3.4, 3.0, 3.6), SKIN)                               # the hip joint
+        m.rod(t, H_ + [0, 0.8, 0.4], K_, 3.0, SKIN, over=0.3)
+        m.rod(t, H_ + [0, -0.5, 2.0], K_ + [0, 2.5, 1.6], 2.6, SKIN)                       # the haunch, heavy at the back
+        m.rod(t, H_ + [sx * 1.0, -1.5, -0.4], K_ + [sx * 0.6, 2.0, -0.4], 1.0, SKIN)      # a cord on the outside
+        m.cbox(s_, K_, (2.5, 2.5, 2.5), SKIN)                                             # the stifle
+        m.cbox(s_, K_ + [0, 0.3, -1.3], (1.3, 1.6, 0.6), BONE)                             # the kneecap, bare
+        m.rod(s_, K_, A_, 2.2, SKIN, over=0.3)                                            # the gaskin, down and back
+        m.rod(s_, K_ + [0, -1.0, 1.0], A_ + [0, 2.5, -0.3], 1.6, SKIN)                     # its muscle
+        m.rod(s_, K_ + [0, -2.0, 1.6], A_ + [0, 0.6, 0.6], 0.6, SKIN)                      # the Achilles' cord
+        m.cbox(f, A_, (1.9, 2.0, 1.9), SKIN, tag="foot")                                  # the hock
+        m.rod(f, A_ + [0, -0.3, 0.4], A_ + [0, 1.4, 1.7], 0.9, BONE, over=0.2)             # the point of the hock, sharp
+        m.rod(f, A_, F_, 1.3, SKIN, over=0.3, tag="foot")                                 # the cannon: long, thin as a stick
+        m.rod(f, A_ + [0, -0.8, 0.7], F_ + [0, 1.4, 0.55], 0.5, SKIN, tag="foot")           # a tendon down the back of it
+        m.cbox(f, F_, (1.5, 1.5, 1.6), SKIN, tag="foot")                                  # the fetlock
+        for dx in (-0.48, 0.48):                                                          # the cloven hoof, two black toes
+            p0 = F_ + np.array([dx, -0.4, -0.3])
+            p1 = np.array([F_[0] + dx * 1.15, 0.9, F_[2] - 1.5])
+            p2 = np.array([F_[0] + dx * 1.25, 0.25, F_[2] - 2.6])
+            m.chain(f, [p0, p1], 0.85, 0.85, SKIN, tag="foot")                              # the pastern
+            m.box(f, (p1[0] - 0.5, 0.0, p2[2]), (1.0, 1.3, p1[2] - p2[2] + 0.4), CLAW, tag="foot")   # the hoof
+            m.rod(f, p1 + [0, 0.1, 0.2], p2 + [0, 0.2, 0], 0.8, CLAW, over=0.1, tag="foot")
+        for dx in (-0.5, 0.5):                                                            # dewclaws, behind and above
+            d0 = F_ + np.array([dx, 0.0, 0.7])
+            m.rod(f, d0, d0 + np.array([dx * 0.3, -0.9, 0.5]), 0.45, CLAW, tag="foot")
     # ------------------------------------------------------------------ the pelt: short, bristling, bark-dark fur that follows the frame
     fr = np.random.default_rng(77)
     front = lambda rad, s_: rad[2] < -0.45 and abs(rad[0]) < 0.85           # the ribcage and the gnawed belly stay bare
@@ -445,13 +444,14 @@ def wendigo():
         for k in range(3):                                                              # spines off the back of the elbow
             base = E_ + np.array([0, -0.4 * k, 1.0])
             m.rod(f"fore_{side}", base, base + np.array([sx * 0.4, -1.0, 1.6 - k * 0.3]), 0.7 - k * 0.1, FUR, tag="dark")
-    # legs: heavier thighs, knotted knees, shaggy shins
+    # legs: a thick-furred haunch, a shaggy gaskin, the cannon nearly bare like a deer's
     for side, sx in (("l", 1), ("r", -1)):
-        H_, K_, A_ = np.array([sx * 2.6, 29.5, 0.5]), np.array([sx * 2.9, 16.5, -0.8]), np.array([sx * 2.9, 3.4, 0.8])
-        m.rod(f"thigh_{side}", H_ + [0, 1.0, 0], K_ + (H_ - K_) * 0.08, 3.6, FUR, over=0.4)
-        fur(m, fr, f"thigh_{side}", H_, K_, 1.8, 30, length=(1.2, 2.6), thick=(0.6, 1.0), out=0.6, down=0.8)
-        m.rod(f"shin_{side}", K_ + [0, -0.4, 0.2], A_ + (K_ - A_) * 0.2, 2.5, FUR, over=0.3, tag="warm")
-        fur(m, fr, f"shin_{side}", K_, A_, 1.2, 22, length=(1.0, 2.2), thick=(0.5, 0.9), out=0.6, down=0.8, s_rng=(0, 0.85))
+        H_, K_, A_, F_ = LEG(sx)
+        m.rod(f"thigh_{side}", H_ + [0, 1.0, 0.6], K_ + (H_ - K_) * 0.08, 4.0, FUR, over=0.4)
+        fur(m, fr, f"thigh_{side}", H_, K_, 2.0, 34, length=(1.6, 3.2), thick=(0.6, 1.0), out=0.5, down=0.8)
+        m.rod(f"shin_{side}", K_ + [0, -0.3, 0.2], A_ + (K_ - A_) * 0.25, 2.7, FUR, over=0.3, tag="warm")
+        fur(m, fr, f"shin_{side}", K_, A_, 1.3, 24, length=(1.2, 2.4), thick=(0.5, 0.9), out=0.5, down=0.8, s_rng=(0, 0.8))
+        fur(m, fr, f"foot_{side}", A_, F_, 0.6, 8, length=(0.6, 1.2), thick=(0.4, 0.6), out=0.5, down=0.9, s_rng=(0, 0.35))
     return m
 
 
