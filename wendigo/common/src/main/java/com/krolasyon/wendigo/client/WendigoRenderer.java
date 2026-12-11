@@ -11,6 +11,7 @@ public class WendigoRenderer extends GeoEntityRenderer<WendigoEntity> {
     public WendigoRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new CreatureModel<>("wendigo"));
         this.shadowRadius = 0.8f;
+        addRenderLayer(new com.krolasyon.wendigo.compat.FurLayer(this));
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 

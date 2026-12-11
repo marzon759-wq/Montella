@@ -130,8 +130,12 @@ def paint(mat, P, N, LU, LV, n, face, tag):
     return col
 
 
+STRANDS = {}
+
+
 def fur(m, rng, bone, a, b, r, n, length=(1.6, 3.6), thick=(0.8, 1.2), out=0.7, down=1.0, rz=None, skip=None, s_rng=(0, 1)):
-    """clumps of fur growing out of the surface round the line a -> b (radius r, or an ellipse r x rz) and hanging down"""
+    """hair growing out of the surface round the line a -> b (radius r, or an ellipse r x rz), hanging down. Not boxes:
+    each tuft is a strand the game draws itself (client/Fur.java), so it bends, sways and streams back when it runs."""
     a, b = np.array(a, float), np.array(b, float)
     ax = b - a
     L = np.linalg.norm(ax)
@@ -140,19 +144,55 @@ def fur(m, rng, bone, a, b, r, n, length=(1.6, 3.6), thick=(0.8, 1.2), out=0.7, 
     u /= np.linalg.norm(u)
     v = np.cross(ax, u)
     rz = r if rz is None else rz
-    for _ in range(int(n * 1.7)):
+    out_ = STRANDS.setdefault(bone, [])
+    for _ in range(int(n * 6)):
         s_ = rng.uniform(*s_rng)
         th = rng.uniform(0, 2 * np.pi)
         rad = np.cos(th) * u + np.sin(th) * v
         if skip is not None and skip(rad, s_):
             continue
         sc = np.cos(th) * r * u + np.sin(th) * rz * v
-        base = a + ax * s_ * L + sc * 0.8
+        base = a + ax * s_ * L + sc * 0.78
         d = rad * out * 0.6 + np.array([rng.uniform(-0.15, 0.15), -down, rng.uniform(-0.15, 0.15)])
-        tip = base + d / np.linalg.norm(d) * rng.uniform(*length)
-        t = rng.uniform(*thick) * 0.6
-        tag = "warm" if rng.random() < 0.2 else ("dark" if rng.random() < 0.35 else None)
-        m.rod(bone, base, tip, t, FUR, tz=t * 0.7, tag=tag, over=0.3)
+        d /= np.linalg.norm(d)
+        ln = rng.uniform(*length) * rng.uniform(1.0, 1.5)
+        w = rng.uniform(*thick) * 0.55
+        shade = rng.choice([0, 0, 0, 1, 2], p=[0.25, 0.25, 0.2, 0.18, 0.12])          # 0 brown, 1 grizzled, 2 warm
+        out_.append([round(float(c), 3) for c in (*base, *rad, *d)] + [round(float(ln), 2), round(float(w), 2), int(shade),
+                                                                     round(float(rng.uniform(0, 6.283)), 2)])
+
+
+def write_strands():
+    import json
+    p = os.path.join(A, "fur", "wendigo.json")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w") as f:
+        json.dump(STRANDS, f, separators=(",", ":"))
+    # the hair card: a tuft of tapering hairs, white (the game tints it root to tip), alpha between them
+    W, H = 32, 128
+    img = np.zeros((H, W, 4), np.uint8)
+    rng = np.random.default_rng(5)
+    for _ in range(26):
+        x0 = rng.uniform(3, W - 3)
+        ln = rng.uniform(0.6, 1.0) * H
+        lean = rng.uniform(-6, 6)
+        wid = rng.uniform(1.2, 2.6)
+        val = rng.uniform(150, 255)
+        for yy in range(int(ln)):
+            t = yy / ln
+            xc = x0 + lean * t * t
+            ww = wid * (1 - t * 0.85)
+            for xx in range(int(xc - ww - 1), int(xc + ww + 2)):
+                if 0 <= xx < W:
+                    a = np.clip(ww + 0.5 - abs(xx + 0.5 - xc), 0, 1)
+                    if a > 0:
+                        v = val * (0.85 + 0.15 * np.sin(yy * 0.9 + x0))
+                        img[yy, xx, :3] = np.maximum(img[yy, xx, :3], int(v))
+                        img[yy, xx, 3] = max(img[yy, xx, 3], int(a * 255))
+    img[:6, :, :3] = np.maximum(img[:6, :, :3], 120)
+    img[:6, :, 3] = 255                                                                  # a solid root so the tuft sits in the coat
+    Image.fromarray(img, "RGBA").save(os.path.join(A, "textures", "entity", "wendigo_fur.png"))
+    print("fur strands", sum(len(v) for v in STRANDS.values()), "on", len(STRANDS), "bones")
 
 
 def wendigo():
@@ -430,3 +470,4 @@ def glowmask():
 if __name__ == "__main__":
     wendigo().build(A)
     glowmask()
+    write_strands()

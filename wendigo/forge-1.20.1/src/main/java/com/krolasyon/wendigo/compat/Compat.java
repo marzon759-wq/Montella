@@ -34,4 +34,10 @@ public final class Compat {
     }
 
     public static void stepHeight(net.minecraft.world.entity.Entity e, float h) { e.setMaxUpStep(h); }
+
+    /** one vertex of an entity quad (the vertex API changed between versions) */
+    public static void vertex(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f pose, float x, float y, float z,
+                              float r, float g, float b, float a, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+        vc.vertex(pose, x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(overlay).uv2(light).normal(nx, ny, nz).endVertex();
+    }
 }
