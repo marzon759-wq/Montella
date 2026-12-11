@@ -11,6 +11,8 @@ import os
 import numpy as np
 from PIL import Image
 from mckit import Model
+import hdpaint
+RES = 4
 
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "src", "main", "resources", "assets", "wendigo")
 SKIN, BONE, FUR, CLAW, TOOTH, MOSS, HOLE, DARK, EYE, BLOOD, FLESH = range(1, 12)
@@ -138,7 +140,7 @@ def fur(m, rng, bone, a, b, r, n, length=(1.6, 3.6), thick=(0.8, 1.2), out=0.7, 
     u /= np.linalg.norm(u)
     v = np.cross(ax, u)
     rz = r if rz is None else rz
-    for _ in range(n):
+    for _ in range(int(n * 1.7)):
         s_ = rng.uniform(*s_rng)
         th = rng.uniform(0, 2 * np.pi)
         rad = np.cos(th) * u + np.sin(th) * v
@@ -146,15 +148,15 @@ def fur(m, rng, bone, a, b, r, n, length=(1.6, 3.6), thick=(0.8, 1.2), out=0.7, 
             continue
         sc = np.cos(th) * r * u + np.sin(th) * rz * v
         base = a + ax * s_ * L + sc * 0.8
-        d = rad * out + np.array([rng.uniform(-0.15, 0.15), -down, rng.uniform(-0.15, 0.15)])
+        d = rad * out * 0.6 + np.array([rng.uniform(-0.15, 0.15), -down, rng.uniform(-0.15, 0.15)])
         tip = base + d / np.linalg.norm(d) * rng.uniform(*length)
-        t = rng.uniform(*thick)
+        t = rng.uniform(*thick) * 0.6
         tag = "warm" if rng.random() < 0.2 else ("dark" if rng.random() < 0.35 else None)
         m.rod(bone, base, tip, t, FUR, tz=t * 0.7, tag=tag, over=0.3)
 
 
 def wendigo():
-    m = Model("wendigo", paint, res=1, tex_width=256)
+    m = Model("wendigo", hdpaint.paint, res=RES, tex_width=1024)
     rng = np.random.default_rng(1913)
 
     m.bone("root", (0, 0, 0))
@@ -232,7 +234,7 @@ def wendigo():
         m.box("head", (0.8 if sx > 0 else -3.2, 50.3, -3.05), (2.4, 0.85, 2.2), BONE)     # cheekbone under each
         m.box("head", (2.6 if sx > 0 else -3.0, 49.6, -1.8), (0.4, 1.4, 3.2), BONE)       # the cheek plate back to the hinge
         m.cbox("head", (sx * 2.2, 55.4, 0), (1.9, 1.1, 1.9), BONE)                         # pedicles
-        m.cbox("head", (sx * 2.0, 52.2, -2.95), (1.2, 1.2, 0.4), EYE)                      # cold light, deep in
+        m.cbox("head", (sx * 2.0, 52.1, -2.95), (0.75, 0.6, 0.4), EYE)                      # cold light, deep in
         m.rod("head", (sx * 2.0, 51.3, -3.12), (sx * 2.15, 49.7, -3.15), 0.35, BLOOD, over=0.1)  # it weeps blood
     # the long muzzle, dipping toward the nose
     piv = (0, 52.2, -2.6)
@@ -416,7 +418,8 @@ def wendigo():
 def glowmask():
     p = os.path.join(A, "textures", "entity", "wendigo.png")
     a = np.array(Image.open(p).convert("RGBA")).astype(int)
-    eye = (a[..., 0] == 0xff) & (a[..., 1] == 0xd0) & (a[..., 2] == 0x4a) & (a[..., 3] > 0)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    eye = (r > 150) & (b < 90) & (g > r * 0.42) & (a[..., 3] > 0)
     ring = np.zeros_like(eye)
     g = np.zeros_like(a)
     g[eye | ring] = a[eye | ring]
