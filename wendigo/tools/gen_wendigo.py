@@ -36,15 +36,15 @@ def pal(v, cols):
 
 
 PALS = {
-    SKIN: ["#131318", "#18181e", "#1c1c22", "#202027", "#26262e"],
+    SKIN: ["#140f0c", "#19130f", "#1e1712", "#241b15", "#2b2119"],
     BONE: ["#9a8f78", "#b2a78e", "#c4b9a0", "#d3c9b0", "#e0d7c0"],
-    FUR: ["#070708", "#0e0e10", "#151517", "#1e1d20", "#2a2827"],
+    FUR: ["#0d0907", "#140e0a", "#1b130d", "#231910", "#2d2014", "#382818"],
     CLAW: ["#060606", "#0e0d0b", "#181512"],
     TOOTH: ["#9c8c64", "#bcae86", "#d2c69e"],
     MOSS: ["#121813", "#1b231d", "#253027", "#323d33"],
     HOLE: ["#020203", "#050506"],
     DARK: ["#0a0a0d", "#101014"],
-    EYE: ["#fbfdff"],
+    EYE: ["#ffd04a"],
     BLOOD: ["#240303", "#360505", "#4a0808", "#5e0b0b", "#721110"],
     FLESH: ["#3e0f0f", "#561717", "#6e211e", "#853028", "#9a3e33"],
 }
@@ -59,6 +59,14 @@ def paint(mat, P, N, LU, LV, n, face, tag):
     g2 = h(x * 2 + 0.5, y * 0.7, z * 2 + 0.5, mat + 9)     # streaks: fur and moss hang in vertical runs
     v = g * 0.75 + 0.25 * g2 if mat in (FUR, MOSS) else g
     col = pal(v, PALS[mat])
+    if mat == FUR:
+        # grizzled: grey-brown guard hairs through the dark undercoat, more on the lighter clumps
+        gz = (h(np.floor(x * 2), np.floor(y * 0.7), np.floor(z * 2), 61) > (0.78 if tag == "warm" else 0.9))
+        col = np.where(gz[:, None], pal(h(x * 3, y, z * 3, 62), ["#3a2616", "#47301c", "#573a22"]), col)
+        if tag == "warm":
+            col = col * np.array([1.25, 1.05, 0.85]) + np.array([8, 3, 0])
+        if tag == "dark":
+            col = col * 0.75
     if mat == BONE:
         # cracks: dark pixels; a brown stain toward the teeth and the nose
         crack = h(np.floor(x * 2), np.floor(y * 2), np.floor(z * 2), 31) > 0.93
@@ -68,11 +76,13 @@ def paint(mat, P, N, LU, LV, n, face, tag):
     if mat == SKIN:
         # frostbite: grey-blue blotches; the ribs and the bones under the skin catch the light
         frost = h(np.floor(x / 3), np.floor(y / 3), np.floor(z / 3), 17) > 0.93
-        col = np.where(frost[:, None], hexc("#2e3442"), col)
+        col = np.where(frost[:, None], hexc("#2c2a2c"), col)
         if tag == "rib":
             col = col * 1.55 + 6
         if tag == "belly":
             col = col * 0.7
+    if tag == "deep":
+        col = col * 0.45
     if tag == "socket":
         col = np.where((h(x * 3, y * 3, z * 3, 51) > 0.6)[:, None], hexc("#2c0505"), hexc("#030304"))
     # ---------------------------------------------------------------- blood
@@ -95,6 +105,7 @@ def paint(mat, P, N, LU, LV, n, face, tag):
         bl |= (y < 51.0) & (z < -3.2) & (h(x * 2, y * 2, z * 2, 46) > 0.5)
         bl |= (np.abs(np.abs(x) - 2.0) < 0.6) & (y < 51.4) & (y > 49.6) & (z < -2.6) & (h(np.floor(x * 2), 1, 1, 48) > 0.25)
     if mat == BONE and tag == "antler":
+        col = col * np.array([0.62, 0.5, 0.38])                                      # old antler, dark as bark against the white skull
         bl |= h(x * 2, y * 2, z * 2, 49) > 0.94
     if bl.any():
         col = np.where(bl[:, None], pal(h(x * 3, y * 3, z * 3, 42), GORE), col)
@@ -113,8 +124,33 @@ def paint(mat, P, N, LU, LV, n, face, tag):
         wet = h(x * 3, y * 3, z * 3, 50) > 0.9
         col = np.where(wet[:, None], hexc("#8e1c16"), col)
     if mat == EYE:
-        col = np.full_like(col, hexc("#fbfdff"))
+        col = np.full_like(col, hexc("#ffd04a"))
     return col
+
+
+def fur(m, rng, bone, a, b, r, n, length=(1.6, 3.6), thick=(0.8, 1.2), out=0.7, down=1.0, rz=None, skip=None, s_rng=(0, 1)):
+    """clumps of fur growing out of the surface round the line a -> b (radius r, or an ellipse r x rz) and hanging down"""
+    a, b = np.array(a, float), np.array(b, float)
+    ax = b - a
+    L = np.linalg.norm(ax)
+    ax /= L
+    u = np.cross(ax, [0, 0, 1.0]) if abs(ax[2]) < 0.9 else np.cross(ax, [1.0, 0, 0])
+    u /= np.linalg.norm(u)
+    v = np.cross(ax, u)
+    rz = r if rz is None else rz
+    for _ in range(n):
+        s_ = rng.uniform(*s_rng)
+        th = rng.uniform(0, 2 * np.pi)
+        rad = np.cos(th) * u + np.sin(th) * v
+        if skip is not None and skip(rad, s_):
+            continue
+        sc = np.cos(th) * r * u + np.sin(th) * rz * v
+        base = a + ax * s_ * L + sc * 0.8
+        d = rad * out + np.array([rng.uniform(-0.15, 0.15), -down, rng.uniform(-0.15, 0.15)])
+        tip = base + d / np.linalg.norm(d) * rng.uniform(*length)
+        t = rng.uniform(*thick)
+        tag = "warm" if rng.random() < 0.2 else ("dark" if rng.random() < 0.35 else None)
+        m.rod(bone, base, tip, t, FUR, tz=t * 0.7, tag=tag, over=0.3)
 
 
 def wendigo():
@@ -151,7 +187,7 @@ def wendigo():
             m.box("chest", (0.7 if sx > 0 else -0.7 - w, yy, -2.3), (w, 0.8, 0.6), SKIN, tag="rib")
             m.box("chest", (4.4 if sx > 0 else -4.9, yy, -1.6), (0.5, 0.8, 3.8), SKIN, tag="rib")
     m.box("chest", (-0.5, 38.2, -2.2), (1, 5.4, 0.5), SKIN, tag="rib")                    # breastbone
-    m.box("chest", (-4.0, 37.7, -2.05), (8.0, 6.4, 0.3), FLESH)                          # raw meat behind the ribs
+    m.box("chest", (-4.0, 37.7, -2.05), (8.0, 6.4, 0.3), FLESH, tag="deep")              # raw meat behind the ribs, in shadow
     m.box("chest", (-4.6, 38.0, -1.4), (0.3, 5.6, 3.2), FLESH)                           # and down the left flank
     for xx, ln in ((-2.6, 2.4), (1.8, 3.4), (3.1, 1.6)):                                 # rags of it hanging below
         m.rod("chest", (xx, 38.2, -2.0), (xx + 0.2, 38.2 - ln, -2.1), 0.45, FLESH, over=0.2)
@@ -339,13 +375,48 @@ def wendigo():
         d0 = A_ + np.array([-sx * 0.9, -1.4, -0.6])                                       # a dewclaw on the inside
         d1 = d0 + np.array([-sx * 0.6, -0.9, -0.8])
         m.chain(f, [d0, d1, d1 + np.array([-sx * 0.1, -0.5, -0.6])], 0.55, 0.4, CLAW, tag="foot")
+    # ------------------------------------------------------------------ the pelt: short, bristling, bark-dark fur that follows the frame
+    fr = np.random.default_rng(77)
+    front = lambda rad, s_: rad[2] < -0.45 and abs(rad[0]) < 0.85           # the ribcage and the gnawed belly stay bare
+    # broad hunched shoulders, a lean back, flanks framing the ribs, a narrow waist
+    for sx in (1, -1):
+        m.cbox("chest", (sx * 5.2, 44.2, 0.9), (4.4, 3.8, 5.0), FUR)                       # the shoulder mass
+        m.box("chest", (sx * 4.4 - (0 if sx > 0 else 1.1), 37.6, -1.5), (1.1, 6.0, 4.6), FUR, tag="dark")  # flanks
+        m.box("waist", (sx * 2.2 - (0 if sx > 0 else 0.9), 31.6, -0.4), (0.9, 6.5, 3.4), FUR, tag="dark")
+    m.box("chest", (-4.8, 37.5, 2.4), (9.6, 8.8, 1.4), FUR, tag="dark")                   # the back, the spine riding up through it
+    m.box("waist", (-2.9, 31.5, 2.4), (5.8, 7.0, 1.2), FUR, tag="dark")
+    m.box("body", (-3.4, 27.2, -1.3), (6.8, 4.6, 4.5), FUR, tag="dark")
+    for bone, y0, y1, r, rz, n in (("collar", 44.0, 47.5, 6.2, 3.2, 60), ("chest", 37.5, 44.0, 5.0, 3.0, 56),
+                                   ("waist", 31.5, 37.5, 3.2, 2.4, 36), ("body", 27.0, 31.5, 3.6, 2.6, 30)):
+        fur(m, fr, bone, (0, y0, 1.0), (0, y1, 1.0), r, n, length=(1.2, 2.6), thick=(0.6, 1.0), out=0.55, down=0.7, rz=rz, skip=front)
+    # a bristling ruff round the throat
+    m.rod("neck", (0, 45.5, 1.2), (0, 49.0, 0.2), 3.4, FUR, tag="dark")
+    fur(m, fr, "neck", (0, 45.8, 1.0), (0, 49.2, 0.0), 1.8, 30, length=(1.4, 2.8), thick=(0.6, 1.0), out=0.9, down=0.5)
+    # arms: sinewy, fur-sleeved, brown going amber down the outside of the forearm
+    for side, sx in (("l", 1), ("r", -1)):
+        S_, E_, W_ = np.array([sx * 6.2, 45.0, 0.6]), np.array([sx * 7.4, 31.5, 1.4]), np.array([sx * 7.7, 18.6, 0.2])
+        m.rod(f"arm_{side}", S_ + [0, 0.6, 0], E_, 2.9, FUR, over=0.4)
+        m.rod(f"arm_{side}", S_ + [sx * 0.6, -1.5, 0.2], E_ + [sx * 0.4, 3.0, 0.2], 1.6, FUR, tag="warm")   # the outer muscle
+        fur(m, fr, f"arm_{side}", S_, E_, 1.4, 26, length=(1.2, 2.4), thick=(0.6, 0.9), out=0.6, down=0.8)
+        m.rod(f"fore_{side}", E_, W_ + (E_ - W_) * 0.12, 2.4, FUR, over=0.3, tag="warm")
+        fur(m, fr, f"fore_{side}", E_, W_, 1.2, 20, length=(1.0, 2.0), thick=(0.5, 0.8), out=0.6, down=0.8, s_rng=(0, 0.85))
+        for k in range(3):                                                              # spines off the back of the elbow
+            base = E_ + np.array([0, -0.4 * k, 1.0])
+            m.rod(f"fore_{side}", base, base + np.array([sx * 0.4, -1.0, 1.6 - k * 0.3]), 0.7 - k * 0.1, FUR, tag="dark")
+    # legs: heavier thighs, knotted knees, shaggy shins
+    for side, sx in (("l", 1), ("r", -1)):
+        H_, K_, A_ = np.array([sx * 2.6, 29.5, 0.5]), np.array([sx * 2.9, 16.5, -0.8]), np.array([sx * 2.9, 3.4, 0.8])
+        m.rod(f"thigh_{side}", H_ + [0, 1.0, 0], K_ + (H_ - K_) * 0.08, 3.6, FUR, over=0.4)
+        fur(m, fr, f"thigh_{side}", H_, K_, 1.8, 30, length=(1.2, 2.6), thick=(0.6, 1.0), out=0.6, down=0.8)
+        m.rod(f"shin_{side}", K_ + [0, -0.4, 0.2], A_ + (K_ - A_) * 0.2, 2.5, FUR, over=0.3, tag="warm")
+        fur(m, fr, f"shin_{side}", K_, A_, 1.2, 22, length=(1.0, 2.2), thick=(0.5, 0.9), out=0.6, down=0.8, s_rng=(0, 0.85))
     return m
 
 
 def glowmask():
     p = os.path.join(A, "textures", "entity", "wendigo.png")
     a = np.array(Image.open(p).convert("RGBA")).astype(int)
-    eye = (a[..., 0] > 240) & (a[..., 1] > 240) & (a[..., 2] > 240) & (a[..., 3] > 0)
+    eye = (a[..., 0] == 0xff) & (a[..., 1] == 0xd0) & (a[..., 2] == 0x4a) & (a[..., 3] > 0)
     ring = np.zeros_like(eye)
     g = np.zeros_like(a)
     g[eye | ring] = a[eye | ring]
