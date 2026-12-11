@@ -430,10 +430,10 @@ def wendigo():
     m.box("body", (-3.4, 27.2, -1.3), (6.8, 4.6, 4.5), FUR, tag="dark")
     for bone, y0, y1, r, rz, n in (("collar", 44.0, 47.5, 6.2, 3.2, 60), ("chest", 37.5, 44.0, 5.0, 3.0, 56),
                                    ("waist", 31.5, 37.5, 3.2, 2.4, 36), ("body", 27.0, 31.5, 3.6, 2.6, 30)):
-        fur(m, fr, bone, (0, y0, 1.0), (0, y1, 1.0), r, n, length=(1.2, 2.6), thick=(0.6, 1.0), out=0.55, down=0.7, rz=rz, skip=front)
+        fur(m, fr, bone, (0, y0, 1.0), (0, y1, 1.0), r + 0.3, int(n * 1.6), length=(2.6, 5.5), thick=(0.8, 1.3), out=0.45, down=0.8, rz=rz + 0.3, skip=front)
     # a bristling ruff round the throat
     m.rod("neck", (0, 45.5, 1.2), (0, 49.0, 0.2), 3.4, FUR, tag="dark")
-    fur(m, fr, "neck", (0, 45.8, 1.0), (0, 49.2, 0.0), 1.8, 30, length=(1.4, 2.8), thick=(0.6, 1.0), out=0.9, down=0.5)
+    fur(m, fr, "neck", (0, 45.8, 1.0), (0, 49.2, 0.0), 2.0, 45, length=(2.4, 4.4), thick=(0.6, 1.0), out=0.9, down=0.5)
     # arms: sinewy, fur-sleeved, brown going amber down the outside of the forearm
     for side, sx in (("l", 1), ("r", -1)):
         S_, E_, W_ = np.array([sx * 6.2, 45.0, 0.6]), np.array([sx * 7.4, 31.5, 1.4]), np.array([sx * 7.7, 18.6, 0.2])
