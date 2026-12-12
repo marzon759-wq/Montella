@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
+import net.minecraft.network.chat.Component;
 
 /**
  * The Wendigo. It hunts the way something patient and starving would:
@@ -54,7 +55,7 @@ import java.util.*;
  */
 public class WendigoEntity extends CreatureBase {
     public static final int ROAM = 0, STALK = 1, HIDE = 2, STARE = 3, MIMIC = 4, CIRCLE = 5, CHASE = 6, FLEE = 7, CROUCH = 8,
-            FEED = 9, KNOCK = 10, BECKON = 11, EMERGE = 12, HUNT = 13, CARRY = 14;
+            FEED = 9, KNOCK = 10, BECKON = 11, EMERGE = 12, HUNT = 13, CARRY = 14, DISGUISE = 15;
     /** how long it watches someone before it will ever go for them (unless they hurt it) */
     static final int PATIENCE = 20 * 180;
     public static final int SCREAMING = 0x100;
@@ -207,8 +208,9 @@ public class WendigoEntity extends CreatureBase {
     void brain(ServerLevel l) {
         stateTicks++;
         if (busy > 0) busy--;
-        mimicCd--; screamCd--; attackCd--; douseCd--; knockCd--; ambientCd--; actCd--;
+        mimicCd--; screamCd--; attackCd--; douseCd--; knockCd--; ambientCd--; actCd--; guiseCd--;
         if (lureT > 0) lureT--;
+        if (state() == DISGUISE || isDisguised()) { disguiseTick(l); return; }
 
         // a scream holds it in place, then it drops to all fours and comes
         if (scream > 0) {
@@ -287,6 +289,10 @@ public class WendigoEntity extends CreatureBase {
         }
 
         if (busy > 0) { getNavigation().stop(); return; }
+
+        // out of sight and far off, it may come back to them as someone it has eaten
+        if (guiseCd <= 0 && state() != CHASE && state() != FLEE && state() != KNOCK && !seen && d > 22 && d < 80
+                && random.nextInt(240) == 0 && tryDisguise(l, p)) return;
 
         // still getting to know them: now and then, while they are far off and not looking, it goes and kills something
         // else out in the fog instead; they hear it
@@ -627,9 +633,11 @@ public class WendigoEntity extends CreatureBase {
     }
 
     /** (commands) go and kill something now; take this player now */
-    public boolean huntNow() { huntCd = 0; return startHunt((ServerLevel) level(), 64, true); }
+    public boolean huntNow() { undisguise(); if (state() == DISGUISE) state(STALK); huntCd = 0; return startHunt((ServerLevel) level(), 64, true); }
 
     public boolean grabNow(ServerPlayer p) {
+        undisguise();
+        if (state() == DISGUISE) state(STALK);
         if (p.getVehicle() != null) return false;
         kidnap((ServerLevel) level(), p);
         return state() == CARRY;
@@ -709,6 +717,156 @@ public class WendigoEntity extends CreatureBase {
         }
     }
 
+    // ------------------------------------------------------------------ wearing someone it has eaten
+    private UUID guiseId;
+    private String guiseName;
+    private int guiseT, guiseStare, guiseSay, guiseCd = 20 * 60;
+    private boolean guiseLeaving;
+
+    /** come to p as someone it has eaten: never as p, and only while nobody can see it change */
+    boolean tryDisguise(ServerLevel l, ServerPlayer p) {
+        if (!Settings.disguise || !com.krolasyon.wendigo.game.Memory.human()) return false;
+        List<UUID> ids = com.krolasyon.wendigo.game.Memory.eatenIds();
+        ids.remove(p.getUUID());
+        if (ids.isEmpty()) return false;
+        for (ServerPlayer o : Senses.playersNear(l, position(), 160)) if (Senses.seenBy(o, this)) return false;
+        // a friend of theirs who is not here right now, if it has one
+        List<UUID> absent = new ArrayList<>();
+        for (UUID id : ids) {
+            ServerPlayer on = l.getServer().getPlayerList().getPlayer(id);
+            if (on == null || on.distanceTo(p) > 64) absent.add(id);
+        }
+        List<UUID> from = absent.isEmpty() ? ids : absent;
+        UUID id = from.get(random.nextInt(from.size()));
+        String name = com.krolasyon.wendigo.game.Memory.nameOf(id);
+        if (name == null) return false;
+        disguiseAs(l, p, id, name);
+        return true;
+    }
+
+    /** take the shape of `name` (their skin if it ever saw it) and walk to p */
+    public void disguiseAs(ServerLevel l, ServerPlayer p, UUID id, String name) {
+        if (state() == CARRY) dropCarried(l, false);
+        if (state() == FEED) leaveFood(l);
+        String[] skin = com.krolasyon.wendigo.game.Memory.look(id);
+        setDisguise(id + "|" + name + "|" + (skin == null ? "" : skin[0]) + "|" + (skin == null ? "" : skin[1]));
+        guiseId = id;
+        guiseName = name;
+        guiseT = 0;
+        guiseStare = 0;
+        guiseSay = 50 + random.nextInt(60);
+        guiseLeaving = false;
+        targetId = p.getUUID();
+        scream = 0;
+        flag(SCREAMING, false);
+        busy = 0;
+        lure = null;
+        setAnim("");
+        getNavigation().stop();
+        state(DISGUISE);
+    }
+
+    void disguiseTick(ServerLevel l) {
+        if (!isDisguised() || guiseId == null) {
+            // the shape was lost (it was loaded from disk, or cleared): be itself again
+            if (isDisguised()) undisguise();
+            state(STALK);
+            return;
+        }
+        guiseT++;
+        // whoever comes right up to it, or looks at it from close for long, sees what it is
+        boolean watched = false;
+        for (ServerPlayer o : Senses.playersNear(l, position(), 9)) {
+            if (o.isCreative()) continue;
+            double d = distanceTo(o);
+            if (d < 2.4) { reveal(l, o); return; }
+            if (d < 7 && Senses.seenBy(o, this)) {
+                watched = true;
+                if (++guiseStare > 70) { reveal(l, o); return; }
+            }
+        }
+        if (!watched) guiseStare = Math.max(0, guiseStare - 1);
+        ServerPlayer p = target(l);
+        if (p == null || guiseT > 20 * 100) guiseLeaving = true;
+        if (guiseLeaving) {
+            // it gives the shape up only where nobody sees, and well away
+            boolean seen = false;
+            ServerPlayer near = null;
+            for (ServerPlayer o : Senses.playersNear(l, position(), 160)) {
+                seen |= Senses.seenBy(o, this);
+                if (near == null || o.distanceTo(this) < near.distanceTo(this)) near = o;
+            }
+            if (!seen && (near == null || distanceTo(near) > 24)) {
+                undisguise();
+                guiseCd = 20 * (240 + random.nextInt(240));
+                state(STALK);
+                return;
+            }
+            if (near != null && (getNavigation().isDone() || tickCount % 40 == 0)) {
+                Vec3 g = Senses.away(l, position(), near.position(), 32);
+                getNavigation().moveTo(g.x, g.y, g.z, walkSpeed());
+            }
+            return;
+        }
+        double d = distanceTo(p);
+        getLookControl().setLookAt(p, 30, 30);
+        if (d > 2.0) {
+            if (getNavigation().isDone() || tickCount % 10 == 0) getNavigation().moveTo(p, walkSpeed());
+        } else getNavigation().stop();
+        if (--guiseSay <= 0) {
+            speakAs(l, p);
+            guiseSay = 20 * (7 + random.nextInt(8));
+        }
+    }
+
+    /** a person's walk, whatever it has grown into */
+    double walkSpeed() {
+        double a = getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        // a mob's push goes with the square of its speed: 0.33 is an unhurried person, about 3.4 blocks a second
+        return a <= 0 ? 1 : 0.33 / a;
+    }
+
+    /** in their voice: what the microphone caught of them, the last things they wrote, the lines it has */
+    void speakAs(ServerLevel l, ServerPlayer p) {
+        Vec3 at = position().add(0, 1.6, 0);
+        if (Settings.realVoice && com.krolasyon.wendigo.voice.VoiceBridge.available() && com.krolasyon.wendigo.voice.VoiceBridge.hasClips(guiseId)
+                && random.nextFloat() < 0.7f && com.krolasyon.wendigo.voice.VoiceBridge.play(l, at, guiseId, p.getUUID(), 0.1f)) return;
+        List<String> words = new ArrayList<>(com.krolasyon.wendigo.game.Memory.words(guiseId));
+        words.addAll(Mimicry.said(guiseId));
+        if (Settings.chatMimic && !words.isEmpty() && random.nextFloat() < 0.45f) {
+            Component line = Component.literal(words.get(random.nextInt(words.size())));
+            for (ServerPlayer o : Senses.playersNear(l, position(), 64)) Mimicry.fakeChat(o, guiseName, line);
+            return;
+        }
+        if (Settings.voiceMimic) {
+            String line = Mimicry.pickLine(learned, random, Senses.indoors(l, p.blockPosition()));
+            Mimicry.play(l, at, ModSounds.get("voice.en." + line + "." + Mimicry.voiceOf(guiseName)), 2.5f, 1f);
+            if (Settings.chatMimic && random.nextFloat() < 0.4f)
+                for (ServerPlayer o : Senses.playersNear(l, position(), 64)) Mimicry.fakeChat(o, guiseName, Component.translatable("wendigo.say." + line));
+        }
+    }
+
+    /** the shape splits open: smoke, a crack of bone, and it is itself, and on them */
+    void reveal(ServerLevel l, ServerPlayer who) {
+        undisguise();
+        guiseCd = 20 * (300 + random.nextInt(300));
+        l.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.4, getZ(), 50, 0.5, 1.2, 0.5, 0.03);
+        l.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK, getX(), getY() + 1.6, getZ(), 40, 0.6, 1.2, 0.6, 0.06);
+        l.playSound(null, getX(), getY() + 1.5, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 2.5f, deep(0.7f));
+        l.playSound(null, who.getX(), who.getY() + 1, who.getZ(), ModSounds.get("stinger"), SoundSource.HOSTILE, 1.2f, 1f);
+        targetId = who.getUUID();
+        provoked = true;
+        aggression = Math.max(aggression, 1.0f);
+        state(STALK);
+        startChase(who, true);
+    }
+
+    void undisguise() {
+        if (isDisguised()) setDisguise("");
+        guiseId = null;
+        guiseName = null;
+    }
+
     // ------------------------------------------------------------------ growing on what it eats
     private double baseHp = -1, baseDmg, baseSpd, baseKb;
 
@@ -749,7 +907,11 @@ public class WendigoEntity extends CreatureBase {
         c.tasted = true;
         if (c.isPerson()) {
             UUID id = c.ownerId();
-            if (id != null) com.krolasyon.wendigo.game.Memory.ateHuman(id, c.ownerName(), Mimicry.said(id));
+            if (id != null) {
+                if (level().getServer() != null && level().getServer().getPlayerList().getPlayer(id) != null)
+                    com.krolasyon.wendigo.game.Memory.rememberLook(level().getServer().getPlayerList().getPlayer(id));
+                com.krolasyon.wendigo.game.Memory.ateHuman(id, c.ownerName(), Mimicry.said(id));
+            }
         } else com.krolasyon.wendigo.game.Memory.ate(c.getKind());
         if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[WENDIGO] tasted {} -> {}", c.getKind(), com.krolasyon.wendigo.game.Memory.describe());
         grow(true);
@@ -857,6 +1019,12 @@ public class WendigoEntity extends CreatureBase {
     @Override
     public boolean hurt(DamageSource src, float amt) {
         if (src.is(DamageTypeTags.IS_FALL) || src.is(DamageTypeTags.IS_DROWNING) || src.is(DamageTypeTags.IS_FREEZING)) return false;
+        if (src.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
+        if (!level().isClientSide && isDisguised() && level() instanceof ServerLevel sl) {
+            ServerPlayer who = src.getEntity() instanceof ServerPlayer sp ? sp : target(sl);
+            if (who != null && !who.isCreative()) reveal(sl, who);
+            else { undisguise(); state(STALK); }
+        }
         boolean burn = src.is(DamageTypeTags.IS_FIRE);
         if (burn) amt *= 2.5f;
         boolean r = super.hurt(src, amt);
@@ -894,6 +1062,7 @@ public class WendigoEntity extends CreatureBase {
 
     @Override
     public void die(DamageSource src) {
+        undisguise();
         super.die(src);
         if (!level().isClientSide) {
             spawnAtLocation(new ItemStack(ModItems.ANTLER.get(), 1 + random.nextInt(2)));
@@ -917,6 +1086,7 @@ public class WendigoEntity extends CreatureBase {
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState st) {
+        if (isDisguised()) { super.playStepSound(pos, st); return; }       // a person's footsteps
         float v = state() == STALK || state() == CROUCH ? 0.25f : state() == CHASE ? 0.9f : 0.5f;
         playSound(ModSounds.get("step"), v, 0.85f + random.nextFloat() * 0.2f);
     }

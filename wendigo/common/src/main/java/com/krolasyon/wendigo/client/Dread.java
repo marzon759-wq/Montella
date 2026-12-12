@@ -37,7 +37,7 @@ public final class Dread {
         boolean scream = false;
         double best = 1e9;
         for (WendigoEntity w : mc.level.getEntitiesOfClass(WendigoEntity.class, new AABB(p.blockPosition()).inflate(96))) {
-            if (!w.isAlive()) continue;
+            if (!w.isAlive() || w.isDisguised()) continue;          // in someone's shape it gives nothing away
             double d = w.distanceTo(p);
             best = Math.min(best, d);
             nearT = Math.max(nearT, (float) Mth.clamp(1 - (d - 12) / 80, 0, 1));

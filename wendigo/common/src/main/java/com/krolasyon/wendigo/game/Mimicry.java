@@ -162,7 +162,7 @@ public final class Mimicry {
     }
 
     /** a line, weighted by what has drawn this player in before */
-    static String pickLine(Map<String, Integer> learned, RandomSource r, boolean indoors) {
+    public static String pickLine(Map<String, Integer> learned, RandomSource r, boolean indoors) {
         List<String> ls = new ArrayList<>();
         List<Integer> ws = new ArrayList<>();
         for (String s : ModSounds.LINES) {

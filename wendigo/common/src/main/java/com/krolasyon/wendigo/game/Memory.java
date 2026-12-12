@@ -28,6 +28,8 @@ public final class Memory {
     private static final Map<String, String> PEOPLE = new LinkedHashMap<>();
     /** their last words in the chat: uuid -> lines */
     private static final Map<String, List<String>> WORDS = new HashMap<>();
+    /** what they looked like: uuid -> [textures value, signature] from their game profile */
+    private static final Map<String, String[]> SKINS = new HashMap<>();
     /** meals given by /wendigo feed */
     private static int bonus;
     private static Path file;
@@ -36,6 +38,7 @@ public final class Memory {
         EATEN.clear();
         PEOPLE.clear();
         WORDS.clear();
+        SKINS.clear();
         bonus = 0;
         file = s.getWorldPath(LevelResource.ROOT).resolve("wendigo_memory.json");
         try {
@@ -43,6 +46,10 @@ public final class Memory {
             JsonObject o = GSON.fromJson(Files.readString(file), JsonObject.class);
             if (o == null) return;
             if (o.has("eaten")) o.getAsJsonObject("eaten").entrySet().forEach(e -> EATEN.put(e.getKey(), e.getValue().getAsInt()));
+            if (o.has("skins")) o.getAsJsonObject("skins").entrySet().forEach(e -> {
+                JsonArray a = e.getValue().getAsJsonArray();
+                SKINS.put(e.getKey(), new String[]{a.get(0).getAsString(), a.size() > 1 ? a.get(1).getAsString() : ""});
+            });
             if (o.has("bonus")) bonus = o.get("bonus").getAsInt();
             if (o.has("people")) o.getAsJsonObject("people").entrySet().forEach(e -> PEOPLE.put(e.getKey(), e.getValue().getAsString()));
             if (o.has("words")) o.getAsJsonObject("words").entrySet().forEach(e -> {
@@ -72,6 +79,14 @@ public final class Memory {
         });
         o.add("words", c);
         o.addProperty("bonus", bonus);
+        JsonObject sk = new JsonObject();
+        SKINS.forEach((k, v) -> {
+            JsonArray arr = new JsonArray();
+            arr.add(v[0]);
+            arr.add(v[1]);
+            sk.add(k, arr);
+        });
+        o.add("skins", sk);
         try {
             Files.writeString(file, GSON.toJson(o));
         } catch (Exception e) {
@@ -96,6 +111,28 @@ public final class Memory {
         }
         save();
     }
+
+    /** keep what this player looks like (their skin), for when it wants to look like them */
+    public static void rememberLook(net.minecraft.server.level.ServerPlayer p) {
+        String[] t = com.krolasyon.wendigo.compat.Compat.skinOf(p);
+        if (t == null) return;
+        String[] old = SKINS.get(p.getUUID().toString());
+        if (old != null && old[0].equals(t[0])) return;
+        SKINS.put(p.getUUID().toString(), t);
+        if (PEOPLE.containsKey(p.getUUID().toString())) save();
+    }
+
+    /** their skin, or null if it never saw it */
+    public static String[] look(UUID id) { return SKINS.get(id.toString()); }
+
+    /** the uuids of the people it has eaten */
+    public static List<UUID> eatenIds() {
+        List<UUID> l = new ArrayList<>();
+        for (String k : PEOPLE.keySet()) l.add(UUID.fromString(k));
+        return l;
+    }
+
+    public static String nameOf(UUID id) { return PEOPLE.get(id.toString()); }
 
     /** it has a human voice to speak with */
     public static boolean human() { return !PEOPLE.isEmpty(); }
@@ -144,6 +181,7 @@ public final class Memory {
     /** forget everything (/wendigo forget) */
     public static void forget() {
         bonus = 0;
+        SKINS.clear();
         EATEN.clear();
         PEOPLE.clear();
         WORDS.clear();

@@ -28,6 +28,8 @@ public final class Settings {
     public static boolean kidnap = true;
     /** what it has killed is left lying in the forest for you to find */
     public static boolean omens = true;
+    /** it comes to you in the shape of someone it has eaten */
+    public static boolean disguise = true;
     /** its bite: 1.0 is the default */
     public static double damage = 1.0;
 
@@ -47,6 +49,7 @@ public final class Settings {
             damage = Double.parseDouble(p.getProperty("damage", "" + damage));
             kidnap = Boolean.parseBoolean(p.getProperty("kidnap", "" + kidnap));
             omens = Boolean.parseBoolean(p.getProperty("omens", "" + omens));
+            disguise = Boolean.parseBoolean(p.getProperty("disguise", "" + disguise));
             save();
         } catch (Exception e) {
             WendigoMod.LOG.warn("wendigo.properties: {}", e.toString());
@@ -65,6 +68,7 @@ public final class Settings {
         p.setProperty("damage", "" + damage);
         p.setProperty("kidnap", "" + kidnap);
         p.setProperty("omens", "" + omens);
+        p.setProperty("disguise", "" + disguise);
         try {
             Files.createDirectories(file().getParent());
             try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "Wendigo settings (also: /wendigo set <name> <value>)"); }
@@ -86,6 +90,7 @@ public final class Settings {
                 case "daytime" -> daytime = Boolean.parseBoolean(v);
                 case "kidnap" -> kidnap = Boolean.parseBoolean(v);
                 case "omens" -> omens = Boolean.parseBoolean(v);
+                case "disguise" -> disguise = Boolean.parseBoolean(v);
                 case "damage" -> damage = Math.max(0.1, Math.min(5, Double.parseDouble(v)));
                 default -> { return false; }
             }
@@ -98,7 +103,7 @@ public final class Settings {
 
     public static String describe() {
         return "spawnRate=" + spawnRate + " voiceMimic=" + voiceMimic + " chatMimic=" + chatMimic + " realVoice=" + realVoice + " douse=" + douse
-                + " anyBiome=" + anyBiome + " daytime=" + daytime + " kidnap=" + kidnap + " omens=" + omens + " damage=" + damage;
+                + " anyBiome=" + anyBiome + " daytime=" + daytime + " kidnap=" + kidnap + " omens=" + omens + " disguise=" + disguise + " damage=" + damage;
     }
 
     private Settings() {}

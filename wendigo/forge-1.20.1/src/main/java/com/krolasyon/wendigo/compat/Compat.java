@@ -40,4 +40,12 @@ public final class Compat {
                               float r, float g, float b, float a, float u, float v, int overlay, int light, float nx, float ny, float nz) {
         vc.vertex(pose, x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(overlay).uv2(light).normal(nx, ny, nz).endVertex();
     }
+
+    /** a player's skin as their profile carries it: [textures value, signature], or null (offline mode) */
+    public static String[] skinOf(net.minecraft.server.level.ServerPlayer p) {
+        var t = p.getGameProfile().getProperties().get("textures");
+        if (t == null || t.isEmpty()) return null;
+        var pr = t.iterator().next();
+        return new String[]{pr.getValue(), pr.getSignature() == null ? "" : pr.getSignature()};
+    }
 }

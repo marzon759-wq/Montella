@@ -211,6 +211,45 @@ final class AutoTestRun {
         cue(40, () -> Minecraft.getInstance().stop());
     }
 
+    /** it comes as someone it has ate, walks up, and opens; then again, and is struck */
+    static void disguise() {
+        stage();
+        cue(10, () -> {
+            Minecraft.getInstance().options.hideGui = false;
+            Minecraft.getInstance().gui.getChat().clearMessages(false);
+            cmd("wendigo set daytime true");
+            cmd("wendigo remove");
+            cam(0, 1.62, 0, 0, 1.6, 10);
+            cmd("summon wendigo:wendigo ~ ~ ~16");
+        });
+        cue(40, () -> { cmd("wendigo disguise Steve"); probe("start"); Minecraft.getInstance().gui.getChat().clearMessages(false); });
+        cue(20, () -> { look(); probe("walking"); });
+        cue(20, () -> { look(); shot("d_far"); probe("far"); });
+        cue(40, () -> { look(); shot("d_mid"); probe("mid"); });
+        cue(30, () -> { look(); shot("d_near"); probe("near"); });
+        cue(30, () -> { look(); shot("d_reveal"); probe("reveal?"); });
+        cue(15, () -> { look(); shot("d_after"); probe("after"); });
+        // again, and this time struck before it is close
+        cue(30, () -> { cmd("wendigo remove"); cam(0, 1.62, 0, 0, 1.6, 10); cmd("summon wendigo:wendigo ~ ~ ~18"); });
+        cue(30, () -> { cmd("wendigo disguise Alex"); probe("start2"); });
+        cue(30, () -> { look(); shot("d_alex"); probe("alex"); });
+        cue(5, () -> { cmd("damage @e[type=wendigo:wendigo,limit=1] 2 minecraft:player_attack by @p"); probe("struck"); });
+        cue(10, () -> { look(); shot("d_struck"); probe("after struck"); cmd("wendigo memory"); });
+        cue(40, () -> Minecraft.getInstance().stop());
+    }
+
+    static void look() { cmd("tp @s ~ ~ ~ facing entity @e[type=wendigo:wendigo,limit=1] eyes"); }
+
+    static void probe(String what) {
+        server(p -> {
+            for (var w : p.serverLevel().getEntitiesOfClass(com.krolasyon.wendigo.entity.WendigoEntity.class, p.getBoundingBox().inflate(64)))
+                com.krolasyon.wendigo.WendigoMod.LOG.info("[DISGUISE] {}: disguised={} as={} state={} dist={} height={} nav={} spd={} attr={} gs={} pos={} fx={}", what, w.isDisguised(),
+                        w.getDisguise().isEmpty() ? "-" : w.getDisguise().split("\\|")[1], w.state(), String.format("%.1f", w.distanceTo(p)),
+                        String.format("%.2f", w.getBbHeight()), w.getNavigation().isInProgress(), String.format("%.3f", w.getDeltaMovement().horizontalDistance()),
+                        w.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED), w.getSpeed(), w.blockPosition(), w.getActiveEffects());
+        });
+    }
+
     static void stage() {
         cue(140, () -> {
             Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
@@ -295,6 +334,7 @@ final class AutoTestRun {
         if (mode.equals("gore")) { gore(); return; }
         if (mode.equals("promo")) { promo(); return; }
         if (mode.equals("grow")) { grow(); return; }
+        if (mode.equals("disguise")) { disguise(); return; }
         // where a new world starts: the cabin in the frozen forest
         cue(140, () -> { Minecraft.getInstance().options.hideGui = true; Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); });
         cue(20, () -> shot("w_camp_door"));

@@ -19,6 +19,11 @@ public class WendigoRenderer extends GeoEntityRenderer<WendigoEntity> {
     @Override
     public void render(WendigoEntity e, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack ps,
                        net.minecraft.client.renderer.MultiBufferSource buf, int light) {
+        if (e.isDisguised()) {
+            // someone it has eaten, walking toward you
+            this.shadowRadius = 0.5f;
+            if (Disguise.render(e, yaw, partial, ps, buf, light)) return;
+        }
         float k = e.sizeScale();
         this.shadowRadius = 0.8f * k;
         ps.pushPose();

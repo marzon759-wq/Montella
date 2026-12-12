@@ -22,6 +22,8 @@ public abstract class CreatureBase extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(CreatureBase.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> ANIM = SynchedEntityData.defineId(CreatureBase.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Float> GROWTH = SynchedEntityData.defineId(CreatureBase.class, EntityDataSerializers.FLOAT);
+    /** who it looks like: "uuid|name|skin|signature", or "" when it is itself */
+    private static final EntityDataAccessor<String> DISGUISE = SynchedEntityData.defineId(CreatureBase.class, EntityDataSerializers.STRING);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     protected CreatureBase(EntityType<? extends PathfinderMob> type, Level level) {
@@ -39,7 +41,15 @@ public abstract class CreatureBase extends PathfinderMob implements GeoEntity {
         b.define(STATE, 0);
         b.define(ANIM, "");
         b.define(GROWTH, 0f);
+        b.define(DISGUISE, "");
     }
+
+    private static final net.minecraft.world.entity.EntityDimensions PLAYER = net.minecraft.world.entity.EntityDimensions.scalable(0.6f, 1.8f);
+
+    public String getDisguise() { return this.entityData.get(DISGUISE); }
+    public void setDisguise(String d) { this.entityData.set(DISGUISE, d == null ? "" : d); }
+    /** it is wearing someone's shape */
+    public boolean isDisguised() { return !getDisguise().isEmpty(); }
 
     /** how far it has grown on what it has eaten, 0..1 */
     public float getGrowth() { return this.entityData.get(GROWTH); }
@@ -49,13 +59,14 @@ public abstract class CreatureBase extends PathfinderMob implements GeoEntity {
 
     @Override
     public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose p) {
+        if (isDisguised()) return PLAYER;
         return super.getDefaultDimensions(p).scale(sizeScale());
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (GROWTH.equals(key)) refreshDimensions();
+        if (GROWTH.equals(key) || DISGUISE.equals(key)) refreshDimensions();
     }
 
     public int getState() { return this.entityData.get(STATE); }

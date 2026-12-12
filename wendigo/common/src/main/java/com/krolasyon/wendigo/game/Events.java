@@ -1,5 +1,8 @@
 package com.krolasyon.wendigo.game;
 
+import net.minecraft.core.UUIDUtil;
+import java.util.UUID;
+
 import com.krolasyon.wendigo.entity.WendigoEntity;
 import com.krolasyon.wendigo.registry.ModEntities;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -34,6 +37,7 @@ public final class Events {
     @SubscribeEvent
     public static void died(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
         var v = e.getEntity();
+        if (v instanceof ServerPlayer sp) Memory.rememberLook(sp);
         if (!(v.level() instanceof ServerLevel l) || v instanceof WendigoEntity) return;
         if (!(e.getSource().getEntity() instanceof WendigoEntity w)) return;
         var c = com.krolasyon.wendigo.entity.CorpseEntity.of(l, v);
@@ -45,6 +49,12 @@ public final class Events {
     @SubscribeEvent
     public static void drops(net.minecraftforge.event.entity.living.LivingDropsEvent e) {
         if (e.getSource().getEntity() instanceof WendigoEntity && !(e.getEntity() instanceof net.minecraft.world.entity.player.Player)) e.setCanceled(true);
+    }
+
+    /** it learns what each of you looks like */
+    @SubscribeEvent
+    public static void joined(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) Memory.rememberLook(sp);
     }
 
     @SubscribeEvent
@@ -113,6 +123,25 @@ public final class Events {
                             for (var l : c.getSource().getServer().getAllLevels())
                                 for (var en : l.getAllEntities()) if (en instanceof com.krolasyon.wendigo.entity.WendigoEntity w) w.grow(true);
                             c.getSource().sendSuccess(() -> Component.literal(Memory.describe()), true);
+                            return 1;
+                        })))
+                .then(Commands.literal("disguise").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            String name = StringArgumentType.getString(c, "name");
+                            UUID id = Memory.idOf(name);
+                            if (id == null) {
+                                // for testing: someone it has not eaten, in their offline-mode identity
+                                ServerPlayer on = c.getSource().getServer().getPlayerList().getPlayerByName(name);
+                                id = on != null ? on.getUUID() : UUIDUtil.createOfflinePlayerUUID(name);
+                                if (on != null) Memory.rememberLook(on);
+                            }
+                            WendigoEntity w = null;
+                            double best = 1e9;
+                            for (var en : p.serverLevel().getEntitiesOfClass(WendigoEntity.class, p.getBoundingBox().inflate(128)))
+                                if (en.isAlive() && en.distanceTo(p) < best) { best = en.distanceTo(p); w = en; }
+                            if (w == null) { c.getSource().sendFailure(Component.literal("no Wendigo near")); return 0; }
+                            w.disguiseAs(p.serverLevel(), p, id, name);
                             return 1;
                         })))
                 .then(Commands.literal("forget").requires(s -> s.hasPermission(2)).executes(c -> {
