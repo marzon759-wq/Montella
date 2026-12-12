@@ -3,6 +3,8 @@ package com.dramix.app
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -29,7 +31,12 @@ class MainActivity : AppCompatActivity() {
         splash.setKeepOnScreenCondition {
             AppConfig.isConfigured && authRepository.authState.value is AuthState.Loading
         }
-        enableEdgeToEdge()
+        // DRAMIX is always dark: force light system-bar icons on a transparent bar,
+        // whatever the phone's own light/dark setting is.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         handleIntent(intent)
         setContent {
             DramixTheme {
