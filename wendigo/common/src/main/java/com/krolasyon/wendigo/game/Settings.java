@@ -30,6 +30,8 @@ public final class Settings {
     public static boolean omens = true;
     /** it comes to you in the shape of someone it has eaten */
     public static boolean disguise = true;
+    /** a giant Wendigo breaks through the trees in its way (only where mobGriefing is on) */
+    public static boolean treeBreak = true;
     /** its bite: 1.0 is the default */
     public static double damage = 1.0;
 
@@ -50,6 +52,7 @@ public final class Settings {
             kidnap = Boolean.parseBoolean(p.getProperty("kidnap", "" + kidnap));
             omens = Boolean.parseBoolean(p.getProperty("omens", "" + omens));
             disguise = Boolean.parseBoolean(p.getProperty("disguise", "" + disguise));
+            treeBreak = Boolean.parseBoolean(p.getProperty("treeBreak", "" + treeBreak));
             save();
         } catch (Exception e) {
             WendigoMod.LOG.warn("wendigo.properties: {}", e.toString());
@@ -69,6 +72,7 @@ public final class Settings {
         p.setProperty("kidnap", "" + kidnap);
         p.setProperty("omens", "" + omens);
         p.setProperty("disguise", "" + disguise);
+        p.setProperty("treeBreak", "" + treeBreak);
         try {
             Files.createDirectories(file().getParent());
             try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "Wendigo settings (also: /wendigo set <name> <value>)"); }
@@ -91,6 +95,7 @@ public final class Settings {
                 case "kidnap" -> kidnap = Boolean.parseBoolean(v);
                 case "omens" -> omens = Boolean.parseBoolean(v);
                 case "disguise" -> disguise = Boolean.parseBoolean(v);
+                case "treeBreak" -> treeBreak = Boolean.parseBoolean(v);
                 case "damage" -> damage = Math.max(0.1, Math.min(5, Double.parseDouble(v)));
                 default -> { return false; }
             }
@@ -103,7 +108,7 @@ public final class Settings {
 
     public static String describe() {
         return "spawnRate=" + spawnRate + " voiceMimic=" + voiceMimic + " chatMimic=" + chatMimic + " realVoice=" + realVoice + " douse=" + douse
-                + " anyBiome=" + anyBiome + " daytime=" + daytime + " kidnap=" + kidnap + " omens=" + omens + " disguise=" + disguise + " damage=" + damage;
+                + " anyBiome=" + anyBiome + " daytime=" + daytime + " kidnap=" + kidnap + " omens=" + omens + " disguise=" + disguise + " treeBreak=" + treeBreak + " damage=" + damage;
     }
 
     private Settings() {}

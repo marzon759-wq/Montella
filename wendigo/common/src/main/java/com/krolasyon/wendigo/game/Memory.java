@@ -189,6 +189,6 @@ public final class Memory {
     }
 
     public static String describe() {
-        return "eaten=" + EATEN + " people=" + PEOPLE.values() + " meals=" + meals() + " growth=" + Math.round(growth() * 100) + "%";
+        return "eaten=" + EATEN + " people=" + PEOPLE.values() + " meals=" + meals() + " growth=" + Math.round(growth() * 100) + "% stage=" + Stage.NAMES[Stage.of(growth())];
     }
 }

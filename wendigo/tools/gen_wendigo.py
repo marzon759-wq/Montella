@@ -416,6 +416,46 @@ def wendigo():
         for dx in (-0.5, 0.5):                                                            # dewclaws, behind and above
             d0 = F_ + np.array([dx, 0.0, 0.7])
             m.rod(f, d0, d0 + np.array([dx * 0.3, -0.9, 0.5]), 0.45, CLAW, tag="foot")
+    # ------------------------------------------------------------------ a second crown, up its back (only once it is a giant)
+    # each one its own bone rooted at its base, so the game can grow them out of the spine one after another
+    # (client/Bulk.java scales spine0..spine6 from nothing; hidden until then)
+    BACK = [  # parent, base, direction, length, size, tines
+        ("waist", (0.0, 33.4, 3.7), (0.0, 0.45, 1.0), 8.0, 0.95, 1),
+        ("waist", (0.0, 36.2, 3.8), (0.0, 0.6, 1.0), 11.0, 1.1, 2),
+        ("chest", (0.0, 39.4, 4.0), (0.0, 0.75, 0.95), 14.0, 1.25, 2),
+        ("chest", (2.0, 42.0, 3.7), (0.6, 0.85, 0.8), 17.0, 1.35, 3),
+        ("chest", (-2.0, 42.0, 3.7), (-0.6, 0.85, 0.8), 17.0, 1.35, 3),
+        ("chest", (4.0, 44.6, 2.8), (1.0, 0.9, 0.55), 13.0, 1.15, 2),
+        ("chest", (-4.0, 44.6, 2.8), (-1.0, 0.9, 0.55), 13.0, 1.15, 2),
+    ]
+    sr = np.random.default_rng(404)
+    for i, (par, base, d, ln, t, nt) in enumerate(BACK):
+        b = f"spine{i}"
+        base, d = np.array(base, float), np.array(d, float)
+        d /= np.linalg.norm(d)
+        m.bone(b, base, par)
+        side = np.cross(d, [0, 0, 1.0]) if abs(d[2]) < 0.9 else np.cross(d, [1.0, 0, 0])
+        side /= np.linalg.norm(side)
+        bend = np.array([0, 1.0, -0.25])                                                  # curving up and back over it
+        pts = [base - d * 0.6]
+        for k in range(1, 5):
+            f = k / 4
+            pts.append(base + d * ln * f + bend * ln * 0.22 * f * f + side * sr.uniform(-0.4, 0.4))
+        m.cbox(b, base, (t * 1.9, t * 1.6, t * 1.9), BONE, tag="antler")                  # the burr where it broke through
+        m.chain(b, pts, t * 1.05, t * 0.45, BONE, tag="antler")
+        m.rod(b, base + [0, -0.4, -0.2], base + [0, -0.4, 0] + d * 1.2, t * 1.25, FLESH, over=0.1)  # torn skin round it
+        m.rod(b, base + d * 0.6, base + d * 0.6 + np.array([sr.uniform(-0.3, 0.3), -2.4, -0.3]), 0.4, BLOOD, over=0.1)
+        for j in range(nt):                                                              # tines off the beam
+            k = 1 + j
+            a_ = pts[k] + (pts[k + 1] - pts[k]) * 0.4
+            sd = side * (1 if (i + j) % 2 else -1)
+            tip = a_ + sd * ln * 0.28 + np.array([0, ln * 0.22, -0.4])
+            m.cbox(b, a_, (t * 0.9, t * 0.9, t * 0.9), BONE, tag="antler")
+            m.chain(b, [a_, a_ + (tip - a_) * 0.55 + [0, 0.4, 0], tip], t * 0.6, t * 0.4, BONE, tag="antler")
+        top = pts[2]
+        m.rod(b, top, top + np.array([sr.uniform(-0.4, 0.4), -sr.uniform(2.5, 5.0), sr.uniform(-0.3, 0.3)]), 0.45,
+              MOSS if i % 2 else FLESH, over=0.1)
+
     # ------------------------------------------------------------------ the pelt: short, bristling, bark-dark fur that follows the frame
     fr = np.random.default_rng(77)
     front = lambda rad, s_: rad[2] < -0.45 and abs(rad[0]) < 0.85           # the ribcage and the gnawed belly stay bare

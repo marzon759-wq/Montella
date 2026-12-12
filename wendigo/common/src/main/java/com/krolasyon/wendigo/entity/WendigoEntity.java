@@ -141,8 +141,10 @@ public class WendigoEntity extends CreatureBase {
         if (isDeadOrDying()) return "death";
         double dx = getX() - xo, dz = getZ() - zo;
         boolean moving = dx * dx + dz * dz > 0.0004;
+        // a giant does not go down on all fours any more: it runs upright, too tall for the trees
+        String fast = com.krolasyon.wendigo.game.Stage.giant(getGrowth()) > 0.5f ? "run" : "sprint";
         return switch (state()) {
-            case CHASE, FLEE -> moving ? "sprint" : "crouch";
+            case CHASE, FLEE -> moving ? fast : "crouch";
             case STALK -> moving ? "stalk" : "crouch";
             case HIDE -> "hide";
             case STARE -> "stare";
@@ -151,7 +153,7 @@ public class WendigoEntity extends CreatureBase {
             case CIRCLE -> moving ? "circle" : "stare";
             case CROUCH -> "crouch";
             case FEED -> moving ? "carry" : "feed";
-            case HUNT -> moving ? "sprint" : "crouch";
+            case HUNT -> moving ? fast : "crouch";
             case CARRY -> moving ? "carry" : "stare";
             case KNOCK -> moving ? "walk" : "stare";
             case EMERGE -> "crouch";
@@ -176,6 +178,7 @@ public class WendigoEntity extends CreatureBase {
         if (level().isClientSide || !isAlive()) return;
         if (tickCount % 100 == 1) grow(false);
         if (isNoAi()) return;
+        giantTick((ServerLevel) level());
         brain((ServerLevel) level());
         if (DEBUG && tickCount % 20 == 0) {
             ServerPlayer p = target((ServerLevel) level());
@@ -219,6 +222,7 @@ public class WendigoEntity extends CreatureBase {
         // a scream holds it in place, then it drops to all fours and comes
         if (scream > 0) {
             getNavigation().stop();
+            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
             if (--scream == 0) {
                 flag(SCREAMING, false);
                 act("drop", 10);
@@ -520,7 +524,8 @@ public class WendigoEntity extends CreatureBase {
             return;
         }
         if (stateTicks > 20 * 30 || d > 70) { startFlee(p, 100); return; }
-        getNavigation().moveTo(p, d > 6 ? 1.45 : 1.15);
+        if (plow(l, p, d)) getMoveControl().setWantedPosition(p.getX(), p.getY(), p.getZ(), d > 6 ? 1.45 : 1.15);
+        else getNavigation().moveTo(p, d > 6 ? 1.45 : 1.15);
         // instead of killing them here, it may take them: alone, nothing burning, after it has drawn blood
         if (d < 3.0 && attackCd <= 0 && hits >= 1 && Settings.kidnap && alone && !torch && p.getVehicle() == null
                 && !Senses.indoors(l, p.blockPosition()) && random.nextInt(3) == 0 && hasLineOfSight(p)) {
@@ -928,6 +933,7 @@ public class WendigoEntity extends CreatureBase {
             baseSpd = spd.getBaseValue();
         }
         float frac = getHealth() / getMaxHealth();
+        int stageWas = com.krolasyon.wendigo.game.Stage.of(was);
         hp.setBaseValue(baseHp * (1 + 1.6 * g));
         if (dmg != null) dmg.setBaseValue(baseDmg * (1 + 1.1 * g));
         spd.setBaseValue(baseSpd * (1 + 0.12 * g));
@@ -938,7 +944,143 @@ public class WendigoEntity extends CreatureBase {
             act("roar", 40);
             l.playSound(null, getX(), getY() + 2, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 2f, deep(0.7f));
             l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 4f, deep(0.85f));
+            int stage = com.krolasyon.wendigo.game.Stage.of(g);
+            if (stage > stageWas) {
+                // it has become something else: the whole forest hears it
+                act("roar", 60);
+                l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 14f, deep(0.7f));
+                l.playSound(null, getX(), getY() + 2, getZ(), ModSounds.get("tear"), SoundSource.HOSTILE, 3f, 0.6f);
+                var blood = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                        net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+                double top = getBbHeight();
+                if (stage == 2) l.sendParticles(blood, getX(), getY() + top * 0.75, getZ(), 70, 0.5, 0.6, 0.5, 0.2);   // the back splits
+                l.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, getX(), getY() + top * 0.5, getZ(), 30, 0.6, 1.0, 0.6, 0.02);
+                for (ServerPlayer o : Senses.playersNear(l, position(), 200))
+                    o.displayClientMessage(Component.translatable("wendigo.stage." + com.krolasyon.wendigo.game.Stage.NAMES[stage])
+                            .withStyle(net.minecraft.ChatFormatting.DARK_RED, net.minecraft.ChatFormatting.ITALIC), true);
+            }
         }
+    }
+
+    boolean giant() { return com.krolasyon.wendigo.game.Stage.of(getGrowth()) == 2; }
+
+    private boolean plowing;
+    private int plowCd, plowStuck, lastBroke = -1000;
+
+    /**
+     * Whether a giant goes for p in a straight line, through the trees between (giantTick breaks them), rather than
+     * the long way round: when the way round is much longer, or there is none. It gives that up for a while if it
+     * runs into something that is not a tree (rock, a wall) and gets nowhere.
+     */
+    boolean plow(ServerLevel l, ServerPlayer p, double d) {
+        if (!giant() || !Settings.treeBreak || d < 2.5 || d > 48
+                || !l.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return plowing = false;
+        if (plowCd > 0) { plowCd--; return plowing = false; }
+        if (plowing) {
+            plowStuck = horizontalCollision && tickCount - lastBroke > 12 ? plowStuck + 1 : 0;
+            if (plowStuck > 25) { plowStuck = 0; plowCd = 100; return plowing = false; }
+        }
+        if (tickCount % 10 == 0 || (!plowing && getNavigation().isDone())) {
+            var path = getNavigation().createPath(p, 0);
+            double along = 0;
+            if (path != null && path.canReach()) {
+                Vec3 at = position();
+                for (int i = path.getNextNodeIndex(); i < path.getNodeCount(); i++) {
+                    Vec3 n = Vec3.atBottomCenterOf(path.getNodePos(i));
+                    along += at.distanceTo(n);
+                    at = n;
+                }
+            }
+            boolean was = plowing;
+            int line = throughTrees(l, p);
+            // trees and nothing else between: straight through them. Otherwise only if the way round is long, or none
+            plowing = line > 0 || (line == 0 && (path == null || !path.canReach() || along > d * 1.35 + 3));
+            if (plowing && !was) getNavigation().stop();
+
+        }
+        return plowing;
+    }
+
+    /**
+     * A giant on the move comes through the forest rather than round it: the leaves and trunks in its way give, a few
+     * a tick, with the sound of wood going. Only trees (logs with live leaves about them) and natural leaves; never a
+     * thing anyone built. Off with the gamerule mobGriefing or the setting treeBreak.
+     */
+    void giantTick(ServerLevel l) {
+        if (!giant() || !Settings.treeBreak || isDisguised() || tickCount % 3 != 0) return;
+        if (!l.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return;
+        Vec3 v = getDeltaMovement();
+        double sp = v.horizontalDistance();
+        boolean pushing = horizontalCollision || getNavigation().isInProgress() || getMoveControl().hasWanted();
+        if (sp < 0.02 && !horizontalCollision) return;
+        if (!pushing) return;
+        // which way it is going: at whoever it is plowing toward, else where it wants to be, else moving, else facing
+        Vec3 dir = null;
+        ServerPlayer at = plowing && state() == CHASE ? target(l) : null;
+        if (at != null) {
+            Vec3 w = new Vec3(at.getX() - getX(), 0, at.getZ() - getZ());
+            if (w.lengthSqr() > 0.01) dir = w.normalize();
+        }
+        if (dir == null && getMoveControl().hasWanted()) {
+            Vec3 w = new Vec3(getMoveControl().getWantedX() - getX(), 0, getMoveControl().getWantedZ() - getZ());
+            if (w.lengthSqr() > 0.01) dir = w.normalize();
+        }
+        if (dir == null) dir = sp > 0.01 ? new Vec3(v.x / sp, 0, v.z / sp) : Vec3.directionFromRotation(0, getYRot());
+        var box = getBoundingBox().expandTowards(dir.scale(1.0)).deflate(0.05, 0, 0.05);
+        int minY = (int) Math.floor(box.minY + 0.6), maxY = (int) Math.floor(box.maxY);   // not the ground it stands on
+        int broke = 0;
+        var pos = new BlockPos.MutableBlockPos();
+        for (int y = minY; y <= maxY && broke < 6; y++)
+            for (int x = (int) Math.floor(box.minX); x <= (int) Math.floor(box.maxX) && broke < 6; x++)
+                for (int z = (int) Math.floor(box.minZ); z <= (int) Math.floor(box.maxZ) && broke < 6; z++) {
+                    pos.set(x, y, z);
+                    BlockState st = l.getBlockState(pos);
+                    if (st.isAir() || !breakable(l, pos, st)) continue;
+                    boolean log = st.is(net.minecraft.tags.BlockTags.LOGS);
+                    l.destroyBlock(pos.immutable(), log && random.nextInt(3) == 0, this);
+                    lastBroke = tickCount;
+                    if (log) l.playSound(null, pos, ModSounds.get("crack"), SoundSource.HOSTILE, 1.4f, 0.55f + random.nextFloat() * 0.2f);
+                    broke++;
+                }
+    }
+
+    /** along the straight line to p at its own height: 1 if only trees stand in the way, 0 if nothing, -1 if anything else does */
+    int throughTrees(ServerLevel l, ServerPlayer p) {
+        Vec3 a = position(), b = p.position();
+        double len = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z));
+        if (len < 1) return 0;
+        boolean tree = false;
+        var pos = new BlockPos.MutableBlockPos();
+        int top = (int) Math.ceil(getBbHeight());
+        for (double t = 0.8; t < len - 0.8; t += 0.6) {
+            double x = a.x + (b.x - a.x) * t / len, z = a.z + (b.z - a.z) * t / len;
+            double y = a.y + (b.y - a.y) * t / len;
+            for (int dy = 1; dy <= top; dy++) {
+                pos.set(Math.floor(x), Math.floor(y) + dy, Math.floor(z));
+                BlockState st = l.getBlockState(pos);
+                if (st.isAir() || st.getCollisionShape(l, pos).isEmpty()) continue;
+                if (naturalLeaves(st) || st.is(net.minecraft.tags.BlockTags.LOGS)) tree = true;
+                else return -1;
+            }
+        }
+        return tree ? 1 : 0;
+    }
+
+    static boolean naturalLeaves(BlockState st) {
+        return st.is(net.minecraft.tags.BlockTags.LEAVES) && !(st.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
+                && st.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT));
+    }
+
+    static boolean breakable(ServerLevel l, BlockPos pos, BlockState st) {
+        if (naturalLeaves(st)) return true;
+        if (!st.is(net.minecraft.tags.BlockTags.LOGS) || st.getDestroySpeed(l, pos) < 0) return false;
+        // a trunk: a tree's own leaves somewhere above it
+        var q = new BlockPos.MutableBlockPos();
+        for (int dy = 0; dy <= 8; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++)
+                    if (naturalLeaves(l.getBlockState(q.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz)))) return true;
+        return false;
     }
 
     /** its voice drops as it grows */
@@ -1131,6 +1273,11 @@ public class WendigoEntity extends CreatureBase {
     protected void playStepSound(BlockPos pos, BlockState st) {
         if (isDisguised()) { super.playStepSound(pos, st); return; }       // a person's footsteps
         float v = state() == STALK || state() == CROUCH ? 0.25f : state() == CHASE ? 0.9f : 0.5f;
+        if (giant()) {
+            // a giant's tread: heavy, low, and heard a long way off
+            playSound(ModSounds.get("step"), v * 2.2f, 0.55f + random.nextFloat() * 0.1f);
+            return;
+        }
         playSound(ModSounds.get("step"), v, 0.85f + random.nextFloat() * 0.2f);
     }
 

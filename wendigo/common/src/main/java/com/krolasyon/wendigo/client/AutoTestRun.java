@@ -173,6 +173,12 @@ final class AutoTestRun {
             float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
             float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
             p.teleportTo(p.serverLevel(), O[0] + x, O[1] + y - 1.62, O[2] + z, yaw, pitch);
+            if (y > 1.7) {
+                // hold the camera where it was put: up in the air it would otherwise drop to the ground
+                p.getAbilities().mayfly = true;
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+            }
         });
     }
 
@@ -211,6 +217,74 @@ final class AutoTestRun {
         cue(40, () -> Minecraft.getInstance().stop());
     }
 
+    /** the three things it becomes: starved, fed, a giant; then a giant coming for you through the trees */
+    static void stages() {
+        stage();
+        cue(10, () -> { cmd("wendigo forget"); cmd("wendigo set omens false"); wendigo(0, 8, 90, "idle"); body(1f); });
+        cue(120, () -> { shot("s0"); cmd("wendigo memory"); });
+        cue(5, () -> back(1f));
+        cue(30, () -> shot("s0_back"));
+        cue(5, () -> { cmd("wendigo anim stare"); face(1f); });
+        cue(40, () -> shot("s0_face"));
+        cue(5, () -> { cmd("wendigo feed 10"); cmd("wendigo anim idle"); body(1.245f); });
+        cue(80, () -> { shot("s1"); cmd("wendigo memory"); });
+        cue(5, () -> back(1.245f));
+        cue(30, () -> shot("s1_back"));
+        cue(5, () -> { cmd("wendigo anim stare"); face(1.245f); });
+        cue(40, () -> shot("s1_face"));
+        cue(5, () -> { cmd("wendigo feed 20"); cmd("wendigo anim idle"); back(1.43f); });
+        cue(14, () -> shot("s2_sprout"));
+        cue(26, () -> shot("s2_sprout2"));
+        cue(60, () -> { shot("s2_back"); cmd("wendigo memory"); });
+        cue(5, () -> body(1.43f));
+        cue(30, () -> shot("s2"));
+        cue(5, () -> { cmd("wendigo anim stare"); face(1.43f); });
+        cue(40, () -> shot("s2_face"));
+        cue(5, () -> { cmd("wendigo anim run"); body(1.43f); });
+        cue(40, () -> shot("s2_run"));
+        // a giant coming through the trees
+        cue(5, () -> {
+            cmd("wendigo remove");
+            cmd("gamerule mobGriefing true");
+            int bx = (int) Math.floor(O[0]), by = (int) O[1], bz = (int) Math.floor(O[2]);
+            cmd(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d air", bx - 9, by, bz + 16, bx + 9, by + 20, bz + 32));
+            cmd(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d snow_block", bx - 9, by - 1, bz + 16, bx + 9, by - 1, bz + 32));
+            for (int x = -3; x <= 3; x += 3)
+                for (int z = 9; z <= 17; z += 4) {
+                    int tx = bx + x, tz = bz + z + (x == 0 ? 2 : 0);
+                    cmd(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:spruce_leaves keep", tx - 1, by + 2, tz - 1, tx + 1, by + 8, tz + 1));
+                    cmd(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:spruce_log replace", tx, by, tz, tx, by + 7, tz));
+                }
+            cam(1.5, 1.62, -1, 0, 3.5, 16);
+        });
+        cue(20, () -> { trees("before"); cmd(String.format(java.util.Locale.ROOT, "summon wendigo:wendigo %.1f %.1f %.1f", O[0], O[1], O[2] + 24)); });
+        cue(20, () -> { cmd("wendigo disguise Steve"); });
+        cue(10, () -> cmd("damage @e[type=wendigo:wendigo,limit=1] 1 minecraft:player_attack by @p"));
+        cue(60, () -> probe("chase"));
+        for (int i = 0; i < 9; i++) { int n = i; cue(15, () -> { shot("s2_chase" + n); probe("chase"); }); }
+        cue(10, () -> trees("during"));
+        for (int i = 0; i < 4; i++) cue(20, () -> probe("chase"));
+        cue(5, () -> trees("after"));
+        cue(20, () -> Minecraft.getInstance().stop());
+    }
+
+    static void body(float k) { cam(-6.5 * k, 2.0 * k, 8 - 3.2 * k, 0, 2.0 * k, 8); }
+    static void back(float k) { cam(3.8 * k, 3.6 * k, 8 + 4.2 * k, 0, 2.8 * k, 8); }
+    static void face(float k) { cam(-2.9 * k, 3.3 * k, 8 - 0.9 * k, 0, 3.25 * k, 8); }
+
+    static void trees(String when) {
+        server(p -> {
+            int logs = 0, leaves = 0;
+            var l = p.serverLevel();
+            for (int x = -4; x <= 4; x++) for (int y = 0; y < 14; y++) for (int z = 6; z <= 22; z++) {
+                var st = l.getBlockState(net.minecraft.core.BlockPos.containing(O[0] + x, O[1] + y, O[2] + z));
+                if (st.is(net.minecraft.tags.BlockTags.LOGS)) logs++;
+                if (st.is(net.minecraft.tags.BlockTags.LEAVES)) leaves++;
+            }
+            com.krolasyon.wendigo.WendigoMod.LOG.info("[STAGES] trees {}: logs={} leaves={}", when, logs, leaves);
+        });
+    }
+
     /** it comes as someone it has ate, walks up, and opens; then again, and is struck */
     static void disguise() {
         stage();
@@ -231,7 +305,7 @@ final class AutoTestRun {
         cue(20, () -> { look(); shot("t_end"); probe("end"); });
         // and once more, found out by walking up to it in someone's shape
         cue(20, () -> { cmd("wendigo remove"); cam(0, 1.62, 0, 0, 1.6, 10); cmd("summon wendigo:wendigo ~ ~ ~16"); });
-        cue(30, () -> { cmd("wendigo disguise Steve"); probe("start2"); });
+        cue(30, () -> { cmd("wendigo disguise Steve"); probe("start2"); Minecraft.getInstance().options.hideGui = false; });
         cue(30, () -> { look(); Minecraft.getInstance().options.hideGui = false; shot("d_far"); probe("far"); });
         cue(40, () -> { look(); probe("near"); });
         cue(30, () -> { probe("after"); });
@@ -243,10 +317,12 @@ final class AutoTestRun {
     static void probe(String what) {
         server(p -> {
             for (var w : p.serverLevel().getEntitiesOfClass(com.krolasyon.wendigo.entity.WendigoEntity.class, p.getBoundingBox().inflate(64)))
-                com.krolasyon.wendigo.WendigoMod.LOG.info("[DISGUISE] {}: disguised={} as={} state={} dist={} height={} nav={} spd={} attr={} gs={} pos={} fx={}", what, w.isDisguised(),
+                com.krolasyon.wendigo.WendigoMod.LOG.info("[DISGUISE] {}: disguised={} as={} state={} dist={} height={} nav={} spd={} attr={} gs={} pos={} hc={} wanted={} grief={} me={} cam={}", what, w.isDisguised(),
                         w.getDisguise().isEmpty() ? "-" : w.getDisguise().split("\\|")[1], w.state(), String.format("%.1f", w.distanceTo(p)),
                         String.format("%.2f", w.getBbHeight()), w.getNavigation().isInProgress(), String.format("%.3f", w.getDeltaMovement().horizontalDistance()),
-                        w.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED), w.getSpeed(), w.blockPosition(), w.getActiveEffects());
+                        w.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED), w.getSpeed(), w.blockPosition(), w.horizontalCollision, w.getMoveControl().hasWanted(),
+                        p.serverLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING), p.blockPosition(),
+                        Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
         });
     }
 
@@ -335,6 +411,7 @@ final class AutoTestRun {
         if (mode.equals("promo")) { promo(); return; }
         if (mode.equals("grow")) { grow(); return; }
         if (mode.equals("disguise")) { disguise(); return; }
+        if (mode.equals("stages")) { stages(); return; }
         // where a new world starts: the cabin in the frozen forest
         cue(140, () -> { Minecraft.getInstance().options.hideGui = true; Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); });
         cue(20, () -> shot("w_camp_door"));

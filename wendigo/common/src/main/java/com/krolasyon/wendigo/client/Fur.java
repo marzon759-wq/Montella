@@ -102,7 +102,10 @@ public final class Fur {
         mo[2] += ((float) (e.getY() - e.yo) - mo[2]) * 0.2f;
         float back = Math.min(1.2f, Math.abs(mo[0]) * 3.2f) * Math.signum(mo[0]);
         // a fed one is shaggier: longer, heavier hair
-        float shag = 1 + 0.45f * (e instanceof com.krolasyon.wendigo.compat.CreatureBase cb ? cb.getGrowth() : 0f);
+        float g = e instanceof com.krolasyon.wendigo.compat.CreatureBase cb ? cb.getGrowth() : 0f;
+        float shag = 1 + 0.45f * g;
+        // a starved one is mangy: the coat over its trunk is patchy and the ribs show through; it grows in as it feeds
+        float coat = 0.3f + 0.7f * com.krolasyon.wendigo.game.Stage.fed(g);
         float gust = 0.55f + 0.45f * (float) Math.sin(time * 0.37) * (float) Math.sin(time * 0.23 + 1.3);
         Vector3f a = new Vector3f(), b = new Vector3f(), n = new Vector3f();
         float[] px = new float[(SEG + 1) * 3];
@@ -111,7 +114,10 @@ public final class Fur {
             Matrix3f nm = NORM.get(en.getKey());
             if (pose == null) continue;
             float[] s = en.getValue();
+            String bn = en.getKey();
+            boolean trunk = bn.equals("collar") || bn.equals("chest") || bn.equals("waist") || bn.equals("body");
             for (int i = 0; i < s.length; i += F) {
+                if (trunk && coat < 1f && (((i / F) * 2654435761L >>> 8) & 1023) / 1024f > coat) continue;
                 float len = s[i + 9] * shag, w = s[i + 10] * (0.5f + 0.5f * shag), ph = s[i + 12];
                 int shade = (int) s[i + 11];
                 // the curve, in model pixels: out along its growth, sagging, blown and dragged back at the tip

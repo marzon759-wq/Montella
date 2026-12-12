@@ -20,6 +20,7 @@ public final class Dread {
 
     /** smoothed 0..1: the cold night fog; how near it is; how close it is to catching you */
     static float cold, near, hunt, shake, bank, feed;
+    private static final java.util.Map<Integer, float[]> STRIDE = new java.util.HashMap<>();
     static float coldT, nearT, huntT, feedT;
     static int windT, beatT;
     static boolean inCold;
@@ -36,9 +37,20 @@ public final class Dread {
         feedT = 0f;
         boolean scream = false;
         double best = 1e9;
+        float thud = 0f;
         for (WendigoEntity w : mc.level.getEntitiesOfClass(WendigoEntity.class, new AABB(p.blockPosition()).inflate(96))) {
             if (!w.isAlive() || w.isDisguised()) continue;          // in someone's shape it gives nothing away
             double d = w.distanceTo(p);
+            // a giant's footfalls: the ground shakes under you with every stride, harder the closer it is
+            if (com.krolasyon.wendigo.game.Stage.giant(w.getGrowth()) > 0.5f) {
+                float[] st = STRIDE.computeIfAbsent(w.getId(), k -> new float[1]);
+                st[0] += (float) Math.sqrt((w.getX() - w.xo) * (w.getX() - w.xo) + (w.getZ() - w.zo) * (w.getZ() - w.zo));
+                float len = 1.6f * w.sizeScale();
+                if (st[0] > len) {
+                    st[0] %= len;
+                    if (d < 36) thud = Math.max(thud, 0.5f * (float) (1 - d / 36));
+                }
+            }
             best = Math.min(best, d);
             nearT = Math.max(nearT, (float) Mth.clamp(1 - (d - 12) / 80, 0, 1));
             if (w.state() == WendigoEntity.CHASE) huntT = Math.max(huntT, (float) Mth.clamp(1 - (d - 4) / 40, 0, 1));
@@ -53,6 +65,8 @@ public final class Dread {
         near += (nearT - near) * 0.02f;
         hunt += (huntT - hunt) * (huntT > hunt ? 0.08f : 0.02f);
         shake = scream ? Math.min(1f, shake + 0.15f) : shake * 0.9f;
+        if (thud > shake) shake = thud;
+        if (STRIDE.size() > 32) STRIDE.clear();
 
         float dread = Math.max(Math.max(cold * 0.6f, bank * 0.7f), Math.max(near, Math.max(hunt, feed)));
         // snow driven across your view

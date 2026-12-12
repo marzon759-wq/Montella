@@ -4,7 +4,6 @@ import com.krolasyon.wendigo.compat.CreatureModel;
 import com.krolasyon.wendigo.entity.WendigoEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Wendigo: its model, its painted skin, and the two points of light in its sockets that show in the dark. */
 public class WendigoRenderer extends GeoEntityRenderer<WendigoEntity> {
@@ -12,7 +11,7 @@ public class WendigoRenderer extends GeoEntityRenderer<WendigoEntity> {
         super(ctx, new CreatureModel<>("wendigo"));
         this.shadowRadius = 0.8f;
         addRenderLayer(new com.krolasyon.wendigo.compat.FurLayer(this));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new com.krolasyon.wendigo.compat.EyeLayer(this));
     }
 
     /** the bigger it has grown on what it has eaten, the bigger it is drawn */

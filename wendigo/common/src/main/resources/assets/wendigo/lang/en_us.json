@@ -5,7 +5,7 @@
   "wendigo.cmd.summoned": "Something is in the trees.",
   "wendigo.cmd.removed": "%s gone back into the forest.",
   "wendigo.cmd.nospot": "No place for it to come from here.",
-  "wendigo.cmd.bad": "Unknown setting or bad value. Settings: spawnRate (0-3), voiceMimic, chatMimic, douse, anyBiome, daytime (true/false), damage (0.1-5)",
+  "wendigo.cmd.bad": "Unknown setting or bad value. Settings: spawnRate (0-3), voiceMimic, chatMimic, realVoice, douse, anyBiome, daytime, kidnap, omens, disguise, treeBreak (true/false), damage (0.1-5)",
   "wendigo.say.help": "Help me!",
   "wendigo.say.over_here": "Over here!",
   "wendigo.say.come_here": "Come here... quickly.",
@@ -51,5 +51,7 @@
   "subtitles.wendigo.tear": "Flesh tears",
   "block.wendigo.blood": "Blood",
   "block.wendigo.bloody_snow": "Bloody Snow",
-  "entity.wendigo.corpse": "Remains"
+  "entity.wendigo.corpse": "Remains",
+  "wendigo.stage.fed": "Somewhere in the forest, something has eaten its fill.",
+  "wendigo.stage.giant": "Far off, something roars. It is not the size it was."
 }
