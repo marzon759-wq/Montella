@@ -19,12 +19,22 @@ public class WendigoRenderer extends GeoEntityRenderer<WendigoEntity> {
     @Override
     public void render(WendigoEntity e, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack ps,
                        net.minecraft.client.renderer.MultiBufferSource buf, int light) {
-        if (e.isDisguised()) {
+        float k = e.sizeScale();
+        float t = Disguise.tear(e, partial);
+        if (t >= 0 && e.isDisguised()) {
+            // found out: the shape comes apart, and it unfolds out of the middle of it
+            Disguise.renderTear(e, partial, ps, buf, light, t);
+            float burst = (float) WendigoEntity.TEAR_BURST / WendigoEntity.TEAR_TICKS;
+            if (t < burst) { this.shadowRadius = 0.5f; return; }
+            float o = Math.min(1f, (t - burst) / (1f - burst));
+            // out of a person's size up to its own, overshooting a little as it straightens
+            float c = 1.7f, q = o - 1f;
+            k *= 0.4f + 0.6f * (1f + (c + 1f) * q * q * q + c * q * q);
+        } else if (e.isDisguised()) {
             // someone it has eaten, walking toward you
             this.shadowRadius = 0.5f;
             if (Disguise.render(e, yaw, partial, ps, buf, light)) return;
         }
-        float k = e.sizeScale();
         this.shadowRadius = 0.8f * k;
         ps.pushPose();
         ps.scale(k, k, k);

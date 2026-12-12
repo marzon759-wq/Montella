@@ -55,7 +55,9 @@ import net.minecraft.network.chat.Component;
  */
 public class WendigoEntity extends CreatureBase {
     public static final int ROAM = 0, STALK = 1, HIDE = 2, STARE = 3, MIMIC = 4, CIRCLE = 5, CHASE = 6, FLEE = 7, CROUCH = 8,
-            FEED = 9, KNOCK = 10, BECKON = 11, EMERGE = 12, HUNT = 13, CARRY = 14, DISGUISE = 15;
+            FEED = 9, KNOCK = 10, BECKON = 11, EMERGE = 12, HUNT = 13, CARRY = 14, DISGUISE = 15, TEAR = 16;
+    /** how long its borrowed shape takes to come apart, and when it bursts */
+    public static final int TEAR_TICKS = 40, TEAR_BURST = 22;
     /** how long it watches someone before it will ever go for them (unless they hurt it) */
     static final int PATIENCE = 20 * 180;
     public static final int SCREAMING = 0x100;
@@ -153,6 +155,7 @@ public class WendigoEntity extends CreatureBase {
             case CARRY -> moving ? "carry" : "stare";
             case KNOCK -> moving ? "walk" : "stare";
             case EMERGE -> "crouch";
+            case TEAR -> "stare";
             default -> moving ? "walk" : switch ((int) ((tickCount / 160 + getId()) % 3)) {
                 case 0 -> "idle";
                 case 1 -> "look";
@@ -210,6 +213,7 @@ public class WendigoEntity extends CreatureBase {
         if (busy > 0) busy--;
         mimicCd--; screamCd--; attackCd--; douseCd--; knockCd--; ambientCd--; actCd--; guiseCd--;
         if (lureT > 0) lureT--;
+        if (state() == TEAR) { tearTick(l); return; }
         if (state() == DISGUISE || isDisguised()) { disguiseTick(l); return; }
 
         // a scream holds it in place, then it drops to all fours and comes
@@ -633,11 +637,11 @@ public class WendigoEntity extends CreatureBase {
     }
 
     /** (commands) go and kill something now; take this player now */
-    public boolean huntNow() { undisguise(); if (state() == DISGUISE) state(STALK); huntCd = 0; return startHunt((ServerLevel) level(), 64, true); }
+    public boolean huntNow() { undisguise(); if (state() == DISGUISE || state() == TEAR) state(STALK); huntCd = 0; return startHunt((ServerLevel) level(), 64, true); }
 
     public boolean grabNow(ServerPlayer p) {
         undisguise();
-        if (state() == DISGUISE) state(STALK);
+        if (state() == DISGUISE || state() == TEAR) state(STALK);
         if (p.getVehicle() != null) return false;
         kidnap((ServerLevel) level(), p);
         return state() == CARRY;
@@ -736,8 +740,9 @@ public class WendigoEntity extends CreatureBase {
             ServerPlayer on = l.getServer().getPlayerList().getPlayer(id);
             if (on == null || on.distanceTo(p) > 64) absent.add(id);
         }
-        List<UUID> from = absent.isEmpty() ? ids : absent;
-        UUID id = from.get(random.nextInt(from.size()));
+        // never someone standing beside them: the one it comes as is always somewhere else
+        if (absent.isEmpty()) return false;
+        UUID id = absent.get(random.nextInt(absent.size()));
         String name = com.krolasyon.wendigo.game.Memory.nameOf(id);
         if (name == null) return false;
         disguiseAs(l, p, id, name);
@@ -847,18 +852,54 @@ public class WendigoEntity extends CreatureBase {
     }
 
     /** the shape splits open: smoke, a crack of bone, and it is itself, and on them */
+    /** found out: the shape it wears starts to come apart (see tearTick), and then it comes for whoever saw */
     void reveal(ServerLevel l, ServerPlayer who) {
-        undisguise();
+        if (state() == TEAR) return;
         guiseCd = 20 * (300 + random.nextInt(300));
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.4, getZ(), 50, 0.5, 1.2, 0.5, 0.03);
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK, getX(), getY() + 1.6, getZ(), 40, 0.6, 1.2, 0.6, 0.06);
-        l.playSound(null, getX(), getY() + 1.5, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 2.5f, deep(0.7f));
-        l.playSound(null, who.getX(), who.getY() + 1, who.getZ(), ModSounds.get("stinger"), SoundSource.HOSTILE, 1.2f, 1f);
         targetId = who.getUUID();
         provoked = true;
         aggression = Math.max(aggression, 1.0f);
-        state(STALK);
-        startChase(who, true);
+        getNavigation().stop();
+        state(TEAR);
+        l.playSound(null, who.getX(), who.getY() + 1, who.getZ(), ModSounds.get("stinger"), SoundSource.HOSTILE, 1.2f, 1f);
+        // the last sound it makes in their shape is theirs
+        l.playSound(null, getX(), getY() + 1.6, getZ(), ModSounds.get("scream"), SoundSource.HOSTILE, 1.6f, 1.6f);
+    }
+
+    /**
+     * Two seconds: the person it is wearing jerks, the head goes back too far, the body stretches and the bones crack;
+     * then it bursts, the pieces of them fly off, and the Wendigo straightens up out of the middle and roars.
+     */
+    void tearTick(ServerLevel l) {
+        getNavigation().stop();
+        setDeltaMovement(getDeltaMovement().multiply(0, 1, 0));
+        ServerPlayer p = target(l);
+        if (p != null) getLookControl().setLookAt(p, 30, 30);
+        int t = stateTicks;
+        var blood = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+        if (t < TEAR_BURST) {
+            if (t % 5 == 1) l.playSound(null, getX(), getY() + 1.2, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 1.6f + t * 0.05f, 0.8f + t * 0.03f);
+            if (t % 3 == 0) l.sendParticles(blood, getX(), getY() + 1.0 + random.nextDouble() * 0.8, getZ(), 4, 0.2, 0.3, 0.2, 0.05);
+            if (t == TEAR_BURST - 8) l.playSound(null, getX(), getY() + 1.2, getZ(), ModSounds.get("tear"), SoundSource.HOSTILE, 2f, 0.9f);
+        } else if (t == TEAR_BURST) {
+            // it bursts out of them
+            l.sendParticles(blood, getX(), getY() + 1.2, getZ(), 90, 0.5, 0.8, 0.5, 0.25);
+            l.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM,
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF)), getX(), getY() + 1.2, getZ(), 25, 0.4, 0.6, 0.4, 0.2);
+            l.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM,
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE)), getX(), getY() + 1.2, getZ(), 12, 0.4, 0.6, 0.4, 0.2);
+            l.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.4, getZ(), 30, 0.5, 1.2, 0.5, 0.03);
+            l.playSound(null, getX(), getY() + 1.5, getZ(), ModSounds.get("tear"), SoundSource.HOSTILE, 3f, deep(0.75f));
+            l.playSound(null, getX(), getY() + 1.5, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 3f, deep(0.6f));
+            l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 3.5f, deep(0.95f));
+            act("roar", TEAR_TICKS - TEAR_BURST);
+        } else if (t >= TEAR_TICKS) {
+            // done: itself again, full size, and after them
+            undisguise();
+            state(STALK);
+            if (p != null) startChase(p, true);
+        }
     }
 
     void undisguise() {
@@ -1020,7 +1061,7 @@ public class WendigoEntity extends CreatureBase {
     public boolean hurt(DamageSource src, float amt) {
         if (src.is(DamageTypeTags.IS_FALL) || src.is(DamageTypeTags.IS_DROWNING) || src.is(DamageTypeTags.IS_FREEZING)) return false;
         if (src.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
-        if (!level().isClientSide && isDisguised() && level() instanceof ServerLevel sl) {
+        if (!level().isClientSide && isDisguised() && state() != TEAR && level() instanceof ServerLevel sl) {
             ServerPlayer who = src.getEntity() instanceof ServerPlayer sp ? sp : target(sl);
             if (who != null && !who.isCreative()) reveal(sl, who);
             else { undisguise(); state(STALK); }
@@ -1028,6 +1069,8 @@ public class WendigoEntity extends CreatureBase {
         boolean burn = src.is(DamageTypeTags.IS_FIRE);
         if (burn) amt *= 2.5f;
         boolean r = super.hurt(src, amt);
+        // coming out of someone's shape, nothing else gets in the way of it: it will chase once it is out
+        if (state() == TEAR) return r;
         if (r && !level().isClientSide && isAlive()) {
             Entity by = src.getEntity();
             // hurt enough, or burnt, it lets go of whoever it is carrying

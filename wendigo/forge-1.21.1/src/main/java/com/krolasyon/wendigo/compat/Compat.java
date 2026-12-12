@@ -44,4 +44,10 @@ public final class Compat {
         var pr = t.iterator().next();
         return new String[]{pr.value(), pr.signature() == null ? "" : pr.signature()};
     }
+
+    /** one piece of a model, tinted and faded */
+    public static void renderPart(net.minecraft.client.model.geom.ModelPart part, com.mojang.blaze3d.vertex.PoseStack ps,
+                                  com.mojang.blaze3d.vertex.VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
+        part.render(ps, vc, light, overlay, net.minecraft.util.FastColor.ARGB32.colorFromFloat(a, r, g, b));
+    }
 }

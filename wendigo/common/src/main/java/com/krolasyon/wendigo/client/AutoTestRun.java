@@ -215,26 +215,26 @@ final class AutoTestRun {
     static void disguise() {
         stage();
         cue(10, () -> {
-            Minecraft.getInstance().options.hideGui = false;
-            Minecraft.getInstance().gui.getChat().clearMessages(false);
+            Minecraft.getInstance().options.hideGui = true;
             cmd("wendigo set daytime true");
             cmd("wendigo remove");
             cam(0, 1.62, 0, 0, 1.6, 10);
-            cmd("summon wendigo:wendigo ~ ~ ~16");
+            cmd("summon wendigo:wendigo ~ ~ ~9");
         });
-        cue(40, () -> { cmd("wendigo disguise Steve"); probe("start"); Minecraft.getInstance().gui.getChat().clearMessages(false); });
-        cue(20, () -> { look(); probe("walking"); });
-        cue(20, () -> { look(); shot("d_far"); probe("far"); });
-        cue(40, () -> { look(); shot("d_mid"); probe("mid"); });
-        cue(30, () -> { look(); shot("d_near"); probe("near"); });
-        cue(30, () -> { look(); shot("d_reveal"); probe("reveal?"); });
-        cue(15, () -> { look(); shot("d_after"); probe("after"); });
-        // again, and this time struck before it is close
-        cue(30, () -> { cmd("wendigo remove"); cam(0, 1.62, 0, 0, 1.6, 10); cmd("summon wendigo:wendigo ~ ~ ~18"); });
-        cue(30, () -> { cmd("wendigo disguise Alex"); probe("start2"); });
-        cue(30, () -> { look(); shot("d_alex"); probe("alex"); });
-        cue(5, () -> { cmd("damage @e[type=wendigo:wendigo,limit=1] 2 minecraft:player_attack by @p"); probe("struck"); });
-        cue(10, () -> { look(); shot("d_struck"); probe("after struck"); cmd("wendigo memory"); });
+        cue(30, () -> { cmd("wendigo disguise Alex"); probe("start"); });
+        cue(25, () -> { look(); shot("t_0"); cmd("damage @e[type=wendigo:wendigo,limit=1] 1 minecraft:player_attack by @p"); });
+        int[] at = {5, 6, 6, 5, 3, 3, 3, 3, 4, 5, 6};
+        for (int i = 0; i < at.length; i++) {
+            int n = i + 1;
+            cue(at[i], () -> { if (n == 1) look(); shot("t_" + n); probe("tear " + n); });
+        }
+        cue(20, () -> { look(); shot("t_end"); probe("end"); });
+        // and once more, found out by walking up to it in someone's shape
+        cue(20, () -> { cmd("wendigo remove"); cam(0, 1.62, 0, 0, 1.6, 10); cmd("summon wendigo:wendigo ~ ~ ~16"); });
+        cue(30, () -> { cmd("wendigo disguise Steve"); probe("start2"); });
+        cue(30, () -> { look(); Minecraft.getInstance().options.hideGui = false; shot("d_far"); probe("far"); });
+        cue(40, () -> { look(); probe("near"); });
+        cue(30, () -> { probe("after"); });
         cue(40, () -> Minecraft.getInstance().stop());
     }
 
