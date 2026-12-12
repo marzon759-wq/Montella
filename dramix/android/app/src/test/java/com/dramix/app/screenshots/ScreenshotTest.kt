@@ -13,6 +13,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.foundation.layout.padding
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -131,7 +132,7 @@ class ScreenshotTest {
         val covers = AsyncImagePreviewHandler { request ->
             Covers.forUrl(request.data?.toString() ?: "").asImage()
         }
-        CompositionLocalProvider(LocalAsyncImagePreviewHandler provides covers) {
+        CompositionLocalProvider(LocalInspectionMode provides true, LocalAsyncImagePreviewHandler provides covers) {
             DramixTheme {
                 Box(Modifier.fillMaxSize().background(DramixColors.Black)) { content() }
             }
