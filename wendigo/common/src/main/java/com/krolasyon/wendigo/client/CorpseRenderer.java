@@ -51,6 +51,7 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 
     @Override
     public void render(CorpseEntity c, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
+        if (c.getHang() > 0) { renderHung(c, pt, pose, buf, light); super.render(c, yaw, pt, pose, buf, light); return; }
         float eaten = c.getEaten();
         // lie on the snow, not in it: a thin layer of snow has no floor to stand on
         pose.pushPose();
@@ -97,6 +98,60 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
         }
         pose.popPose();
         super.render(c, yaw, pt, pose, buf, light);
+    }
+
+    /**
+     * Hung head down from a branch by a strip of gut, turning a little in the wind; opened, red. The stand-in is drawn
+     * hurt (red) but upright, and turned over so the hind end is up at the gut and the head hangs down.
+     */
+    void renderHung(CorpseEntity c, float pt, PoseStack pose, MultiBufferSource buf, int light) {
+        int len = c.getHang();
+        float t = c.tickCount + pt;
+        long seed = c.getUUID().getLeastSignificantBits();
+        float sway = (float) Math.sin(t * 0.045 + (seed & 31)) * 4f;
+        float turn = (float) Math.sin(t * 0.021 + (seed & 15)) * 14f;
+        pose.pushPose();
+        // swing from the branch
+        pose.translate(0, len, 0);
+        pose.mulPose(Axis.ZP.rotationDegrees(sway));
+        pose.mulPose(Axis.XP.rotationDegrees(sway * 0.5f));
+        pose.translate(0, -len, 0);
+        // the gut
+        var blocks = Minecraft.getInstance().getBlockRenderer();
+        var gut = com.krolasyon.wendigo.registry.ModBlocks.SINEW.get().defaultBlockState();
+        for (int i = 0; i < len; i++) {
+            pose.pushPose();
+            pose.translate(-0.5, i, -0.5);
+            blocks.renderSingleBlock(gut, pose, buf, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        Entity px = proxy(c);
+        if (px instanceof LivingEntity le && c.getEaten() < 1f) {
+            le.deathTime = 0;
+            le.hurtTime = 10;                    // red
+            le.yBodyRot = le.yBodyRotO = 0;
+            le.yHeadRot = le.yHeadRotO = 0;
+            le.setYRot(0);
+            le.setXRot(0);
+            float h = le.getBbHeight(), w = le.getBbWidth();
+            pose.mulPose(Axis.YP.rotationDegrees(c.getYRot() + turn));
+            // the body runs nose to tail along z: stood on its nose, the tail end is about half its length up
+            float half = Math.max(w * 0.85f, h * 0.55f);
+            pose.translate(0, -half - 0.05f, 0);
+            pose.mulPose(Axis.XP.rotationDegrees(90));
+            pose.translate(0, -h * 0.5f, 0);
+            current = le;
+            currentEaten = c.getEaten();
+            try {
+                Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(le).render(le, 0, pt, pose, buf, light);
+            } catch (Exception ex) {
+                if (!warned) { warned = true; com.krolasyon.wendigo.WendigoMod.LOG.warn("corpse of {} could not be drawn", c.getKind(), ex); }
+            } finally {
+                current = null;
+                le.hurtTime = 0;
+            }
+        }
+        pose.popPose();
     }
 
     static double lift(CorpseEntity c) {

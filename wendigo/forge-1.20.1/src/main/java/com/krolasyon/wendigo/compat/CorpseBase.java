@@ -13,6 +13,7 @@ public abstract class CorpseBase extends Entity {
     private static final EntityDataAccessor<String> OWNER = SynchedEntityData.defineId(CorpseBase.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Float> EATEN = SynchedEntityData.defineId(CorpseBase.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> FEEDING = SynchedEntityData.defineId(CorpseBase.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> HANG = SynchedEntityData.defineId(CorpseBase.class, EntityDataSerializers.INT);
 
     protected CorpseBase(EntityType<?> type, Level level) {
         super(type, level);
@@ -24,6 +25,7 @@ public abstract class CorpseBase extends Entity {
         this.entityData.define(OWNER, "");
         this.entityData.define(EATEN, 0f);
         this.entityData.define(FEEDING, false);
+        this.entityData.define(HANG, 0);
     }
 
     /** the entity type it was ("minecraft:cow"), or "player" */
@@ -38,4 +40,7 @@ public abstract class CorpseBase extends Entity {
     /** something is at it right now */
     public boolean isFeeding() { return this.entityData.get(FEEDING); }
     public void setFeeding(boolean f) { this.entityData.set(FEEDING, f); }
+    /** hung from a branch by this many blocks of gut (0: on the ground) */
+    public int getHang() { return this.entityData.get(HANG); }
+    public void setHang(int h) { this.entityData.set(HANG, Math.max(0, h)); }
 }

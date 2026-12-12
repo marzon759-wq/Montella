@@ -32,6 +32,10 @@ public final class Settings {
     public static boolean disguise = true;
     /** a giant Wendigo breaks through the trees in its way (only where mobGriefing is on) */
     public static boolean treeBreak = true;
+    /** it leaves signs: hoof prints in the snow, claw marks on the trees, carcasses hung in the branches */
+    public static boolean signs = true;
+    /** it comes to your shelter when your fire is out: at the door, on the roof, at the window */
+    public static boolean raids = true;
     /** its bite: 1.0 is the default */
     public static double damage = 1.0;
 
@@ -53,6 +57,8 @@ public final class Settings {
             omens = Boolean.parseBoolean(p.getProperty("omens", "" + omens));
             disguise = Boolean.parseBoolean(p.getProperty("disguise", "" + disguise));
             treeBreak = Boolean.parseBoolean(p.getProperty("treeBreak", "" + treeBreak));
+            signs = Boolean.parseBoolean(p.getProperty("signs", "" + signs));
+            raids = Boolean.parseBoolean(p.getProperty("raids", "" + raids));
             save();
         } catch (Exception e) {
             WendigoMod.LOG.warn("wendigo.properties: {}", e.toString());
@@ -73,6 +79,8 @@ public final class Settings {
         p.setProperty("omens", "" + omens);
         p.setProperty("disguise", "" + disguise);
         p.setProperty("treeBreak", "" + treeBreak);
+        p.setProperty("signs", "" + signs);
+        p.setProperty("raids", "" + raids);
         try {
             Files.createDirectories(file().getParent());
             try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "Wendigo settings (also: /wendigo set <name> <value>)"); }
@@ -96,6 +104,8 @@ public final class Settings {
                 case "omens" -> omens = Boolean.parseBoolean(v);
                 case "disguise" -> disguise = Boolean.parseBoolean(v);
                 case "treeBreak" -> treeBreak = Boolean.parseBoolean(v);
+                case "signs" -> signs = Boolean.parseBoolean(v);
+                case "raids" -> raids = Boolean.parseBoolean(v);
                 case "damage" -> damage = Math.max(0.1, Math.min(5, Double.parseDouble(v)));
                 default -> { return false; }
             }
@@ -108,7 +118,7 @@ public final class Settings {
 
     public static String describe() {
         return "spawnRate=" + spawnRate + " voiceMimic=" + voiceMimic + " chatMimic=" + chatMimic + " realVoice=" + realVoice + " douse=" + douse
-                + " anyBiome=" + anyBiome + " daytime=" + daytime + " kidnap=" + kidnap + " omens=" + omens + " disguise=" + disguise + " treeBreak=" + treeBreak + " damage=" + damage;
+                + " anyBiome=" + anyBiome + " daytime=" + daytime + " kidnap=" + kidnap + " omens=" + omens + " disguise=" + disguise + " treeBreak=" + treeBreak + " signs=" + signs + " raids=" + raids + " damage=" + damage;
     }
 
     private Settings() {}

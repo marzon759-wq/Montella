@@ -1,0 +1,42 @@
+{
+ "variants": {
+  "facing=north": [
+   {
+    "model": "wendigo:block/claw_marks_0"
+   },
+   {
+    "model": "wendigo:block/claw_marks_1"
+   }
+  ],
+  "facing=east": [
+   {
+    "model": "wendigo:block/claw_marks_0",
+    "y": 90
+   },
+   {
+    "model": "wendigo:block/claw_marks_1",
+    "y": 90
+   }
+  ],
+  "facing=south": [
+   {
+    "model": "wendigo:block/claw_marks_0",
+    "y": 180
+   },
+   {
+    "model": "wendigo:block/claw_marks_1",
+    "y": 180
+   }
+  ],
+  "facing=west": [
+   {
+    "model": "wendigo:block/claw_marks_0",
+    "y": 270
+   },
+   {
+    "model": "wendigo:block/claw_marks_1",
+    "y": 270
+   }
+  ]
+ }
+}

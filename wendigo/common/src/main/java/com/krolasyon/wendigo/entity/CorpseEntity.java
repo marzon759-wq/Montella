@@ -66,6 +66,31 @@ public class CorpseEntity extends CorpseBase {
         return c;
     }
 
+    /**
+     * Hung up in a tree by the hind legs, from a strip of its own gut: `len` blocks of it down from the branch, the
+     * body below that. Blood drips into the snow underneath.
+     */
+    public static CorpseEntity hung(ServerLevel l, net.minecraft.core.BlockPos branch, int len, String kind, float eaten, float yaw) {
+        CorpseEntity c = ModEntities.CORPSE.get().create(l);
+        if (c == null) return null;
+        c.moveTo(branch.getX() + 0.5, branch.getY() - len, branch.getZ() + 0.5, yaw, 0);
+        c.setKind(kind);
+        c.setEaten(eaten);
+        c.setHang(len);
+        c.tasted = true;
+        l.addFreshEntity(c);
+        var g = com.krolasyon.wendigo.game.Senses.ground(l, c.getX(), c.getZ());
+        Gore.splatter(l, Vec3.atBottomCenterOf(g), 4, 0.7);
+        return c;
+    }
+
+    /** what it hangs from is still there */
+    boolean held() {
+        var b = net.minecraft.core.BlockPos.containing(getX(), getY() + getHang() + 0.05, getZ());
+        var s = level().getBlockState(b);
+        return s.isSolid() || s.is(net.minecraft.tags.BlockTags.LEAVES);
+    }
+
     public boolean isPerson() { return "player".equals(getKind()); }
 
     public String ownerName() {
@@ -85,7 +110,11 @@ public class CorpseEntity extends CorpseBase {
     public void tick() {
         super.tick();
         if (carried > 0) carried--;
-        else {
+        else if (getHang() > 0) {
+            setDeltaMovement(Vec3.ZERO);
+            // the branch is gone: it drops
+            if (!level().isClientSide && tickCount % 20 == 0 && !held()) setHang(0);
+        } else {
             Vec3 v = getDeltaMovement();
             if (!onGround()) v = v.add(0, -0.06, 0);
             move(MoverType.SELF, v);
@@ -104,6 +133,10 @@ public class CorpseEntity extends CorpseBase {
                     l.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()),
                             at.x, at.y, at.z, random.nextGaussian() * 0.1, 0.2, random.nextGaussian() * 0.1);
             }
+            // hanging: it drips
+            if (getHang() > 0 && getEaten() < 1f && random.nextInt(6) == 0)
+                l.addParticle(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.REDSTONE_BLOCK.defaultBlockState()),
+                        getX() + random.nextGaussian() * 0.12, getY() - 1.3 - random.nextFloat() * 0.2, getZ() + random.nextGaussian() * 0.12, 0, 0, 0);
             return;
         }
         age++;
@@ -142,6 +175,7 @@ public class CorpseEntity extends CorpseBase {
         age = t.getInt("Age");
         done = t.getBoolean("Done");
         tasted = t.getBoolean("Tasted");
+        setHang(t.getInt("Hang"));
     }
 
     @Override
@@ -152,5 +186,6 @@ public class CorpseEntity extends CorpseBase {
         t.putInt("Age", age);
         t.putBoolean("Done", done);
         t.putBoolean("Tasted", tasted);
+        t.putInt("Hang", getHang());
     }
 }

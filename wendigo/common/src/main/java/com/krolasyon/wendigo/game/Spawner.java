@@ -101,6 +101,19 @@ public final class Spawner {
             if (!l.getBlockState(g.below()).isSolid() || Math.abs(g.getY() - p.getY()) > 8 || Senses.light(l, g) > 7) continue;
             Vec3 at = Vec3.atBottomCenterOf(g);
             String kind = CARCASS[l.random.nextInt(CARCASS.length)];
+            // some nights it is not lying on the ground: it is hung up in the trees
+            if (Settings.signs && !kind.equals("minecraft:villager") && (force ? hangNext : l.random.nextInt(3) == 0)) {
+                BlockPos branch = branch(l, g, 5);
+                if (branch != null) {
+                    int len = Math.min(3, branch.getY() - Senses.ground(l, branch.getX() + 0.5, branch.getZ() + 0.5).getY() - 3);
+                    if (com.krolasyon.wendigo.entity.CorpseEntity.hung(l, branch, len, kind, 0.3f + l.random.nextFloat() * 0.3f, l.random.nextFloat() * 360) == null) return false;
+                    if (l.random.nextInt(2) == 0)
+                        l.playSound(null, at.x, at.y + 3, at.z, net.minecraft.sounds.SoundEvents.WOOD_STEP, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 0.5f);
+                    OMEN.put(p.getUUID(), l.getGameTime() + 20L * 60 * 6);
+                    hangNext = false;
+                    return true;
+                }
+            }
             var c = com.krolasyon.wendigo.entity.CorpseEntity.left(l, at, kind, 0.5f + l.random.nextFloat() * 0.45f, l.random.nextFloat() * 360);
             if (c == null) return false;
             double b = l.random.nextDouble() * Math.PI * 2;
@@ -111,6 +124,34 @@ public final class Spawner {
             return true;
         }
         return false;
+    }
+
+    /** (testing) the next forced omen is hung in a tree */
+    public static boolean hangNext;
+
+    /**
+     * A branch to hang something from near c: the underside of leaves or a log with open air under it, four to six
+     * blocks above the snow, close to a trunk; nearest first. Null if there are no trees.
+     */
+    public static BlockPos branch(ServerLevel l, BlockPos c, int r) {
+        BlockPos best = null;
+        double bd = 1e9;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            BlockPos g = Senses.ground(l, c.getX() + x + 0.5, c.getZ() + z + 0.5);
+            if (!l.getBlockState(g.below()).isSolid() || Math.abs(g.getY() - c.getY()) > 4) continue;
+            for (int y = 1; y <= 6; y++) {
+                BlockPos q = g.above(y);
+                var s = l.getBlockState(q);
+                if (s.isAir()) continue;
+                if (y >= 4 && (s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.tags.BlockTags.LOGS))
+                        && Senses.trunkNear(l, g, 2) != null) {
+                    double d = x * x + z * z;
+                    if (d < bd) { bd = d; best = q; }
+                }
+                break;
+            }
+        }
+        return best;
     }
 
     public static void forget() { QUIET.clear(); EXPOSED.clear(); OMEN.clear(); }

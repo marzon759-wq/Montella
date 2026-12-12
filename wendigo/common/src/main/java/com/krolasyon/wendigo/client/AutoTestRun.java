@@ -268,6 +268,146 @@ final class AutoTestRun {
         cue(20, () -> Minecraft.getInstance().stop());
     }
 
+    static String fmt(String f, Object... a) { return String.format(java.util.Locale.ROOT, f, a); }
+
+    /** a spruce made of blocks at origin+(x, z): trunk h high, leaves from 3 up */
+    static void tree(int x, int z, int h) {
+        int bx = (int) Math.floor(O[0]) + x, by = (int) O[1], bz = (int) Math.floor(O[2]) + z;
+        cmd(fmt("fill %d %d %d %d %d %d minecraft:spruce_leaves keep", bx - 2, by + 4, bz - 2, bx + 2, by + 6, bz + 2));
+        cmd(fmt("fill %d %d %d %d %d %d minecraft:spruce_leaves keep", bx - 1, by + 7, bz - 1, bx + 1, by + h, bz + 1));
+        cmd(fmt("fill %d %d %d %d %d %d minecraft:spruce_log replace", bx, by, bz, bx, by + h - 1, bz));
+    }
+
+    static void wendigos(String what) {
+        server(p -> {
+            for (var w : p.serverLevel().getEntitiesOfClass(com.krolasyon.wendigo.entity.WendigoEntity.class, p.getBoundingBox().inflate(64)))
+                WendigoMod.LOG.info("[RAID] {}: state={} pos={} dist={} anim={} ground={} nav={} path={} dm={}", what, w.state(), w.position(), String.format("%.1f", w.distanceTo(p)),
+                        w.loopAnim(), w.onGround(), w.getNavigation().isInProgress(), w.getNavigation().getPath() == null ? "-" : w.getNavigation().getPath().getTarget() + " reach=" + w.getNavigation().getPath().canReach(),
+                        w.getDeltaMovement());
+        });
+    }
+
+    static void count(String what) {
+        server(p -> {
+            int tracks = 0, bloody = 0, claws = 0;
+            var l = p.serverLevel();
+            for (int x = -10; x <= 10; x++) for (int y = -1; y <= 6; y++) for (int z = -7; z <= 17; z++) {
+                var st = l.getBlockState(net.minecraft.core.BlockPos.containing(O[0] + x, O[1] + y, O[2] + z));
+                if (st.is(com.krolasyon.wendigo.registry.ModBlocks.TRACK.get())) { tracks++; if (st.getValue(com.krolasyon.wendigo.block.TrackBlock.BLOODY)) bloody++; }
+                if (st.is(com.krolasyon.wendigo.registry.ModBlocks.CLAW_MARKS.get())) claws++;
+            }
+            WendigoMod.LOG.info("[SIGNS] {}: tracks={} bloody={} claws={}", what, tracks, bloody, claws);
+        });
+    }
+
+    /** the signs it leaves, and the camp: the fire put out, then the door, the window, the roof */
+    static void raid() {
+        stage();
+        cue(10, () -> { cmd("wendigo set daytime true"); cmd("wendigo forget"); cmd("wendigo set omens false"); cmd("gamerule randomTickSpeed 0"); });
+        // prints: it runs a cow down across the clearing, eats, and walks off with blood on it
+        cue(10, () -> { cmd(fmt("summon cow %.1f %.1f %.1f", O[0] - 7, O[1], O[2] - 4)); cmd(fmt("summon wendigo:wendigo %.1f %.1f %.1f", O[0] + 7, O[1], O[2] + 15)); });
+        cue(20, () -> cmd("wendigo hunt"));
+        cue(160, () -> { count("hunted"); wendigos("feeding"); });
+        // with blood on it, after another
+        cue(120, () -> { cmd("kill @e[type=wendigo:corpse]"); cmd(fmt("summon sheep %.1f %.1f %.1f", O[0] + 7, O[1], O[2] + 14)); });
+        cue(10, () -> cmd("wendigo hunt"));
+        cue(160, () -> { count("walked off"); cmd("wendigo remove"); cmd("kill @e[type=item]"); cam(0, 16, 4, 0, 0, 5.5); });
+        cue(40, () -> shot("r_tracks"));
+        cue(5, () -> cam(-2, 3.2, -4, 0, 0, 4));
+        cue(30, () -> shot("r_tracks2"));
+        // claw marks on a tree
+        cue(5, () -> {
+            tree(-6, 2, 9);
+            cmd(fmt("summon wendigo:wendigo %.1f %.1f %.1f {NoAI:1b}", O[0] - 4.5, O[1], O[2] + 2.5));
+        });
+        cue(20, () -> server(p -> {
+            for (var w : p.serverLevel().getEntitiesOfClass(com.krolasyon.wendigo.entity.WendigoEntity.class, p.getBoundingBox().inflate(64)))
+                WendigoMod.LOG.info("[SIGNS] scratched: {}", w.scratch(p.serverLevel(), p));
+        }));
+        cue(10, () -> { count("scratched"); cmd("wendigo remove"); cam(-2.5, 2.6, 4.5, -6, 2.6, 2); });
+        cue(30, () -> shot("r_claws"));
+        // a carcass hung in the trees
+        cue(5, () -> {
+            tree(-6, 9, 9);
+            tree(-2, 14, 10);
+            cam(-4, 1.62, -1, -4, 1.62, 12);
+        });
+        cue(20, () -> { com.krolasyon.wendigo.game.Spawner.hangNext = true; cmd("wendigo omen"); });
+        cue(20, () -> server(p -> {
+            for (var c : p.serverLevel().getEntitiesOfClass(com.krolasyon.wendigo.entity.CorpseEntity.class, p.getBoundingBox().inflate(64)))
+                WendigoMod.LOG.info("[SIGNS] carcass {} at {} hang={}", c.getKind(), c.position(), c.getHang());
+        }));
+        cue(10, () -> frameCorpse(5, 60));
+        cue(40, () -> shot("r_hung"));
+        cue(5, () -> frameCorpse(9, 50));
+        cue(30, () -> shot("r_hung2"));
+        // the cabin: planks, a door to the north, a window to the west, snow on the roof; a campfire by the east wall
+        cue(5, () -> {
+            cabin();
+            // inside, by the window, the fire at your back through the wall
+            cam(1, 1.62, 7, -3, 1.8, 7);
+            cmd(fmt("summon wendigo:wendigo %.1f %.1f %.1f", O[0] + 8, O[1], O[2] - 3));
+        });
+        campTail();
+    }
+
+    static void cabin() {
+            cmd("kill @e[type=wendigo:corpse]");
+            int bx = (int) Math.floor(O[0]), by = (int) O[1], bz = (int) Math.floor(O[2]);
+            cmd(fmt("fill %d %d %d %d %d %d air", bx - 10, by, bz - 6, bx + 9, by + 14, bz + 16));
+            cmd(fmt("fill %d %d %d %d %d %d snow", bx - 10, by, bz - 6, bx + 9, by, bz + 16));
+            cmd(fmt("fill %d %d %d %d %d %d spruce_planks", bx - 3, by, bz + 4, bx + 3, by + 2, bz + 10));
+            cmd(fmt("fill %d %d %d %d %d %d air", bx - 2, by, bz + 5, bx + 2, by + 2, bz + 9));
+            cmd(fmt("fill %d %d %d %d %d %d spruce_planks", bx - 4, by + 3, bz + 3, bx + 4, by + 3, bz + 11));
+            cmd(fmt("fill %d %d %d %d %d %d snow", bx - 4, by + 4, bz + 3, bx + 4, by + 4, bz + 11));
+            cmd(fmt("setblock %d %d %d spruce_door[facing=south,half=lower]", bx, by, bz + 4));
+            cmd(fmt("setblock %d %d %d spruce_door[facing=south,half=upper]", bx, by + 1, bz + 4));
+            cmd(fmt("fill %d %d %d %d %d %d glass_pane[north=true,south=true]", bx - 3, by + 1, bz + 7, bx - 3, by + 2, bz + 7));
+            cmd(fmt("setblock %d %d %d campfire[lit=true]", bx + 5, by, bz + 7));
+            tree(-8, 0, 9);
+            tree(7, 14, 9);
+            tree(-7, 15, 10);
+    }
+
+    static void campTail() {
+        for (int i = 0; i < 10; i++) cue(40, () -> wendigos("camp"));
+        cue(5, () -> server(p -> WendigoMod.LOG.info("[RAID] campfire lit={}", p.serverLevel().getBlockState(net.minecraft.core.BlockPos.containing(O[0] + 5, O[1], O[2] + 7)).getValue(net.minecraft.world.level.block.CampfireBlock.LIT))));
+        for (int i = 0; i < 6; i++) cue(40, () -> wendigos("after fire"));
+        // a face at the window
+        cue(5, () -> { cmd("wendigo raid window"); cam(-0.5, 1.62, 7, 1, 1.62, 7); });
+        for (int i = 0; i < 16; i++) { int n = i; cue(12, () -> { wendigos("window"); if (n == 6) cam(1.5, 1.62, 7, -3, 1.9, 7); if (n >= 7) shot("r_window" + n); }); }
+        // on the roof, right over you
+        cue(40, () -> { cmd("wendigo raid roof"); cam(0, 1.62, 7, 0.3, 3, 7.6); });
+        for (int i = 0; i < 4; i++) { int n = i; cue(30, () -> { wendigos("roof"); shot("r_roof" + n); }); }
+        cue(5, () -> cam(6, 2.5, -2, 0, 4.5, 7));
+        cue(6, () -> shot("r_roof_out"));
+        cue(30, () -> { wendigos("roof seen"); shot("r_roof_out2"); });
+        // and the door
+        cue(60, () -> { cam(0, 1.62, 8, 0, 1.6, 4); cmd("wendigo raid door"); });
+        for (int i = 0; i < 10; i++) cue(40, () -> wendigos("door"));
+        cue(5, () -> { count("door"); cmd("wendigo remove"); cam(-2, 2.0, -1.5, 0, 1.2, 4); });
+        cue(30, () -> shot("r_door"));
+        cue(20, () -> { cam(-6, 2.2, 1, 0, 2, 7); });
+        cue(30, () -> shot("r_cabin"));
+        cue(20, () -> Minecraft.getInstance().stop());
+    }
+
+    /** only the roof and the window, quickly */
+    static void roofOnly() {
+        stage();
+        cue(10, () -> { cmd("wendigo set daytime true"); cmd("wendigo forget"); cmd("wendigo set omens false"); cabin(); cam(1, 1.62, 7, -3, 1.8, 7); });
+        cue(10, () -> { cmd(fmt("summon wendigo:wendigo %.1f %.1f %.1f", O[0] + 8, O[1], O[2] - 3));
+            cmd(fmt("setblock %d %d %d campfire[lit=false]", (int) Math.floor(O[0]) + 5, (int) O[1], (int) Math.floor(O[2]) + 7)); });
+        cue(20, () -> { cmd("wendigo raid roof"); cam(0, 1.62, 7, 0.3, 3, 7.6); });
+        for (int i = 0; i < 8; i++) { int n = i; cue(20, () -> { wendigos("roof"); if (n % 2 == 1) shot("q_roof" + n); }); }
+        cue(5, () -> cam(6, 2.5, -2, 0, 4.5, 7));
+        for (int i = 0; i < 4; i++) { int n = i; cue(10, () -> { wendigos("roof seen"); shot("q_roof_out" + n); }); }
+        cue(60, () -> { wendigos("after leap"); cam(1.5, 1.62, 7, -3, 1.9, 7); });
+        cue(10, () -> cmd("wendigo raid window"));
+        for (int i = 0; i < 8; i++) { int n = i; cue(25, () -> { wendigos("window"); if (n >= 3) shot("q_window" + n); }); }
+        cue(20, () -> Minecraft.getInstance().stop());
+    }
+
     static void body(float k) { cam(-6.5 * k, 2.0 * k, 8 - 3.2 * k, 0, 2.0 * k, 8); }
     static void back(float k) { cam(3.8 * k, 3.6 * k, 8 + 4.2 * k, 0, 2.8 * k, 8); }
     static void face(float k) { cam(-2.9 * k, 3.3 * k, 8 - 0.9 * k, 0, 3.25 * k, 8); }
@@ -412,6 +552,8 @@ final class AutoTestRun {
         if (mode.equals("grow")) { grow(); return; }
         if (mode.equals("disguise")) { disguise(); return; }
         if (mode.equals("stages")) { stages(); return; }
+        if (mode.equals("raid")) { raid(); return; }
+        if (mode.equals("roof")) { roofOnly(); return; }
         // where a new world starts: the cabin in the frozen forest
         cue(140, () -> { Minecraft.getInstance().options.hideGui = true; Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); });
         cue(20, () -> shot("w_camp_door"));

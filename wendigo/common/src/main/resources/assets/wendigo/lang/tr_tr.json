@@ -5,7 +5,7 @@
   "wendigo.cmd.summoned": "Ağaçların arasında bir şey var.",
   "wendigo.cmd.removed": "%s tanesi ormana geri döndü.",
   "wendigo.cmd.nospot": "Buradan gelebileceği bir yer yok.",
-  "wendigo.cmd.bad": "Bilinmeyen ayar ya da geçersiz değer. Ayarlar: spawnRate (0-3), voiceMimic, chatMimic, realVoice, douse, anyBiome, daytime, kidnap, omens, disguise, treeBreak (true/false), damage (0.1-5)",
+  "wendigo.cmd.bad": "Bilinmeyen ayar ya da geçersiz değer. Ayarlar: spawnRate (0-3), voiceMimic, chatMimic, realVoice, douse, anyBiome, daytime, kidnap, omens, disguise, treeBreak, signs, raids (true/false), damage (0.1-5)",
   "wendigo.say.help": "Yardım et bana!",
   "wendigo.say.over_here": "Buradayım!",
   "wendigo.say.come_here": "Buraya gel... çabuk.",
@@ -50,6 +50,9 @@
   "subtitles.wendigo.tear": "Et parçalanıyor",
   "block.wendigo.blood": "Kan",
   "block.wendigo.bloody_snow": "Kanlı Kar",
+  "block.wendigo.track": "Toynak İzi",
+  "block.wendigo.claw_marks": "Pençe İzleri",
+  "block.wendigo.sinew": "Bağırsak",
   "entity.wendigo.corpse": "Kalıntılar",
   "wendigo.stage.fed": "Ormanın bir yerinde bir şey karnını doyurdu.",
   "wendigo.stage.giant": "Uzaklarda bir şey kükrüyor. Artık eski boyunda değil."

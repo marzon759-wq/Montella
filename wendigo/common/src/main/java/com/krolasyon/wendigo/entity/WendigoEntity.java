@@ -8,6 +8,7 @@ import com.krolasyon.wendigo.game.Settings;
 import com.krolasyon.wendigo.registry.ModItems;
 import com.krolasyon.wendigo.registry.ModSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -55,12 +56,12 @@ import net.minecraft.network.chat.Component;
  */
 public class WendigoEntity extends CreatureBase {
     public static final int ROAM = 0, STALK = 1, HIDE = 2, STARE = 3, MIMIC = 4, CIRCLE = 5, CHASE = 6, FLEE = 7, CROUCH = 8,
-            FEED = 9, KNOCK = 10, BECKON = 11, EMERGE = 12, HUNT = 13, CARRY = 14, DISGUISE = 15, TEAR = 16;
+            FEED = 9, KNOCK = 10, BECKON = 11, EMERGE = 12, HUNT = 13, CARRY = 14, DISGUISE = 15, TEAR = 16, ROOF = 17, PEEK = 18;
     /** how long its borrowed shape takes to come apart, and when it bursts */
     public static final int TEAR_TICKS = 40, TEAR_BURST = 22;
     /** how long it watches someone before it will ever go for them (unless they hurt it) */
     static final int PATIENCE = 20 * 180;
-    public static final int SCREAMING = 0x100;
+    public static final int SCREAMING = 0x100, CAUGHT = 0x200;
     static final boolean DEBUG = System.getProperty("wendigo.test") != null;
 
     private static final String[] ACTIONS = {"scream", "roar", "swipe_l", "swipe_r", "lunge", "grab", "head_snap", "head_turn",
@@ -130,7 +131,9 @@ public class WendigoEntity extends CreatureBase {
 
     void state(int s) {
         if (state() != s) stateTicks = 0;
-        setState((getState() & ~0xFF) | s);
+        int keep = getState() & ~0xFF;
+        if (s != ROOF) keep &= ~CAUGHT;
+        setState(keep | s);
     }
 
     void flag(int f, boolean on) { setState(on ? getState() | f : getState() & ~f); }
@@ -156,6 +159,8 @@ public class WendigoEntity extends CreatureBase {
             case HUNT -> moving ? fast : "crouch";
             case CARRY -> moving ? "carry" : "stare";
             case KNOCK -> moving ? "walk" : "stare";
+            case ROOF -> (getState() & CAUGHT) != 0 ? "stare" : moving ? "stalk" : "crouch";
+            case PEEK -> moving ? "stalk" : "peek";
             case EMERGE -> "crouch";
             case TEAR -> "stare";
             default -> moving ? "walk" : switch ((int) ((tickCount / 160 + getId()) % 3)) {
@@ -179,6 +184,7 @@ public class WendigoEntity extends CreatureBase {
         if (tickCount % 100 == 1) grow(false);
         if (isNoAi()) return;
         giantTick((ServerLevel) level());
+        prints((ServerLevel) level());
         brain((ServerLevel) level());
         if (DEBUG && tickCount % 20 == 0) {
             ServerPlayer p = target((ServerLevel) level());
@@ -214,7 +220,8 @@ public class WendigoEntity extends CreatureBase {
     void brain(ServerLevel l) {
         stateTicks++;
         if (busy > 0) busy--;
-        mimicCd--; screamCd--; attackCd--; douseCd--; knockCd--; ambientCd--; actCd--; guiseCd--;
+        mimicCd--; screamCd--; attackCd--; douseCd--; knockCd--; ambientCd--; actCd--; guiseCd--; clawCd--;
+        if (bloodyT > 0) bloodyT--;
         if (lureT > 0) lureT--;
         if (state() == TEAR) { tearTick(l); return; }
         if (state() == DISGUISE || isDisguised()) { disguiseTick(l); return; }
@@ -299,12 +306,12 @@ public class WendigoEntity extends CreatureBase {
         if (busy > 0) { getNavigation().stop(); return; }
 
         // out of sight and far off, it may come back to them as someone it has eaten
-        if (guiseCd <= 0 && state() != CHASE && state() != FLEE && state() != KNOCK && !seen && d > 22 && d < 80
+        if (guiseCd <= 0 && state() != CHASE && state() != FLEE && !raiding() && !seen && d > 22 && d < 80
                 && random.nextInt(240) == 0 && tryDisguise(l, p)) return;
 
         // still getting to know them: now and then, while they are far off and not looking, it goes and kills something
         // else out in the fog instead; they hear it
-        if (state() != CHASE && state() != FLEE && state() != KNOCK && huntCd <= 0 && !seen && d > 24
+        if (state() != CHASE && state() != FLEE && !raiding() && huntCd <= 0 && !seen && d > 24
                 && (acquainted < PATIENCE || aggression < 0.5f) && random.nextInt(200) == 0 && startHunt(l, 36)) return;
 
         boolean patient = !provoked && acquainted < PATIENCE && aggression < 1.4f;
@@ -312,6 +319,8 @@ public class WendigoEntity extends CreatureBase {
             case CHASE -> chase(l, p, d, fire, torch, alone);
             case FLEE -> flee(l, p, d);
             case KNOCK -> knock(l, p, d);
+            case ROOF -> roof(l, p, d, seen);
+            case PEEK -> peek(l, p, d);
             default -> stalk(l, p, d, seen, fire, torch, alone, dark, patient);
         }
         lastD = d;
@@ -370,10 +379,9 @@ public class WendigoEntity extends CreatureBase {
         if (!patient && d < 6 + aggression * 4 && aggression > 0.75f && !fire && !torch && (alone || aggression > 1.1f) && dark) { startChase(p, false); return; }
         if (!patient && aggression >= 1.0f && !fire && !torch && alone && d < 40 && screamCd <= 0) { startChase(p, true); return; }
 
-        // shut in: it goes to the door
-        if (Senses.indoors(l, p.blockPosition()) && knockCd <= 0 && d < 48) {
-            door = findDoor(l, p.blockPosition());
-            if (door != null) { state(KNOCK); knocks = 0; return; }
+        // shut in, and no fire with them: it comes to the shelter - the door, the roof, a window
+        if (Settings.raids && Senses.indoors(l, p.blockPosition()) && !fire && knockCd <= 0 && d < 48 && unseenTicks > 20) {
+            if (raid(l, p)) return;
             knockCd = 600;
         }
 
@@ -382,7 +390,7 @@ public class WendigoEntity extends CreatureBase {
         if (fire || bright || !alone) {
             state(CIRCLE);
             circle(l, p, 22 + wariness * 3);
-            if (Settings.douse && douseCd <= 0 && douse(l)) douseCd = 300 + random.nextInt(300);
+            if (Settings.douse && douseCd <= 0 && (snuff(l, p) || douse(l))) douseCd = 300 + random.nextInt(300);
             if (mimicCd <= 0 && d > 16 && d < 56) mimic(l, p, d, 400);
             return;
         }
@@ -408,6 +416,8 @@ public class WendigoEntity extends CreatureBase {
         } else {
             getNavigation().stop();
             state(random.nextInt(3) == 0 ? HIDE : CROUCH);
+            // waiting behind a tree, out of sight: it marks it
+            if (clawCd <= 0 && unseenTicks > 60 && d > 12) clawCd = scratch(l, p) ? 20 * 50 + random.nextInt(20 * 60) : 100;
         }
     }
 
@@ -490,10 +500,379 @@ public class WendigoEntity extends CreatureBase {
             l.playSound(null, door, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.55f, 1.6f);
             act(knocks % 2 == 0 ? "swipe_r" : "swipe_l", 6);
         }
+        // and drags its claws down the wall by the door
+        if (t == 110 && knocks > 0) clawDoor(l, Direction.getNearest(out.x, 0, out.z));
         if (t == 60 && Settings.voiceMimic) {
             knocks++;
             Mimicry.call(this, p, learned);
         }
+    }
+
+    // ------------------------------------------------------------------ signs it leaves
+    private int clawCd = 20 * 30, bloodyT;
+    private double strideAcc;
+    private boolean strideLeft;
+    private Vec3 lastFoot;
+
+    /** a hoof print in the snow at every stride, left and right in turn; red while it has blood on it */
+    void prints(ServerLevel l) {
+        if (!Settings.signs || !onGround() || getVehicle() != null || isInWater()) { lastFoot = null; return; }
+        Vec3 now = position();
+        if (lastFoot == null) { lastFoot = now; return; }
+        double dx = now.x - lastFoot.x, dz = now.z - lastFoot.z;
+        double moved = Math.sqrt(dx * dx + dz * dz);
+        if (moved > 3) { lastFoot = now; strideAcc = 0; return; }       // it did not walk there
+        if (moved < 1e-3) return;
+        lastFoot = now;
+        strideAcc += moved;
+        float k = sizeScale();
+        if (strideAcc < 1.05 * k) return;
+        strideAcc = 0;
+        strideLeft = !strideLeft;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        Vec3 side = Vec3.directionFromRotation(0, yaw + (strideLeft ? -90 : 90)).scale(0.32 * k);
+        BlockPos at = BlockPos.containing(getX() + side.x, getY() + 0.05, getZ() + side.z);
+        BlockState s = l.getBlockState(at);
+        BlockState below = l.getBlockState(at.below());
+        boolean snowy = (s.is(Blocks.SNOW) && s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) <= 2)
+                || s.is(com.krolasyon.wendigo.registry.ModBlocks.TRACK.get())
+                || (s.isAir() && (below.is(Blocks.SNOW_BLOCK) || (below.is(Blocks.SNOW) && below.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) == 8)));
+        if (!snowy) return;
+        BlockState t = com.krolasyon.wendigo.registry.ModBlocks.TRACK.get().defaultBlockState()
+                .setValue(com.krolasyon.wendigo.block.TrackBlock.FACING, Direction.fromYRot(yaw))
+                .setValue(com.krolasyon.wendigo.block.TrackBlock.LEFT, strideLeft)
+                .setValue(com.krolasyon.wendigo.block.TrackBlock.BLOODY, bloodyT > 0 || state() == CARRY);
+        if (t.canSurvive(l, at)) l.setBlock(at, t, 2);
+    }
+
+    static boolean woody(BlockState s) { return s.is(BlockTags.LOGS) || s.is(BlockTags.PLANKS); }
+
+    /** cut claw marks into the face `face` of the block at `on`; false if there is no room for them */
+    boolean claw(ServerLevel l, BlockPos on, Direction face) {
+        if (!woody(l.getBlockState(on))) return false;
+        BlockPos at = on.relative(face);
+        if (!l.getBlockState(at).isAir()) return false;
+        BlockState c = com.krolasyon.wendigo.registry.ModBlocks.CLAW_MARKS.get().defaultBlockState().setValue(com.krolasyon.wendigo.block.ClawBlock.FACING, face);
+        if (!c.canSurvive(l, at)) return false;
+        l.setBlock(at, c, 3);
+        return true;
+    }
+
+    /** out of sight, waiting by a tree: it rakes the bark, higher than anything else could reach */
+    public boolean scratch(ServerLevel l, ServerPlayer p) {
+        if (!Settings.signs || isDisguised()) return false;
+        BlockPos me = blockPosition();
+        float k = sizeScale();
+        int lo = Math.round(1.6f * k), hi = Math.round(3.2f * k);
+        List<BlockPos> logs = new ArrayList<>();
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            BlockPos q = me.offset(x, lo, z);
+            if (l.getBlockState(q).is(BlockTags.LOGS)) logs.add(q);
+        }
+        logs.sort(Comparator.comparingDouble(q -> q.distToCenterSqr(getX(), q.getY() + 0.5, getZ())));
+        for (BlockPos log : logs) {
+            Direction face = Direction.getNearest(getX() - (log.getX() + 0.5), 0, getZ() - (log.getZ() + 0.5));
+            int made = 0;
+            for (int y = 0; y <= hi - lo; y++) if (claw(l, log.above(y), face)) made++;
+            if (made == 0) continue;
+            getLookControl().setLookAt(log.getX() + 0.5, log.getY() + 1, log.getZ() + 0.5);
+            act(random.nextBoolean() ? "swipe_r" : "swipe_l", 10);
+            BlockPos snd = log.above((hi - lo) / 2);
+            l.playSound(null, snd, SoundEvents.AXE_STRIP, SoundSource.HOSTILE, 1.1f, 0.55f + random.nextFloat() * 0.1f);
+            l.playSound(null, snd, SoundEvents.AXE_STRIP, SoundSource.HOSTILE, 0.8f, 0.45f);
+            if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[SIGNS] claw marks on {} facing {} x{}", log, face, made);
+            return true;
+        }
+        return false;
+    }
+
+    /** the wall beside the door, raked from outside */
+    void clawDoor(ServerLevel l, Direction out) {
+        if (!Settings.signs || door == null) return;
+        for (Direction side : new Direction[]{out.getClockWise(), out.getCounterClockWise()})
+            for (int y = 1; y >= 0; y--) {
+                BlockPos wall = door.relative(side).above(y);
+                if (claw(l, wall, out)) {
+                    if (y == 1) claw(l, wall.above(), out);
+                    l.playSound(null, wall, SoundEvents.AXE_STRIP, SoundSource.HOSTILE, 1.2f, 0.5f);
+                    act("swipe_l", 10);
+                    return;
+                }
+            }
+    }
+
+    // ------------------------------------------------------------------ the camp: fire out, then it comes
+    /**
+     * The campfire they sit by goes out: a gust from nowhere, while they are not looking at it. Only while it is out
+     * of sight itself.
+     */
+    boolean snuff(ServerLevel l, ServerPlayer p) {
+        if (unseenTicks < 40) return false;
+        BlockPos c = p.blockPosition();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int y = -2; y <= 2; y++) for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
+            m.set(c.getX() + x, c.getY() + y, c.getZ() + z);
+            BlockState s = l.getBlockState(m);
+            if (!(s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE)) || !s.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) continue;
+            Vec3 fire = Vec3.atCenterOf(m);
+            // they are watching it: not now
+            for (ServerPlayer o : Senses.playersNear(l, fire, 24)) if (Senses.looksAt(o, fire, 0.55)) return false;
+            l.setBlock(m, s.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false), 11);
+            l.playSound(null, m, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0f, 0.8f);
+            l.playSound(null, p.getX(), p.getY() + 1, p.getZ(), ModSounds.get("wind"), SoundSource.AMBIENT, 0.9f, 0.8f);
+            l.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, fire.x, fire.y, fire.z, 14, 0.25, 0.2, 0.25, 0.03);
+            l.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, fire.x, fire.y, fire.z, 4, 0.1, 0.1, 0.1, 0.01);
+            if (random.nextBoolean()) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("whisper"), SoundSource.HOSTILE, 1.0f, deep(0.9f));
+            if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[RAID] snuffed the campfire at {}", m);
+            return true;
+        }
+        return false;
+    }
+
+    private int lastRaid = -1, peekSeen, roofPause;
+    private BlockPos window;
+    private Vec3 peekAt;
+
+    public boolean raiding() { int s = state(); return s == KNOCK || s == ROOF || s == PEEK; }
+
+    /** they are shut in with no fire: the door, the roof over their head, or a face at the window */
+    boolean raid(ServerLevel l, ServerPlayer p) {
+        List<Integer> ways = new ArrayList<>();
+        BlockPos d = findDoor(l, p.blockPosition());
+        Vec3 roof = findRoof(l, p);
+        boolean win = findWindow(l, p);
+        if (d != null) ways.add(KNOCK);
+        if (roof != null && Senses.nobodySees(l, position(), 96) && Senses.nobodySees(l, roof, 96)) ways.add(ROOF);
+        if (win) ways.add(PEEK);
+        if (ways.size() > 1) ways.remove((Integer) lastRaid);
+        if (ways.isEmpty()) return false;
+        int w = ways.get(random.nextInt(ways.size()));
+        lastRaid = w;
+        goal = null;
+        if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[RAID] {} (door={} roof={} window={})", w == KNOCK ? "door" : w == ROOF ? "roof" : "window", d, roof, window);
+        return startRaid(l, w, d, roof);
+    }
+
+    /** (command) come to p's shelter now, the given way: door, roof or window */
+    public boolean raidNow(ServerPlayer p, String how) {
+        if (!(level() instanceof ServerLevel l) || isDisguised() || state() == TEAR || state() == CARRY) return false;
+        targetId = p.getUUID();
+        goal = null;
+        return switch (how) {
+            case "door" -> startRaid(l, KNOCK, findDoor(l, p.blockPosition()), null);
+            case "roof" -> startRaid(l, ROOF, null, findRoof(l, p));
+            case "window" -> findWindow(l, p) && startRaid(l, PEEK, null, null);
+            default -> false;
+        };
+    }
+
+    boolean startRaid(ServerLevel l, int w, BlockPos d, Vec3 roof) {
+        if (w == KNOCK && d == null || w == ROOF && roof == null) return false;
+        if (w == KNOCK) { door = d; knocks = 0; state(KNOCK); return true; }
+        if (w == ROOF) {
+            // it is simply up there: nobody saw it climb
+            moveTo(roof.x, roof.y, roof.z, getYRot(), 0);
+            getNavigation().stop();
+            roofPause = 30;
+            state(ROOF);
+            l.playSound(null, roof.x, roof.y, roof.z, ModSounds.get("step"), SoundSource.HOSTILE, 2.2f, 0.5f);
+            thump(l, blockPosition().below(), 2.0f);
+            return true;
+        }
+        peekSeen = 0;
+        state(PEEK);
+        return true;
+    }
+
+    /** the roof over p's head: a stretch of it big enough to walk on, open sky above; null if there is none */
+    Vec3 findRoof(ServerLevel l, ServerPlayer p) {
+        BlockPos pp = p.blockPosition();
+        int top = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pp.getX(), pp.getZ());
+        if (top <= pp.getY() + 2 || top > pp.getY() + 14) return null;
+        int flat = 0;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+            if (Math.abs(l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pp.getX() + x, pp.getZ() + z) - top) <= 1) flat++;
+        if (flat < 7) return null;
+        BlockPos at = new BlockPos(pp.getX(), top, pp.getZ());
+        for (int y = 0; y < 4; y++) if (!l.getBlockState(at.above(y)).getCollisionShape(l, at.above(y)).isEmpty()) return null;
+        return Vec3.atBottomCenterOf(at);
+    }
+
+    /** dust shaken down off the ceiling under it, and the boards creak */
+    void thump(ServerLevel l, BlockPos ceiling, float vol) {
+        BlockState c = l.getBlockState(ceiling);
+        if (c.isAir()) return;
+        l.playSound(null, ceiling, c.getSoundType().getStepSound(), SoundSource.HOSTILE, vol, 0.5f + random.nextFloat() * 0.1f);
+        if (woody(c)) l.playSound(null, ceiling, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.HOSTILE, vol * 0.25f, 0.4f);
+        l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST, c),
+                ceiling.getX() + 0.5, ceiling.getY() - 0.05, ceiling.getZ() + 0.5, 6, 0.4, 0, 0.4, 0);
+    }
+
+    /** up on the roof: it walks to and fro over their head, stops, sniffs at the boards; it leaves when it likes */
+    void roof(ServerLevel l, ServerPlayer p, double d, boolean seen) {
+        if (seen) {
+            // they came out and looked up
+            getNavigation().stop();
+            if (seenTicks == 1) {
+                // caught up there: it straightens, and looks down at them
+                flag(CAUGHT, true);
+                l.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("stinger"), SoundSource.HOSTILE, 1.0f, 1f);
+            }
+            if (seenTicks == 16) act("head_snap", 10);
+            if (seenTicks > 44) { flag(CAUGHT, false); knockCd = 20 * 150; leapOff(p); startFlee(p, 90); }
+            return;
+        }
+        if (!Senses.indoors(l, p.blockPosition()) || stateTicks > 20 * 40 || Senses.fireNear(l, p.blockPosition(), 5)) { leaveRoof(l, p); return; }
+        boolean moving = getDeltaMovement().horizontalDistanceSqr() > 1e-4;
+        if (moving && tickCount % 9 == 0) thump(l, blockPosition().below(), 1.4f);
+        if (roofPause > 0) {
+            roofPause--;
+            getNavigation().stop();
+            if (roofPause == 12 && random.nextInt(3) == 0) {
+                // it scrapes at the boards, right over them
+                l.playSound(null, blockPosition().below(), SoundEvents.AXE_STRIP, SoundSource.HOSTILE, 1.0f, 0.5f);
+                act("swipe_r", 8);
+            } else if (roofPause == 12 && random.nextBoolean())
+                l.playSound(null, getX(), getY() + 1, getZ(), ModSounds.get(random.nextBoolean() ? "sniff" : "breath"), SoundSource.HOSTILE, 1.4f, deep(0.85f));
+            return;
+        }
+        if (goal == null || position().distanceTo(goal) < 0.9 || ++goalAge > 100) {
+            if (goal != null) roofPause = 20 + random.nextInt(50);
+            goal = null;
+            goalAge = 0;
+            BlockPos pp = p.blockPosition();
+            int top = blockPosition().getY();
+            for (int tries = 0; tries < 8 && goal == null; tries++) {
+                int x = pp.getX() + random.nextInt(7) - 3, z = pp.getZ() + random.nextInt(7) - 3;
+                int h = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (Math.abs(h - top) <= 1 && h > pp.getY() + 2) goal = new Vec3(x + 0.5, h, z + 0.5);
+            }
+            if (goal == null) goal = position();
+            return;
+        }
+        getNavigation().moveTo(goal.x, goal.y, goal.z, 0.7);
+    }
+
+    /** down off the roof and away: while nobody is looking it is simply gone from up there */
+    void leaveRoof(ServerLevel l, ServerPlayer p) {
+        flag(CAUGHT, false);
+        knockCd = 20 * 120;
+        goal = null;
+        Vec3 off = Senses.away(l, position(), p.position(), 22 + random.nextInt(10));
+        if (Senses.nobodySees(l, position(), 96) && Senses.nobodySees(l, off, 96)) {
+            thump(l, blockPosition().below(), 1.8f);
+            moveTo(off.x, off.y, off.z, getYRot(), 0);
+            state(STALK);
+        } else { leapOff(p); startFlee(p, 80); }
+    }
+
+    /** off the edge of the roof, away from them, in one bound */
+    void leapOff(ServerPlayer p) {
+        act("leap_back", 12);
+        Vec3 away = position().subtract(p.position()).multiply(1, 0, 1);
+        away = away.lengthSqr() < 1e-3 ? Vec3.directionFromRotation(0, getYRot()) : away.normalize();
+        setDeltaMovement(away.x * 0.9, 0.55, away.z * 0.9);
+        hurtMarked = true;
+        level().playSound(null, getX(), getY(), getZ(), ModSounds.get("step"), SoundSource.HOSTILE, 2f, 0.5f);
+    }
+
+    /** a fall does it no harm: it will drop off a roof or a ledge to get where it is going */
+    @Override public int getMaxFallDistance() { return 10; }
+
+    /**
+     * A window into the room they are in: glass with the room on one side, the night on the other, ground under it
+     * outside where something could stand, and p able to see out through it. Sets `window` and `peekAt`.
+     */
+    boolean findWindow(ServerLevel l, ServerPlayer p) {
+        BlockPos pp = p.blockPosition();
+        double bd = 1e9;
+        window = null;
+        peekAt = null;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int y = 0; y <= 3; y++) for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) {
+            m.set(pp.getX() + x, pp.getY() + y, pp.getZ() + z);
+            if (!Senses.isGlass(l.getBlockState(m))) continue;
+            BlockPos w = m.immutable();
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                BlockPos out = w.relative(dir), in = w.relative(dir.getOpposite());
+                if (in.distSqr(pp) >= out.distSqr(pp)) continue;
+                if (!l.getBlockState(out).isAir() || l.getBlockState(in).isCollisionShapeFullBlock(l, in)) continue;
+                if (!Senses.indoors(l, in)) continue;
+                if (!l.canSeeSky(out) && !l.canSeeSky(out.relative(dir, 2))) continue;
+                // ground outside, two steps back from the glass: stooped, its face comes up against it
+                BlockPos out2 = out.relative(dir);
+                if (!l.getBlockState(out2).getCollisionShape(l, out2).isEmpty()) continue;
+                BlockPos g = null;
+                for (int k = 1; k <= 5; k++) {
+                    BlockPos q = out2.below(k);
+                    BlockState qs = l.getBlockState(q);
+                    if (qs.is(Blocks.SNOW) || qs.is(com.krolasyon.wendigo.registry.ModBlocks.TRACK.get()) || qs.getBlock() instanceof com.krolasyon.wendigo.block.BloodBlock) { g = q; break; }
+                    if (!qs.getCollisionShape(l, q).isEmpty()) { g = q.above(); break; }
+                }
+                if (g == null || w.getY() - g.getY() > 2 || w.getY() - g.getY() < 1) continue;
+                boolean room = true;
+                for (int k = 0; k < 3; k++) room &= !l.getBlockState(g.above(k)).isCollisionShapeFullBlock(l, g.above(k));
+                if (!room) continue;
+                Vec3 glass = Vec3.atCenterOf(w);
+                if (!Senses.clearThroughGlass(l, p.getEyePosition(), glass)) continue;
+                double dd = w.distSqr(pp);
+                if (dd < bd) { bd = dd; window = w; peekAt = Vec3.atBottomCenterOf(g); }
+            }
+        }
+        return window != null;
+    }
+
+    /** at the window, looking in; when they see it, it holds their eye a moment, and is gone */
+    void peek(ServerLevel l, ServerPlayer p, double d) {
+        if (window == null || peekAt == null || !Senses.isGlass(l.getBlockState(window)) || !Senses.indoors(l, p.blockPosition())
+                || Senses.fireNear(l, p.blockPosition(), 5) || stateTicks > 20 * 45) {
+            knockCd = 20 * 120;
+            window = null;
+            state(STALK);
+            return;
+        }
+        double off = Math.hypot(getX() - peekAt.x, getZ() - peekAt.z);
+        if (off > 1.6 || Math.abs(getY() - peekAt.y) > 0.9) {
+            peekSeen = 0;
+            getNavigation().moveTo(peekAt.x, peekAt.y, peekAt.z, 0.8);
+            if (stateTicks > 20 * 25) stateTicks = 20 * 46;          // cannot get there
+            return;
+        }
+        // the last step up to it, then square on to the glass
+        getNavigation().stop();
+        if (off > 0.25) {
+            getMoveControl().setWantedPosition(peekAt.x, peekAt.y, peekAt.z, 0.5);
+            if (off > 0.45) return;
+        }
+        Vec3 glass = Vec3.atCenterOf(window);
+        float yaw = (float) Math.toDegrees(Math.atan2(glass.z - getZ(), glass.x - getX())) - 90f;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        getLookControl().setLookAt(p, 30, 30);
+        Vec3 face = getEyePosition();
+        if (Senses.looksAt(p, face, 0.8) || Senses.looksAt(p, Vec3.atCenterOf(window), 0.9)) {
+            if (++peekSeen == 1) {
+                l.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.get("stinger"), SoundSource.HOSTILE, 1.0f, 1f);
+                l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("breath"), SoundSource.HOSTILE, 1.2f, deep(0.8f));
+                if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[RAID] seen at the window");
+            }
+            if (peekSeen == 12 && actCd <= 0) { act(random.nextBoolean() ? "head_turn" : "twitch", 16); actCd = 40; }
+            if (peekSeen >= 50) {
+                act("leap_back", 12);
+                knockCd = 20 * 150;
+                window = null;
+                startFlee(p, 60);
+            }
+            return;
+        }
+        // they have not looked round: it taps at the glass
+        if (stateTicks % 70 == 35) {
+            l.playSound(null, window, SoundEvents.GLASS_HIT, SoundSource.HOSTILE, 1.0f, 0.6f);
+            l.playSound(null, window, SoundEvents.GLASS_HIT, SoundSource.HOSTILE, 0.8f, 0.55f);
+            act("point", 10);
+        }
+        if (stateTicks % 70 == 0 && random.nextBoolean())
+            l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("breath"), SoundSource.HOSTILE, 0.9f, deep(0.85f));
     }
 
     // ------------------------------------------------------------------ the hunt
@@ -696,6 +1075,7 @@ public class WendigoEntity extends CreatureBase {
         getNavigation().stop();
         getLookControl().setLookAt(c.getX(), c.getY(), c.getZ());
         c.setFeeding(true);
+        bloodyT = 20 * 150;
         c.setEaten(c.getEaten() + (c.isPerson() ? 1f / (20 * 32) : 1f / (20 * 18)));
         aggression = Math.max(0f, aggression - 0.0025f);
         if (feedT % 24 == 0) {
@@ -1115,6 +1495,7 @@ public class WendigoEntity extends CreatureBase {
     // ------------------------------------------------------------------ taking someone
     void kidnap(ServerLevel l, ServerPlayer p) {
         act("grab", 16);
+        bloodyT = 20 * 150;
         if (!p.startRiding(this, true)) return;
         carryId = p.getUUID();
         carryT = 0;

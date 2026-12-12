@@ -42,6 +42,50 @@ public final class Senses {
         return false;
     }
 
+    /** glass of any kind: blocks, panes, stained or tinted - a window */
+    public static boolean isGlass(BlockState s) {
+        return !s.isAir() && net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().contains("glass");
+    }
+
+    /** nothing but air and glass between a and b: what can be seen through a window */
+    public static boolean clearThroughGlass(Level l, Vec3 a, Vec3 b) {
+        double len = a.distanceTo(b);
+        int n = (int) (len * 6) + 1;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int i = 1; i < n; i++) {
+            Vec3 q = a.lerp(b, i / (double) n);
+            m.set(Mth.floor(q.x), Mth.floor(q.y), Mth.floor(q.z));
+            BlockState s = l.getBlockState(m);
+            if (s.isAir() || isGlass(s)) continue;
+            var shape = s.getCollisionShape(l, m);
+            if (shape.isEmpty()) continue;
+            for (var box : shape.toAabbs()) if (box.move(m).contains(q)) return false;
+        }
+        return true;
+    }
+
+    /** p is looking at the point `at`, through a window if need be */
+    public static boolean looksAt(Player p, Vec3 at, double cone) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 to = at.subtract(eye);
+        double d = to.length();
+        return d < 0.01 || (p.getViewVector(1f).dot(to.scale(1 / d)) > cone && clearThroughGlass(p.level(), eye, at));
+    }
+
+    /** no player within r could see the point `at` (at head height of something tall) if they looked */
+    public static boolean nobodySees(ServerLevel l, Vec3 at, double r) {
+        for (ServerPlayer o : playersNear(l, at, r)) {
+            Vec3 eye = o.getEyePosition();
+            for (double h : new double[]{0.5, 2.5}) {
+                Vec3 q = at.add(0, h, 0);
+                Vec3 to = q.subtract(eye);
+                double d = to.length();
+                if (d < 1 || (o.getViewVector(1f).dot(to.scale(1 / d)) > 0.25 && clearThroughGlass(l, eye, q))) return false;
+            }
+        }
+        return true;
+    }
+
     /** nothing solid between a and b */
     public static boolean clear(Level l, Vec3 a, Vec3 b, Entity who) {
         return l.clip(new ClipContext(a, b, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, who)).getType() == HitResult.Type.MISS;

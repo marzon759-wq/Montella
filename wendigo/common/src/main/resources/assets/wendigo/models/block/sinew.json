@@ -1,0 +1,117 @@
+{
+ "textures": {
+  "particle": "wendigo:block/sinew",
+  "t": "wendigo:block/sinew"
+ },
+ "elements": [
+  {
+   "from": [
+    7.3,
+    0,
+    7.3
+   ],
+   "to": [
+    8.7,
+    16,
+    8.7
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      0,
+      8,
+      16
+     ],
+     "texture": "#t"
+    },
+    "south": {
+     "uv": [
+      6,
+      0,
+      8,
+      16
+     ],
+     "texture": "#t"
+    },
+    "east": {
+     "uv": [
+      6,
+      0,
+      8,
+      16
+     ],
+     "texture": "#t"
+    },
+    "west": {
+     "uv": [
+      6,
+      0,
+      8,
+      16
+     ],
+     "texture": "#t"
+    }
+   }
+  },
+  {
+   "from": [
+    6.6,
+    13.5,
+    6.6
+   ],
+   "to": [
+    9.4,
+    16,
+    9.4
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      2,
+      6,
+      5
+     ],
+     "texture": "#t"
+    },
+    "south": {
+     "uv": [
+      2,
+      2,
+      6,
+      5
+     ],
+     "texture": "#t"
+    },
+    "east": {
+     "uv": [
+      2,
+      2,
+      6,
+      5
+     ],
+     "texture": "#t"
+    },
+    "west": {
+     "uv": [
+      2,
+      2,
+      6,
+      5
+     ],
+     "texture": "#t"
+    },
+    "down": {
+     "uv": [
+      2,
+      2,
+      6,
+      5
+     ],
+     "texture": "#t"
+    }
+   }
+  }
+ ]
+}

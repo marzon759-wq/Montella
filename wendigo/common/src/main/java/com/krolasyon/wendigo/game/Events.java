@@ -161,6 +161,17 @@ public final class Events {
                     for (var w : c.getSource().getLevel().getEntitiesOfClass(WendigoEntity.class, new AABB(pos, pos).inflate(64))) n += w.huntNow() ? 1 : 0;
                     return n;
                 }))
+                .then(Commands.literal("raid").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("how", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(new String[]{"door", "roof", "window"}, b))
+                                .executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayer();
+                                    if (p == null) return 0;
+                                    String how = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "how");
+                                    for (var w : p.serverLevel().getEntitiesOfClass(WendigoEntity.class, p.getBoundingBox().inflate(64)))
+                                        if (w.raidNow(p, how)) return 1;
+                                    return 0;
+                                })))
                 .then(Commands.literal("grab").requires(s -> s.hasPermission(2)).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayer();
                     if (p == null) return 0;

@@ -306,6 +306,25 @@ def feed(t):
     return P
 
 
+@anim("peek", 6.0)
+def peek(t):
+    """at a window: stooped to the glass, both hands flat on it either side of its face, the skull level and
+    looking in; now and then the fingers creep and the head tilts further than it should"""
+    P = Pose()
+    P.p("root", 0, -8, 0)
+    P.r("body", 36).r("waist", 10).r("chest", 16).r("neck", -6)
+    tilt = 8 + 18 * sm(t / 4.0) - 26 * ramp(t, 5.4, 6.0) + twitch(t, 7, 0.35, 26) * 10
+    P.r("head", -54 + 3 * math.sin(t * TAU / 6), 4 * loopn(t, 6, 2), tilt)
+    for s, sg in SIDES:
+        P.r(f"thigh_{s}", -44, 0, sg * 8).r(f"shin_{s}", 74).r(f"foot_{s}", -30)
+        P.r(f"arm_{s}", -148, 0, sg * 24).r(f"fore_{s}", -12).r(f"hand_{s}", -24, 0, -sg * 14)
+    fingers(P, t, curl=0.05, spread=0.9, twitchy=0.7)
+    breathe(P, t, 0.5, 0.3)
+    jaw(P, 0.06)
+    antler_sway(P, t, 0.6)
+    return P
+
+
 # ============================================================================ loops: moving
 @anim("walk", 2.6)
 def walk(t):
