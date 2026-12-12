@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="27" android:translateY="27">
+        <!-- D-shaped frame -->
+        <path
+            android:fillColor="#FFE8455A"
+            android:pathData="M6,4h20c14.4,0 24,9.6 24,23s-9.6,23 -24,23H6z M14,12v30h12c9.4,0 16,-6.2 16,-15s-6.6,-15 -16,-15z" />
+        <!-- play triangle -->
+        <path
+            android:fillColor="#FFFFC56E"
+            android:pathData="M21,19.5l12,7.5l-12,7.5z" />
+    </group>
+</vector>

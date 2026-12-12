@@ -1,0 +1,13 @@
+# Kopyalayın: cp local.properties.example local.properties  (local.properties git'e eklenmez)
+sdk.dir=/path/to/Android/sdk
+
+# Supabase > Project Settings > API
+SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+# "anon / publishable" anahtar. Gizli DEGILDIR; guvenlik Row Level Security ile saglanir.
+# service_role anahtarini ASLA buraya koymayin.
+SUPABASE_ANON_KEY=YOUR-ANON-KEY
+
+# Paylasim linkleri icin alan adi (assetlinks.json ile dogrulanir)
+SHARE_BASE_URL=https://dramix.app
+PRIVACY_POLICY_URL=https://dramix.app/privacy
+TERMS_URL=https://dramix.app/terms

@@ -1,0 +1,18 @@
+# Minimal Supabase CLI config. `supabase link --project-ref <ref>` fills in the rest.
+project_id = "dramix"
+
+[auth]
+site_url = "dramix://auth-callback"
+additional_redirect_urls = ["dramix://auth-callback"]
+
+[auth.email]
+enable_confirmations = true
+
+[functions.create-upload]
+verify_jwt = true
+[functions.complete-upload]
+verify_jwt = true
+[functions.delete-content]
+verify_jwt = true
+[functions.delete-account]
+verify_jwt = true
