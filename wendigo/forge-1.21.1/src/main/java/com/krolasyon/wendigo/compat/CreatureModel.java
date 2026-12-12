@@ -24,6 +24,7 @@ public class CreatureModel<T extends CreatureBase> extends GeoModel<T> {
 
     @Override
     public void setCustomAnimations(T e, long id, AnimationState<T> st) {
+        com.krolasyon.wendigo.client.Bulk.apply(e, n -> getAnimationProcessor().getBone(n));
         String[] bones = e.lookBones();
         if (bones.length == 0) return;
         EntityModelData d = st.getData(DataTickets.ENTITY_MODEL_DATA);

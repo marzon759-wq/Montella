@@ -28,18 +28,22 @@ public final class Memory {
     private static final Map<String, String> PEOPLE = new LinkedHashMap<>();
     /** their last words in the chat: uuid -> lines */
     private static final Map<String, List<String>> WORDS = new HashMap<>();
+    /** meals given by /wendigo feed */
+    private static int bonus;
     private static Path file;
 
     public static void load(MinecraftServer s) {
         EATEN.clear();
         PEOPLE.clear();
         WORDS.clear();
+        bonus = 0;
         file = s.getWorldPath(LevelResource.ROOT).resolve("wendigo_memory.json");
         try {
             if (!Files.exists(file)) return;
             JsonObject o = GSON.fromJson(Files.readString(file), JsonObject.class);
             if (o == null) return;
             if (o.has("eaten")) o.getAsJsonObject("eaten").entrySet().forEach(e -> EATEN.put(e.getKey(), e.getValue().getAsInt()));
+            if (o.has("bonus")) bonus = o.get("bonus").getAsInt();
             if (o.has("people")) o.getAsJsonObject("people").entrySet().forEach(e -> PEOPLE.put(e.getKey(), e.getValue().getAsString()));
             if (o.has("words")) o.getAsJsonObject("words").entrySet().forEach(e -> {
                 List<String> l = new ArrayList<>();
@@ -67,6 +71,7 @@ public final class Memory {
             c.add(k, arr);
         });
         o.add("words", c);
+        o.addProperty("bonus", bonus);
         try {
             Files.writeString(file, GSON.toJson(o));
         } catch (Exception e) {
@@ -118,8 +123,27 @@ public final class Memory {
 
     public static int count(String type) { return EATEN.getOrDefault(type, 0); }
 
+    /** everything it has eaten; a person is a feast and counts for three */
+    public static int meals() {
+        int n = bonus + PEOPLE.size() * 3;
+        for (int v : EATEN.values()) n += v;
+        return n;
+    }
+
+    /**
+     * How far it has grown on what it has eaten, 0 (starved) .. 1: quick at first, slower as it fills out; about half
+     * way after ten meals, near its full size after forty.
+     */
+    public static float growth() { return (float) (1 - Math.exp(-meals() / 15.0)); }
+
+    public static void feed(int n) {
+        bonus = Math.max(0, bonus + n);
+        save();
+    }
+
     /** forget everything (/wendigo forget) */
     public static void forget() {
+        bonus = 0;
         EATEN.clear();
         PEOPLE.clear();
         WORDS.clear();
@@ -127,6 +151,6 @@ public final class Memory {
     }
 
     public static String describe() {
-        return "eaten=" + EATEN + " people=" + PEOPLE.values();
+        return "eaten=" + EATEN + " people=" + PEOPLE.values() + " meals=" + meals() + " growth=" + Math.round(growth() * 100) + "%";
     }
 }

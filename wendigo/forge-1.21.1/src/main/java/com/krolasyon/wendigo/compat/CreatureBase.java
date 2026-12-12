@@ -21,6 +21,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public abstract class CreatureBase extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(CreatureBase.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> ANIM = SynchedEntityData.defineId(CreatureBase.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Float> GROWTH = SynchedEntityData.defineId(CreatureBase.class, EntityDataSerializers.FLOAT);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     protected CreatureBase(EntityType<? extends PathfinderMob> type, Level level) {
@@ -37,6 +38,24 @@ public abstract class CreatureBase extends PathfinderMob implements GeoEntity {
         super.defineSynchedData(b);
         b.define(STATE, 0);
         b.define(ANIM, "");
+        b.define(GROWTH, 0f);
+    }
+
+    /** how far it has grown on what it has eaten, 0..1 */
+    public float getGrowth() { return this.entityData.get(GROWTH); }
+    public void setGrowth(float g) { this.entityData.set(GROWTH, g); }
+    /** how much bigger than it started: up to half again */
+    public float sizeScale() { return 1f + 0.5f * getGrowth(); }
+
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose p) {
+        return super.getDefaultDimensions(p).scale(sizeScale());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (GROWTH.equals(key)) refreshDimensions();
     }
 
     public int getState() { return this.entityData.get(STATE); }

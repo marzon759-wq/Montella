@@ -107,8 +107,18 @@ public final class Events {
                     c.getSource().sendSuccess(() -> Component.literal(Memory.describe()), false);
                     return 1;
                 }))
+                .then(Commands.literal("feed").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("meals", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-1000, 1000)).executes(c -> {
+                            Memory.feed(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "meals"));
+                            for (var l : c.getSource().getServer().getAllLevels())
+                                for (var en : l.getAllEntities()) if (en instanceof com.krolasyon.wendigo.entity.WendigoEntity w) w.grow(true);
+                            c.getSource().sendSuccess(() -> Component.literal(Memory.describe()), true);
+                            return 1;
+                        })))
                 .then(Commands.literal("forget").requires(s -> s.hasPermission(2)).executes(c -> {
                     Memory.forget();
+                    for (var l : c.getSource().getServer().getAllLevels())
+                        for (var en : l.getAllEntities()) if (en instanceof com.krolasyon.wendigo.entity.WendigoEntity w) w.grow(false);
                     c.getSource().sendSuccess(() -> Component.literal(Memory.describe()), true);
                     return 1;
                 }))

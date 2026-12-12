@@ -169,7 +169,9 @@ public class WendigoEntity extends CreatureBase {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide || !isAlive() || isNoAi()) return;
+        if (level().isClientSide || !isAlive()) return;
+        if (tickCount % 100 == 1) grow(false);
+        if (isNoAi()) return;
         brain((ServerLevel) level());
         if (DEBUG && tickCount % 20 == 0) {
             ServerPlayer p = target((ServerLevel) level());
@@ -310,7 +312,7 @@ public class WendigoEntity extends CreatureBase {
         if (approachT > 12 && d < 18 && (patient || aggression < 1.0f)) {
             approachT = 0;
             if (actCd <= 0) { act(random.nextBoolean() ? "leap_back" : "duck", 12); actCd = 40; }
-            if (random.nextInt(3) == 0) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("clack"), SoundSource.HOSTILE, 1.0f, 0.9f);
+            if (random.nextInt(3) == 0) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("clack"), SoundSource.HOSTILE, 1.0f, deep(0.9f));
             startFlee(p, 50 + random.nextInt(60));
             return;
         }
@@ -338,8 +340,8 @@ public class WendigoEntity extends CreatureBase {
                 String[] uncanny = {"head_snap", "twitch", "point", "head_turn", "clack"};
                 String a = uncanny[random.nextInt(uncanny.length)];
                 act(a, a.equals("head_turn") ? 52 : a.equals("point") ? 48 : 16);
-                if (a.equals("head_snap") || a.equals("head_turn")) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 1.2f, 0.9f);
-                if (a.equals("clack")) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("clack"), SoundSource.HOSTILE, 1.2f, 1f);
+                if (a.equals("head_snap") || a.equals("head_turn")) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 1.2f, deep(0.9f));
+                if (a.equals("clack")) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("clack"), SoundSource.HOSTILE, 1.2f, deep(1f));
             }
             if (seenTicks > 200) {
                 // you looked too long: close, hungry and nothing burning - it comes; otherwise it melts back into the trees
@@ -409,7 +411,7 @@ public class WendigoEntity extends CreatureBase {
         mimicCd = cd + random.nextInt(cd);
         if (what == null) {
             // no stolen voice yet: only its own throat, low, somewhere out there
-            l.playSound(null, getX(), getY() + 2.5, getZ(), ModSounds.get(random.nextBoolean() ? "breath" : "growl"), SoundSource.HOSTILE, 1.4f, 0.85f + random.nextFloat() * 0.15f);
+            l.playSound(null, getX(), getY() + 2.5, getZ(), ModSounds.get(random.nextBoolean() ? "breath" : "growl"), SoundSource.HOSTILE, 1.4f, deep(0.85f + random.nextFloat() * 0.15f));
             return;
         }
         lure = what.startsWith("voice:") ? what.substring(6) : what.equals("real") || what.equals("creature") || what.equals("sound") ? what : null;
@@ -429,7 +431,7 @@ public class WendigoEntity extends CreatureBase {
                     || s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_LANTERN)) {
                 l.destroyBlock(m, true);
                 l.playSound(null, m, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.7f);
-                l.playSound(null, m, ModSounds.get("whisper"), SoundSource.HOSTILE, 0.8f, 1f);
+                l.playSound(null, m, ModSounds.get("whisper"), SoundSource.HOSTILE, 0.8f, deep(1f));
                 return true;
             }
         }
@@ -491,10 +493,10 @@ public class WendigoEntity extends CreatureBase {
             scream = 50;
             flag(SCREAMING, true);
             playAction("scream");
-            level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("scream"), SoundSource.HOSTILE, 6.0f, 0.95f + random.nextFloat() * 0.1f);
+            level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("scream"), SoundSource.HOSTILE, 6.0f, deep(0.95f + random.nextFloat() * 0.1f));
         } else {
             act("drop", 8);
-            level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 2.5f, 1f);
+            level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 2.5f, deep(1f));
         }
     }
 
@@ -502,7 +504,7 @@ public class WendigoEntity extends CreatureBase {
         // fire in its face: it will not; it backs off and goes round
         if (fire || (torch && d < 9 && Senses.seenBy(p, this))) {
             act("leap_back", 18);
-            l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("hurt"), SoundSource.HOSTILE, 1.2f, 1.2f);
+            l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("hurt"), SoundSource.HOSTILE, 1.2f, deep(1.2f));
             aggression *= 0.5f;
             startFlee(p, 80);
             return;
@@ -526,7 +528,7 @@ public class WendigoEntity extends CreatureBase {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1, false, true));
                 if (hits == 2) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, false, true));
                 p.setDeltaMovement(p.getDeltaMovement().add(getLookAngle().scale(0.6)).add(0, 0.2, 0));
-                l.playSound(null, p.getX(), p.getY() + 1, p.getZ(), ModSounds.get("growl"), SoundSource.HOSTILE, 1.5f, 1.1f);
+                l.playSound(null, p.getX(), p.getY() + 1, p.getZ(), ModSounds.get("growl"), SoundSource.HOSTILE, 1.5f, deep(1.1f));
             }
             // a few strikes and it is gone, before the others come running
             if (hits >= 3 || (!alone && hits >= 2)) {
@@ -567,7 +569,7 @@ public class WendigoEntity extends CreatureBase {
 
     /** gone back into the trees: only ever while nobody is looking */
     void vanish(ServerLevel l) {
-        l.playSound(null, getX(), getY() + 2, getZ(), ModSounds.get("whisper"), SoundSource.HOSTILE, 1.0f, 0.8f);
+        l.playSound(null, getX(), getY() + 2, getZ(), ModSounds.get("whisper"), SoundSource.HOSTILE, 1.0f, deep(0.8f));
         discard();
     }
 
@@ -577,7 +579,7 @@ public class WendigoEntity extends CreatureBase {
         int s = state();
         String snd = s == CHASE ? "growl" : s == STARE || s == HIDE ? (random.nextBoolean() ? "clack" : "breath")
                 : s == CROUCH ? "breath" : d < 20 ? (random.nextBoolean() ? "breath" : "sniff") : random.nextInt(4) == 0 ? "growl" : null;
-        if (snd != null) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get(snd), SoundSource.HOSTILE, 1.0f, 0.9f + random.nextFloat() * 0.2f);
+        if (snd != null) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get(snd), SoundSource.HOSTILE, 1.0f, deep(0.9f + random.nextFloat() * 0.2f));
         if (s == ROAM && random.nextInt(3) == 0 && actCd <= 0) { act("sniff".equals(snd) ? "notice" : "head_snap", 10); actCd = 200; }
     }
 
@@ -620,7 +622,7 @@ public class WendigoEntity extends CreatureBase {
             act(a, 8);
             attackCd = 16;
             prey.hurt(damageSources().mobAttack(this), 16f);
-            l.playSound(null, prey.getX(), prey.getY() + 1, prey.getZ(), ModSounds.get("tear"), SoundSource.HOSTILE, 1.4f, 0.9f + random.nextFloat() * 0.2f);
+            l.playSound(null, prey.getX(), prey.getY() + 1, prey.getZ(), ModSounds.get("tear"), SoundSource.HOSTILE, 1.4f, deep(0.9f + random.nextFloat() * 0.2f));
         }
     }
 
@@ -681,8 +683,8 @@ public class WendigoEntity extends CreatureBase {
         aggression = Math.max(0f, aggression - 0.0025f);
         if (feedT % 24 == 0) {
             String snd = random.nextInt(3) == 0 ? "tear" : "eat";
-            l.playSound(null, c.getX(), c.getY() + 0.5, c.getZ(), ModSounds.get(snd), SoundSource.HOSTILE, 1.6f, 0.85f + random.nextFloat() * 0.2f);
-            if (random.nextInt(4) == 0) l.playSound(null, c.getX(), c.getY() + 0.5, c.getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 1.2f, 0.9f);
+            l.playSound(null, c.getX(), c.getY() + 0.5, c.getZ(), ModSounds.get(snd), SoundSource.HOSTILE, 1.6f, deep(0.85f + random.nextFloat() * 0.2f));
+            if (random.nextInt(4) == 0) l.playSound(null, c.getX(), c.getY() + 0.5, c.getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 1.2f, deep(0.9f));
         }
         if (random.nextInt(50) == 0) com.krolasyon.wendigo.game.Gore.splatter(l, c.position(), 1, 1.2);
         // half eaten: its voice is in it now
@@ -690,7 +692,7 @@ public class WendigoEntity extends CreatureBase {
         if (c.getEaten() >= 1f) {
             c.finish(l);
             leaveFood(l);
-            l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("breath"), SoundSource.HOSTILE, 1.4f, 0.8f);
+            l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("breath"), SoundSource.HOSTILE, 1.4f, deep(0.8f));
             return;
         }
         // someone is coming: it lifts its head, and either drags the body away or comes for them
@@ -700,12 +702,48 @@ public class WendigoEntity extends CreatureBase {
                 startChase(p, d > 8);
             } else {
                 act("notice", 10);
-                l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("growl"), SoundSource.HOSTILE, 1.8f, 0.85f);
+                l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("growl"), SoundSource.HOSTILE, 1.8f, deep(0.85f));
                 dragT = 20 * 8;
                 goal = Senses.away(l, position(), p.position(), 26);
             }
         }
     }
+
+    // ------------------------------------------------------------------ growing on what it eats
+    private double baseHp = -1, baseDmg, baseSpd, baseKb;
+
+    /**
+     * Every meal fills it out: taller, heavier through the shoulders and haunches, the antlers wider, the voice deeper,
+     * harder to kill and harder hitting. Its size is the world's memory of what it has eaten, so a new one is as big.
+     */
+    public void grow(boolean loud) {
+        float g = com.krolasyon.wendigo.game.Memory.growth();
+        float was = getGrowth();
+        if (Math.abs(g - was) < 0.004f && baseHp > 0) return;
+        var hp = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        var dmg = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        var spd = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (baseHp < 0) {
+            baseHp = hp.getBaseValue();
+            baseDmg = dmg == null ? 0 : dmg.getBaseValue();
+            baseSpd = spd.getBaseValue();
+        }
+        float frac = getHealth() / getMaxHealth();
+        hp.setBaseValue(baseHp * (1 + 1.6 * g));
+        if (dmg != null) dmg.setBaseValue(baseDmg * (1 + 1.1 * g));
+        spd.setBaseValue(baseSpd * (1 + 0.12 * g));
+        setGrowth(g);
+        setHealth(Math.max(1, frac * getMaxHealth()));
+        if (loud && g > was + 0.004f && level() instanceof ServerLevel l) {
+            // it straightens up into its new size: bones cracking, then a roar
+            act("roar", 40);
+            l.playSound(null, getX(), getY() + 2, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 2f, deep(0.7f));
+            l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 4f, deep(0.85f));
+        }
+    }
+
+    /** its voice drops as it grows */
+    float deep(float pitch) { return pitch * (1 - 0.22f * getGrowth()); }
 
     void taste(CorpseEntity c) {
         c.tasted = true;
@@ -714,6 +752,7 @@ public class WendigoEntity extends CreatureBase {
             if (id != null) com.krolasyon.wendigo.game.Memory.ateHuman(id, c.ownerName(), Mimicry.said(id));
         } else com.krolasyon.wendigo.game.Memory.ate(c.getKind());
         if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[WENDIGO] tasted {} -> {}", c.getKind(), com.krolasyon.wendigo.game.Memory.describe());
+        grow(true);
     }
 
     void leaveFood(ServerLevel l) {
@@ -744,7 +783,7 @@ public class WendigoEntity extends CreatureBase {
         lair = Senses.away(l, position(), from, 56 + random.nextInt(20));
         state(CARRY);
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 14, 0, false, false));
-        l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 2.5f, 0.9f);
+        l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("roar"), SoundSource.HOSTILE, 2.5f, deep(0.9f));
         if (DEBUG) com.krolasyon.wendigo.WendigoMod.LOG.info("[WENDIGO] took {} toward {}", p.getGameProfile().getName(), lair);
     }
 
@@ -768,14 +807,14 @@ public class WendigoEntity extends CreatureBase {
             }
             if (struggle >= 12 || v.distanceTo(this) > 4) {
                 dropCarried(l, false);
-                l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("hurt"), SoundSource.HOSTILE, 2f, 0.9f);
+                l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("hurt"), SoundSource.HOSTILE, 2f, deep(0.9f));
                 startFlee(v, 60);
                 return;
             }
             v.startRiding(this, true);
         }
         getNavigation().moveTo(lair.x, lair.y, lair.z, 1.4);
-        if (carryT % 50 == 0) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get(random.nextBoolean() ? "breath" : "growl"), SoundSource.HOSTILE, 1.5f, 0.9f);
+        if (carryT % 50 == 0) l.playSound(null, getX(), getY() + 3, getZ(), ModSounds.get(random.nextBoolean() ? "breath" : "growl"), SoundSource.HOSTILE, 1.5f, deep(0.9f));
         if (carryT % 100 == 0) v.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 120, 0, false, false));
         if (position().distanceTo(lair) < 3.5 || carryT > 20 * 30 || (carryT > 60 && getNavigation().isDone() && position().distanceTo(lair) > 6 && carryT % 40 == 0 && random.nextInt(3) == 0)) {
             // there: it puts them down in the dark, far from the others, and leaves them to find their way back. For now.
@@ -829,7 +868,7 @@ public class WendigoEntity extends CreatureBase {
                 if (burn || carryDmg >= 10) {
                     ServerPlayer v = carried((ServerLevel) level());
                     dropCarried((ServerLevel) level(), false);
-                    level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("scream"), SoundSource.HOSTILE, 3f, 1.2f);
+                    level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("scream"), SoundSource.HOSTILE, 3f, deep(1.2f));
                     if (by instanceof ServerPlayer sp) startFlee(sp, 200);
                     else if (v != null) startFlee(v, 200);
                     return r;
@@ -844,7 +883,7 @@ public class WendigoEntity extends CreatureBase {
             if (actCd <= 0 || burn) { act(random.nextBoolean() ? "flinch" : "twitch", 6); actCd = 20; }
             if (burn || getHealth() < getMaxHealth() * 0.35f) {
                 if (by instanceof ServerPlayer sp) { act("leap_back", 14); startFlee(sp, 300); }
-                level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("scream"), SoundSource.HOSTILE, 3f, 1.25f);
+                level().playSound(null, getX(), getY() + 3, getZ(), ModSounds.get("scream"), SoundSource.HOSTILE, 3f, deep(1.25f));
             } else if (by instanceof ServerPlayer sp && state() != CHASE && state() != FLEE) {
                 if (aggression > 0.3f || distanceTo(sp) < 6) startChase(sp, distanceTo(sp) > 10);
                 else { act("leap_back", 14); startFlee(sp, 100); }
@@ -890,7 +929,7 @@ public class WendigoEntity extends CreatureBase {
     public void emerge() {
         state(EMERGE);
         playAction("emerge");
-        level().playSound(null, getX(), getY() + 1, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 1.2f, 0.8f);
+        level().playSound(null, getX(), getY() + 1, getZ(), ModSounds.get("crack"), SoundSource.HOSTILE, 1.2f, deep(0.8f));
     }
 
     @Override

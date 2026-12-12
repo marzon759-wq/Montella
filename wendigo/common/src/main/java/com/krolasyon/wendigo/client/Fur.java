@@ -101,6 +101,8 @@ public final class Fur {
         mo[1] += (side - mo[1]) * 0.15f;
         mo[2] += ((float) (e.getY() - e.yo) - mo[2]) * 0.2f;
         float back = Math.min(1.2f, Math.abs(mo[0]) * 3.2f) * Math.signum(mo[0]);
+        // a fed one is shaggier: longer, heavier hair
+        float shag = 1 + 0.45f * (e instanceof com.krolasyon.wendigo.compat.CreatureBase cb ? cb.getGrowth() : 0f);
         float gust = 0.55f + 0.45f * (float) Math.sin(time * 0.37) * (float) Math.sin(time * 0.23 + 1.3);
         Vector3f a = new Vector3f(), b = new Vector3f(), n = new Vector3f();
         float[] px = new float[(SEG + 1) * 3];
@@ -110,7 +112,7 @@ public final class Fur {
             if (pose == null) continue;
             float[] s = en.getValue();
             for (int i = 0; i < s.length; i += F) {
-                float len = s[i + 9], w = s[i + 10], ph = s[i + 12];
+                float len = s[i + 9] * shag, w = s[i + 10] * (0.5f + 0.5f * shag), ph = s[i + 12];
                 int shade = (int) s[i + 11];
                 // the curve, in model pixels: out along its growth, sagging, blown and dragged back at the tip
                 float sx = 0.16f * gust * (float) Math.sin(time * 1.7 + ph) + mo[1] * -2.0f;

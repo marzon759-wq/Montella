@@ -191,6 +191,27 @@ final class AutoTestRun {
 
     /** pictures for the mod's page: close, at full size, no interface */
     static void promo() {
+        stage();
+        promoShots();
+    }
+
+    /** the same Wendigo starved, half fed and gorged: side on, the whole of it */
+    static void grow() {
+        stage();
+        cue(10, () -> { cmd("wendigo forget"); wendigo(0, 8, 90, "idle"); cam(-11, 3.2, 8, 0, 3.0, 8); });
+        cue(140, () -> shot("g_0"));
+        cue(5, () -> cmd("wendigo feed 10"));
+        cue(80, () -> shot("g_1"));
+        cue(5, () -> cmd("wendigo feed 50"));
+        cue(80, () -> shot("g_2"));
+        cue(5, () -> { cmd("wendigo anim stare"); cam(-5, 2.2, 4, 0, 4.2, 8); });
+        cue(60, () -> shot("g_2face"));
+        cue(5, () -> { cmd("wendigo anim walk"); cam(-11, 3.2, 8, 0, 3.0, 8); });
+        cue(60, () -> { shot("g_2walk"); cmd("wendigo memory"); });
+        cue(40, () -> Minecraft.getInstance().stop());
+    }
+
+    static void stage() {
         cue(140, () -> {
             Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             for (String c : new String[]{"gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false",
@@ -215,6 +236,9 @@ final class AutoTestRun {
             mc.options.hideGui = true;
             mc.options.fov().set(60);
         });
+    }
+
+    static void promoShots() {
         // its face, from below: for the logo
         cue(40, () -> { wendigo(0, 6, 180, "stare"); cam(0, 2.2, 3.3, 0, 3.15, 6); });
         cue(60, () -> shot("p_face"));
@@ -270,6 +294,7 @@ final class AutoTestRun {
     static void build(String mode) {
         if (mode.equals("gore")) { gore(); return; }
         if (mode.equals("promo")) { promo(); return; }
+        if (mode.equals("grow")) { grow(); return; }
         // where a new world starts: the cabin in the frozen forest
         cue(140, () -> { Minecraft.getInstance().options.hideGui = true; Minecraft.getInstance().getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); });
         cue(20, () -> shot("w_camp_door"));

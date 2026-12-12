@@ -15,6 +15,18 @@ public class WendigoRenderer extends GeoEntityRenderer<WendigoEntity> {
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
+    /** the bigger it has grown on what it has eaten, the bigger it is drawn */
+    @Override
+    public void render(WendigoEntity e, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack ps,
+                       net.minecraft.client.renderer.MultiBufferSource buf, int light) {
+        float k = e.sizeScale();
+        this.shadowRadius = 0.8f * k;
+        ps.pushPose();
+        ps.scale(k, k, k);
+        super.render(e, yaw, partial, ps, buf, light);
+        ps.popPose();
+    }
+
     /** it does not tip over and go red when it dies: it has its own way of going */
     @Override
     protected float getDeathMaxRotation(WendigoEntity e) { return 0f; }
