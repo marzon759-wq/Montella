@@ -70,7 +70,6 @@ import com.dramix.app.data.repository.Feed
 import kotlinx.coroutines.delay
 import kotlin.math.absoluteValue
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onSeries: (String) -> Unit,
@@ -81,10 +80,25 @@ fun HomeScreen(
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    HomeContent(s, onRetry = { vm.load() }, onRefresh = vm::refresh, onSeries, onPlay, onSearch, onCategory, onFeed)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeContent(
+    s: HomeState,
+    onRetry: () -> Unit,
+    onRefresh: () -> Unit,
+    onSeries: (String) -> Unit,
+    onPlay: (seriesId: String, episodeId: String?) -> Unit,
+    onSearch: () -> Unit,
+    onCategory: (Category) -> Unit,
+    onFeed: (Feed) -> Unit,
+) {
     when {
         s.loading -> HomeSkeleton()
-        s.error != null && s.isEmpty -> ErrorState(s.error!!, onRetry = { vm.load() }, modifier = Modifier.statusBarsPadding())
-        else -> PullToRefreshBox(isRefreshing = s.refreshing, onRefresh = vm::refresh) {
+        s.error != null && s.isEmpty -> ErrorState(s.error, onRetry = onRetry, modifier = Modifier.statusBarsPadding())
+        else -> PullToRefreshBox(isRefreshing = s.refreshing, onRefresh = onRefresh) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item(key = "hero") {
                     Box {

@@ -96,6 +96,18 @@ private fun Messages(error: Int?, info: Int?) {
 @Composable
 fun LoginScreen(onRegister: () -> Unit, onForgot: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
+    LoginContent(s, vm::onEmail, vm::onPassword, vm::signIn, onRegister, onForgot)
+}
+
+@Composable
+internal fun LoginContent(
+    s: AuthUiState,
+    onEmail: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onSignIn: () -> Unit,
+    onRegister: () -> Unit,
+    onForgot: () -> Unit,
+) {
     AuthLayout(onBack = null) {
         Brand()
         Spacer(Modifier.height(40.dp))
@@ -104,20 +116,20 @@ fun LoginScreen(onRegister: () -> Unit, onForgot: () -> Unit, vm: AuthViewModel 
         Text(stringResource(R.string.login_subtitle), color = DramixColors.TextSecondary)
         Spacer(Modifier.height(32.dp))
         DramixTextField(
-            s.email, vm::onEmail, stringResource(R.string.field_email), Modifier.fillMaxWidth(),
+            s.email, onEmail, stringResource(R.string.field_email), Modifier.fillMaxWidth(),
             error = s.emailError?.let { stringResource(it) }, keyboardType = KeyboardType.Email,
         )
         DramixTextField(
-            s.password, vm::onPassword, stringResource(R.string.field_password), Modifier.fillMaxWidth(),
+            s.password, onPassword, stringResource(R.string.field_password), Modifier.fillMaxWidth(),
             error = s.passwordError?.let { stringResource(it) }, isPassword = true,
-            imeAction = ImeAction.Done, onImeAction = vm::signIn,
+            imeAction = ImeAction.Done, onImeAction = onSignIn,
         )
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             LinkButton(stringResource(R.string.action_forgot_password), onForgot)
         }
         Messages(s.error, s.info)
         Spacer(Modifier.height(8.dp))
-        PrimaryButton(stringResource(R.string.action_sign_in), vm::signIn, loading = s.loading)
+        PrimaryButton(stringResource(R.string.action_sign_in), onSignIn, loading = s.loading)
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.login_no_account), color = DramixColors.TextSecondary)

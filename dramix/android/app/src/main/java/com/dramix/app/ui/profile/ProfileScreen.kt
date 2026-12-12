@@ -86,7 +86,27 @@ fun ProfileScreen(
     val s by vm.state.collectAsStateWithLifecycle()
     var reporting by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (s.isMe) vm.load() }
+    ProfileContent(
+        s, onBack, onSeries, onEdit, onSettings, onSaved, onHistory, onFollows,
+        onReport = { reporting = true }, onToggleFollow = vm::toggleFollow, onRetry = vm::load,
+    )
+    if (reporting) ReportSheet(ReportTarget.USER, vm.userId, onDismiss = { reporting = false })
+}
 
+@Composable
+internal fun ProfileContent(
+    s: ProfileState,
+    onBack: (() -> Unit)?,
+    onSeries: (String) -> Unit,
+    onEdit: () -> Unit,
+    onSettings: () -> Unit,
+    onSaved: () -> Unit,
+    onHistory: () -> Unit,
+    onFollows: (userId: String, type: String) -> Unit,
+    onReport: () -> Unit,
+    onToggleFollow: () -> Unit,
+    onRetry: () -> Unit,
+) {
     Scaffold(
         containerColor = DramixColors.Black,
         topBar = {
@@ -94,7 +114,7 @@ fun ProfileScreen(
                 if (s.isMe) {
                     IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title)) }
                 } else if (s.profile != null) {
-                    IconButton(onClick = { reporting = true }) { Icon(Icons.Outlined.Flag, stringResource(R.string.action_report)) }
+                    IconButton(onClick = onReport) { Icon(Icons.Outlined.Flag, stringResource(R.string.action_report)) }
                 }
             }
         },
@@ -102,7 +122,7 @@ fun ProfileScreen(
         Box(Modifier.padding(padding)) {
             when {
                 s.loading -> LoadingState()
-                s.error != null -> ErrorState(s.error!!, vm::load)
+                s.error != null -> ErrorState(s.error, onRetry)
                 s.profile != null -> {
                     val p = s.profile!!
                     LazyVerticalGrid(
@@ -139,7 +159,7 @@ fun ProfileScreen(
                                 } else {
                                     PillButton(
                                         stringResource(if (s.following) R.string.action_unfollow else R.string.action_follow),
-                                        vm::toggleFollow, filled = !s.following, enabled = !s.followBusy,
+                                        onToggleFollow, filled = !s.following, enabled = !s.followBusy,
                                     )
                                 }
                                 Spacer(Modifier.height(20.dp))
@@ -160,7 +180,6 @@ fun ProfileScreen(
             }
         }
     }
-    if (reporting) ReportSheet(ReportTarget.USER, vm.userId, onDismiss = { reporting = false })
 }
 
 @Composable

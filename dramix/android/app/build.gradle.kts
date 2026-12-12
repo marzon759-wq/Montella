@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    // Screenshot tests only (renders Compose screens on the JVM, nothing ships in the app).
+    alias(libs.plugins.paparazzi)
 }
 
 val localProps = Properties().apply {

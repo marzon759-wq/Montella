@@ -114,7 +114,7 @@ fun SeriesDetailScreen(
 }
 
 @Composable
-private fun SeriesContent(
+internal fun SeriesContent(
     series: Series,
     episodes: List<Episode>,
     saved: Boolean,
