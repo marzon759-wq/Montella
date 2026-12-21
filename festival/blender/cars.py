@@ -286,7 +286,7 @@ def build(name,c,wheels=True):
         for s2 in (-1,1): B.obj(box((sx+s2*.21,yS-.20,seatz+.28),(.07,.16,.42),'interior',.03,rot=(.18,0,0)))
     if c.get('door2'): B.obj(box((0,yS-1.0,seatz+.02),(1.2,.5,.16),'seat',.05)); B.obj(box((0,yS-1.28,seatz+.32),(1.2,.13,.56),'seat',.05,rot=(.2,0,0)))
     # underbody, door handles, fuel cap, plates
-    B.obj(box((0,(yF+yB)/2,fl+.035),(1.5,(yF-yB)*.90,.03),'gap'))
+    uy=np.linspace(yB+.22,yF-.22,12); uw=[min(.75,body.width(y)-.13) for y in uy]; B.obj(prism([(x,y) for x,y in zip(uw,uy)]+[(-x,y) for x,y in zip(uw[::-1],uy[::-1])],fl+.02,fl+.05,'gap','xy'))
     for hk in ('handle','handle2'):
         if c.get(hk):
             y,z=c[hk]
@@ -319,7 +319,7 @@ def build(name,c,wheels=True):
             x=-.5+.25*i; B.obj(prism([(yB+.0,z-.005),(yB+.0,z-.085),(yB+.45,z-.19),(yB+.5,z-.12)],x-.006,x+.006,'carbon'))
     for (x,z,r) in c['exhaust']:
         yy=yB-.03 if name!='falco' else yB-.02
-        if c.get('cladding') or c.get('wire'): yy=yB+.02
+        if c.get('cladding') or c.get('wire'): yy=yB+(.20 if c.get('wire') else .02)
         o=lathe([(r*.80,.18),(r*.80,-.0),(r*.9,-.012),(r,.0),(r,.22)],'chrome',24,'y',['gap','chrome','chrome','chrome']); o.location=(x,yy,z); bpy.context.view_layer.update(); B.obj(o); B.obj(cyl((x,yy+.10,z),r*.8,.01,'gap','y',20))
     # wings
     W=c['wing']

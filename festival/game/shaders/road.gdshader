@@ -20,11 +20,13 @@ void fragment() {
 	vec3 n = texture(nrm, uv * (kind == 2 ? 0.36 : 0.24)).rgb;
 	vec3 a = texture(alb, uv * (kind == 2 ? 0.36 : 0.24)).rgb;
 	vec3 sd = texture(side, uv * 0.23).rgb;
+	sd = mix(sd, vec3(0.55, 0.59, 0.66), smoothstep(294.0, 312.0, wp.y));      // snowy shoulders up on the volcano
 	float rough = n.z, bump = 1.0, puddle = 0.0;
 	if (kind == 0) {
 		vec3 wn = texture(worn, uv * 0.17).rgb;
 		a = mix(a, wn, smoothstep(0.45, 0.62, no.r));
 		a *= 0.86 + 0.30 * no.g;
+		a = mix(vec3(0.115, 0.112, 0.108), a, 0.58);       // calmer grain: less shimmer on small screens
 		// polished wheel tracks and oil line
 		float lane = abs(abs(x) - hw * 0.5);
 		float track = smoothstep(0.55, 0.0, abs(lane - 0.85));

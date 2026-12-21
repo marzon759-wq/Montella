@@ -99,6 +99,7 @@ func show_garage() -> void:
 			var b := _btn(t("maxed") if lv >= 3 else _money(Game.upg_cost(id, k)), Vector2(px + 132, y - 1), Vector2(148, 52), func(): _upg(id, k), false, 19); b.disabled = lv >= 3 or Game.credits < Game.upg_cost(id, k); y += 65
 func _upg(id: String, k: String) -> void: if Game.buy_upgrade(id, k): main.sound.one("bank"); main.car.s = Game.spec(id); show_garage()
 func _buy(id: String) -> void:
+	if id in Game.owned: return
 	if Game.credits < Game.CARS[id].price: main.sound.one("fail"); toast(t("nocash")); return
 	Game.owned.append(id); Game.current = id; Game.add_credits(-Game.CARS[id].price); main.sound.one("level"); flash(0.4); show_garage()
 func show_events() -> void:
@@ -319,8 +320,8 @@ class MapView extends Control:
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.035, 0.09, 0.13)); var o := w2s(-1536, -1536); draw_texture_rect(tex, Rect2(o, Vector2.ONE * 3072 * hud.map_zoom), false); var W: World = hud.main.world; var m = hud.main
-		if m.route.size() > 2: var L := PackedVector2Array(); for i in range(0, m.route.size(), 3): L.append(w2s(m.route[i].x, m.route[i].z)); if L.size() > 1: draw_polyline(L, Hud.CYAN, 5, true)
-		if hud.map_sel >= 0: var L := PackedVector2Array(); var R: Array = W.ev.races[hud.map_sel].pts; for i in range(0, R.size(), 3): L.append(w2s(R[i][0], R[i][2])); draw_polyline(L, Color(0, 0, 0, 0.6), 9, true); draw_polyline(L, Hud.PINK, 5, true)
+		if m.route.size() > 3: var L := PackedVector2Array(range(0, m.route.size(), 3).map(func(i): return w2s(m.route[i].x, m.route[i].z))); draw_polyline(L, Hud.CYAN, 5, true)
+		if hud.map_sel >= 0: var R: Array = W.ev.races[hud.map_sel].pts; var L := PackedVector2Array(range(0, R.size(), 3).map(func(i): return w2s(R[i][0], R[i][2]))); draw_polyline(L, Color(0, 0, 0, 0.6), 9, true); draw_polyline(L, Hud.PINK, 5, true)
 		for z in W.ev.zones: _ic(w2s(z.pts[0][0], z.pts[0][2]), "D", Color(0.45, 0.2, 0.9), 13, Game.best.has("dzone:" + z.name))
 		for r in W.ev.radars: _ic(w2s(r.x, r.z), "R", Color(0.05, 0.5, 0.75), 13, Game.best.has("radar:" + r.name))
 		for r in W.ev.ramps: _ic(w2s(r.x, r.z), "!", Color(0.85, 0.35, 0.02), 13, Game.best.has("danger:" + r.name))

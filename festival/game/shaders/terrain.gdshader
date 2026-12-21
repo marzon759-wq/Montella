@@ -70,7 +70,7 @@ void fragment() {
 	a *= mac;
 	a = mix(a, a * vec3(0.72, 0.68, 0.66), w.a);                       // volcanic ground is darker
 	float snow = smoothstep(296.0, 322.0, wp.y + (n.x - 0.5) * 24.0) * smoothstep(0.42, 0.22, slope);
-	a = mix(a, vec3(0.86, 0.89, 0.94), snow);
+	a = mix(a, vec3(0.56, 0.60, 0.67) * (0.86 + 0.28 * n.x), snow);
 	vec3 d = vec3((n.xy * 2.0 - 1.0) * mix(1.0, 0.35, far), 0.0);
 	vec3 wn = normalize(N + vec3(d.x, 0.0, -d.y) * 0.85);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);

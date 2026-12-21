@@ -63,6 +63,7 @@ func setup(w: World, car_id: String, player: bool, cols: Array, low := false) ->
 			if mm: mi.set_surface_override_material(i, mm)
 		if low and String(mi.name) in ["steer"]: mi.visible = false
 		if String(mi.name) in ["glass", "steer", "driver"] or String(mi.name).begins_with("cal"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not low: _plate.call_deferred()
 	steer_wheel = parts.get("steer"); body_vis = parts["body"]
 	mass = s.kg; gravity_scale = 1.0; can_sleep = false; continuous_cd = player; collision_layer = 2; collision_mask = 3; contact_monitor = true; max_contacts_reported = 4 if player else 2
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE; angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE; linear_damp = 0.0; angular_damp = 0.25
@@ -109,7 +110,7 @@ func _physics_process(dt: float) -> void:
 	var top: float = s.top / 3.6; var P: float = s.hp * 745.7 * boost * 1.22; var rev := brake > 0.1 and throttle < 0.1 and fwd_speed < 1.2 and not locked
 	shift_t = maxf(0.0, shift_t - dt); var gv: float = GEARS[gear - 1] * top; var rf := clampf(av / gv, 0.0, 1.15)
 	if shift_t <= 0.0 and grounded > 0:
-		if rf > 0.965 and gear < 6 and throttle > 0.1: gear += 1; shift_t = 0.16
+		if gear < 6 and ((rf > 0.965 and throttle > 0.1) or rf > 1.0): gear += 1; shift_t = 0.16
 		elif gear > 1 and av < GEARS[gear - 2] * top * 0.74: gear -= 1; shift_t = 0.10
 	gv = GEARS[gear - 1] * top; rf = clampf(av / gv, 0.0, 1.12)
 	var rpm_t := clampf(maxf(rf, 0.13 + throttle * (0.25 + 0.55 * wheelspin if gear == 1 else 0.10) + wheelspin * 0.22), 0.12, 1.03)
@@ -175,12 +176,25 @@ func _physics_process(dt: float) -> void:
 		if absf(slip_angle) > 0.12 and speed > 8.0 and assist > 0: apply_central_force(v.normalized() * throttle * mass * 2.6 * clampf(absf(slip_angle) * 1.8, 0, 1)); apply_torque(up * inertia_y * (-slip_angle) * (0.0 if absf(slip_angle) < 0.75 else 3.2))
 		if handbrake and absf(steer) > 0.2 and speed > 7.0: apply_torque(up * inertia_y * -steer * 1.5)
 	else:
-		air_time += dt; var tilt := up.cross(Vector3.UP); apply_torque(tilt * mass * 1.6 - angular_velocity * mass * 0.55); apply_torque(right * mass * (throttle * 0.0))
-	if is_player and up.y < 0.25 and speed < 3.0: air_time += dt; 
+		air_time += dt; var tilt := up.cross(Vector3.UP); apply_torque(tilt * mass * 4.2 - angular_velocity * mass * 1.3)
+	# anti-tumble: a nose dive into a bank must not stand the car on its bumper
+	var gn: Vector3 = world.normal(tr.origin.x, tr.origin.z); var lean := acos(clampf(up.dot(gn), -1.0, 1.0))
+	if lean > 0.55 and tr.origin.y - world.h(tr.origin.x, tr.origin.z) < 4.0:
+		var ax := up.cross(gn); ax = ax.normalized() if ax.length() > 0.05 else fw; apply_torque(ax * mass * 11.0 * (lean - 0.40) - (angular_velocity - up * angular_velocity.dot(up)) * mass * 2.6)
 	# dirt builds up off road, rain washes it off
 	if surf in [1, 2, 3] and grounded > 0: dirt = minf(1.0, dirt + dt * speed * 0.0009)
 	if world.raining > 0.3: dirt = maxf(0.0, dirt - dt * 0.02)
 	_visuals(dt, br)
+
+const PLATES := {"tuono": "MF 026 RS", "classica": "CM 1963", "duna": "DUNA 4X4", "bisonte": "V8 BISON", "kaze": "KZ 3000", "falco": "FALCO LM"}
+func _plate() -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for si in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(si)
+			if src == null or src.resource_name.get_slice(".", 0) != "plate": continue
+			var vs: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]; var b := AABB(vs[0], Vector3.ZERO)
+			for v in vs: b = b.expand(v)
+			var l := Label3D.new(); l.text = PLATES.get(id, "MF 026"); l.font = load("res://assets/fonts/Exo2.ttf"); l.font_size = 64; l.outline_size = 0; l.modulate = Color(0.03, 0.05, 0.16); l.pixel_size = 0.00125; l.shaded = true; l.double_sided = false; l.position = Vector3(0, b.get_center().y, b.end.z + 0.004); l.visibility_range_end = 25.0; mi.add_child(l)
 
 var _lt := 0.0
 func _visuals(dt: float, br: float) -> void:

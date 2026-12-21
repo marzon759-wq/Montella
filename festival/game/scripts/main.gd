@@ -328,7 +328,7 @@ func _camera(dt: float) -> void:
 		want.y = clampf(want.y, -0.35, 0.35); if car.grounded == 0: want.y = clampf(v.normalized().y * 0.5, -0.3, 0.2)
 		if cam_snap: cam_dir = want; cam_snap = false
 		cam_dir = cam_dir.slerp(want.normalized(), 1.0 - exp(-dt * (6.5 if sp > 6 else 3.0))).normalized() if cam_dir.dot(want) > -0.98 else want; var acc := clampf((car.throttle * 0.35 - car.brake * 0.45) if not car.locked else 0.0, -1, 1); cam_h = lerpf(cam_h, acc, 1.0 - exp(-dt * 3.0))
-		var d: float = [4.9, 6.6][cam_mode] * big + clampf(sp / 80.0, 0, 1) * 0.5 + cam_h * 0.55; var ht: float = [1.46, 1.95][cam_mode] * big; var dir := -cam_dir if look_back else cam_dir; var c := p - dir * d + Vector3(0, ht, 0)
-		c.y = maxf(c.y, world.h(c.x, c.z) + 0.65); cam.global_position = c; cam.look_at(p + dir * 5.0 + Vector3(0, 0.72 * big, 0)); cam.fov = lerpf(58, 79, smoothstep(0.0, 1.0, clampf(sp / 85.0, 0, 1)))
+		var d: float = [5.3, 7.2][cam_mode] * big + clampf(sp / 80.0, 0, 1) * 0.5 + cam_h * 0.55; var ht: float = [2.02, 2.65][cam_mode] * big; var dir := -cam_dir if look_back else cam_dir; var c := p - dir * d + Vector3(0, ht, 0)
+		c.y = maxf(c.y, world.h(c.x, c.z) + 0.65); cam.global_position = c; cam.look_at(p + dir * 7.0 + Vector3(0, 0.86 * big, 0)); cam.fov = lerpf(58, 79, smoothstep(0.0, 1.0, clampf(sp / 85.0, 0, 1)))
 	var n := shake * shake * 0.35 + clampf((sp - 45.0) / 60.0, 0, 1) * 0.010 + (0.012 * clampf(sp / 25.0, 0, 1) if car.surf in [1, 2, 3] and car.grounded > 0 else 0.0); var T := Time.get_ticks_msec() * 0.001
 	cam.global_position += cam.global_basis * Vector3(sin(T * 47.0) + sin(T * 31.0), sin(T * 53.0) + cos(T * 37.0), 0) * n * 0.5; cam.near = 0.18

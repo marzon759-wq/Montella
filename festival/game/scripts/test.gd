@@ -12,6 +12,8 @@ static func start(m) -> void:
 	elif arg("race") != "": await races(m)
 	elif arg("ui") != "": await ui(m)
 	elif arg("phys") != "": await phys(m)
+	elif arg("chaos") != "": await chaos(m)
+	elif arg("free") != "": await flow(m)
 	m.get_tree().quit()
 static func frames(m, n: int) -> void: for i in n: await m.get_tree().process_frame
 static func save(m, n: String) -> void: await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png("/tmp/x/s_%s.png" % n); print("shot ", n, " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
@@ -32,13 +34,21 @@ static func races(m) -> void:
 	m.auto = true; Game.current = arg("car", "tuono"); Game.set_.diff = int(arg("diff", "1")); var shot := arg("shot") != ""; Engine.time_scale = float(arg("ts", "1")); Engine.max_physics_steps_per_frame = 60; Engine.max_fps = 0; Engine.physics_ticks_per_second = int(60 * Engine.time_scale)
 	if not shot: m.get_viewport().disable_3d = true
 	for r in arg("race").split(","):
-		m.start_race(int(r)); await m.get_tree().create_timer(1.0).timeout; var T := 0.0; var off := 0.0; var mx := 0.0; var k := 0; var rs := 0
+		m.start_race(int(r)); await m.get_tree().create_timer(1.0).timeout; var T := 0.0; var off := 0.0; var mx := 0.0; var k := 0; var rs := 0; var tot := 1; var wide := 0; var wh := {}
 		while m.race.state != "done" and T < 420.0:
 			await m.get_tree().physics_frame; T += 1.0 / 60.0; mx = maxf(mx, m.car.speed)
+			if m.race.state == "run":
+				for c in m.race.prog:
+					if c.rail: continue
+					var pi: int = m.race.prog[c][0]; var e: Vector3 = m.race.pts[pi] - c.global_position; e.y = 0; tot += 1
+					if arg("tr") != "" and pi / 6 * 6 == int(arg("tr")) and int(T * 60) % 12 == 0: print("TR ", c.id, " i=", pi, " e=%.1f v=%.0f lim=%.0f surf=%d thr=%.1f br=%.1f slip=%.2f air=%.1f p=" % [e.length(), c.speed, m.race.vlim[pi], c.surf, c.throttle, c.brake, c.slip_angle, c.air_time], Vector3i(c.global_position))
+					if e.length() > 8.5: wide += 1; wh[pi / 6 * 6] = wh.get(pi / 6 * 6, 0) + 1
 			if m.race.state == "run" and int(T * 60) % int(arg("every", "600")) == 0:
 				print("  t=%.0f i=%d/%d v=%.0f pos=%d y=%.1f surf=%d rail=%d" % [T, m.race.prog[m.car][0], m.race.pts.size(), m.car.speed * 3.6, m.race.place_, m.car.global_position.y - m.world.h(m.car.global_position.x, m.car.global_position.z), m.car.surf, m.race.rivals.filter(func(c): return c.rail).size()])
 				if shot: await save(m, "race%s_%d" % [r, k]); k += 1
-		print("RACE ", m.race.def.id, " state=", m.race.state, " place=", m.race.place_, " time=%.1f" % m.race.time, " vmax=%.0f" % (mx * 3.6), " rivals=", m.race.rivals.map(func(c): return "%d%%" % int(100 * m.race.prog[c][2] / (m.race.total * m.race.laps)))); m.finish_t = -1.0; m.race.end(); await frames(m, 3)
+				if arg("dbg") != "": var q: Vector3 = m.fx.line.get_instance_transform(8).origin; print("LINE ", m.fx.line_mi.visible, " ", q, " h=", m.world.h(q.x, q.z), " ", m.fx.line.get_instance_custom_data(8), " car ", m.car.global_position)
+				if k > int(arg("max", "9999")): return
+		print("RACE ", m.race.def.id, " state=", m.race.state, " place=", m.race.place_, " time=%.1f" % m.race.time, " vmax=%.0f" % (mx * 3.6), " rivals=", m.race.rivals.map(func(c): return "%d%%" % int(100 * m.race.prog[c][2] / (m.race.total * m.race.laps)))); var ks := wh.keys(); ks.sort_custom(func(a, b): return wh[a] > wh[b]); print("   WIDE %.1f%% at " % (100.0 * wide / tot), ks.slice(0, 6).map(func(q): return "%d:%d" % [q, wh[q]])); m.finish_t = -1.0; m.race.end(); await frames(m, 3)
 static func ui(m) -> void:
 	Game.set_.quality = 1; m.apply_quality(); Game.set_.lang = int(arg("lang", "0")); await frames(m, 12); await save(m, "ui_menu"); m.to_garage(); await frames(m, 8); await save(m, "ui_garage"); m.hud.show_events(); await frames(m, 5); await save(m, "ui_events"); m.hud.show_settings(); await frames(m, 5); await save(m, "ui_settings"); m.drive(); await frames(m, 20); m._skill("drift", 900); m._skill("near", 160); await frames(m, 6); await save(m, "ui_drive"); m.hud.show_map(); await frames(m, 6); await save(m, "ui_map"); m.pause(true); await frames(m, 5); await save(m, "ui_pause"); m.pause(false); m.hud.show_result({"pos": 1, "time": 83.42, "credits": 900, "xp": 990, "rec": true, "stars": 3, "name": "Festival Turu", "n": 8}); await frames(m, 50); await save(m, "ui_result")
 static func phys(m) -> void:
@@ -71,3 +81,44 @@ static func autopilot(m, _dt: float) -> void:
 	if ap_i >= ap_path.size() - 6 or ap_path.is_empty() or c.global_position.distance_to(ap_path[ap_i]) > 40.0: ap_path = m._walk(m.world.astar.get_closest_point(c.global_position), 200); ap_i = 0
 	while ap_i < ap_path.size() - 5 and c.global_position.distance_to(ap_path[ap_i]) > c.global_position.distance_to(ap_path[ap_i + 1]): ap_i += 1
 	var t := ap_path[mini(ap_i + 3, ap_path.size() - 1)]; var l := c.global_transform.affine_inverse() * t; c.steer = clampf(atan2(l.x, -l.z) * 3.0, -1, 1); c.throttle = 0.7 if c.speed < 22 else 0.0; c.brake = 0.3 if c.speed > 26 else 0.0
+
+## full throttle cross-country from random points: how often does the car end up on its roof / nose / under the ground?
+static func chaos(m) -> void:
+	m.drive(); Engine.max_fps = 0; Engine.max_physics_steps_per_frame = 60; var ids := ["tuono", "falco", "duna", "bisonte"]; var rng := RandomNumberGenerator.new(); rng.seed = int(arg("chaos")); var tot := 0; var bad := 0; var stuck := 0; var under := 0
+	for run in 24:
+		var i := rng.randi_range(0, m.world.astar.get_point_count() - 1); var p: Vector3 = m.world.astar.get_point_position(m.world.astar.get_point_ids()[i]); var a := rng.randf() * TAU
+		if m.car.id != ids[run % 4]: m.spawn_car(ids[run % 4], p, Vector3(sin(a), 0, cos(a)))
+		m.state = "test"; m.car.place(p, Vector3(sin(a), 0, cos(a)), 30.0); var b := 0; var sl := 0.0
+		for k in 420:
+			m.car.throttle = 1.0; m.car.brake = 0.0; m.car.steer = sin(k * 0.02) * 0.5; await m.get_tree().physics_frame; tot += 1
+			if m.car.global_basis.y.dot(m.world.normal(m.car.global_position.x, m.car.global_position.z)) < 0.5: b += 1
+			if m.car.global_position.y < m.world.h(m.car.global_position.x, m.car.global_position.z) - 1.0: under += 1
+			if m.car.speed < 1.0: sl += 1
+		bad += b; if sl > 200: stuck += 1
+		if b > 40: print("  tumble ", m.car.id, " at ", p, " heading ", rad_to_deg(a), " frames ", b)
+	print("CHAOS tumble=%.1f%% stuck=%d/24 underground=%d" % [100.0 * bad / tot, stuck, under])
+
+static func ok(n: String, v: bool) -> void: print(("  ok   " if v else "  FAIL ") + n)
+static func tch(m, n: String, on: bool, id := 0) -> void:
+	var e := InputEventScreenTouch.new(); e.index = id; e.pressed = on; e.position = m.hud.btns[n][0]; m.hud._input(e)
+static func secs(m, s: float) -> void: for i in int(s * 60): await m.get_tree().physics_frame
+## walks through the whole game with fake touches: free roam, traffic, rewind, travel, shop, race, retire, restart, save
+static func flow(m) -> void:
+	Engine.max_fps = 0; Engine.max_physics_steps_per_frame = 60; m.drive(); await secs(m, 0.5)
+	tch(m, "gas", true); await secs(m, 4.0); ok("touch gas %.0f km/h" % (m.car.speed * 3.6), m.car.speed > 15); tch(m, "left", true, 1); await secs(m, 0.6); ok("touch steer", m.car.steer < -0.7); tch(m, "left", false, 1); tch(m, "gas", false); tch(m, "brake", true); await secs(m, 3.0); ok("touch brake", m.car.speed < 8); tch(m, "brake", false)
+	m.auto = true; await secs(m, 25.0); ok("traffic %d" % m.traffic.size(), m.traffic.size() > 0); var p0: Vector3 = m.car.global_position
+	var hs: int = m.hist.size(); m.start_rewind(); ok("rewind starts (%d)" % hs, m.rewinding); await secs(m, 3.0); ok("rewind ends, moved back %.0f m" % p0.distance_to(m.car.global_position), not m.rewinding and not m.car.freeze); await secs(m, 2.0); ok("drives after rewind", m.car.speed > 3)
+	m.car.global_transform = Transform3D(Basis(Vector3.FORWARD, PI), m.car.global_position + Vector3.UP * 1.0); m.car.linear_velocity = Vector3.ZERO; await secs(m, 5.0); ok("rolled car recovers", m.car.global_basis.y.y > 0.6)
+	m.hud.show_map(); await secs(m, 0.3); m.hud.map_pick(3); await secs(m, 0.5); m.travel(m.beacons[2].global_position); await secs(m, 1.5); ok("travel", m.car.global_position.distance_to(m.beacons[2].global_position) < 120 and m.state == "drive" and not m.get_tree().paused); m.start_rewind(); await secs(m, 2.5)
+	m.set_route(m.beacons[5].global_position); await secs(m, 3.0); ok("gps %d" % m.route.size(), m.route.size() > 3)
+	m.photo(true); await frames(m, 5); m.hud.go_back(); await secs(m, 0.5); ok("photo back", m.state == "drive")
+	Game.credits = 5000000; m.pause(true); await frames(m, 5); m.to_menu(); await frames(m, 5); m.to_garage(); await frames(m, 3)
+	for id in Game.ORDER: m.garage_show(id); await frames(m, 2); m.hud._buy(id); await frames(m, 2); for u in ["engine", "tyres", "weight", "brakes"]: for k in 4: m.hud._upg(id, u); await frames(m, 1)
+	ok("all cars owned, upgrades maxed, credits %d" % Game.credits, Game.owned.size() == Game.ORDER.size() and Game.upg_level("falco", "engine") == 3 and Game.credits >= 0)
+	m.hud.go_back(); await frames(m, 5); m.hud.show_events(); await frames(m, 5); m.start_race(4); await secs(m, 10.0); ok("race running " + m.race.state, m.race.state == "run"); m.start_rewind(); await secs(m, 3.0); ok("race rewind", not m.rewinding and m.race.state == "run")
+	m.pause(true); await frames(m, 5); m.hud.go_back(); await secs(m, 0.5); ok("resume", not m.get_tree().paused); m.reset_car(); await secs(m, 1.0); m.quit_race(); await secs(m, 2.0); ok("quit race", m.race.state == "idle"); m.start_race(0); await secs(m, 6.0); m.start_race(1); await secs(m, 6.0); ok("restart " + m.race.state, m.race.state == "run" and m.race.rivals.size() == 7); m.quit_race(); await secs(m, 1.0)
+	for q in 4: Game.set_.quality = q; m.apply_quality(); await secs(m, 0.3)
+	for w in [1.0, 0.0]: m.world.set_weather(w); await secs(m, 3.0)
+	for hr in 24: m.world.set_time(hr); await frames(m, 1)
+	Game.headless_test = false; Game.save_game(); var c := Game.credits; Game.credits = 1; Game.owned = ["tuono"]; Game.load_game(); ok("save/load", Game.credits == c and Game.owned.size() == Game.ORDER.size()); DirAccess.remove_absolute("user://save.json"); Game.headless_test = true
+	print("FREE done")

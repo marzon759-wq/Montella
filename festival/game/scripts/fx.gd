@@ -15,7 +15,7 @@ func setup(w: World) -> void:
 	sparks = _emitter(40, 0.45, 0.03, Color(1.0, 0.7, 0.25), 7.0, 2.0, true); sparks.one_shot = true; sparks.explosiveness = 0.95; sparks.emitting = false
 	bmesh_ = BoxMesh.new(); bmesh_.size = Vector3(0.5, 0.12, 0.12)
 	# driving line chevrons
-	var lq := PlaneMesh.new(); lq.size = Vector2(1.9, 2.4); var ls := Shader.new(); ls.code = "shader_type spatial;\nrender_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;\nuniform sampler2D tex : source_color, filter_linear_mipmap;\nvarying vec3 c; varying float a;\nvoid vertex(){ c = INSTANCE_CUSTOM.rgb; a = INSTANCE_CUSTOM.a; }\nvoid fragment(){ ALBEDO = c * 1.15; ALPHA = texture(tex, UV).a * a; }"
+	var lq := PlaneMesh.new(); lq.size = Vector2(1.9, 2.4); var ls := Shader.new(); ls.code = "shader_type spatial;\nrender_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;\nuniform sampler2D tex : source_color, filter_linear_mipmap;\nvarying vec3 c; varying float a;\nvoid vertex(){ c = INSTANCE_CUSTOM.rgb; a = INSTANCE_CUSTOM.a; }\nvoid fragment(){ ALBEDO = c * 1.6; ALPHA = texture(tex, UV).a * a; }"
 	var lm := ShaderMaterial.new(); lm.shader = ls; lm.set_shader_parameter("tex", load("res://assets/ui/chev.png")); lm.render_priority = 2; lq.material = lm; line = MultiMesh.new(); line.transform_format = MultiMesh.TRANSFORM_3D; line.use_custom_data = true; line.mesh = lq; line.instance_count = 34
 	line_mi = MultiMeshInstance3D.new(); line_mi.multimesh = line; line_mi.custom_aabb = AABB(Vector3(-3000, -200, -3000), Vector3(6000, 900, 6000)); line_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; line_mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; line_mi.visible = false; add_child(line_mi)
 
