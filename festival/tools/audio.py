@@ -36,7 +36,7 @@ def loopnoise(sec,seed): n=int(sec*SR); return np.random.default_rng(seed).norma
 def job_eng(a): k,i,r=a; wavfile(f'eng_{k}_{i}',engine(k,r)); return k
 def job_sfx(_):
     x,t=loopnoise(2.,1); T=2.; w=1+.35*np.sin(2*np.pi*4.5*t)*np.sin(2*np.pi*2*t+1); y=loopfilt(x,700,1500,2)*w; tone=sum(np.sin(2*np.pi*np.round(f*T)/T*t+3*np.sin(2*np.pi*np.round(q*T)/T*t))*g for f,g,q in ((910,.6,7),(1130,.4,5),(1420,.25,9))); wavfile('skid',y/np.std(y)+tone*.9)
-    x,t=loopnoise(2.,2); cr=(np.random.default_rng(9).random(len(t))>.9965)*np.random.default_rng(8).normal(size=len(t))*14; wavfile('gravel',loopfilt(x,180,1400,1)*.8+loopfilt(cr,500,4000,1)*1.6)
+    x,t=loopnoise(2.,2); cr=(np.random.default_rng(9).random(len(t))>.9965)*np.random.default_rng(8).normal(size=len(t))*14; g=loopfilt(x,180,1400,1)*.8+loopfilt(cr,500,4000,1)*1.6; wavfile('gravel',np.tanh(g/(g.std()*3.0)))
     x,t=loopnoise(3.,3); wavfile('wind',loopfilt(x,140,900,1)*(1+.3*np.sin(2*np.pi*t/3*2)))
     x,t=loopnoise(3.,4); wavfile('road',loopfilt(x,45,260,1))
     x,t=loopnoise(4.,5); wavfile('rain',loopfilt(x,900,9000,1)+.4*loopfilt((np.random.default_rng(3).random(len(t))>.998)*8.,1500,8000,1))

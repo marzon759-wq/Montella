@@ -128,6 +128,7 @@ func _setv(k: String, n: int, d: int) -> void:
 	elif k == "_wx": main.world.set_weather(0.0 if main.world.rain_target > 0.5 else 1.0, true); main.world.weather_t = 240.0
 	elif n == 0: Game.set_[k] = clampf(snappedf(Game.set_[k] + d * 0.1, 0.05), 0, 1)
 	else: Game.set_[k] = posmod(int(Game.set_[k]) + d, n)
+	if k == "quality": Game.set_.autoq = 0
 	if k in ["quality", "music", "sfx", "dynres"]: Game.settings_changed.emit()
 	if main.car: main.car.assist = Game.set_.assist
 	var ps := prev_screen; Game.save_game(); show_settings(); prev_screen = ps; page.modulate.a = 1.0; page.position.x = 0

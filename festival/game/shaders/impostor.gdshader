@@ -14,7 +14,7 @@ void vertex() {
 	vec3 f = CAMERA_POSITION_WORLD - o; f.y = 0.0; f = normalize(f + vec3(1e-4));
 	vec3 r = vec3(f.z, 0.0, -f.x);
 	vec3 w = o + (r * VERTEX.x + vec3(0.0, VERTEX.y, 0.0)) * s;
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;       // keeps fog distance right
 	NORMAL = normalize(f + vec3(0.0, 1.2, 0.0)); NORMAL = normalize((inverse(MODEL_MATRIX) * vec4(NORMAL, 0.0)).xyz);
 	nl = night_light(w, VERTEX.y);
 	tn = mix(tint_a, tint_b, INSTANCE_CUSTOM.x);

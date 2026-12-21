@@ -304,6 +304,7 @@ func _free_roam(dt: float) -> void:
 			for i in mini(route.size(), 60): var d := route[i].distance_squared_to(p); if d < bd: bd = d; bi = i
 			route_i = bi; fx.show_line(route, bi, false, 0.0, 1.0)
 
+var slow_n := 0
 func _dynres(dt: float) -> void:
 	ft = lerpf(ft, minf(dt, 0.1), 0.05); res_t -= dt
 	if not Game.set_.dynres or Game.headless_test or res_t > 0.0: return
@@ -311,6 +312,9 @@ func _dynres(dt: float) -> void:
 	if ft > 1.0 / 50.0: res = maxf(mn, res - 0.06)
 	elif ft < 1.0 / 58.0: res = minf(mx, res + 0.03)
 	if absf(get_viewport().scaling_3d_scale - res) > 0.01: get_viewport().scaling_3d_scale = res
+	# phone still struggling at the lowest resolution: step the whole preset down (until the player picks one by hand)
+	slow_n = slow_n + 1 if ft > 1.0 / 34.0 and res <= mn + 0.01 and state == "drive" else 0
+	if slow_n >= 5 and Game.set_.autoq and Game.set_.quality > 0: slow_n = 0; Game.set_.quality -= 1; apply_quality(); Game.save_game(); hud.toast(Game.t("qdown"))
 
 func _camera(dt: float) -> void:
 	var tr := car.get_global_transform_interpolated() if not rewinding else car.global_transform; var p := tr.origin; var f := -tr.basis.z; var big := 1.0 if car.id != "duna" else 1.18

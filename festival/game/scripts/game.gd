@@ -27,7 +27,7 @@ const TR := {
 	"resume": ["DEVAM ET", "RESUME"], "quit_race": ["YARIŞTAN ÇIK", "QUIT RACE"], "restart": ["YENİDEN BAŞLAT", "RESTART"], "menu": ["ANA MENÜ", "MAIN MENU"], "buy": ["SATIN AL", "BUY"], "select": ["SEÇ", "SELECT"], "selected": ["SEÇİLİ", "SELECTED"], "back": ["GERİ", "BACK"],
 	"start": ["YARIŞA BAŞLA", "START RACE"], "best": ["En iyi", "Best"], "reward": ["Ödül", "Reward"], "laps": ["tur", "laps"], "pos": ["SIRA", "POS"], "lap": ["TUR", "LAP"], "finish": ["BİTİŞ!", "FINISH!"], "level": ["SEVİYE", "LEVEL"], "continue": ["DEVAM", "CONTINUE"],
 	"steer": ["Direksiyon", "Steering"], "s_btn": ["Butonlar", "Buttons"], "s_wheel": ["Sürgü", "Slider"], "s_tilt": ["Eğim", "Tilt"], "quality": ["Grafik", "Graphics"], "q0": ["Düşük", "Low"], "q1": ["Orta", "Medium"], "q2": ["Yüksek", "High"], "q3": ["Ultra", "Ultra"],
-	"music": ["Müzik", "Music"], "sfx": ["Efekt sesi", "Effects"], "lang": ["Dil", "Language"], "assist": ["Sürüş yardımı", "Driving assist"], "a0": ["Simülasyon", "Simulation"], "a1": ["Dengeli", "Balanced"], "a2": ["Kolay", "Easy"], "autogas": ["Otomatik gaz", "Auto throttle"], "on": ["Açık", "On"], "off": ["Kapalı", "Off"], "difficulty": ["Rakip zorluğu", "Rival difficulty"], "d0": ["Acemi", "Rookie"], "d1": ["Usta", "Skilled"], "d2": ["Efsane", "Legend"], "dynres": ["Dinamik çözünürlük", "Dynamic resolution"], "units": ["Hız birimi", "Speed unit"],
+	"music": ["Müzik", "Music"], "sfx": ["Efekt sesi", "Effects"], "lang": ["Dil", "Language"], "assist": ["Sürüş yardımı", "Driving assist"], "a0": ["Simülasyon", "Simulation"], "a1": ["Dengeli", "Balanced"], "a2": ["Kolay", "Easy"], "autogas": ["Otomatik gaz", "Auto throttle"], "on": ["Açık", "On"], "off": ["Kapalı", "Off"], "difficulty": ["Rakip zorluğu", "Rival difficulty"], "d0": ["Acemi", "Rookie"], "d1": ["Usta", "Skilled"], "d2": ["Efsane", "Legend"], "qdown": ["Akıcılık için grafik kalitesi düşürüldü", "Graphics lowered to keep it smooth"], "dynres": ["Dinamik çözünürlük", "Dynamic resolution"], "units": ["Hız birimi", "Speed unit"],
 	"drift": ["Drift", "Drift"], "air": ["Uçuş", "Air"], "near": ["Kıl Payı", "Near Miss"], "smash": ["Yıkım", "Wreckage"], "speed": ["Yüksek Hız", "High Speed"], "clean": ["Temiz Sürüş", "Clean Racing"], "draft": ["Rüzgâr Gölgesi", "Drafting"], "lost": ["Zincir kaybedildi", "Chain lost"],
 	"radar": ["HIZ RADARI", "SPEED TRAP"], "dzone": ["DRİFT BÖLGESİ", "DRIFT ZONE"], "danger": ["TEHLİKE LEVHASI", "DANGER SIGN"], "board": ["XP LEVHASI", "XP BOARD"], "newrec": ["YENİ REKOR", "NEW RECORD"], "wrong": ["TERS YÖN", "WRONG WAY"], "tap_event": ["Yarışa gir", "Enter race"], "travel": ["HIZLI SEYAHAT", "FAST TRAVEL"], "route": ["ROTA ÇİZ", "SET ROUTE"], "nocash": ["Yetersiz kredi", "Not enough credits"], "loading": ["YÜKLENİYOR", "LOADING"], "paint": ["BOYA", "PAINT"], "upgrade": ["YÜKSELT", "UPGRADE"], "maxed": ["MAKS", "MAX"], "world": ["Zaman / Hava", "Time / Weather"], "weather": ["Hava", "Weather"], "w0": ["Değişken", "Dynamic"], "w1": ["Açık", "Clear"], "w2": ["Yağmurlu", "Rain"], "time": ["Saat", "Time"], "class": ["Sınıf", "Class"],
 }
@@ -43,7 +43,7 @@ var best := {}
 var stars := {}
 var boards: Array = []
 var stats := {"km": 0.0, "wins": 0, "races": 0, "best_skill": 0}
-var set_ := {"steer": 0, "quality": 1, "music": 0.55, "sfx": 0.85, "lang": 0, "assist": 1, "autogas": 0, "diff": 1, "dynres": 1, "mph": 0}
+var set_ := {"steer": 0, "quality": 1, "music": 0.55, "sfx": 0.85, "lang": 0, "assist": 1, "autogas": 0, "diff": 1, "dynres": 1, "mph": 0, "autoq": 1}
 var headless_test := false
 
 func _ready() -> void:

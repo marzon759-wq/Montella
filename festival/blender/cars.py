@@ -126,7 +126,7 @@ def build(name,c,wheels=True):
                     if g@n<0: t=t[::-1]
                     P.append(t);N.append([n]*3)
             B.tris(P,N,'gap')
-        ang=np.linspace(0,2*np.pi,28,endpoint=False); disc=[(y+(r+.01)*math.cos(q),min(R+.01+(r+.01)*math.sin(q),body.deck(y+(r+.01)*math.cos(q))-.03)) for q in ang]
+        ang=np.linspace(0,2*np.pi,28,endpoint=False); disc=[(y+(r+.01)*math.cos(q),max(R*.95,min(R+.01+(r+.01)*math.sin(q),body.deck(y+(r+.01)*math.cos(q))-.03))) for q in ang]
         for sg in (-1,1): B.obj(prism(disc,sg*.55-.01,sg*.55+.01,'gap'))
     # lower black sill -----------------------------------------------------
     if c['black_low']:

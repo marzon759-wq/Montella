@@ -49,7 +49,7 @@ func begin(d: Dictionary, car: Car) -> void:
 	player.set_meta("skill", 1.0); player.set_meta("off", 0.0); player.set_meta("stuck", 0.0); player.set_meta("name", "Sen"); var cnt := 7 if Game.set_.quality > 0 else 5; var s0 := 9; var pool: Array = Game.ORDER.duplicate(); var pi_: int = Game.spec(player.id).pi
 	pool.sort_custom(func(a, b): return absi(Game.spec(a).pi - pi_) < absi(Game.spec(b).pi - pi_)); if d.cls == "dirt": pool = ["duna", "tuono", "tuono", "duna", "bisonte"]
 	for k in cnt + 1:
-		var slot := cnt - k; var idx := s0 + slot; idx = clampi(idx, 1, n - 3); var dir := pts[idx + 1] - pts[idx]; var side := Vector3(-dir.z, 0, dir.x).normalized() * (2.1 if k % 2 else -2.1); var p := pts[idx] + side; p.y = world.h(p.x, p.z)
+		var idx := s0 + k; idx = clampi(idx, 1, n - 3); var dir := pts[idx + 1] - pts[idx]; var side := Vector3(-dir.z, 0, dir.x).normalized() * (2.1 if k % 2 else -2.1); var p := pts[idx] + side; p.y = world.h(p.x, p.z)
 		if k == 0: player.place(p, dir); player.locked = true; prog[player] = [idx, 0, cum[idx], false, 0.0]
 		else:
 			var c := Car.new(); add_child(c); var cid: String = pool[(k + randi() % 2) % mini(pool.size(), 4)]; c.setup(world, cid, false, Game.PAINTS[(k * 5 + randi() % 3) % Game.PAINTS.size()], true)

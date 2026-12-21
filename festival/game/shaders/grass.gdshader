@@ -30,7 +30,7 @@ void vertex() {
 	v.xz += vec2(sin(wind_t * 1.7 + p.x * 0.21 + p.y * 0.13), cos(wind_t * 1.3 + p.y * 0.2)) * 0.11 * k * k * s;
 	vec2 away = p - car_pos.xz; float dc = length(away);
 	v.xz += normalize(away + 0.001) * smoothstep(2.2, 0.8, dc) * 0.45 * k * s; v.y *= 1.0 - 0.6 * smoothstep(2.0, 0.8, dc);
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(vec3(p.x, h, p.y) + v, 1.0);
+	VERTEX = transpose(mat3(MODEL_MATRIX)) * (vec3(p.x, h, p.y) + v - o);          // real position, so fog and lights see it too
 	vec3 gc = mix(vec3(0.62, 0.80, 0.36), vec3(0.98, 0.88, 0.46), n);
 	col = mix(gc, vec3(0.42, 0.66, 0.28), c.b); col = mix(col, vec3(1.05, 0.86, 0.52), dry) * mix(0.45, 1.05, k);
 	NORMAL = vec3(0.0, 1.0, 0.0); nl = night_light(vec3(p.x, h, p.y), 0.0);
@@ -38,6 +38,6 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(tex, UV);
 	ALBEDO = t.rgb * col; ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.35; ROUGHNESS = 1.0;
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); BACKLIGHT = ALBEDO * 0.35;
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); BACKLIGHT = ALBEDO * 0.18;
 	EMISSION = ALBEDO * nl;
 }
