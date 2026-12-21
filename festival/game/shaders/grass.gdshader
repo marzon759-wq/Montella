@@ -1,16 +1,16 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, shadows_disabled;
+#include "res://shaders/night.gdshaderinc"
 // every tuft wraps around the camera and reads terrain height + biome itself: endless grass, zero CPU work
 global uniform float wind_t;
 global uniform vec3 cam_pos;
-global uniform vec3 car_pos;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D height_tex : filter_nearest, repeat_disable;
 uniform sampler2D ctrl_tex : filter_linear, repeat_disable;
 uniform sampler2D tn_tex : filter_linear, repeat_disable;
 uniform sampler2D noise_tex : filter_linear, repeat_enable;
 uniform float R = 90.0;
-varying vec3 col;
+varying vec3 col; varying vec3 nl;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	vec2 p = o.xz + floor((cam_pos.xz - o.xz) / R + 0.5) * R;
@@ -33,10 +33,11 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(vec3(p.x, h, p.y) + v, 1.0);
 	vec3 gc = mix(vec3(0.62, 0.80, 0.36), vec3(0.98, 0.88, 0.46), n);
 	col = mix(gc, vec3(0.42, 0.66, 0.28), c.b); col = mix(col, vec3(1.05, 0.86, 0.52), dry) * mix(0.45, 1.05, k);
-	NORMAL = vec3(0.0, 1.0, 0.0);
+	NORMAL = vec3(0.0, 1.0, 0.0); nl = night_light(vec3(p.x, h, p.y), 0.0);
 }
 void fragment() {
 	vec4 t = texture(tex, UV);
 	ALBEDO = t.rgb * col; ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.35; ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); BACKLIGHT = ALBEDO * 0.35;
+	EMISSION = ALBEDO * nl;
 }

@@ -22,7 +22,6 @@ var grounded := 0; var air_time := 0.0; var skid := 0.0; var wheelspin := 0.0; v
 var wheels: Array = []                                      # dictionaries, FL FR RL RR
 var paint_mat: ShaderMaterial; var gap_mat: ShaderMaterial; var tail_mat: StandardMaterial3D; var head_mat: StandardMaterial3D
 var model: Node3D; var steer_wheel: Node3D; var body_vis: Node3D
-var lights: Array = []
 var draft := 0.0; var boost := 1.0
 var locked := false
 # rail mode
@@ -81,9 +80,7 @@ func setup(w: World, car_id: String, player: bool, cols: Array, low := false) ->
 		var wm: MeshInstance3D = parts["wheel_" + n]; var cal: MeshInstance3D = parts["cal_" + n]; var hub := wm.position; var piv := Node3D.new(); piv.position = hub; add_child(piv)
 		wm.reparent(piv, false); wm.position = Vector3.ZERO; cal.reparent(piv, false); cal.position = Vector3.ZERO
 		wheels.append({"hub": hub, "R": hub.y, "piv": piv, "mesh": wm, "front": n[0] == "F", "x": 0.0, "px": 0.0, "spin": 0.0, "slip": 0.0, "on": false, "pos": Vector3.ZERO, "n": Vector3.UP, "load": 0.0, "surf": 0, "lat": 0.0})
-	if player:
-		for sx in [-0.62, 0.62]:
-			var l := SpotLight3D.new(); l.position = Vector3(sx, 0.72 if not off else 1.0, -2.2); l.rotation_degrees = Vector3(-5.0, -sx * 4.0, 0); l.spot_range = 75; l.spot_angle = 32; l.spot_angle_attenuation = 1.4; l.light_energy = 9.0; l.light_color = Color(1.0, 0.94, 0.82); l.visible = false; l.light_specular = 0.4; add_child(l); lights.append(l)
+	p3.set_shader_parameter("hubs", Vector4(-wheels[0].hub.z, wheels[2].hub.z, wheels[0].R, wheels[0].R + 0.13))
 	body_entered.connect(_on_body)
 
 func set_paint(c: Array) -> void:
@@ -109,7 +106,7 @@ func _physics_process(dt: float) -> void:
 	speed = v.length(); fwd_speed = v.dot(fw); var vlat := v.dot(right); var av := absf(fwd_speed)
 	slip_angle = atan2(vlat, maxf(av, 2.0)) if speed > 3.0 else 0.0
 	# --- gearbox
-	var top: float = s.top / 3.6; var P: float = s.hp * 745.7 * boost; var rev := brake > 0.1 and throttle < 0.1 and fwd_speed < 1.2 and not locked
+	var top: float = s.top / 3.6; var P: float = s.hp * 745.7 * boost * 1.22; var rev := brake > 0.1 and throttle < 0.1 and fwd_speed < 1.2 and not locked
 	shift_t = maxf(0.0, shift_t - dt); var gv: float = GEARS[gear - 1] * top; var rf := clampf(av / gv, 0.0, 1.15)
 	if shift_t <= 0.0 and grounded > 0:
 		if rf > 0.965 and gear < 6 and throttle > 0.1: gear += 1; shift_t = 0.16
@@ -125,9 +122,9 @@ func _physics_process(dt: float) -> void:
 	if locked: br = 1.0
 	# --- steering with speed-sensitive lock and counter-steer help
 	var mu0: float = s.grip * 1.32; var g_eff: float = (SURF_GRIP[surf] if surf == 0 or surf == 4 else SURF_GRIP[surf] * s.off / 0.80) * (1.0 - 0.17 * world.wet if surf in [0, 4] else 1.0)
-	var maxs := clampf(atan(2.65 * mu0 * g_eff * 9.81 * 1.05 / maxf(av * av, 1.0)) + 0.095, 0.0, 0.60)
+	var maxs := clampf(atan(2.65 * mu0 * g_eff * 9.81 * 1.30 / maxf(av * av, 1.0)) + 0.13, 0.0, 0.60)
 	var tgt := -steer * maxs; var help: float = [0.25, 0.62, 0.85][assist]
-	if fwd_speed > 5.0: tgt -= clampf(slip_angle, -0.6, 0.6) * help
+	if fwd_speed > 5.0: tgt -= clampf(slip_angle - clampf(slip_angle, -0.13, 0.13), -0.6, 0.6) * help * 1.15
 	tgt = clampf(tgt, -0.65, 0.65); steer_angle = lerpf(steer_angle, tgt, 1.0 - exp(-dt * 11.0))
 	# --- wheels
 	var space := get_world_3d().direct_space_state; var com := tr * center_of_mass; grounded = 0; skid = 0.0; var spin_sum := 0.0; var m4 := mass * 0.25; var surf_sum := -1; var rh: float = 0.32
@@ -148,18 +145,18 @@ func _physics_process(dt: float) -> void:
 		var grip: float = SURF_GRIP[sf]; if sf in [1, 2, 3]: grip *= s.off / 0.80
 		if sf == 0 or sf == 4: grip *= 1.0 - 0.17 * world.wet
 		var Nl: float = minf(N, m4 * 9.81 * 1.7) + 0.045 * speed * speed * mass / 1400.0 * s.grip
-		var mu: float = mu0 * grip * (1.0 if w.front else 1.05); var cap: float = mu * Nl
+		var mu: float = mu0 * grip * (1.0 if w.front else 1.05); var cap: float = mu * Nl; var capx := cap * 1.30
 		# longitudinal
 		var share: float = (s.drive if w.front else 1.0 - s.drive) * 0.5; var Fx := Fe * share; var spin := 0.0; var lock := false
-		if br > 0.0 and av > 0.3: Fx -= signf(vf) * minf(br * mass * 9.81 * 1.32 * s.brake * (0.31 if w.front else 0.19), cap * (0.96 if assist > 0 else 1.05) )
+		if br > 0.0 and av > 0.3: Fx -= signf(vf) * minf(br * mass * 9.81 * 1.55 * s.brake * (0.31 if w.front else 0.19), capx * (0.96 if assist > 0 else 1.05) )
 		if handbrake and not w.front and not locked: Fx = -signf(vf) * cap * 0.52 if absf(vf) > 0.5 else 0.0; lock = true
 		Fx -= vf * N * SURF_ROLL[sf] * (0.10 if sf < 1 else 0.055)
 		if absf(vf) < 0.6 and throttle < 0.05 and not rev: Fx = clampf(-vf * m4 / dt * 0.4, -cap, cap)
 		var tcs: float = [1.6, 1.12, 0.94][assist]
-		if absf(Fx) > cap * tcs and not lock: spin = clampf(absf(Fx) / maxf(cap, 1.0) - tcs, 0.0, 1.0); Fx = signf(Fx) * cap * lerpf(minf(tcs, 1.0), 0.86, minf(spin * 2.0, 1.0))
+		if absf(Fx) > capx * tcs and not lock: spin = clampf(absf(Fx) / maxf(capx, 1.0) - tcs, 0.0, 1.0); Fx = signf(Fx) * capx * lerpf(minf(tcs, 1.0), 0.86, minf(spin * 2.0, 1.0))
 		# lateral
 		var pk := 0.125 if sf in [0, 4] else 0.20; var al := atan2(vr, absf(vf) + 1.4); var xa := absf(al) / pk; var cv := xa * (2.0 - xa) if xa < 1.0 else maxf(0.80, 1.0 - 0.055 * (xa - 1.0))
-		var fyc: float = cap * cv * sqrt(maxf(0.12, 1.0 - 0.80 * pow(clampf(Fx / maxf(cap, 1.0), -1, 1), 2)))
+		var fyc: float = cap * cv * sqrt(maxf(0.12, 1.0 - 0.80 * pow(clampf(Fx / maxf(capx, 1.0), -1, 1), 2)))
 		if lock: fyc *= 0.50
 		var need := -vr * m4 / dt * 0.42; var Fy := clampf(need, -fyc, fyc)
 		apply_force(wf * Fx + wr * Fy, hp + up * (0.24 if absf(slip_angle) < 0.5 else 0.12) - tr.origin)
@@ -170,9 +167,9 @@ func _physics_process(dt: float) -> void:
 	wheelspin = lerpf(wheelspin, spin_sum, 0.2)
 	if surf_sum >= 0: surf = surf_sum
 	# --- body forces
-	var cd := P * 0.93 / pow(top, 3); apply_central_force(-v * speed * cd * (1.0 - 0.35 * draft)); draft = maxf(0.0, draft - dt * 2.0)
+	var cd := P * 0.80 / pow(top, 3); apply_central_force(-v * speed * cd * (1.0 - 0.35 * draft)); draft = maxf(0.0, draft - dt * 2.0)
 	if grounded >= 2:
-		air_time = 0.0; var yaw := angular_velocity.dot(up); var hold: float = [0.35, 0.9, 1.7][assist]; var over := maxf(0.0, absf(slip_angle) - 0.62)
+		air_time = 0.0; var yaw := angular_velocity.dot(up); var hold: float = [0.25, 0.6, 1.2][assist]; var over := maxf(0.0, absf(slip_angle) - 0.62)
 		apply_torque(-up * yaw * inertia_y * (hold + (1.2 if handbrake else 0.0) * 0.0 + over * 3.0))
 		# drift assist: throttle keeps the slide at a playful angle instead of spinning out
 		if absf(slip_angle) > 0.12 and speed > 8.0 and assist > 0: apply_central_force(v.normalized() * throttle * mass * 2.6 * clampf(absf(slip_angle) * 1.8, 0, 1)); apply_torque(up * inertia_y * (-slip_angle) * (0.0 if absf(slip_angle) < 0.75 else 3.2))
@@ -195,7 +192,6 @@ func _visuals(dt: float, br: float) -> void:
 	if _lt < 0.0:
 		_lt = 0.10; var n: float = world.night; tail_mat.emission_energy_multiplier = (3.6 if br > 0.05 and not locked else (0.25 + 1.3 * n)); head_mat.emission_energy_multiplier = 0.9 + 4.5 * maxf(n, world.raining * 0.4)
 		paint_mat.set_shader_parameter("dirt", dirt); paint_mat.set_shader_parameter("wetness", world.wet)
-		for l in lights: l.visible = n > 0.25; l.light_energy = 11.0 * n
 
 # ------------------------------------------------------------------ rail mode
 func start_rail(pts: PackedVector3Array, i: int, spd: float, loop := false, lateral := 0.0) -> void:

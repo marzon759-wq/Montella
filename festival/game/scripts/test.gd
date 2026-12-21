@@ -35,7 +35,7 @@ static func races(m) -> void:
 		m.start_race(int(r)); await m.get_tree().create_timer(1.0).timeout; var T := 0.0; var off := 0.0; var mx := 0.0; var k := 0; var rs := 0
 		while m.race.state != "done" and T < 420.0:
 			await m.get_tree().physics_frame; T += 1.0 / 60.0; mx = maxf(mx, m.car.speed)
-			if m.race.state == "run" and int(T * 60) % 600 == 0:
+			if m.race.state == "run" and int(T * 60) % int(arg("every", "600")) == 0:
 				print("  t=%.0f i=%d/%d v=%.0f pos=%d y=%.1f surf=%d rail=%d" % [T, m.race.prog[m.car][0], m.race.pts.size(), m.car.speed * 3.6, m.race.place_, m.car.global_position.y - m.world.h(m.car.global_position.x, m.car.global_position.z), m.car.surf, m.race.rivals.filter(func(c): return c.rail).size()])
 				if shot: await save(m, "race%s_%d" % [r, k]); k += 1
 		print("RACE ", m.race.def.id, " state=", m.race.state, " place=", m.race.place_, " time=%.1f" % m.race.time, " vmax=%.0f" % (mx * 3.6), " rivals=", m.race.rivals.map(func(c): return "%d%%" % int(100 * m.race.prog[c][2] / (m.race.total * m.race.laps)))); m.finish_t = -1.0; m.race.end(); await frames(m, 3)
@@ -57,8 +57,11 @@ static func phys(m) -> void:
 		while c.speed > 0.5 and t < 9: await m.get_tree().physics_frame; t += 1.0 / 60
 		out += " brk100=%.0fm" % (z0 - c.global_position.z); c.brake = 0
 		for V in [15.0, 30.0, 50.0]:
-			c.global_position = Vector3(0, 1000.05, 0); c.global_basis = Basis(); c.linear_velocity = Vector3(0, 0, -V); c.angular_velocity = Vector3.ZERO; c.steer = 1.0; c.throttle = 0.4; var ay := 0.0; var ms := 0.0
-			for k in 150: await m.get_tree().physics_frame; ms = maxf(ms, absf(c.slip_angle)); if k > 60: ay += absf(c.angular_velocity.y) * c.speed / 90.0
+			c.global_position = Vector3(0, 1000.05, 0); c.global_basis = Basis(); c.linear_velocity = Vector3(0, 0, -V); c.angular_velocity = Vector3.ZERO; c.steer = 1.0; c.throttle = 0.4; var ay := 0.0; var ms := 0.0; var v0 := Vector3.ZERO
+			for k in 150:
+				await m.get_tree().physics_frame; ms = maxf(ms, absf(c.slip_angle))
+				if k == 60: v0 = c.linear_velocity
+				if k == 149: ay = v0.angle_to(c.linear_velocity) * (v0.length() + c.speed) * 0.5 / 1.483
 			out += " | %d m/s: %.2fg slip=%.0f up=%.2f" % [V, ay / 9.81, rad_to_deg(ms), c.global_basis.y.y]
 		c.steer = 1.0; c.handbrake = true; c.global_position = Vector3(0, 1000.05, 0); c.global_basis = Basis(); c.linear_velocity = Vector3(0, 0, -28); c.angular_velocity = Vector3.ZERO; for k in 30: await m.get_tree().physics_frame
 		c.handbrake = false; c.throttle = 1.0; c.steer = 0.3; var sl := []; for k in 120: await m.get_tree().physics_frame; if k % 20 == 0: sl.append(int(rad_to_deg(c.slip_angle)))

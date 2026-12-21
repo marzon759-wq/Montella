@@ -20,7 +20,7 @@ var wet := 0.0; var raining := 0.0; var rain_target := 0.0; var weather_t := 90.
 var night := 0.0
 var sky_timer := 0.0; var cloud := 0.0; var windt := 0.0
 var astar := AStar3D.new()
-var veg_scale := 1.0
+var veg_scale := 1.0; var car_dir := Vector3.FORWARD
 var body_cells := {}
 signal progress(p: float)
 
@@ -257,13 +257,13 @@ func _animated(type: String, p: Vector3, rot: float, s: float, tint: float) -> v
 func _sky() -> void:
 	sky_mat.shader = load("res://shaders/sky.gdshader"); sky_mat.set_shader_parameter("noise_tex", tex("noise"))
 	var sky := Sky.new(); sky.sky_material = sky_mat; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
-	env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.ambient_light_sky_contribution = 1.0
+	env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.ambient_light_sky_contribution = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 5.0; env.tonemap_exposure = 1.05
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_density = 0.00055; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.35; env.fog_sun_scatter = 0.18
 	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.04; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.10; env.adjustment_contrast = 1.04
 	we.environment = env; add_child(we)
-	sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 130.0; sun.directional_shadow_split_1 = 0.18; sun.directional_shadow_fade_start = 0.75; sun.directional_shadow_blend_splits = false; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4; sun.light_angular_distance = 0.0; sun.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(sun)
+	sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 130.0; sun.directional_shadow_split_1 = 0.18; sun.directional_shadow_fade_start = 0.75; sun.directional_shadow_blend_splits = false; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 2.2; sun.light_angular_distance = 0.0; sun.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(sun)
 
 func _water() -> void:
 	var m := PlaneMesh.new(); m.size = Vector2(9000, 9000); m.subdivide_width = 8; m.subdivide_depth = 8; m.material = sm("water", {"height_tex": mats.htex, "nrm": tex("water_n"), "noise_tex": tex("noise")})
@@ -289,14 +289,14 @@ func apply_quality() -> void:
 		if v > 0.0: m.visibility_range_end = v * k; m.visibility_range_end_margin = 6.0
 		else: m.visibility_range_begin = -v * k; m.visibility_range_end = 1500.0 * lerpf(0.6, 1.0, minf(veg_scale, 1.0))
 	grass.visible = q > 0; grass.multimesh.visible_instance_count = [0, 4200, 8500, 14000][q]
-	env.glow_enabled = q > 0; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = [45.0, 85.0, 120.0, 170.0][q]
+	env.glow_enabled = q > 0; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = [45.0, 75.0, 95.0, 140.0][q]
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048, 4096][q], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
 
 # sun height -> palette
 const PALETTE := [ # elev, top, horizon, sun colour, sun energy, cloud lit, cloud shade, sky energy
-	[-14.0, Color(0.005, 0.010, 0.032), Color(0.018, 0.026, 0.062), Color(0.45, 0.58, 0.95), 0.20, Color(0.05, 0.06, 0.10), Color(0.012, 0.016, 0.03), 0.9],
-	[-5.0, Color(0.022, 0.045, 0.14), Color(0.30, 0.15, 0.17), Color(0.60, 0.50, 0.75), 0.18, Color(0.38, 0.18, 0.22), Color(0.05, 0.05, 0.10), 0.95],
+	[-14.0, Color(0.020, 0.032, 0.082), Color(0.062, 0.078, 0.150), Color(0.62, 0.72, 0.95), 0.95, Color(0.05, 0.06, 0.10), Color(0.012, 0.016, 0.03), 0.9],
+	[-5.0, Color(0.022, 0.045, 0.14), Color(0.30, 0.15, 0.17), Color(0.60, 0.50, 0.75), 0.60, Color(0.38, 0.18, 0.22), Color(0.05, 0.05, 0.10), 0.95],
 	[2.0, Color(0.10, 0.17, 0.38), Color(0.88, 0.43, 0.20), Color(1.0, 0.48, 0.20), 1.35, Color(1.0, 0.52, 0.32), Color(0.28, 0.20, 0.30), 1.0],
 	[12.0, Color(0.13, 0.27, 0.56), Color(0.86, 0.66, 0.46), Color(1.0, 0.74, 0.45), 2.3, Color(1.0, 0.84, 0.66), Color(0.48, 0.44, 0.50), 1.0],
 	[35.0, Color(0.09, 0.26, 0.62), Color(0.58, 0.72, 0.86), Color(1.0, 0.93, 0.80), 2.9, Color(1.0, 0.99, 0.96), Color(0.58, 0.64, 0.74), 1.0],
@@ -316,7 +316,7 @@ func set_time(hr: float) -> void:
 	var ld := d if elev > -4.0 else Vector3(-d.x * 0.6, 0.75, 0.35).normalized()      # moon takes over
 	sky_mat.set_shader_parameter("top", top); sky_mat.set_shader_parameter("hor", hor); sky_mat.set_shader_parameter("sun_c", p[2] * (1.0 - gloom)); sky_mat.set_shader_parameter("sun_dir", ld); sky_mat.set_shader_parameter("cloud_c", grey.call(p[4], 0.62)); sky_mat.set_shader_parameter("cloud_s", grey.call(p[5], 0.70)); sky_mat.set_shader_parameter("cover", lerpf(0.42, 0.86, raining)); sky_mat.set_shader_parameter("stars", night * (1.0 - raining)); sky_mat.set_shader_parameter("energy", p[6]); sky_mat.set_shader_parameter("gnd", Color(0.20, 0.17, 0.13) * lerpf(1.0, 0.06, night))
 	sun.look_at_from_position(ld * 100.0, Vector3.ZERO, Vector3.UP if absf(ld.y) < 0.98 else Vector3.RIGHT); sun.light_color = p[2]; sun.light_energy = p[3] * (1.0 - gloom * 0.80); sun.shadow_opacity = 1.0 - gloom * 0.5
-	env.ambient_light_energy = lerpf(2.7, 2.3, night); RenderingServer.global_shader_parameter_set("sky_top", top); RenderingServer.global_shader_parameter_set("sky_hor", hor); RenderingServer.global_shader_parameter_set("sky_gnd", Color(0.115, 0.095, 0.075) * lerpf(1.0, 0.05, night) * (1.0 - 0.4 * gloom)); env.fog_light_color = hor.lerp(top, 0.25); env.fog_density = lerpf(0.00042, 0.0017, raining) ; env.fog_light_energy = 0.9; env.tonemap_exposure = lerpf(1.02, 1.30, night)
+	var am := hor.lerp(top, 0.45); env.ambient_light_color = am.lerp(Color(am.get_luminance(), am.get_luminance(), am.get_luminance()), lerpf(0.30, 0.66, night)); env.ambient_light_energy = lerpf(1.0, 4.2, night); RenderingServer.global_shader_parameter_set("sky_top", top); RenderingServer.global_shader_parameter_set("sky_hor", hor); RenderingServer.global_shader_parameter_set("sky_gnd", Color(0.115, 0.095, 0.075) * lerpf(1.0, 0.05, night) * (1.0 - 0.4 * gloom)); env.fog_light_color = hor.lerp(top, 0.25); env.fog_density = lerpf(0.00042, 0.0017, raining) ; env.fog_light_energy = 0.9; env.tonemap_exposure = lerpf(1.02, 1.30, night)
 	RenderingServer.global_shader_parameter_set("night", night)
 
 func set_weather(r: float, instant := false) -> void:
@@ -331,7 +331,7 @@ func tick(dt: float, cam: Vector3, car: Vector3, car_vel: Vector3) -> void:
 	if weather_t < 0.0: weather_t = randf_range(140, 300); rain_target = 1.0 if rain_target < 0.5 and randf() < 0.30 else 0.0
 	sky_timer -= dt
 	if sky_timer < 0.0: sky_timer = 2.0; set_time(tod); update_lod(cam)
-	var rs := RenderingServer; rs.global_shader_parameter_set("cam_pos", cam); rs.global_shader_parameter_set("car_pos", car); rs.global_shader_parameter_set("wind_t", windt); rs.global_shader_parameter_set("cloud_t", cloud); rs.global_shader_parameter_set("wet", wet)
+	var rs := RenderingServer; rs.global_shader_parameter_set("cam_pos", cam); rs.global_shader_parameter_set("car_pos", car); rs.global_shader_parameter_set("car_dir", car_dir); rs.global_shader_parameter_set("wind_t", windt); rs.global_shader_parameter_set("cloud_t", cloud); rs.global_shader_parameter_set("wet", wet)
 	rain.visible = raining > 0.05
 	if rain.visible: mats["rain"].set_shader_parameter("amount", raining); mats["rain"].set_shader_parameter("vel", car_vel)
 	for s in spinners:

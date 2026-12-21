@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/night.gdshaderinc"
 global uniform float wet;
 uniform sampler2D height_tex : filter_nearest, repeat_disable;
 uniform sampler2D ctrl_tex : filter_linear, repeat_disable;
@@ -80,4 +81,5 @@ void fragment() {
 	ROUGHNESS = mix(clamp(n.z, 0.55, 1.0), 0.38, damp);
 	SPECULAR = mix(0.28, 0.5, damp);
 	AO = 1.0;
+	EMISSION = ALBEDO * night_light(wp, 0.0);
 }

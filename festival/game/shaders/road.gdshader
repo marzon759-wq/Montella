@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/night.gdshaderinc"
 global uniform float wet;
 uniform sampler2D alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D worn : source_color, filter_linear_mipmap, repeat_enable;
@@ -61,4 +62,5 @@ void fragment() {
 	vec3 gn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(gn + d), 0.0)).xyz);
 	ALBEDO = a; ROUGHNESS = clamp(rough, 0.03, 1.0); SPECULAR = mix(0.35, 0.6, damp);
+	EMISSION = a * night_light(wp, 0.0);
 }

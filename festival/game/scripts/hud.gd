@@ -194,7 +194,7 @@ func steer_input() -> float:
 func _pick(p: Vector2) -> String:
 	var bst := ""; var bd := 1.32
 	for n in btns:
-		if n in ["left", "right"] and Game.set_.steer != 0: continue
+		if n in ["left", "right"] and Game.set_.steer != 0 or n == "photo" and main.race.state != "idle": continue
 		if n == "event":
 			if main.near_event >= 0 and main.race.state == "idle" and Rect2(btns.event[0] - Vector2(190, 44), Vector2(380, 88)).has_point(p): return n
 		else: var d: float = p.distance_to(btns[n][0]) / btns[n][1]; if d < bd: bd = d; bst = n
@@ -300,7 +300,9 @@ func _draw_controls(D: Control) -> void:
 	var r := _ring(D, "rewind", CYAN); for i in 2: D.draw_colored_polygon(PackedVector2Array([r + Vector2(-20 + i * 19, 0), r + Vector2(-2 + i * 19, -14), r + Vector2(-2 + i * 19, 14)]), W)
 	var p2 := _ring(D, "pause"); for i in 2: D.draw_rect(Rect2(p2 + Vector2(-9 + i * 12, -10), Vector2(6, 20)), W)
 	var q := _ring(D, "cam"); D.draw_rect(Rect2(q - Vector2(14, 8), Vector2(19, 16)), W); D.draw_colored_polygon(PackedVector2Array([q + Vector2(6, 0), q + Vector2(15, -8), q + Vector2(15, 8)]), W)
-	var ph := _ring(D, "photo"); D.draw_rect(Rect2(ph - Vector2(14, 8), Vector2(28, 18)), W); D.draw_rect(Rect2(ph - Vector2(6, 12), Vector2(12, 5)), W); D.draw_circle(ph + Vector2(0, 1), 6, Color(0.15, 0.08, 0.2)); var rs := _ring(D, "reset"); D.draw_arc(rs, 11, -0.6, 4.2, 18, W, 3.5, true); D.draw_colored_polygon(PackedVector2Array([rs + Vector2(15, -12), rs + Vector2(14, 1), rs + Vector2(3, -6)]), W)
+	var rs := _ring(D, "reset"); D.draw_arc(rs, 11, -0.6, 4.2, 18, W, 3.5, true); D.draw_colored_polygon(PackedVector2Array([rs + Vector2(15, -12), rs + Vector2(14, 1), rs + Vector2(3, -6)]), W)
+	if main.race.state != "idle": return
+	var ph := _ring(D, "photo"); D.draw_rect(Rect2(ph - Vector2(14, 8), Vector2(28, 18)), W); D.draw_rect(Rect2(ph - Vector2(6, 12), Vector2(12, 5)), W); D.draw_circle(ph + Vector2(0, 1), 6, Color(0.15, 0.08, 0.2))
 
 class TrackThumb extends Control:
 	var pts: Array; var closed := false

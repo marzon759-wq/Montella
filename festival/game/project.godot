@@ -75,3 +75,5 @@ sun_col={"type":"color","value":Color(1,0.95,0.85,1)}
 sky_top={"type":"color","value":Color(0.1,0.25,0.6,1)}
 sky_hor={"type":"color","value":Color(0.6,0.7,0.85,1)}
 sky_gnd={"type":"color","value":Color(0.1,0.09,0.07,1)}
+lamp_map={"type":"sampler2D","value":"res://assets/tex/lamp.png"}
+car_dir={"type":"vec3","value":Vector3(0,0,-1)}

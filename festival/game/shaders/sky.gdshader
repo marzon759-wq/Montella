@@ -21,8 +21,9 @@ void sky() {
 		if (stars > 0.01 && !AT_CUBEMAP_PASS) {
 			vec3 q = floor(d * 190.0); float h = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 			float r = length(fract(d * 190.0) - 0.5);
-			c += vec3(0.9, 0.95, 1.0) * step(0.9965, h) * smoothstep(0.42, 0.0, r) * stars * 1.6;
+			c += vec3(0.9, 0.95, 1.0) * step(0.9935, h) * (0.35 + 0.65 * fract(h * 7919.0)) * smoothstep(0.42, 0.0, r) * stars * 1.6;
 		}
+		if (stars > 0.01) { float band = dot(d, normalize(vec3(0.55, 0.42, -0.72))); float mw = exp(-band * band * 16.0) * (0.35 + 1.1 * texture(noise_tex, d.xz * 0.6 + d.y * 0.4).r) * smoothstep(0.05, 0.5, y); c += vec3(0.055, 0.06, 0.11) * mw * stars; c += vec3(0.10, 0.055, 0.045) * exp(-y * 9.0) * stars; }
 		vec2 p = d.xz / (y + 0.13);
 		float n = cl(p * 0.055 + vec2(cloud_t, cloud_t * 0.4));
 		float m = smoothstep(1.0 - cover, 1.28 - cover, n + 0.12) * smoothstep(0.0, 0.16, y);

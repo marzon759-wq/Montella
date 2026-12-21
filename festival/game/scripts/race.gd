@@ -17,12 +17,13 @@ func begin(d: Dictionary, car: Car) -> void:
 	vlim.resize(n)
 	for i in n:
 		var a := pts[posmod(i - 2, n)] if loop else pts[maxi(i - 2, 0)]; var b := pts[i]; var c := pts[posmod(i + 2, n)] if loop else pts[mini(i + 2, n - 1)]
-		var ang := absf(Vector2(b.x - a.x, b.z - a.z).angle_to(Vector2(c.x - b.x, c.z - b.z))); var R := 12.0 / maxf(ang, 0.002); vlim[i] = minf(sqrt(11.0 * R), 95.0)
+		var ang := absf(Vector2(b.x - a.x, b.z - a.z).angle_to(Vector2(c.x - b.x, c.z - b.z))); var R := 12.0 / maxf(ang, 0.002); vlim[i] = minf(sqrt(10.0 * R), 95.0)
+		var L1 := maxf(Vector2(b.x - a.x, b.z - a.z).length(), 1.0); var L2 := maxf(Vector2(c.x - b.x, c.z - b.z).length(), 1.0); var kv := ((b.y - a.y) / L1 - (c.y - b.y) / L2) / ((L1 + L2) * 0.5); if kv > 0.0008: vlim[i] = minf(vlim[i], maxf(14.0, sqrt(12.0 / kv)))
 	for pass_ in 2:
 		for i in range(n - 1, -1, -1):
 			var nx := posmod(i + 1, n) if loop else mini(i + 1, n - 1); vlim[i] = minf(vlim[i], sqrt(vlim[nx] * vlim[nx] + 2.0 * 7.2 * 6.0))
 	# grid: player starts at the back
-	var cnt := 7 if Game.set_.quality > 0 else 5; var s0 := 9; var pool: Array = Game.ORDER.duplicate(); var pi_: int = Game.spec(player.id).pi
+	player.set_meta("skill", 1.0); player.set_meta("off", 0.0); player.set_meta("stuck", 0.0); player.set_meta("name", "Sen"); var cnt := 7 if Game.set_.quality > 0 else 5; var s0 := 9; var pool: Array = Game.ORDER.duplicate(); var pi_: int = Game.spec(player.id).pi
 	pool.sort_custom(func(a, b): return absi(Game.spec(a).pi - pi_) < absi(Game.spec(b).pi - pi_)); if d.cls == "dirt": pool = ["duna", "tuono", "tuono", "duna", "bisonte"]
 	for k in cnt + 1:
 		var slot := cnt - k; var idx := s0 + slot; idx = clampi(idx, 1, n - 3); var dir := pts[idx + 1] - pts[idx]; var side := Vector3(-dir.z, 0, dir.x).normalized() * (2.1 if k % 2 else -2.1); var p := pts[idx] + side; p.y = world.h(p.x, p.z)
@@ -46,12 +47,14 @@ func _arch() -> void:
 
 func _advance(c: Car) -> void:
 	var P: Array = prog[c]; var n := pts.size(); var i: int = P[0]; var p := c.global_position; var bi := i; var bd := INF
-	for k in range(-3, 9):
+	var w := 9 if Vector2(pts[i].x - p.x, pts[i].z - p.z).length_squared() < 400.0 else 45
+	for k in range(-3, w):
 		var j := posmod(i + k, n) if loop else clampi(i + k, 0, n - 1); var q := pts[j]; var dd := Vector2(q.x - p.x, q.z - p.z).length_squared()
 		if dd < bd: bd = dd; bi = i + k
 	if bd > 90.0 * 90.0: return
 	if loop:
 		if bi >= n:
+			if c == player and Game.headless_test: print("  wrap cp=%d/%d lap=%d" % [next_cp, cps.size(), P[1]])
 			if c != player or next_cp >= cps.size(): P[1] += 1; if c == player: _lap()
 			bi -= n
 		elif bi < 0: bi = 0
@@ -90,12 +93,12 @@ func tick(dt: float) -> void:
 
 func _ai(c: Car, dt: float) -> void:
 	var P: Array = prog[c]; var n := pts.size(); var i: int = P[0]; var dist: float = c.global_position.distance_to(main.cam.global_position); var skill: float = c.get_meta("skill")
-	var gap: float = P[2] - prog[player][2]; var rubber := clampf(1.0 - gap / 520.0, 0.86, 1.10) if state == "run" else 0.8
+	var gap: float = P[2] - prog[player][2]; var rubber := clampf(1.0 - gap / 520.0, 0.74, 1.10) if state == "run" else 0.8
 	var v := c.speed; var g: float = (1.0 if def.cls != "dirt" else 0.80) * sqrt(c.s.grip) * (1.0 - 0.09 * world.wet); var look := i + clampi(int(v * 0.13), 1, 4); var lim := vlim[posmod(look, n)] if loop else vlim[mini(look, n - 1)]
 	var tv := lim * g * minf(skill, 1.02) * rubber * 0.94
 	if c.rail:
 		if state == "count": return
-		c.rail_target = minf(tv, c.s.top / 3.6 * 0.86)
+		c.rail_target = minf(tv * 0.92, c.s.top / 3.6 * 0.80)
 		if dist < 105.0: c.stop_rail()
 		return
 	if state != "count" and dist > 145.0 and not P[3]: c.start_rail(pts, i, maxf(v, 8.0), loop, clampf(c.get_meta("off"), -1.5, 1.5)); return
@@ -106,10 +109,10 @@ func _ai(c: Car, dt: float) -> void:
 		if o == c: continue
 		var rel: Vector3 = c.global_transform.affine_inverse() * o.global_position
 		if rel.z < 1.0 and rel.z > -13.0 and absf(rel.x) < 2.3: off += (-1.0 if rel.x > 0 else 1.0) * 2.0; if rel.z > -7.0 and o.speed < v - 1.0: tv = minf(tv, o.speed + 1.5)
-	off = clampf(off, -3.0, 3.0); var tl := c.global_transform.affine_inverse() * (t + side * off); var ang := atan2(tl.x, -tl.z); var ms := maxf(0.10, minf(0.60, atan(2.65 * 1.3 * 10.3 / maxf(v * v, 1.0)) + 0.095))
+	off = clampf(off, -3.0, 3.0); var tl := c.global_transform.affine_inverse() * (t + side * off); var ang := atan2(tl.x, -tl.z); var ms := maxf(0.10, minf(0.60, atan(2.65 * 1.3 * 12.7 / maxf(v * v, 1.0)) + 0.13))
 	c.steer = clampf(ang * 1.35 / ms, -1, 1); var e := tv - v; c.throttle = clampf(e * 0.35 + 0.25, 0, 1) if e > 0 else 0.0; c.brake = clampf(-e * 0.22 - 0.15, 0, 1); if v < 1.5: c.brake = 0.0 if tv > 1.0 else c.brake
 	if absf(c.slip_angle) > 0.45: c.throttle *= 0.4
-	var st: float = c.get_meta("stuck"); st = st + dt if v < 2.5 and state == "run" and tv > 5.0 and time > 2.0 else 0.0
+	var st: float = c.get_meta("stuck"); var far := Vector2(pts[i].x - c.global_position.x, pts[i].z - c.global_position.z).length() > 16.0; st = st + dt if (v < 2.5 or far) and state == "run" and tv > 5.0 and time > 2.0 else 0.0
 	if st > 2.2 or c.global_transform.basis.y.y < 0.2: var q := pts[i]; var dd := (pts[posmod(i + 1, n)] if loop else pts[mini(i + 1, n - 1)]) - q; q.y = world.h(q.x, q.z); c.place(q, dd if dd.length() > 0.1 else Vector3.FORWARD, 8.0); st = 0.0
 	c.set_meta("stuck", st)
 

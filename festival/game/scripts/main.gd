@@ -283,6 +283,7 @@ func _process(dt: float) -> void:
 	if state == "boot": return
 	if rewinding: _rewind(dt)
 	_camera(dt); var paused := get_tree().paused
+	world.car_dir = -car.get_global_transform_interpolated().basis.z
 	if not paused: world.tick(dt, cam.global_position, car.global_position, car.linear_velocity if state == "drive" else Vector3.ZERO)
 	else: RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)
 	sound.tick(dt, car, world, cam.global_position, race.rivals + traffic, state == "drive" and not paused and not rewinding)
@@ -317,7 +318,7 @@ func _camera(dt: float) -> void:
 		t_menu += dt; var a := orbit.x; var e := orbit.y; var d := orbit_d * big; var look := p + Vector3(0, 0.55 * big, 0); var fov := 42.0; var sh := 0.0
 		if state == "menu":
 			var k := fmod(t_menu, 27.0); var s := int(k / 9.0); var q := fmod(k, 9.0) / 9.0; a = [lerpf(3.75, 3.35, q), lerpf(2.35, 2.75, q), lerpf(0.55, 0.15, q)][s]; e = [0.10, 0.05, 0.16][s]; d = [6.4, 5.6, 6.8][s] * big; sh = [-1.15, 1.1, -1.2][s]; fov = [40.0, 36.0, 42.0][s]
-		elif state == "garage": sh = -0.55; orbit.x += dt * 0.12 if not hud.dragging else 0.0
+		elif state == "garage": sh = 0.12; d *= 1.12; orbit.x += dt * 0.12 if not hud.dragging else 0.0
 		var o := Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e)); var bs := Basis(Vector3.UP, atan2(-f.x, -f.z)); var c := look + bs * o * d; c.y = maxf(c.y, world.h(c.x, c.z) + 0.28); cam.global_position = c; cam.look_at(look); cam.global_position += cam.global_basis.x * sh; cam.fov = fov; cam.near = 0.12; return
 	var v := car.linear_velocity; var sp := car.speed; look_back = hud.held("look"); shake = maxf(0.0, shake - dt * 1.9)
 	if cam_mode == 2:
