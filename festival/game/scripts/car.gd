@@ -179,8 +179,8 @@ func _physics_process(dt: float) -> void:
 		air_time += dt; var tilt := up.cross(Vector3.UP); apply_torque(tilt * mass * 4.2 - angular_velocity * mass * 1.3)
 	# anti-tumble: a nose dive into a bank must not stand the car on its bumper
 	var gn: Vector3 = world.normal(tr.origin.x, tr.origin.z); var lean := acos(clampf(up.dot(gn), -1.0, 1.0))
-	if lean > 0.55 and tr.origin.y - world.h(tr.origin.x, tr.origin.z) < 4.0:
-		var ax := up.cross(gn); ax = ax.normalized() if ax.length() > 0.05 else fw; apply_torque(ax * mass * 11.0 * (lean - 0.40) - (angular_velocity - up * angular_velocity.dot(up)) * mass * 2.6)
+	if lean > 0.42 and tr.origin.y - world.h(tr.origin.x, tr.origin.z) < 4.0:
+		var ax := up.cross(gn); ax = ax.normalized() if ax.length() > 0.05 else fw; apply_torque(ax * mass * 13.0 * (lean - 0.32) - (angular_velocity - up * angular_velocity.dot(up)) * mass * 2.6)
 	# dirt builds up off road, rain washes it off
 	if surf in [1, 2, 3] and grounded > 0: dirt = minf(1.0, dirt + dt * speed * 0.0009)
 	if world.raining > 0.3: dirt = maxf(0.0, dirt - dt * 0.02)

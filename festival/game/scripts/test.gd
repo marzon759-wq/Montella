@@ -12,6 +12,7 @@ static func start(m) -> void:
 	elif arg("race") != "": await races(m)
 	elif arg("ui") != "": await ui(m)
 	elif arg("phys") != "": await phys(m)
+	elif arg("fx") != "": await fxs(m)
 	elif arg("chaos") != "": await chaos(m)
 	elif arg("free") != "": await flow(m)
 	m.get_tree().quit()
@@ -122,3 +123,16 @@ static func flow(m) -> void:
 	for hr in 24: m.world.set_time(hr); await frames(m, 1)
 	Game.headless_test = false; Game.save_game(); var c := Game.credits; Game.credits = 1; Game.owned = ["tuono"]; Game.load_game(); ok("save/load", Game.credits == c and Game.owned.size() == Game.ORDER.size()); DirAccess.remove_absolute("user://save.json"); Game.headless_test = true
 	print("FREE done")
+
+static func fxs(m) -> void:
+	Game.set_.quality = 2; m.apply_quality(); m.drive(); m.auto = false; Engine.max_physics_steps_per_frame = 2
+	var spots := [["fx_drift", "bisonte", Vector3(-960, 0, 60), 30.0, 13.0], ["fx_dirt", "duna", Vector3(-551, 0, 718), 26.0, 9.0], ["fx_desert", "tuono", Vector3(1050, 0, 880), 34.0, 16.0]]
+	for q in spots:
+		var i: int = m.world.astar.get_closest_point(q[2]); var p: Vector3 = m.world.astar.get_point_position(i); var d: Vector3 = m.world.astar.get_point_position(m.adj[i][0]) - p; m.spawn_car(q[1], p, d); m.state = "test"; m.car.place(p, d, q[3]); m.world.set_time(q[4]); m.world.update_lod(p); m.cam_snap = true
+		for k in 44:
+			m.car.throttle = 1.0; m.car.steer = 0.8 if k < 26 else -0.9; m.car.handbrake = k < 30; await m.get_tree().process_frame
+		await save(m, q[0])
+	# straight through a fence row
+	var F := []
+	for k in m.world.grid: for o in m.world.grid[k]: if F.size() < 1 and typeof(o) == TYPE_ARRAY and str(o).contains("cactus"): F.append(o)
+	print("breakables sample ", F, " ", m.world.grid.size(), " ", (m.world.grid.values()[0] as Array)[0])

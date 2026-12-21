@@ -54,7 +54,7 @@ func begin(d: Dictionary, car: Car) -> void:
 		else:
 			var c := Car.new(); add_child(c); var cid: String = pool[(k + randi() % 2) % mini(pool.size(), 4)]; c.setup(world, cid, false, Game.PAINTS[(k * 5 + randi() % 3) % Game.PAINTS.size()], true)
 			# rivals are tuned to the player's performance and the chosen difficulty
-			var ps: Dictionary = Game.spec(player.id); var df: float = [0.86, 0.95, 1.03][Game.set_.diff] * (1.0 + (k - 4) * 0.012); c.s.hp = ps.hp / ps.kg * c.s.kg * df; c.s.grip = ps.grip * lerpf(0.95, 1.02, Game.set_.diff * 0.5); c.s.top = ps.top * lerpf(0.97, 1.04, Game.set_.diff * 0.5); c.s.off = maxf(c.s.off, 0.9); c.s.drive = 0.4
+			var ps: Dictionary = Game.spec(player.id); var df: float = [0.80, 0.91, 1.01][Game.set_.diff] * (1.0 + (k - 4) * 0.012); c.s.hp = ps.hp / ps.kg * c.s.kg * df; c.s.grip = ps.grip * lerpf(0.95, 1.02, Game.set_.diff * 0.5); c.s.top = ps.top * lerpf(0.97, 1.04, Game.set_.diff * 0.5); c.s.off = maxf(c.s.off, 0.9); c.s.drive = 0.4
 			c.assist = 2; c.place(p, dir); c.locked = true; c.set_meta("skill", df); c.set_meta("name", NAMES[k - 1]); c.set_meta("off", randf_range(-1.6, 1.6)); c.set_meta("stuck", 0.0); rivals.append(c); prog[c] = [idx, 0, cum[idx], false, 0.0]
 	cps = PackedInt32Array(); var step := maxi(24, n / maxi(5, int(total / 420.0))); var q := step
 	while q < n - 8: cps.append(q); q += step
@@ -116,7 +116,7 @@ func tick(dt: float) -> void:
 
 func _ai(c: Car, dt: float) -> void:
 	var P: Array = prog[c]; var n := pts.size(); var i: int = P[0]; var dist: float = c.global_position.distance_to(main.cam.global_position); var skill: float = c.get_meta("skill")
-	var gap: float = P[2] - prog[player][2]; var rubber := clampf(1.0 - gap / 520.0, 0.74, 1.10) if state == "run" else 0.8
+	var gap: float = P[2] - prog[player][2]; var rubber := clampf(1.0 - gap / [230.0, 340.0, 560.0][Game.set_.diff], 0.70, [1.0, 1.06, 1.10][Game.set_.diff]) if state == "run" else 0.8
 	var v := c.speed; var g: float = (1.0 if def.cls != "dirt" else 0.80) * sqrt(c.s.grip) * (1.0 - 0.09 * world.wet); var look := i + clampi(int(v * 0.13), 1, 4); var lim := INF
 	for q in range(i, look + 1): lim = minf(lim, vlim[posmod(q, n)] if loop else vlim[mini(q, n - 1)])
 	var tv := lim * g * minf(skill, 1.02) * rubber * 0.94
@@ -132,7 +132,7 @@ func _ai(c: Car, dt: float) -> void:
 	for o in prog:
 		if o == c: continue
 		var rel: Vector3 = c.global_transform.affine_inverse() * o.global_position
-		if rel.z < 1.0 and rel.z > -13.0 and absf(rel.x) < 2.3: off += (-1.0 if rel.x > 0 else 1.0) * 2.0; if rel.z > -7.0 and o.speed < v - 1.0: tv = minf(tv, o.speed + 1.5)
+		if rel.z < 1.0 and rel.z > -13.0 and absf(rel.x) < 2.3: off += (-1.0 if rel.x > 0 else 1.0) * 2.0; if rel.z > -7.0 and o.speed < v - 1.0 and not (c == player and Test.arg("bold") != ""): tv = minf(tv, o.speed + 1.5)
 	off = clampf(off, -3.0, 3.0); var tl := c.global_transform.affine_inverse() * (t + side * off); var ang := atan2(tl.x, -tl.z); var kap := 2.0 * absf(sin(ang)) / maxf(Vector2(tl.x, tl.z).length(), 4.0); tv = minf(tv, maxf(5.0, sqrt(9.0 * g / maxf(kap, 0.0008)))); var ms := maxf(0.10, minf(0.60, atan(2.65 * 1.3 * 12.7 / maxf(v * v, 1.0)) + 0.13))
 	c.steer = clampf(ang * 1.35 / ms, -1, 1); var e := tv - v; c.throttle = clampf(e * 0.35 + 0.25, 0, 1) if e > 0 else 0.0; c.brake = clampf(-e * 0.32 - 0.10, 0, 1); if v < 1.5: c.brake = 0.0 if tv > 1.0 else c.brake
 	if absf(c.slip_angle) > 0.45: c.throttle *= 0.4

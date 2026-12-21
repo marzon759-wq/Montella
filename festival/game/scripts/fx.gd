@@ -24,7 +24,7 @@ func _emitter(n: int, life: float, size: float, col: Color, vel: float, grav: fl
 	var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0, 1, 0); pm.spread = 55; pm.initial_velocity_min = vel * 0.4; pm.initial_velocity_max = vel; pm.gravity = Vector3(0, -grav * 4.0 if add else grav * 0.12, 0); pm.damping_min = 0.6; pm.damping_max = 1.4; pm.angle_min = 0; pm.angle_max = 360; pm.angular_velocity_min = -50; pm.angular_velocity_max = 50
 	if not add:
 		var cv := Curve.new(); cv.max_value = 5.0; cv.add_point(Vector2(0, 0.7)); cv.add_point(Vector2(1, 4.2)); var ct := CurveTexture.new(); ct.curve = cv; pm.scale_curve = ct
-		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0.0)); g.add_point(0.08, Color(1, 1, 1, 0.55)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0)); var gt := GradientTexture1D.new(); gt.gradient = g; pm.color_ramp = gt
+		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0.0)); g.add_point(0.07, Color(1, 1, 1, 0.80)); g.add_point(0.45, Color(1, 1, 1, 0.42)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0)); var gt := GradientTexture1D.new(); gt.gradient = g; pm.color_ramp = gt
 	pm.color = col; p.process_material = pm; var q := QuadMesh.new(); q.size = Vector2(size, size if not add else size * 5.0); var m := StandardMaterial3D.new(); m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.billboard_keep_scale = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if add else BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	if add: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	else: m.albedo_texture = load("res://assets/ui/smoke.png"); m.disable_receive_shadows = true
@@ -32,7 +32,7 @@ func _emitter(n: int, life: float, size: float, col: Color, vel: float, grav: fl
 
 func attach(car: Car) -> void:
 	var L := []
-	for i in 2: L.append(_emitter(26 if Game.set_.quality > 0 else 14, 1.5, 0.62, Color.WHITE, 1.4, 1.0))
+	for i in 2: L.append(_emitter([14, 26, 38, 46][Game.set_.quality], 1.7, 0.66, Color.WHITE, 1.4, 1.0))
 	puffs[car] = L
 func detach(car) -> void:
 	if puffs.has(car):
@@ -59,9 +59,9 @@ func tick(car: Car) -> void:
 			var w: Dictionary = car.wheels[2 + k]; var e: GPUParticles3D = puffs[car][k]; var hard: bool = w.surf == 0 or w.surf == 4; var on := false; var c := Color(0.92, 0.92, 0.94, 0.65); var amt := 1.0
 			if w.on:
 				if hard and world.wet > 0.4: on = car.speed > 9.0; c = Color(0.72, 0.77, 0.82, 0.30); amt = clampf(car.speed / 40.0, 0.3, 1.0)
-				elif hard: on = w.slip > 0.30; amt = clampf(w.slip * 1.1, 0.3, 1.0); c.a = 0.55 * clampf(w.slip + 0.2, 0, 1)
-				else: on = car.speed > 5.0; amt = clampf(car.speed / 25.0 + w.slip, 0.25, 1.0); c = [Color(1, 1, 1), Color(0.70, 0.52, 0.36, 0.55), Color(0.86, 0.74, 0.54, 0.55), Color(0.50, 0.46, 0.33, 0.30), Color(1, 1, 1)][w.surf]
-			c = c.darkened(world.night * 0.75); e.emitting = on; e.amount_ratio = amt; (e.process_material as ParticleProcessMaterial).color = c; e.global_position = w.pos + Vector3(0, 0.12, 0)
+				elif hard: on = w.slip > 0.30; amt = clampf(w.slip * 1.1, 0.3, 1.0); c.a = 0.85 * clampf(w.slip + 0.3, 0, 1)
+				else: on = car.speed > 5.0; amt = clampf(car.speed / 25.0 + w.slip, 0.25, 1.0); c = [Color(1, 1, 1), Color(0.93, 0.79, 0.64, 0.90), Color(0.98, 0.91, 0.78, 0.85), Color(0.84, 0.77, 0.62, 0.60), Color(1, 1, 1)][w.surf]
+			c = c.darkened(world.night * 0.75); e.emitting = on; e.amount_ratio = amt; (e.process_material as ParticleProcessMaterial).color = c; (e.process_material as ParticleProcessMaterial).scale_min = 1.0 if hard else 1.3; (e.process_material as ParticleProcessMaterial).scale_max = 1.35 if hard else 2.1; e.global_position = w.pos + Vector3(0, 0.12, 0)
 			(e.process_material as ParticleProcessMaterial).direction = (car.linear_velocity * -0.02 + Vector3(0, 1, 0)).normalized()
 
 func spark(p: Vector3) -> void: sparks.global_position = p; sparks.restart(); sparks.emitting = true

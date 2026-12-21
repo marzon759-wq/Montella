@@ -197,11 +197,11 @@ J=lambda x,z:S(W['ctrl'][...,2],x,z); G=lambda x,z:S(W['ctrl'][...,1],x,z); D=la
 from numpy import sin
 clump=lambda x,z:np.clip(.5+.9*sin(x/61+1.3*sin(z/83))*sin(z/57+1.1*sin(x/71)),0,1)
 fest=lambda x,z:np.hypot(x-60,z-120)<185
-print('trees J',scatter(30000,lambda x,z:J(x,z)*.75,['tree_a','tree_b','tree_a','palm_b'],6.5,3.2,.2,(.8,1.3)))
-print('fern',scatter(26000,lambda x,z:J(x,z)*.8,['fern','fern','bush_a'],3.6,1.4,.3,(.8,1.6)))
-print('trees G',scatter(9000,lambda x,z:G(x,z)*clump(x,z)**2*.8*(1-TW(x,z))*(~fest(x,z)),['tree_c','tree_c','tree_a'],10,4,.12,(.8,1.35)))
-print('bush G',scatter(16000,lambda x,z:(G(x,z)*.6+.15)*(1-D(x,z))*clump(x+40,z)*(1-TW(x,z))*(~fest(x,z)),['bush_b','bush_a','bush_b'],5,1.8,.18,(.7,1.5)))
-print('cactus',scatter(9000,lambda x,z:D(x,z)*.5*(1-.7*SD(x,z)),['cactus_a','cactus_b','cactus_a'],10,2.6,.09,(.75,1.35)))
+print('trees J',scatter(52000,lambda x,z:J(x,z)*.85,['tree_a','tree_b','tree_a','palm_b'],6.5,3.2,.2,(.8,1.3)))
+print('fern',scatter(42000,lambda x,z:J(x,z)*.85,['fern','fern','bush_a'],3.6,1.4,.3,(.8,1.6)))
+print('trees G',scatter(26000,lambda x,z:(G(x,z)*clump(x,z)**2*.85+.05*(1-D(x,z)))*(1-TW(x,z))*(~fest(x,z)),['tree_c','tree_c','tree_a'],8.5,4,.17,(.8,1.35)))
+print('bush G',scatter(32000,lambda x,z:(G(x,z)*.7+.2)*(1-D(x,z))*clump(x+40,z)*(1-TW(x,z))*(~fest(x,z)),['bush_b','bush_a','bush_b'],4.4,1.8,.22,(.7,1.5)))
+print('cactus',scatter(14000,lambda x,z:D(x,z)*.5*(1-.7*SD(x,z)),['cactus_a','cactus_b','cactus_a'],10,2.6,.09,(.75,1.35)))
 print('dry',scatter(16000,lambda x,z:D(x,z)*.5*(1-.8*SD(x,z)),['bush_b','prickly','agave','bush_b'],6,1.6,.12,(.8,1.4)))
 print('palms',scatter(9000,lambda x,z:SD(x,z)*(1-D(x,z))*.5*(S(h,x,z)>2.2),['palm_a','palm_b'],10,4,.08,(.85,1.2)))
 print('rocks',scatter(9000,lambda x,z:.25*D(x,z)+.35*S(W['volc'],x,z)+.03,['rock_a','rock_a','rock_b'],13,6,.25,(.6,1.5)))
