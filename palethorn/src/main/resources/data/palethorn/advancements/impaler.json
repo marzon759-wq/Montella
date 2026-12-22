@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "item": "palethorn:impaler"
+    },
+    "title": {
+      "translate": "advancements.palethorn.impaler.title"
+    },
+    "description": {
+      "translate": "advancements.palethorn.impaler.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "palethorn:impaler"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "palethorn:root"
+}

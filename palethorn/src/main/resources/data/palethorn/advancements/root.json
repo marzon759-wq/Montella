@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "item": "palethorn:black_blade"
+    },
+    "title": {
+      "translate": "advancements.palethorn.root.title"
+    },
+    "description": {
+      "translate": "advancements.palethorn.root.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "palethorn:palethorn"
+        }
+      }
+    }
+  },
+  "parent": "minecraft:adventure/root"
+}

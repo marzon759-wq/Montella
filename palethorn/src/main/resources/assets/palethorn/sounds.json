@@ -1,0 +1,161 @@
+{
+ "ambient": {
+  "subtitle": "subtitles.palethorn.ambient",
+  "sounds": [
+   {
+    "name": "palethorn:ambient1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "palethorn:ambient2",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "palethorn:ambient3",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "call": {
+  "subtitle": "subtitles.palethorn.call",
+  "sounds": [
+   {
+    "name": "palethorn:call1",
+    "attenuation_distance": 80
+   },
+   {
+    "name": "palethorn:call2",
+    "attenuation_distance": 80
+   }
+  ]
+ },
+ "roar": {
+  "subtitle": "subtitles.palethorn.roar",
+  "sounds": [
+   {
+    "name": "palethorn:roar1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "palethorn:roar2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "swing": {
+  "subtitle": "subtitles.palethorn.swing",
+  "sounds": [
+   {
+    "name": "palethorn:swing1",
+    "attenuation_distance": 16
+   },
+   {
+    "name": "palethorn:swing2",
+    "attenuation_distance": 16
+   },
+   {
+    "name": "palethorn:swing3",
+    "attenuation_distance": 16
+   }
+  ]
+ },
+ "impale": {
+  "subtitle": "subtitles.palethorn.impale",
+  "sounds": [
+   {
+    "name": "palethorn:impale1",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "palethorn:impale2",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "palethorn:impale3",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "step": {
+  "subtitle": "subtitles.palethorn.step",
+  "sounds": [
+   {
+    "name": "palethorn:step1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "palethorn:step2",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "palethorn:step3",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "palethorn:step4",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "hurt": {
+  "subtitle": "subtitles.palethorn.hurt",
+  "sounds": [
+   {
+    "name": "palethorn:hurt1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "palethorn:hurt2",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "palethorn:hurt3",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "death": {
+  "subtitle": "subtitles.palethorn.death",
+  "sounds": [
+   {
+    "name": "palethorn:death1",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "emerge": {
+  "subtitle": "subtitles.palethorn.emerge",
+  "sounds": [
+   {
+    "name": "palethorn:emerge1",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "listen": {
+  "subtitle": "subtitles.palethorn.listen",
+  "sounds": [
+   {
+    "name": "palethorn:listen1",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "palethorn:listen2",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "slam": {
+  "subtitle": "subtitles.palethorn.slam",
+  "sounds": [
+   {
+    "name": "palethorn:slam1",
+    "attenuation_distance": 32
+   },
+   {
+    "name": "palethorn:slam2",
+    "attenuation_distance": 32
+   }
+  ]
+ }
+}

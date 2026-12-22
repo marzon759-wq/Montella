@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " HB",
+    " NH",
+    "N  "
+  ],
+  "key": {
+    "B": {
+      "item": "palethorn:black_blade"
+    },
+    "H": {
+      "item": "palethorn:pale_hide"
+    },
+    "N": {
+      "item": "minecraft:bone"
+    }
+  },
+  "result": {
+    "item": "palethorn:impaler"
+  }
+}

@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="palethorn"
+version="${mod_version}"
+displayName="Palethorn"
+authors="krolasyon"
+description='''
+Something tall and pale walks the night on four black blades. It has no eyes. It feels your footsteps.
+'''
+
+[[dependencies.palethorn]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.palethorn]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1]"
+    ordering="NONE"
+    side="BOTH"

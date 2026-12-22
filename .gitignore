@@ -55,3 +55,10 @@ bloodsea2/tools/prev/
 bloodsea2/forge-srv/
 BloodSea2_jars.zip
 out_bs2/
+
+# Palethorn
+palethorn/build/
+palethorn/run/
+palethorn/.gradle/
+palethorn/tools/out/
+palethorn/tools/__pycache__/

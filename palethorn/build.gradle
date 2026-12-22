@@ -1,0 +1,37 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+}
+version = "${mc_version}-forge-${mod_version}"
+group = 'com.krolasyon.palethorn'
+base { archivesName = 'palethorn' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+minecraft {
+    mappings channel: 'official', version: mc_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            mods { palethorn { source sourceSets.main } }
+        }
+        client {
+            if (System.getenv('PALETHORN_AUTOTEST') != null) property 'palethorn.autotest', System.getenv('PALETHORN_AUTOTEST')
+            if (System.getenv('PALETHORN_SIZE') != null) args '--width', System.getenv('PALETHORN_SIZE').split('x')[0], '--height', System.getenv('PALETHORN_SIZE').split('x')[1]
+        }
+        server { args '--nogui' }
+    }
+}
+dependencies {
+    minecraft "net.minecraftforge:forge:${mc_version}-${forge_version}"
+}
+tasks.named('processResources', ProcessResources).configure {
+    inputs.property 'mod_version', mod_version
+    filesMatching('META-INF/mods.toml') { expand mod_version: mod_version }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('jar', Jar).configure {
+    manifest { attributes(['Specification-Title': 'palethorn', 'Implementation-Title': 'palethorn', 'Implementation-Version': project.version]) }
+    exclude 'com/krolasyon/palethorn/dev/**'
+    finalizedBy 'reobfJar'
+}

@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "item": "palethorn:ivory_needle"
+    },
+    "title": {
+      "translate": "advancements.palethorn.needle.title"
+    },
+    "description": {
+      "translate": "advancements.palethorn.needle.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "palethorn:ivory_needle"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "palethorn:root"
+}
