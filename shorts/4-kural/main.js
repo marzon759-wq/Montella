@@ -59,3 +59,14 @@ function overlay(t){
 }
 window.frame=(n,raw)=>{const t=n/FPS;scene(t);fi.t.value=t;if(fi.fade.value>0)co.render();g.fillStyle='#000';g.fillRect(0,0,W,H);if(fi.fade.value>0)g.drawImage(R.domElement,0,0);overlay(t);return out.toDataURL('image/jpeg',.95)};
 window.total=Math.round(DUR*FPS);window.ready=true;
+// --- kapak gorseli (1080x1920)
+window.cover=()=>{const t=24.2;scene(t);for(const k of['ca','glitch','white','red','cold'])fi[k].value=0;fi.whip.value.set(0,0);fi.fade.value=1;fi.ex.value=1.75;bl.strength=.5;rp.scene=lob.S;
+ lob.set({power:.12,lift:.22,door:1,floor:6,lamp:.1,ring:0,red:1},t);const F=lob.fig;F.visible=true;F.scale.setScalar(1.42);F.position.set(-.02,-1.23,-2.55);F.rotation.y=0;F.userData.head.rotation.z=.2;F.userData.mouth.scale.set(1.3,1.75,.5);F.userData.mouth.position.y=-.09;
+ const G=new T.Group();G.position.set(-.1,1.36,-1.98);lob.S.add(G);const P=lob.ph.clone(true);P.position.set(0,0,0);P.rotation.set(0,.1,0);G.add(P);P.children.forEach(c=>{if(Math.abs(c.position.x+.33)<.01)c.visible=false});
+ const desk=new T.Mesh(new T.BoxGeometry(2,.06,.5),new T.MeshStandardMaterial({color:0x2a0f08,roughness:.3}));desk.position.set(0,-.032,.05);G.add(desk);
+ const L=(c,i,x,y,z,d=3)=>{const l=new T.PointLight(c,i,d,1.7);l.position.set(x,y,z);lob.S.add(l);return l};const ls=[L(0xff2a12,.22,.42,1.72,-2.0),L(0xd8e4ff,.34,-.4,1.95,-1.75),L(0xbfd4ff,1.1,-.6,2.3,-2.95),L(0xff3a1a,.8,.6,2.2,-2.95),L(0xffb070,.16,-.3,1.6,-1.35)];P.traverse(o=>{if(o.isPointLight)o.intensity=.1});
+ cam.up.set(0,1,0);cam.position.set(0,1.78,-1.0);cam.fov=52;cam.updateProjectionMatrix();cam.lookAt(0,1.83,-3);co.render();g.drawImage(R.domElement,0,0);
+ let q=g.createLinearGradient(0,0,0,640);q.addColorStop(0,'rgba(0,0,0,.85)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,W,640);
+ const tx=(s,y,f,fill,sw)=>{g.save();g.translate(W/2,y);g.rotate(-.035);g.font=f;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.shadowColor='rgba(0,0,0,.95)';g.shadowBlur=40;g.strokeStyle='#080303';g.lineWidth=sw;g.strokeText(s,0,0);g.shadowBlur=0;g.fillStyle=fill;g.fillText(s,0,0);g.restore()};
+ tx('SAKIN',300,'400 250px "Bebas Neue"','#fff4df',34);tx('AÇMA!',535,'400 330px "Bebas Neue"','#ff2a1a',38);
+ return out.toDataURL('image/png')};
