@@ -55,3 +55,7 @@ bloodsea2/tools/prev/
 bloodsea2/forge-srv/
 BloodSea2_jars.zip
 out_bs2/
+
+# Son Damla
+sondamla/itch/*.zip
+sondamla/tools/__pycache__/
