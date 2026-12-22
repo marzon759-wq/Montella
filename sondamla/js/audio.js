@@ -19,7 +19,7 @@ const SND = (() => {
     const el = new Audio(`assets/music/${n}.mp3`), g = ac.createGain(); el.loop = true; g.gain.value = 0; ac.createMediaElementSource(el).connect(g).connect(musG); el.play().catch(() => { }); g.gain.setTargetAtTime(v, ac.currentTime + .1, fade / 3); cur = { n, el, g, v };
   }
   // a voiced line; resolves with its length in seconds
-  function say(id) { return new Promise(ok => { hush(); if (!ac) return ok(0); const el = new Audio(`assets/voice/${id}.mp3`); vox = el; const src = ac.createMediaElementSource(el); src.connect(voxG); let done = 0; const fin = v => { if (!done) { done = 1; ok(v); } }; el.onloadedmetadata = () => fin(el.duration); el.onerror = () => fin(0); setTimeout(() => fin(0), 2500); el.play().catch(() => fin(0)); }); }
+  function say(id) { return new Promise(ok => { hush(); if (!ac) return ok(0); const el = new Audio(`assets/voice/${LG ? 'en/' : ''}${id}.mp3`); vox = el; const src = ac.createMediaElementSource(el); src.connect(voxG); let done = 0; const fin = v => { if (!done) { done = 1; ok(v); } }; el.onloadedmetadata = () => fin(el.duration); el.onerror = () => fin(0); setTimeout(() => fin(0), 2500); el.play().catch(() => fin(0)); }); }
   function hush() { if (vox) { vox.pause(); vox = null; } }
   function tick(wet) { if (!ac) return; const talk = vox && !vox.ended && !vox.paused; musG.gain.setTargetAtTime(talk ? .45 : 1, ac.currentTime, .25); wetF.frequency.setTargetAtTime(wet ? 2600 : 19000, ac.currentTime, .12); }
   function pause(p) { if (!ac) return; if (p) { ac.suspend(); cur && cur.el.pause(); vox && vox.pause(); } else { ac.resume(); cur && cur.el.play().catch(() => { }); vox && !vox.ended && vox.play().catch(() => { }); } }

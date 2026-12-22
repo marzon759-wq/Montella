@@ -42,7 +42,7 @@ Kesme ve işleme: `tools/gen_assets.py`.
 | Rust (semi seamless) | pyranostudios |
 | Dirty, burnt and light sand | qubodup |
 
-**Seslendirme** yapay zekâ ile üretildi: [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox) (MIT). Örnek sesler de
+**Seslendirme** yapay zekâ ile üretildi. İngilizce: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Türkçe: [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox) (MIT). Örnek sesler de
 yapaydır (Kokoro, Apache 2.0); hiçbir gerçek kişinin sesi kopyalanmadı.
 
 **Yazı tipleri:** Gloock ve Alegreya Sans (SIL Open Font License).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cuts the CC0 sources (see CREDITS.md) into the game's textures and sounds.
-usage: gen_assets.py <downloads dir> <raw voices dir> [tex|sfx|music|voice ...]"""
+usage: gen_assets.py <downloads dir> <raw voices dir> [tex|sfx|music|voice|voice_en ...]"""
 import base64, glob, io, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 D, V = sys.argv[1], sys.argv[2]; WHAT = sys.argv[3:] or ["tex", "sfx", "music", "voice"]
@@ -62,12 +62,14 @@ if "sfx" in WHAT:
         g = [p for p in glob.glob(f"{D}/x_swishes/**/{x}.wav", recursive=True) if "MACOSX" not in p]
         if g: one(f"savrul{i}", os.path.relpath(g[0], D))
     one("firtina", W + "loop_rain.ogg"); one("patlama", H + "explosion.ogg", "asetrate=44100*.5,aresample=44100,lowpass=f=900")
-if "voice" in WHAT:
+for KIND, SUB in (("voice", ""), ("voice_en", "en/")):
+  if KIND in WHAT:
     import json
     P = {"inci": "highpass=f=90,equalizer=f=3200:t=q:w=1:g=2,aecho=.9:.25:24:.12", "halil": "highpass=f=60,equalizer=f=180:t=q:w=1:g=3,aecho=.85:.4:40|95:.2|.12",
+         "anne": "highpass=f=80,aecho=.85:.5:70|160|290:.35|.22|.14,equalizer=f=2600:t=q:w=1:g=2",
          "deniz": "asetrate=24000*.94,aresample=44100,atempo=1.02,chorus=.6:.9:38|52:.35|.3:.25|.4:1.6|1.2,aecho=.8:.75:90|210|430:.4|.3|.2,equalizer=f=300:t=q:w=1:g=3"}
-    for k, (who, _) in json.load(open(os.path.join(os.path.dirname(A + "/../tools/"), "lines.json"))).items():
-        if os.path.exists(f"{V}/{k}.wav"): ff(f"{V}/{k}.wav", f"voice/{k}.mp3", f"silenceremove=start_periods=1:start_threshold=-45dB,apad=pad_dur=0.9,{P[who]},loudnorm=I=-16:TP=-1.5", "80k")
+    for k, (who, *_) in json.load(open(os.path.join(os.path.dirname(A + "/../tools/"), "lines.json"))).items():
+        if os.path.exists(f"{V}/{k}.wav"): ff(f"{V}/{k}.wav", f"voice/{SUB}{k}.mp3", f"silenceremove=start_periods=1:start_threshold=-45dB,apad=pad_dur=0.9,{P[who]},loudnorm=I=-16:TP=-1.5", "80k")
 with ThreadPoolExecutor(3) as p:
     for j, r in zip(jobs, p.map(lambda j: subprocess.run(j, capture_output=True, text=True), jobs)):
         if r.returncode or r.stderr: print(j[-1], r.stderr[:300])

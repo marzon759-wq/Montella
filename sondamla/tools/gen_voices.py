@@ -8,7 +8,7 @@ import json, os, sys, difflib, re, torch, soundfile as sf
 M, K, OUT, W, N = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
 SEED = int(sys.argv[6]) if len(sys.argv) > 6 else 0
 os.makedirs(OUT, exist_ok=True); torch.set_num_threads(max(1, 4 // N))
-REF = {"inci": ("af_heart", 1.0), "deniz": ("bf_emma", .82), "halil": ("bm_george", .85)}
+REF = {"inci": ("af_heart", 1.0), "deniz": ("bf_emma", .82), "halil": ("bm_george", .85), "anne": ("af_nicole", .9)}
 TXT = "I walked along the shore for a long time that evening. The wind had gone quiet, and I could hear nothing but my own breath. I waited there until the light was gone."
 refs = {}
 from kokoro_onnx import Kokoro

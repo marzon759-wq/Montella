@@ -1,11 +1,11 @@
 # Son Damla
 
-Tarayıcıda çalışan, hikâyeli bir 2D macera. Türkçe ve seslendirmeli.
+Tarayıcıda çalışan, hikâyeli bir 2D macera. Türkçe ve İngilizce, ikisi de seslendirmeli. *(The Last Drop: a story-driven 2D adventure in Turkish and English. The language can be changed in the menu.)*
 
 Deniz, İnci'nin doğduğu gece çekildi. On dokuz yıl sonra, denizin peşinden giden babasının feneri kapıda bulunur: ıslaktır.
 Fenerin ışığı denizin hatırasını geri getirir. Işığın değdiği yerde su vardır, balıklar vardır ve İnci orada yüzebilir.
 
-Beş bölüm, on hatıra incisi, üç son.
+Altı bölüm, on beş hatıra incisi, üç son. Üçüncü son için on inci gerekir.
 
 ## Oynamak
 
@@ -22,6 +22,8 @@ Sonra `http://localhost:8000` adresine git.
 | A D / ok tuşları | yürü, yüz |
 | Boşluk / W | zıpla, yukarı yüz |
 | Shift / J / sol tık (basılı) | feneri kaldır |
+| E / F / sağ tık | kullan, damla bırak, damlayı geri çağır |
+| X / L | suda atıl, tuz duvarını kır |
 | Esc | durdur |
 
 Dokunmatik ekran ve oyun kolu da çalışır.
@@ -30,7 +32,8 @@ Dokunmatik ekran ve oyun kolu da çalışır.
 
 - `js/gfx.js`: kuru dünya, deniz ve ışık ayrı ayrı çizilir; tek bir shader onları birleştirir (su kabarcığı, kırılma, ışık hüzmeleri, parlama)
 - `js/art.js`: gökyüzü, katmanlar, zemin, eşyalar. `js/cast.js`: karakterler, balina, Susuzluk
-- `js/levels.js`: bölümler ve inci metinleri. `js/game.js`: hareket ve dünya. `js/story.js`: ara sahneler ve sonlar
+- `js/levels.js`: bölümler ve inci metinleri. `js/game.js`: hareket ve dünya. `js/mech.js`: fıçı, plaka, çark, kapı, akıntı, ezgi, ayna ve damla. `js/story.js`: ara sahneler ve sonlar
 - `tools/`: dokuları, sesleri ve seslendirmeyi üreten betikler. Kaynaklar: [CREDITS.md](CREDITS.md)
+- `js/lang.js`: iki dildeki bütün arayüz yazıları ve ipuçları
 
-Replikleri değiştirirken `tools/lines.json` ile `js/lines.js` aynı kalmalı.
+Replikler `tools/lines.json` içindedir; `tools/mk_lines.py` onlardan `js/lines.js` dosyasını yazar.
