@@ -28,6 +28,8 @@ Sonra `http://localhost:8000` adresine git.
 
 Dokunmatik ekran ve oyun kolu da çalışır.
 
+Paketler: `tools/make_itch.py` tarayıcı sürümünü, `tools/make_exe.mjs` Windows sürümünü (`SonDamla.exe`, Electron) `itch/` içine yazar.
+
 ## Yapı
 
 - `js/gfx.js`: kuru dünya, deniz ve ışık ayrı ayrı çizilir; tek bir shader onları birleştirir (su kabarcığı, kırılma, ışık hüzmeleri, parlama)

@@ -22,7 +22,8 @@
 | Screenshots | `ekran-1.jpg` … `ekran-6.jpg` |
 | AI generation disclosure | **Yes**: kod, çizimleri üreten kod, metinler ve sesler yapay zekâ ile yapıldı |
 
-3. **Description** alanına aşağıdaki metni yapıştır, **Draft** olarak kaydet, sayfada bir kez oyna, sonra **Public** yap.
+3. İndirilebilir Windows sürümü de olsun istersen aynı sayfaya `SonDamla-Windows.zip` dosyasını da yükle ve yanındaki **Windows** kutusunu işaretle. Bu dosyada "played in the browser" kutusunu işaretleme.
+4. **Description** alanına aşağıdaki metni yapıştır, **Draft** olarak kaydet, sayfada bir kez oyna, sonra **Public** yap.
 
 ---
 
