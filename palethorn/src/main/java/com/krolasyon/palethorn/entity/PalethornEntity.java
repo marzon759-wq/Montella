@@ -85,6 +85,7 @@ public class PalethornEntity extends Monster {
 
     // ---- server
     private int seq, actionTicks, attackCd, slamCd, grabCd = 100, leapCd = 60, roarCd, lowTicks, lostTicks, stalkTicks, stareTicks, listenCd = 100, callCd = 300;
+    private int gripTicks;
     private boolean hunting, leaping, wild;
     private int leapTicks;
     private float grabDamage;
@@ -269,7 +270,8 @@ public class PalethornEntity extends Monster {
             return;
         }
         if (isDeadOrDying()) return;
-        boolean want = horizontalCollision && !isLow() && !busy() && !leaping && (getNavigation().isInProgress() || getTarget() != null);
+        gripTicks = horizontalCollision ? 6 : onGround() ? 0 : Math.max(0, gripTicks - 1);      // a blade that misses the wall for a moment does not drop it
+        boolean want = gripTicks > 0 && !isLow() && !busy() && !leaping && (getNavigation().isInProgress() || getTarget() != null);
         flag(F_CLIMB, want);
         if (tickCount % 2 == 0) fold();
         flag(F_FRENZY, getHealth() < getMaxHealth() * 0.35f);
@@ -589,7 +591,7 @@ public class PalethornEntity extends Monster {
     }
 
     private class Prey extends Goal {
-        private int repath, ring;
+        private int repath, ring, scale, scaleWait;
         private Vec3 spot;
 
         Prey() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
@@ -626,9 +628,19 @@ public class PalethornEntity extends Monster {
         private void hunt(LivingEntity t) {
             double d = horizontal(t);
             boolean mad = isFrenzied();
-            if (--repath <= 0) {
+            double up = t.getY() - getY();
+            if (scaleWait > 0) scaleWait--;
+            boolean over = up > -0.5 && !(onGround() && inReach(t, 3.1));
+            if (scale > 0 && over) {      // no way round: straight at the wall and up it, until it stands beside its prey
+                getNavigation().stop();
+                getMoveControl().setWantedPosition(t.getX(), getY(), t.getZ(), 1.25);
+                if (--scale == 0) scaleWait = 100;
+            } else if (--repath <= 0) {
+                scale = 0;
                 repath = d > 20 ? 12 : 5;
-                if (d > 1.8 || Math.abs(t.getY() - getY()) > 2.5) getNavigation().moveTo(t, isLow() ? 1.0 : mad ? 1.33 : 1.2); else getNavigation().stop();
+                if (d > 1.8 || Math.abs(up) > 2.5) getNavigation().moveTo(t, isLow() ? 1.0 : mad ? 1.33 : 1.2); else getNavigation().stop();
+                Path p = getNavigation().getPath();
+                if (scaleWait <= 0 && up > 2 && d < 7 && !isLow() && (p == null || !p.canReach())) scale = 160;
             }
             doors();
             if (attackCd > 0 || action() != 0 || !onGround() && !isInWater()) return;      // not while it hangs on a wall
