@@ -28,7 +28,7 @@ Sonra `http://localhost:8000` adresine git.
 
 Dokunmatik ekran ve oyun kolu da çalışır.
 
-Paketler: `tools/make_itch.py` tarayıcı sürümünü, `tools/make_exe.mjs` Windows sürümünü (`SonDamla.exe`, Electron) `itch/` içine yazar.
+Paketler: `tools/make_itch.py` tarayıcı sürümünü, `tools/make_exe.mjs` Windows sürümünü (`TheLastDrop.exe`, Electron) `itch/` içine yazar. Logo `tools/logo/logo.js` ile oyunun kendi dokularından çizilir.
 
 ## Yapı
 

@@ -1,8 +1,8 @@
 // Turkish and English. LG is 0 or 1; pairs in the data are [Turkish, English].
-let LG = 0;
+let LG = 1;
 const tx = a => Array.isArray(a) ? a[LG] : a;
 const TEXT = {
-  load: ['Deniz hatırlanıyor', 'Remembering the sea'], title: ['Son<br>Damla', 'The Last<br>Drop'], name: ['Son Damla', 'The Last Drop'], scene: ['Oyun sahnesi', 'Game scene'],
+  load: ['Deniz hatırlanıyor', 'Remembering the sea'], title: ['<img src="assets/logo-tr.webp" alt="">', '<img src="assets/logo-en.webp" alt="">'], name: ['Son Damla', 'The Last Drop'], scene: ['Oyun sahnesi', 'Game scene'],
   lede: ['Deniz, sen doğduğun gece gitti. Bu sabah babanın feneri kapındaydı. Islaktı.', "The sea left the night you were born. This morning your father's lantern was at your door. It was wet."],
   cont: ['Devam et', 'Continue'], fresh: ['Yeni oyun', 'New game'], chaps: ['Bölümler ve inciler', 'Chapters and pearls'], sets: ['Ayarlar', 'Settings'], phones: ['Kulaklıkla daha güzel.', 'Better with headphones.'], seen: ['Görülen son:', 'Endings seen:'],
   chapsT: ['Bölümler', 'Chapters'], pearls: ['Hatıra incileri', 'Memory pearls'], none: ['Henüz bulunmadı', 'Not found yet'], back: ['Geri', 'Back'], paused: ['Durduruldu', 'Paused'],

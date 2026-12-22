@@ -53,7 +53,7 @@ function frame(now) { requestAnimationFrame(frame); const raw = (now - last) / 1
 (async () => {
   let old = {}; try { old = JSON.parse(localStorage.getItem('sondamla') || '{}'); } catch { }
   if (old.ch !== undefined && !old.v) { old.v = 2; if (old.ch > 2) old.ch++; if (old.at > 2) old.at++; } Object.assign(G.save, old);   // a chapter was added in the middle
-  lang(G.save.lang ?? (/^tr/i.test(navigator.language) ? 0 : 1));
+  lang(G.save.lang ?? 1);   // English unless the player chose Turkish
   if (G.save.vol !== undefined) { SND.vol = G.save.vol; $('vol').value = G.save.vol; } $('qual').value = G.save.q || 0;
   await loadImages(v => UI.progress(v * .3)); document.fonts?.load('20px Gloock'); 
   if (!GFX.init($('gl'))) { $('load').innerHTML = `<p>${T('gl')}</p>`; return; }

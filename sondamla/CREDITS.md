@@ -1,22 +1,22 @@
-# Son Damla: kaynaklar / credits
+# The Last Drop (Son Damla): credits
 
-Hikâye, çizimler, animasyon ve kod: krolasyon & Claude. Oyundaki her figür, yer ve sahne kodla çizilir.
+Story, art, animation and code: krolasyon & Claude. Every figure, place and scene is drawn by code.
 
-Aşağıdaki müzik, ses ve dokuların tamamı [OpenGameArt.org](https://opengameart.org) üzerinde **CC0 (kamu malı)** olarak yayımlanmıştır.
-Kesme ve işleme: `tools/gen_assets.py`.
+All music, sounds and textures below were released on [OpenGameArt.org](https://opengameart.org) as **CC0 (public domain)**.
+Cut and processed by `tools/gen_assets.py`.
 
-| Müzik | Kaynak | Sahibi |
+| Music | Source | Author |
 |---|---|---|
 | tema | Song of the Sea | Kistol |
 | kiyi | Ambient - The Beach Where Dreams Die | Chloe Wolfe |
-| yosun, derin | Eyes of the Ocean (iki sürüm) | Tsorthan Grove |
+| yosun, derin | Eyes of the Ocean (two versions) | Tsorthan Grove |
 | balina | Sinking Feeling (orchestral) | Umplix |
 | kovalama | Boss Battle Music | Juhani Junkala (SubspaceAudio) |
 | hatira, isik | Yoiyami Core Theme; First Light Particles | Yoiyami |
 | agit | Sad orchestral theme | obscure music |
 | son, safak | Ending Scene; New Sunrise | nene |
 
-| Sesler | Sahibi |
+| Sounds | Author |
 |---|---|
 | 40 CC0 water / splash / slime SFX, 80 CC0 creature SFX, 100 CC0 SFX | rubberduck |
 | Fantozzi's Footsteps | Fantozzi |
@@ -33,7 +33,7 @@ Kesme ve işleme: `tools/gen_assets.py`.
 | Solo Seagull Sound Effects | Rango Mango |
 | Swishes Sound Pack | artisticdude |
 
-| Dokular | Sahibi |
+| Textures | Author |
 |---|---|
 | Handpainted rock textures | rubberduck |
 | weathered rock pack | para |
@@ -42,7 +42,7 @@ Kesme ve işleme: `tools/gen_assets.py`.
 | Rust (semi seamless) | pyranostudios |
 | Dirty, burnt and light sand | qubodup |
 
-**Seslendirme** yapay zekâ ile üretildi. İngilizce: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Türkçe: [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox) (MIT). Örnek sesler de
-yapaydır (Kokoro, Apache 2.0); hiçbir gerçek kişinin sesi kopyalanmadı.
+**Voices** were made with AI. English: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Turkish: [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox) (MIT). The reference
+voices are synthetic too (Kokoro, Apache 2.0); no real person's voice was copied.
 
-**Yazı tipleri:** Gloock ve Alegreya Sans (SIL Open Font License).
+**Fonts:** Gloock and Alegreya Sans (SIL Open Font License).
