@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Son Damla</title>
+<meta name="claude:search" content="Son Damla: a Turkish 2D story adventure game played in the browser. A girl crosses a dried-up seabed with a lantern whose light brings the lost sea back around her, so she can swim through it. Painted sunset, kelp forest, whale skeleton and abyss scenes, voiced cutscenes, a chase and three endings. Atmospheric side-scrolling platformer in the spirit of Limbo, Ori or Gris.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Oyun sahnesi"></canvas>
+
+<div id="load" class="scr"><i class="drop"><b></b></i><p>Deniz hatırlanıyor</p></div>
+
+<main id="menu" class="scr" hidden>
+  <h1 aria-label="Son Damla">Son<br>Damla</h1>
+  <p class="lede">Deniz, sen doğduğun gece gitti. Bu sabah babanın feneri kapındaydı. Islaktı.</p>
+  <nav>
+    <button id="bCont" hidden>Devam et</button>
+    <button id="bNew">Yeni oyun</button>
+    <button id="bCh">Bölümler ve inciler</button>
+    <button id="bSet">Ayarlar</button>
+  </nav>
+  <p class="small">Kulaklıkla daha güzel. <span id="ends"></span></p>
+</main>
+
+<section id="chap" class="scr panel" hidden>
+  <div><h2>Bölümler</h2><ol id="chList"></ol></div>
+  <div><h2>Hatıra incileri <span id="peN"></span></h2><ul id="peList"></ul></div>
+  <button class="back">Geri</button>
+</section>
+
+<section id="pause" class="scr panel" hidden>
+  <div><h2 id="psT">Durduruldu</h2>
+    <label>Ses <input id="vol" type="range" min="0" max="1" step=".05" value="1"></label>
+    <label>Görüntü <select id="qual"><option value="0">Otomatik</option><option value="1">Yüksek</option><option value=".72">Orta</option><option value=".5">Hafif</option></select></label>
+    <button id="bFull">Tam ekran</button></div>
+  <div><h2>Tuşlar</h2>
+    <dl><dt>A D veya ok tuşları</dt><dd>Yürü, yüz</dd><dt>Boşluk veya W</dt><dd>Zıpla, yukarı yüz</dd><dt>Shift, J veya sol tık</dt><dd>Feneri basılı tut</dd><dt>Esc</dt><dd>Durdur</dd></dl></div>
+  <button class="back" id="bRes">Devam et</button><button id="bLast">Son kabuktan başla</button><button id="bQuit">Ana menü</button>
+</section>
+
+<div id="hud" hidden><svg viewBox="0 0 40 52" width="40" height="52" aria-hidden="true"><defs><clipPath id="dc"><path d="M20 2C32 18 37 25 37 34a17 17 0 0 1-34 0C3 25 8 18 20 2Z"/></clipPath></defs><g clip-path="url(#dc)"><rect width="40" height="52" fill="#07222c" opacity=".55"/><rect id="en" y="0" width="40" height="52" fill="#8ff3e6"/></g><path d="M20 2C32 18 37 25 37 34a17 17 0 0 1-34 0C3 25 8 18 20 2Z" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/></svg><span id="peC"></span></div>
+<button id="bPause" aria-label="Durdur" hidden>&#10073;&#10073;</button>
+<div id="card" aria-live="polite"><p></p><h2></h2></div>
+<p id="hint"></p><p id="toast"></p>
+<aside id="pearl"><i></i><p></p></aside>
+<p id="sub" aria-live="polite"></p>
+<button id="skip" hidden>Sahneyi geç</button>
+
+<section id="choice" class="scr" hidden><p>Denizin nefesi sende. Ne yapacaksın?</p><div>
+  <button data-c="geri"><b>Geri ver</b><span>Deniz dönsün. Sen onunla git.</span></button>
+  <button data-c="kal"><b>Kal</b><span>Nefes senin. Dünya kuru kalsın.</span></button>
+  <button data-c="gelgit"><b>Ya ikisi de?</b><span id="gg"></span></button></div></section>
+
+<section id="credits" class="scr" hidden><div>
+  <p>Son</p><h2 id="crName"></h2><p id="crHint"></p>
+  <h1>Son Damla</h1>
+  <p>Hikâye, çizimler, animasyon ve kod<br><b>krolasyon ve Claude</b></p>
+  <p>Müzik<br><b>Kistol, Chloe Wolfe, Tsorthan Grove, Umplix, Yoiyami, obscure music, nene, Juhani Junkala</b></p>
+  <p>Dokular ve sesler<br><b>rubberduck, para, Dino0040, Luke.RUSTLTD, pyranostudios, qubodup, Fantozzi, jasinski, gmason, Peludo, jcpmcdonald, PWL, trazzz123, pauliuw, AntumDeluge, Thimras, bart, Rango Mango, artisticdude</b><br>OpenGameArt.org, CC0</p>
+  <p>Oynadığın için teşekkürler.<br>Bir bardak su iç.</p></div>
+  <button id="crEnd">Ana menü</button></section>
+
+<div id="touch" hidden><div id="stick"><i></i></div><button id="tLamp">Fener</button><button id="tJump">Zıpla</button></div>
+
+<script src="assets/tex.js"></script>
+<script src="js/lines.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/art.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+<script src="js/story.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
