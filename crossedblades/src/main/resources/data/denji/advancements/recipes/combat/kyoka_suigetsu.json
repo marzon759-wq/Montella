@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:ender_pearl"
+            ]
+          }
+        ]
+      }
+    },
+    "already_known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "denji:kyoka_suigetsu"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ingredient",
+      "already_known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "denji:kyoka_suigetsu"
+    ]
+  }
+}

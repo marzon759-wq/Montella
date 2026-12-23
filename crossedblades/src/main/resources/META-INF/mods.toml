@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="Fan project. Original implementation under MIT. Character rights remain with the respective owners."
+[[mods]]
+modId="denji"
+version="${mod_version}"
+displayName="Crossed Blades • Aizen"
+authors="Emrullah & Codex"
+description="Use a relic once to bind a fighter. I returns to your skin. R transforms, O selects a form, V locks a target. Shared combat controls for Denji, Ichigo, Aizen and Mirror Guardian."
+[[dependencies.denji]]
+modId="forge"
+mandatory=true
+versionRange="[47.1,48)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.denji]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.denji]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8.6,5)"
+ordering="AFTER"
+side="BOTH"

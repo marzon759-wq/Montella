@@ -1,0 +1,36 @@
+package dev.rev.denji;
+
+public final class Release {
+   private static final int[] LENGTH = new int[]{24, 36, 38, 58, 38, 60, 46, 62, 38, 50, 54, 50, 60, 64};
+   private static final int[] REVEAL = new int[]{12, 19, 20, 34, 21, 34, 26, 36, 21, 29, 31, 28, 35, 37};
+
+   private Release() {
+   }
+
+   public static boolean is(String var0) {
+      return target(var0) != 0;
+   }
+
+   public static int target(String var0) {
+      if (var0 != null && var0.length() == 8 && var0.startsWith("shift_")) {
+         int var1 = var0.charAt(6) - '0';
+         int var2 = var0.charAt(7) - '0';
+         int var3 = var1 * 10 + var2;
+         return var2 >= 0 && var2 <= 9 && var3 >= 11 && var3 <= 24 ? var3 : 0;
+      } else {
+         return 0;
+      }
+   }
+
+   public static int length(int var0) {
+      return Nine.is(var0) ? 50 : (var0 >= 11 && var0 <= 24 ? LENGTH[var0 - 11] : 32);
+   }
+
+   public static int reveal(int var0) {
+      return Nine.is(var0) ? 25 : (var0 >= 11 && var0 <= 24 ? REVEAL[var0 - 11] : 16);
+   }
+
+   public static String clip(int var0) {
+      return var0 >= 11 && var0 <= 24 ? "shift_" + var0 : "shift";
+   }
+}

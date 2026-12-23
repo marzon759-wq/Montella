@@ -1,0 +1,144 @@
+V8  •  Ichigo teknikleri
+
+art_11.ogg ile art_24.ogg arasındaki 14 yeni teknik sesi bu sürüm için
+sentezlendi. Mono, 48 kHz, Ogg Vorbis. Bu efektlerde seslendirme veya
+anime ses kaydı kullanılmadı. Önceki sürümlerin kaynak notları aşağıda.
+
+V6  •  Ses kaynakları / Audio sources
+
+V6 için 14 kısa alıntı ve tepki sesi. Topluluk kayıtlarını dinleyerek
+seçtik, kırptık, gürültüyü azaltıp ses düzeylerini dengeledik. Ses
+perdeleri ve konuşma hızı korunur. Bazı örneklerde arka plan sesi
+kalabilir. Bu alıntılar aşağıda listelenen CC0 efektlere dahil değildir.
+Orijinal oyuncu, stüdyo kaynağı ve yeniden dağıtım izinleri doğrulanmadı.
+
+V6 contains 14 short community-sourced voice and reaction excerpts.
+These recordings are separate from the CC0 effects below. Actor identity,
+studio provenance and redistribution rights have not been verified.
+The optional V5 synthesized extras are off by default.
+The 14 new release sound effects are original layered sound designs.
+
+v6_d_start
+https://anime-soundboard.com/en/anime/chainsaw-man/
+
+v6_d_wake
+https://tuna.voicemod.net/sound/83b0475f-5e3c-49d3-b368-aba301d2d6c0
+
+v6_d_counter
+https://anime-soundboard.com/en/anime/chainsaw-man/
+
+v6_d_reply
+https://anime-soundboard.com/en/anime/chainsaw-man/
+
+v6_d_finish
+https://tuna.voicemod.net/sound/36d73aa5-bdcf-4787-af4a-a8d1bb7122d3
+
+v6_d_taunt
+https://anime-soundboard.com/en/anime/chainsaw-man/
+
+v6_i_duel
+https://tuna.voicemod.net/sound/733a5c77-2bb1-40d5-8c25-4c30c7afe33c
+
+v6_i_bankai
+https://anime-soundboard.com/en/sound/ichigo-bankai-2171/
+
+v6_i_vasto
+https://tuna.voicemod.net/sound/4f109233-654d-4ac5-8ba4-deeb7a73fa1f
+
+v6_i_moon
+https://tuna.voicemod.net/sound/729cf701-1b71-403c-b7d7-fef264c4c766
+
+v6_i_mugetsu
+https://tuna.voicemod.net/sound/729cf701-1b71-403c-b7d7-fef264c4c766
+
+v6_i_cross
+https://tuna.voicemod.net/sound/52b87a3f-3c96-4fa9-bbed-aa2acf453001
+
+v6_i_wave
+https://tuna.voicemod.net/sound/a3a036c0-cf35-4368-a6ed-d3cb19d8d58d
+
+v6_i_finish
+https://tuna.voicemod.net/sound/26820d72-0810-4e73-8ad0-ffda01a43018
+
+
+DENJI + ICHIGO • Ses kaynakları / Audio credits
+
+BigSoundBank • CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Joseph SARDIN
+Chainsaw starting • #0982
+https://bigsoundbank.com/chainsaw-starting-s0982.html
+Sword • #0129
+https://bigsoundbank.com/sword-s0129.html
+
+DenisChardonnet
+Iron bar falls #2 • #0235
+https://bigsoundbank.com/iron-bar-falls-2-s0235.html
+Heavy chain • #0359
+https://bigsoundbank.com/heavy-chain-s0359.html
+Medium chain #2 • #0361
+https://bigsoundbank.com/medium-chain-2-s0361.html
+
+PDSounds • Public domain release by the author
+ezwa • Chainsaw - 6 • #653
+https://commons.wikimedia.org/wiki/File:Chainsaw_6.ogg
+
+Kayıtlar kesildi, perde ve hızları değiştirildi, frekansları dengelendi
+ve özgün motor, darbe, sürtünme, kıvılcım ve rüzgâr katmanlarıyla
+birleştirildi. Rölanti için kesintisiz döngü hazırlandı.
+Oyundaki ses biçimi 48 kHz mono Ogg Vorbis.
+
+Excerpts were trimmed, retimed, pitch-shifted, filtered and mixed
+with original synthesized engine, impact, friction, spark and air layers.
+The idle recording was crossfaded into a continuous loop.
+All in-game effects are encoded as 48 kHz mono Ogg Vorbis.
+
+Ichigo’nun kılıç efektlerinde yukarıdaki metal ve zincir kayıtları
+kullanıldı. Dönüşüm sesleri, enerji dalgaları ve yaratık kükremesi
+için özgün sentez katmanları üretildi. Anime ses kaydı kullanılmadı.
+
+The sword effects use the metal and chain recordings credited above.
+Transformations, energy waves and the creature roar incorporate original
+synthesis. No audio was sampled from an anime soundtrack.
+
+V5 • Yeni efekt kayıtları / Additional sound recordings
+
+Joseph SARDIN • BigSoundBank • CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Chain saw • #0454
+https://bigsoundbank.com/chain-saw-s0454.html
+Whoosh #1 • #0572
+https://bigsoundbank.com/whoosh-1-s0572.html
+Fall of Stone • #1022
+https://bigsoundbank.com/fall-of-stone-s1022.html
+Explosion far Away #1 • #1023
+https://bigsoundbank.com/explosion-far-away-s1023.html
+Explosion #1 • #1807
+https://bigsoundbank.com/explosion-1-s1807.html
+Punch #4 • #2459
+https://bigsoundbank.com/punch-4-s2459.html
+Punch #12 • #2467
+https://bigsoundbank.com/punch-12-s2467.html
+Knife blade #2 • #2575
+https://bigsoundbank.com/knife-blade-2-s2575.html
+Knife blade #4 • #2577
+https://bigsoundbank.com/knife-blade-4-s2577.html
+
+Kayıtlar kırpıldı, hız ve perde ayarları yapıldı, süzüldü ve
+sentezlenen darbe, hava akımı ve metal tınılarıyla karıştırıldı.
+Excerpts have been edited, retimed, pitch-shifted, filtered and
+layered with original impact, air and metallic sound synthesis.
+
+
+V5 • İsteğe bağlı sentez replikleri / Optional synthesized lines
+
+34 özgün replik, Kokoro-82M ses sentezi ve özel ses işleme ile hazırlandı.
+Oyuncu veya anime kaydı içermez. Ses modelleri pakete dahil değildir.
+34 original Japanese lines rendered offline, with custom pitch envelopes,
+harmonics, reverb and dynamics. No anime or actor samples were extracted.
+Kokoro-82M / hexgrad, model published under Apache 2.0
+https://huggingface.co/hexgrad/Kokoro-82M
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+Presets mixed for these recordings • jm_kumo, am_puck, am_michael, am_fenrir
