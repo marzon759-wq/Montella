@@ -255,7 +255,7 @@ public final class Rival extends PathfinderMob {
       return Ichigo.is(this.form());
    }
 
-   private boolean changing() {
+   boolean changing() {
       return Release.is(this.move()) || this.move().equals("awaken");
    }
 
@@ -654,9 +654,57 @@ public final class Rival extends PathfinderMob {
          && (this.form() == 3 || this.blade() && this.form() >= 14 || this.getHealth() < this.getMaxHealth() * 0.7F);
    }
 
+   private boolean film() {
+      LivingEntity v = this.getTarget();
+      if (v == null || Combat.defending(v, this) || v instanceof Rival r && r.changing()) {
+         return false;
+      }
+
+      int form = this.form();
+      float scale = (float)Finale.get(form).damage() * 1.25F * 0.46F * (form == 3 ? 1.16F : Ichigo.multiplier(form)) * (v instanceof ServerPlayer ? 0.43F : 0.82F);
+      boolean rolling = Saga.start(Script.FINISHER, form, this.random.nextInt(4), this, v, new Saga.Host() {
+         private float spent;
+
+         @Override
+         public void strike(LivingEntity victim, float share, boolean last) {
+            float amount = last ? scale * Math.max(0.2F, 1.0F - this.spent) : scale * share;
+            if (!victim.isAlive() || !last && amount >= victim.getHealth() - 0.5F) {
+               return;
+            }
+
+            this.spent += share;
+            victim.invulnerableTime = 0;
+            victim.hurt(Rival.this.damageSources().mobAttack(Rival.this), amount);
+         }
+
+         @Override
+         public void done(boolean complete) {
+            Rival.this.finisherReady = Rival.this.tickCount + 520;
+            Rival.this.rest = Rival.this.tickCount + 24;
+            Rival.this.entityData.set(ACTION, "");
+         }
+      });
+      if (rolling) {
+         this.entityData.set(ACTION, "");
+         this.getNavigation().stop();
+         if (v instanceof Rival r) {
+            r.stagger(3);
+         }
+
+         Drama.start(this, form, "execution");
+         Combat.finishCue(this, form, 1);
+      }
+
+      return rolling;
+   }
+
    private void executeCombo() {
       this.charge(-58);
       this.finisherReady = this.tickCount + 175;
+      if (this.film()) {
+         return;
+      }
+
       this.begin("execution", 44, Finale.start(this.form()));
    }
 

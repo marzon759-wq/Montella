@@ -11,7 +11,7 @@ minecraft {
     copyIdeResources = true
     runs {
         configureEach {
-            workingDirectory project.file('run')
+            workingDirectory project.file(System.getenv('DENJI_RUN') ?: 'run')
             property 'forge.logging.console.level', 'info'
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
@@ -19,7 +19,7 @@ minecraft {
         }
         client {
             if (System.getenv('DENJI_STAGE') != null) property 'denji.stage', System.getenv('DENJI_STAGE')
-            args '--width', '1280', '--height', '720'
+            args '--width', System.getenv('DENJI_W') ?: '1280', '--height', System.getenv('DENJI_H') ?: '720'
         }
         server { args '--nogui' }
     }
@@ -36,4 +36,4 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching('META-INF/mods.toml') { expand mod_version: mod_version }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += ['-Xmaxerrs', '2000', '-nowarn'] }
-tasks.named('jar', Jar).configure { finalizedBy 'reobfJar' }
+tasks.named('jar', Jar).configure { exclude 'dev/rev/denji/Stage*.class'; finalizedBy 'reobfJar' }

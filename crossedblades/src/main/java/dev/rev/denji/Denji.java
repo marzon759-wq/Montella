@@ -29,7 +29,7 @@ import net.minecraftforge.registries.RegistryObject;
 public final class Denji {
    private static final DeferredRegister<SoundEvent> AUDIO = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, "denji");
    private static final Map<String, RegistryObject<SoundEvent>> SOUNDS = new HashMap<>();
-   static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(id("combat"), () -> "16", "16"::equals, "16"::equals);
+   static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(id("combat"), () -> "17", "17"::equals, "17"::equals);
 
    static ResourceLocation id(String var0) {
       return new ResourceLocation("denji", var0);
@@ -93,6 +93,10 @@ public final class Denji {
          SOUNDS.put(var3, AUDIO.register(var3, () -> SoundEvent.createVariableRangeEvent(id(var3))));
       }
 
+      for (String name : List.of("cine_boom", "cine_sonic", "cine_vanish", "cine_riser", "cine_rumble")) {
+         SOUNDS.put(name, AUDIO.register(name, () -> SoundEvent.createVariableRangeEvent(id(name))));
+      }
+
       for (int var7 = 11; var7 <= 24; var7++) {
          String var11 = "art_" + var7;
          SOUNDS.put(var11, AUDIO.register(var11, () -> SoundEvent.createVariableRangeEvent(id(var11))));
@@ -153,7 +157,11 @@ public final class Denji {
          Denji.Marked::receive,
          Optional.of(NetworkDirection.PLAY_TO_CLIENT)
       );
+      NET.registerMessage(6, Saga.Scene.class, Saga.Scene::write, Saga.Scene::read, Saga.Scene::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+      NET.registerMessage(7, Saga.Stop.class, (s, b) -> b.writeVarInt(s.actor()).writeBoolean(s.complete()), b -> new Saga.Stop(b.readVarInt(), b.readBoolean()), Saga.Stop::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+      NET.registerMessage(8, Saga.Quake.class, Saga.Quake::write, Saga.Quake::read, Saga.Quake::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
       MinecraftForge.EVENT_BUS.register(Combat.class);
+      MinecraftForge.EVENT_BUS.register(Saga.class);
    }
 
    static void effect(LivingEntity var0, int var1, Vec3 var2, Vec3 var3, int var4) {

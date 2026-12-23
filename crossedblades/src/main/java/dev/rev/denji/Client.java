@@ -84,9 +84,11 @@ public final class Client {
          Client.View var3 = VIEWS.get(var2);
          if (var3 != null && Mirror.is(var3.form())) {
             MirrorFX.hit(var0, var3.form(), MC.level.getGameTime());
+            CineFX.blow(var0.position(), var0.direction(), var1, var3.form());
             FREEZE.put(var2, clock);
          } else {
             CombatFX.contact(var2, var0.position(), var0.direction(), var1, var0.seed());
+            CineFX.blow(var0.position(), var0.direction(), var1, var3 == null ? 1 : var3.form());
             if (spatter || var1 == 5) {
                Blood.burst(var0.position(), var0.direction(), var1, var0.seed());
             }
@@ -161,6 +163,7 @@ public final class Client {
 
    static void receive(Denji.State var0) {
       AizenSpeechHUD.receive(var0);
+      Cinema.rite(var0);
       if (var0.form() == 0) {
          if (MC.player != null && var0.entity() == MC.player.getId()) {
             TargetLock.clear();
@@ -200,6 +203,8 @@ public final class Client {
       INK.clear();
       FREEZE.clear();
       Blood.clear();
+      Cinema.clear();
+      CineFX.clear();
       Ignition.clear();
       guarding = false;
       lastHit = -50;
@@ -251,7 +256,12 @@ public final class Client {
             var3.onClose();
          }
 
-         if (MC.screen == null) {
+         if (Cinema.mine() != null) {
+            KEYS.values().forEach(k -> {
+               while (k.consumeClick()) {
+               }
+            });
+         } else if (MC.screen == null) {
             while (toggleBlood.consumeClick()) {
                spatter = !spatter;
                Blood.clear();
@@ -333,8 +343,24 @@ public final class Client {
          float var4 = 180.0F
             - (var2.packet.move().dodge() ? Mth.rotLerp(var3, var1.yHeadRotO, var1.yHeadRot) : Mth.rotLerp(var3, var1.yBodyRotO, var1.yBodyRot));
          PoseStack var5 = var0.getPoseStack();
+         if (Cinema.hidden(var1)) {
+            return;
+         }
+
+         String film = Cinema.clip(var1);
+         if (film != null) {
+            var4 = 180.0F - Mth.rotLerp(var3, var1.yBodyRotO, var1.yBodyRot);
+         }
+
          var5.pushPose();
+         Cinema.pose(var1, var5, var3);
          var5.mulPose(Axis.YP.rotationDegrees(var4));
+         if (film != null) {
+            drawModel(var1, var2.form(), film, Cinema.age(var1, var3), var3, var5, var0.getMultiBufferSource(), var0.getPackedLight());
+            var5.popPose();
+            return;
+         }
+
          if (var1.isFallFlying() || var1.isVisuallySwimming()) {
             var5.translate(0.0, 0.41, 0.96);
             var5.mulPose(Axis.XP.rotationDegrees(-90.0F - var1.getViewXRot(var3)));
@@ -374,7 +400,7 @@ public final class Client {
             Entity var6 = MC.level.getEntity((Integer)var3.getKey());
             if (var6 instanceof LivingEntity) {
                LivingEntity var5 = (LivingEntity)var6;
-               if (!var5.isInvisible()) {
+               if (!var5.isInvisible() && !Cinema.stars(var5)) {
                   if (Mirror.is(var4.form())) {
                      Hypnosis.render(var0, var5, var4.packet(), var4.raw(var1));
                      MirrorFX.world(var0, var5, var4.packet(), var4.raw(var1));
@@ -391,7 +417,7 @@ public final class Client {
          }
 
          for (Entity var8 : MC.level.entitiesForRendering()) {
-            if (var8 instanceof Rival var9 && !var9.isInvisible()) {
+            if (var8 instanceof Rival var9 && !var9.isInvisible() && !Cinema.stars(var9)) {
                CombatFX.world(var0, var9, var9.form(), var9.move(), var9.age(var1), var9.executionTarget());
                if (var9.move().equals("signature")) {
                   ArtFX.world(var0, var9, var9.form(), var9.age(var1));
@@ -409,7 +435,7 @@ public final class Client {
    }
 
    static void drawModel(LivingEntity var0, int var1, String var2, float var3, float var4, PoseStack var5, MultiBufferSource var6, int var7) {
-      float var8 = !var2.equals("signature")
+      float var8 = Cinema.stars(var0) || !var2.equals("signature")
             && !var2.equals("execution")
             && !var2.equals("flurry")
             && !var2.startsWith("slash")
@@ -498,7 +524,7 @@ public final class Client {
    @SubscribeEvent
    public static void camera(ComputeCameraAngles var0) {
       Client.View var1 = local();
-      if (var1 != null && !MC.options.hideGui && !MC.isPaused()) {
+      if (var1 != null && !Cinema.filming() && !MC.options.hideGui && !MC.isPaused()) {
          float var2 = (float)var0.getPartialTick();
          float var3 = var1.age(var2);
          String var5 = var1.move(var2);
@@ -574,7 +600,7 @@ public final class Client {
    @SubscribeEvent
    public static void lens(ComputeFov var0) {
       Client.View var1 = local();
-      if (var1 != null && var0.usedConfiguredFov() && !MC.isPaused() && !MC.player.isScoping()) {
+      if (var1 != null && !Cinema.filming() && var0.usedConfiguredFov() && !MC.isPaused() && !MC.player.isScoping()) {
          float var2 = (float)var0.getPartialTick();
          float var3 = var1.age(var2);
          String var6 = var1.move(var2);
@@ -685,7 +711,7 @@ public final class Client {
    @SubscribeEvent
    public static void hud(Post var0) {
       Client.View var1 = local();
-      if (var1 != null && !MC.options.hideGui && !MC.player.isSpectator() && !MC.options.renderDebug) {
+      if (var1 != null && !Cinema.filming() && !MC.options.hideGui && !MC.player.isSpectator() && !MC.options.renderDebug) {
          GuiGraphics var2 = var0.getGuiGraphics();
          int var3 = var2.guiWidth();
          int var4 = var2.guiHeight();
@@ -777,6 +803,8 @@ public final class Client {
          bind(var0, Denji.Key.SMASH, 89);
          Client.toggleBlood = new KeyMapping("key.denji.blood", 78, "key.categories.denji");
          var0.register(Client.toggleBlood);
+         Cinema.toggle = new KeyMapping("key.denji.cinema", 86, "key.categories.denji");
+         var0.register(Cinema.toggle);
       }
 
       @SubscribeEvent

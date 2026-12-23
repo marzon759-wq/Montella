@@ -116,6 +116,11 @@ public final class Combat {
    private UUID lockUUID;
    private UUID finishId;
    private int lastImpact = -100;
+   private UUID pursued = new UUID(0L, 0L);
+   private int pursuitFrom;
+   private int pursuitUntil = -1;
+   private int pursuitReady;
+   private int pursuits;
 
    static int current(ServerPlayer var0) {
       Combat var1 = players.get(var0);
@@ -505,6 +510,10 @@ public final class Combat {
    }
 
    static void input(ServerPlayer var0, Denji.Key var1) {
+      if (Saga.busy(var0)) {
+         return;
+      }
+
       if (var0.isAlive() && !var0.isSpectator() && !var0.isRemoved() && !var0.isSleeping()) {
          Combat var2 = players.computeIfAbsent(var0, var0x -> new Combat());
          var2.align(var0);
@@ -618,6 +627,8 @@ public final class Combat {
                   );
             }
          }
+      } else if (var2 == Denji.Key.SLASH && this.pursue(var1)) {
+         this.queued = false;
       } else if (var1.tickCount >= this.parriedUntil || var2 == Denji.Key.GUARD || var2.name().startsWith("DODGE")) {
          boolean var3 = var2.name().startsWith("DODGE");
          if (var3) {
@@ -747,7 +758,9 @@ public final class Combat {
                                        this.chain = 0;
                                        this.counterUntil = -1;
                                        this.finisherReady = var1.tickCount + Denji.Move.EXECUTION.cooldown;
-                                       this.begin(var1, Denji.Move.EXECUTION);
+                                       if (!this.film(var1, var13, Script.FINISHER, var1.getRandom().nextInt(4))) {
+                                          this.begin(var1, Denji.Move.EXECUTION);
+                                       }
                                     }
                                  }
                               } else if (var2 == Denji.Key.GUARD) {
@@ -1322,7 +1335,130 @@ public final class Combat {
       }
    }
 
+   /** play a cinematic with this fighter in the lead; false = it cannot be staged here and the ordinary move has to do */
+   private boolean film(ServerPlayer p, LivingEntity v, int kind, int variant) {
+      if (defending(v, p) || v instanceof Rival r && r.changing() || v instanceof ServerPlayer q && players.get(q) != null && players.get(q).evading()) {
+         return false;
+      }
+
+      int form = this.form;
+      Finale.Pattern pattern = Finale.get(form);
+      float total = kind == Script.PURSUIT ? 17.0F : (float)(pattern.damage() * 1.35);
+      float[] spent = {0.0F};
+      boolean rolling = Saga.start(kind, form, variant, p, v, new Saga.Host() {
+         @Override
+         public void strike(LivingEntity victim, float share, boolean last) {
+            boolean end = last || kind == Script.PURSUIT && spent[0] + share >= 0.74F;
+            float amount = end ? total * Math.max(0.2F, 1.0F - spent[0]) : total * share;
+            if (!end && amount * Ichigo.multiplier(form) * (victim instanceof Player ? 0.39F : 1.0F) >= victim.getHealth() - 0.5F) {
+               // the story is not over yet
+               return;
+            }
+
+            spent[0] += share;
+            if (victim.isAlive()) {
+               Combat.this.hit(p, victim, amount, 0.0);
+            }
+
+            if (end) {
+               double wide = kind == Script.PURSUIT ? 3.4 : 3.5 + pattern.width() * 0.7;
+               for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(wide))) {
+                  if (e != victim && !Saga.busy(e) && Combat.this.valid(p, e) && Combat.this.hit(p, e, total * 0.4F, 0.0)) {
+                     Vec3 away = e.position().subtract(victim.position()).multiply(1.0, 0.0, 1.0).normalize();
+                     double weight = 1.0 - Math.min(1.0, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+                     e.setDeltaMovement(away.scale(1.25 * weight).add(0.0, 0.62 * weight, 0.0));
+                     e.hurtMarked = true;
+                  }
+               }
+            }
+         }
+
+         @Override
+         public void done(boolean complete) {
+            Combat.this.move = Denji.Move.IDLE;
+            Combat.this.age = 0;
+            Combat.this.target = -1;
+            Combat.this.safeUntil = p.tickCount + 30;
+            if (kind == Script.FINISHER) {
+               Combat.this.finisherReady = p.tickCount + Denji.Move.EXECUTION.cooldown;
+            }
+
+            if (players.get(p) == Combat.this && !p.hasDisconnected()) {
+               Combat.this.sync(p);
+            }
+         }
+      });
+      if (!rolling) {
+         return false;
+      }
+
+      this.move = Denji.Move.EXECUTION;
+      this.age = 100;
+      this.queued = false;
+      this.struck.clear();
+      this.target = v.getId();
+      this.pursuitUntil = -1;
+      Flight.forget(v);
+      if (v instanceof Rival r) {
+         r.stagger(3);
+      }
+
+      if (v instanceof ServerPlayer q && players.get(q) != null) {
+         Combat other = players.get(q);
+         other.move = Denji.Move.IDLE;
+         other.age = 0;
+         other.queued = false;
+         other.sync(q);
+      }
+
+      if (kind == Script.FINISHER) {
+         if (form != 1) {
+            Drama.start(p, form, "execution");
+         }
+
+         finishCue(p, form, 1);
+      }
+
+      this.sync(p);
+      return true;
+   }
+
+   private boolean evading() {
+      return this.move.dodge() && this.age < 6;
+   }
+
+   /** he is still in the air from the last blow: go and get him */
+   private boolean pursue(ServerPlayer p) {
+      if (p.tickCount >= this.pursuitUntil || p.tickCount < this.pursuitFrom || p.tickCount < this.pursuitReady || !Ichigo.armed(this.form) || p.isPassenger() || p.isFallFlying()) {
+         return false;
+      }
+
+      this.pursuitUntil = -1;
+      if (!(p.serverLevel().getEntity(this.pursued) instanceof LivingEntity v) || !v.isAlive() || p.distanceToSqr(v) > 900.0 || v instanceof Player o && !p.canHarmPlayer(o)) {
+         return false;
+      }
+
+      boolean low = Saga.floor(p.serverLevel(), v.getX(), v.getY(), v.getZ(), v.getY() - 9.0) > v.getY() - 1.6;
+      int variant = this.pursuits % 3;
+      if (variant == 2 && !low) {
+         variant = 0;
+      }
+
+      if (!this.film(p, v, Script.PURSUIT, variant)) {
+         return false;
+      }
+
+      this.pursuits++;
+      this.pursuitReady = p.tickCount + 200;
+      this.chain = 0;
+      return true;
+   }
+
    private void update(ServerPlayer var1) {
+      if (Saga.busy(var1)) {
+         return;
+      }
+
       if (!this.hypnotized.isEmpty() && var1.tickCount % 20 == 0) {
          this.hypnotized.values().removeIf(var1x -> var1x <= var1.tickCount);
       }
@@ -3336,6 +3472,12 @@ public final class Combat {
          var3 *= 0.39F;
       }
 
+      boolean heavy = var4 >= 1.0 && this.move != Denji.Move.EXECUTION && Ichigo.armed(this.form) && var1.tickCount >= this.pursuitReady && !Saga.busy(var2);
+      if (heavy && !(var2 instanceof Player) && var2.getHealth() > 3.0F && var3 >= var2.getHealth()) {
+         // leave the last of him for what comes next
+         var3 = var2.getHealth() - 1.0F;
+      }
+
       int var11 = var2.invulnerableTime;
       if ((
             this.orbit() && this.move == Denji.Move.ULTIMATE
@@ -3365,6 +3507,12 @@ public final class Combat {
       } else {
          if (this.form == 42 && this.move == Denji.Move.SIGNATURE) {
             this.mislead(var1, var2, 40);
+         }
+
+         if (heavy && var2.isAlive() && !defending(var2, var1)) {
+            this.pursued = var2.getUUID();
+            this.pursuitFrom = var1.tickCount + 5;
+            this.pursuitUntil = var1.tickCount + 34;
          }
 
          Combat var7 = var2 instanceof ServerPlayer var8 ? players.get(var8) : null;

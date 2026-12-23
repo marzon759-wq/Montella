@@ -1,6 +1,7 @@
 package dev.rev.denji;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -43,8 +44,8 @@ public final class Flight {
                var1.hurtMarked = true;
             } else {
                double var11 = Math.min(1.0, (var3 * 0.44 + (double)var5 * 0.016 + (var0.isSprinting() ? 0.095 : 0.0)) * var9);
-               double var13 = 0.1 * var9 + var11 * 1.36;
-               double var15 = var11 * (var2 == Denji.Move.DIVE ? 0.8 : 0.51) + 0.1 * var9;
+               double var13 = 0.1 * var9 + var11 * 2.25;
+               double var15 = var11 * (var2 == Denji.Move.DIVE ? 0.86 : 0.58) + 0.1 * var9;
                var1.setDeltaMovement(var6.scale(var13).add(0.0, var15, 0.0));
                var1.hurtMarked = true;
                if (var11 >= 0.41 && !(var1 instanceof Player)) {
@@ -54,6 +55,12 @@ public final class Flight {
                }
             }
          }
+      }
+   }
+
+   static void forget(LivingEntity e) {
+      if (e.level() instanceof ServerLevel l && ACTIVE.get(l) != null) {
+         ACTIVE.get(l).remove(e.getUUID());
       }
    }
 
@@ -96,7 +103,7 @@ public final class Flight {
                   Entity var8 = var1.getEntity(var5.victim);
                   if (var6 <= 26L && var8 instanceof LivingEntity) {
                      LivingEntity var9 = (LivingEntity)var8;
-                     if (!var9.isRemoved() && !var9.isInWaterOrBubble() && !var9.isPassenger() && !(var9.distanceToSqr(var5.start) > 576.0)) {
+                     if (!var9.isRemoved() && !var9.isInWaterOrBubble() && !var9.isPassenger() && !(var9.distanceToSqr(var5.start) > 1600.0)) {
                         if (!var9.horizontalCollision && (var6 < 3L || !var9.onGround())) {
                            if (var6 < 10L && (var6 & 1L) == 1L) {
                               var1.sendParticles(ParticleTypes.CLOUD, var9.getX(), var9.getY(0.52), var9.getZ(), 3, 0.14, 0.2, 0.14, 0.026);
@@ -113,6 +120,7 @@ public final class Flight {
                }
             }
 
+            List<Flight.Throw> again = new ArrayList<>();
             for (Flight.Throw var14 : var4) {
                Entity var16 = var1.getEntity(var14.victim);
                if (var16 instanceof LivingEntity) {
@@ -124,6 +132,21 @@ public final class Flight {
                         Vec3 var18 = var7.horizontalCollision ? obstacle(var1, var7, var14) : null;
                         if (var18 != null) {
                            Destruction.impact(var15, var18, var14.direction, var14.power);
+                           // a hard enough throw does not stop at the first wall
+                           if (var14.power > 0.42 && Destruction.permitted(var15, var1)) {
+                              Vec3 mid = var7.position().add(0.0, var7.getBbHeight() * 0.5, 0.0);
+                              int gone = 0;
+                              for (double far = 0.8; far <= 2.6; far += 0.9) {
+                                 gone += Destruction.carve(var15, var1, mid.add(var14.direction.scale(far)), Math.max(1.35, var7.getBbWidth()), 1.1, var14.direction, false);
+                              }
+
+                              if (gone > 0) {
+                                 var7.setDeltaMovement(var14.direction.scale(0.35 + var14.power * 1.15).add(0.0, 0.16, 0.0));
+                                 var7.hurtMarked = true;
+                                 again.add(new Flight.Throw(var14.owner, var14.victim, var14.start, var14.direction, var14.power * 0.7, var1.getGameTime()));
+                              }
+                           }
+
                            if (var7.isAlive() && !var7.isAlliedTo(var15)) {
                               int var10 = var7.invulnerableTime;
                               if (var7.getLastHurtByMob() == var15) {
@@ -144,6 +167,10 @@ public final class Flight {
                      }
                   }
                }
+            }
+
+            for (Flight.Throw t : again) {
+               ACTIVE.get(var1).put(t.victim, t);
             }
          }
       }

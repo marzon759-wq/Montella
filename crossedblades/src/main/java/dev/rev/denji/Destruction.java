@@ -1,9 +1,6 @@
 package dev.rev.denji;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -13,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -28,38 +26,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.network.PacketDistributor;
 
 public final class Destruction {
    private static Key<BooleanValue> terrain;
-   private static final Set<Block> BREAKABLE = Set.of(
-      Blocks.GRASS_BLOCK,
-      Blocks.DIRT,
-      Blocks.COARSE_DIRT,
-      Blocks.ROOTED_DIRT,
-      Blocks.DIRT_PATH,
-      Blocks.PODZOL,
-      Blocks.MUD,
-      Blocks.CLAY,
-      Blocks.GRAVEL,
-      Blocks.SAND,
-      Blocks.RED_SAND,
-      Blocks.SANDSTONE,
-      Blocks.RED_SANDSTONE,
-      Blocks.SNOW_BLOCK,
-      Blocks.STONE,
-      Blocks.COBBLESTONE,
-      Blocks.ANDESITE,
-      Blocks.DIORITE,
-      Blocks.GRANITE,
-      Blocks.CALCITE,
-      Blocks.TUFF,
-      Blocks.NETHERRACK,
-      Blocks.SOUL_SOIL,
-      Blocks.GLASS,
-      Blocks.GLASS_PANE
-   );
-
    private Destruction() {
    }
 
@@ -87,134 +59,86 @@ public final class Destruction {
       return var0.isInWorldBounds(var1) && var0.isLoaded(var1) && var0.getWorldBorder().isWithinBounds(var1);
    }
 
-   private static boolean safeNeighbors(ServerLevel var0, BlockPos var1) {
-      for (Direction var5 : Direction.values()) {
-         BlockPos var6 = var1.relative(var5);
-         if (!inside(var0, var6)) {
-            return false;
-         }
-
-         BlockState var7 = var0.getBlockState(var6);
-         if (!var7.isAir()) {
-            if (var7.hasBlockEntity() || !var7.getFluidState().isEmpty()) {
-               return false;
-            }
-
-            if (!var7.isCollisionShapeFullBlock(var0, var6)
-               && !BREAKABLE.contains(var7.getBlock())
-               && !var7.is(Blocks.GRASS)
-               && !var7.is(Blocks.TALL_GRASS)
-               && !var7.is(Blocks.FERN)
-               && !var7.is(Blocks.SNOW)) {
-               return false;
-            }
-         }
-      }
-
-      return true;
-   }
-
-   private static boolean fracture(ServerPlayer var0, ServerLevel var1, BlockPos var2, Direction var3, double var4) {
-      if (inside(var1, var2) && var1.mayInteract(var0, var2)) {
-         BlockState var6 = var1.getBlockState(var2);
-         if (BREAKABLE.contains(var6.getBlock())
-            && !var6.hasBlockEntity()
-            && var1.getBlockEntity(var2) == null
-            && var6.getFluidState().isEmpty()
-            && var6.canEntityDestroy(var1, var2, var0)) {
-            float var7 = var6.getDestroySpeed(var1, var2);
-            if (var7 >= 0.0F && (double)var7 <= 0.55 + 1.55 * var4 && safeNeighbors(var1, var2)) {
-               BlockPos var8 = var2.relative(var3);
-               if (!var1.getBlockState(var8).getCollisionShape(var1, var8).isEmpty()) {
-                  return false;
-               } else if (ForgeHooks.onBlockBreakEvent(var1, var0.gameMode.getGameModeForPlayer(), var0, var2) < 0
-                  || var1.getBlockState(var2) != var6
-                  || var1.getBlockEntity(var2) != null) {
-                  return false;
-               } else if (!var1.setBlock(var2, Blocks.AIR.defaultBlockState(), 35)) {
-                  return false;
-               } else {
-                  Vec3 var9 = Vec3.atCenterOf(var2).relative(var3, 0.51);
-                  var1.sendParticles(
-                     new BlockParticleOption(ParticleTypes.BLOCK, var6),
-                     var9.x,
-                     var9.y,
-                     var9.z,
-                     7,
-                     0.28,
-                     0.16,
-                     0.28,
-                     0.16 + var4 * 0.18
-                  );
-                  return true;
-               }
-            } else {
-               return false;
-            }
-         } else {
-            return false;
-         }
-      } else {
-         return false;
-      }
-   }
-
    private static void crater(ServerPlayer var0, ServerLevel var1, BlockHitResult var2, double var3) {
-      int var5 = 1 + (int)Math.floor(9.0 * var3 * var3 + 0.001);
-      BlockPos var6 = var2.getBlockPos();
-      Direction var7 = var2.getDirection();
-      if (fracture(var0, var1, var6, var7, var3) && var5 != 1) {
-         Direction var8 = var7.getAxis() == Axis.X ? Direction.SOUTH : Direction.EAST;
-         Direction var9 = var7.getAxis() == Axis.Y ? Direction.SOUTH : Direction.UP;
-         ArrayList<Destruction.Candidate> var10 = new ArrayList();
+      Vec3 into = Vec3.atLowerCornerOf(var2.getDirection().getNormal()).scale(-1);
+      carve(var0, var1, var2.getLocation(), 1.15 + 1.75 * var3, 0.9 + 1.0 * var3, into, true);
+   }
 
-         for (int var11 = -2; var11 <= 2; var11++) {
-            for (int var12 = -2; var12 <= 2; var12++) {
-               int var13 = var11 * var11 + var12 * var12;
-               if (var13 != 0 && var13 <= 4) {
-                  BlockPos var14 = var6.relative(var8, var11).relative(var9, var12);
-                  double var15 = Vec3.atCenterOf(var14).relative(var7, 0.5).distanceToSqr(var2.getLocation());
-                  var10.add(new Destruction.Candidate(var14, var15 + var1.random.nextDouble() * 0.69));
-               }
+   /** may this fighter break the world here at all */
+   static boolean permitted(LivingEntity who, ServerLevel level) {
+      if (who instanceof ServerPlayer p) return allowed(p, level);
+      GameRules rules = level.getGameRules();
+      return terrain != null && rules.getBoolean(terrain) && rules.getBoolean(GameRules.RULE_MOBGRIEFING) && ForgeEventFactory.getMobGriefingEvent(level, who);
+   }
+
+   private static boolean soft(ServerLevel level, BlockPos pos, BlockState s) {
+      if (s.isAir() || s.hasBlockEntity() || !s.getFluidState().isEmpty() || s.is(Tags.Blocks.STORAGE_BLOCKS)) return false;
+      float hard = s.getDestroySpeed(level, pos);
+      return hard >= 0 && hard <= 3.6F;
+   }
+
+   /** water, lava or somebody's chest next to it: leave this block standing */
+   private static boolean delicate(ServerLevel level, BlockPos pos) {
+      BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+      for (Direction d : Direction.values()) {
+         BlockState s = level.getBlockState(q.setWithOffset(pos, d));
+         if (s.hasBlockEntity() || !s.getFluidState().isEmpty()) return true;
+      }
+      return false;
+   }
+
+   /**
+    * Take a rough bite out of the world: radius across the way of the blow, depth along it. Ores drop; everything else flies off as rubble
+    * on the clients. Returns how many blocks went.
+    */
+   static int carve(LivingEntity who, ServerLevel level, Vec3 at, double radius, double depth, Vec3 way, boolean crater) {
+      if (!permitted(who, level) || !Double.isFinite(at.x + at.y + at.z)) return 0;
+      Vec3 n = way.lengthSqr() < 1.0E-6 ? new Vec3(0, -1, 0) : way.normalize();
+      int r = Mth.ceil(Math.max(radius, depth)) + 1;
+      BlockPos mid = BlockPos.containing(at);
+      java.util.List<BlockPos> gone = new ArrayList<>();
+      for (BlockPos q : BlockPos.betweenClosed(mid.offset(-r, -r, -r), mid.offset(r, r, r))) {
+         Vec3 d = Vec3.atCenterOf(q).subtract(at);
+         double along = d.dot(n), across = d.subtract(n.scale(along)).length();
+         double k = (across * across) / (radius * radius) + (along * along) / (depth * depth);
+         double rough = 0.8 + 0.34 * ((Mth.getSeed(q) >>> 5 & 255) / 255.0);
+         if (k < rough && inside(level, q)) gone.add(q.immutable());
+      }
+      // what rests on something goes before what it rests on
+      gone.sort(java.util.Comparator.comparingInt((BlockPos q) -> -q.getY()));
+      int count = 0;
+      int[] kinds = new int[20];
+      int seen = 0;
+      ServerPlayer p = who instanceof ServerPlayer x ? x : null;
+      for (BlockPos q : gone) {
+         BlockState s = level.getBlockState(q);
+         if (!soft(level, q, s) || delicate(level, q) || !s.canEntityDestroy(level, q, who)) continue;
+         if (p != null && (!level.mayInteract(p, q) || ForgeHooks.onBlockBreakEvent(level, p.gameMode.getGameModeForPlayer(), p, q) < 0)) continue;
+         if (level.getBlockState(q) != s) continue;
+         if (s.is(Tags.Blocks.ORES) ? !level.destroyBlock(q, p == null || !p.isCreative()) : !level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 1 | 32)) continue;
+         count++;
+         if (s.isCollisionShapeFullBlock(level, q)) {
+            if (seen < kinds.length) kinds[seen] = Block.getId(s);
+            else {
+               int j = level.random.nextInt(seen + 1);
+               if (j < kinds.length) kinds[j] = Block.getId(s);
             }
-         }
-
-         if (var3 >= 0.87) {
-            var10.add(new Destruction.Candidate(var6.relative(var7.getOpposite()), 1.35));
-         }
-
-         var10.sort(Comparator.comparingDouble(Destruction.Candidate::cost));
-         HashSet<BlockPos> var19 = new HashSet<>();
-         var19.add(var6);
-
-         for (Destruction.Candidate var21 : var10) {
-            if (var19.size() >= var5) {
-               break;
-            }
-
-            boolean var22 = false;
-            Direction[] var23 = Direction.values();
-            int var16 = var23.length;
-            int var17 = 0;
-
-            while (true) {
-               if (var17 < var16) {
-                  Direction var18 = var23[var17];
-                  if (!var19.contains(var21.at.relative(var18))) {
-                     var17++;
-                     continue;
-                  }
-
-                  var22 = true;
-               }
-
-               if (var22 && fracture(var0, var1, var21.at, var7, var3)) {
-                  var19.add(var21.at);
-               }
-               break;
-            }
+            seen++;
          }
       }
+      // plants and torches left hanging over the hole
+      if (count > 0) {
+         for (BlockPos q : gone) {
+            BlockPos up = q.above();
+            BlockState s = level.getBlockState(up);
+            if (!s.isAir() && s.getFluidState().isEmpty() && !s.hasBlockEntity() && s.getCollisionShape(level, up).isEmpty() && !s.canSurvive(level, up)) level.setBlock(up, Blocks.AIR.defaultBlockState(), 2 | 1 | 32);
+         }
+      }
+      if (count > 0 || crater) {
+         int[] some = java.util.Arrays.copyOf(kinds, Math.min(seen, kinds.length));
+         Denji.NET.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(at.x, at.y, at.z, 128, level.dimension())), new Saga.Quake(at, n, (float)radius, crater, some));
+      }
+      return count;
    }
 
    public static void impact(ServerPlayer var0, Vec3 var1, Vec3 var2, double var3) {
@@ -279,8 +203,5 @@ public final class Destruction {
             }
          }
       }
-   }
-
-   private static record Candidate(BlockPos at, double cost) {
    }
 }

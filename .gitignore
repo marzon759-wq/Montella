@@ -62,3 +62,4 @@ crossedblades/run/
 crossedblades/.gradle/
 crossedblades/tools/__pycache__/
 crossedblades/*.mp4
+crossedblades/run*/

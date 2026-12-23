@@ -1,0 +1,349 @@
+package dev.rev.denji;
+
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.io.File;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+
+/** Development only, never packed into the jar: with DENJI_STAGE set the client makes a world, plays the listed scenes and photographs them. */
+@EventBusSubscriber(modid = "denji", value = Dist.CLIENT)
+public final class Stage {
+   private static final String PLAN = System.getProperty("denji.stage", "");
+   private static final Minecraft MC = Minecraft.getInstance();
+   private static final List<Object[]> CUES = new ArrayList<>();
+   private static int at, clock, every, count;
+   private static boolean made;
+   private static String tag = "";
+   private static int victim = -1;
+   private static long lastShot = -1;
+   private static int waited;
+   private static final List<net.minecraft.core.BlockPos> homes = new ArrayList<>();
+
+   private static void cue(int wait, Runnable r) {
+      at += wait;
+      CUES.add(new Object[]{at, r});
+   }
+
+   private static void server(Consumer<ServerPlayer> f) {
+      var s = MC.getSingleplayerServer();
+      s.execute(() -> {
+         try {
+            f.accept(s.getPlayerList().getPlayers().get(0));
+         } catch (Throwable t) {
+            log("SERVER FAIL " + t);
+            t.printStackTrace();
+         }
+      });
+   }
+
+   private static void cmd(String c) { server(p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c)); }
+
+   static void log(String s) { System.out.println("[STAGE] " + s); }
+
+   private static Object call(Object o, String name, Class<?>[] t, Object... a) {
+      try {
+         Method m = Combat.class.getDeclaredMethod(name, t);
+         m.setAccessible(true);
+         return m.invoke(o, a);
+      } catch (Exception e) {
+         throw new RuntimeException(e);
+      }
+   }
+
+   @SuppressWarnings("unchecked")
+   private static Combat combat(ServerPlayer p) {
+      try {
+         var f = Combat.class.getDeclaredField("players");
+         f.setAccessible(true);
+         return ((java.util.Map<ServerPlayer, Combat>)f.get(null)).computeIfAbsent(p, x -> new Combat());
+      } catch (Exception e) {
+         throw new RuntimeException(e);
+      }
+   }
+
+   private static void set(Object o, String name, Object v) {
+      try {
+         var f = Combat.class.getDeclaredField(name);
+         f.setAccessible(true);
+         f.set(o, v);
+      } catch (Exception e) {
+         throw new RuntimeException(e);
+      }
+   }
+
+   private static void become(ServerPlayer p, int form) {
+      Ichigo.progress(p).putInt("CrossedBladesLinks", 30);
+      Combat c = combat(p);
+      call(c, "clearAction", new Class[0]);
+      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : 4);
+      set(c, "finisherReady", 0);
+      set(c, "pursuitReady", 0);
+      call(c, "choose", new Class[]{ServerPlayer.class, int.class}, p, form);
+   }
+
+   private static LivingEntity foe(ServerPlayer p, String kind, double far) {
+      Vec3 d = Vec3.directionFromRotation(0, p.getYRot()).scale(far);
+      if (kind.startsWith("rival")) {
+         Rival r = Rival.spawn(p, Integer.parseInt(kind.substring(5)));
+         if (r != null) r.moveTo(p.getX() + d.x, p.getY(), p.getZ() + d.z, p.getYRot() + 180, 0);
+         return r;
+      }
+      EntityType<?> t = kind.equals("golem") ? EntityType.IRON_GOLEM : kind.equals("villager") ? EntityType.VILLAGER : kind.equals("husk") ? EntityType.HUSK : EntityType.ZOMBIE;
+      Mob m = (Mob)t.create(p.serverLevel());
+      m.moveTo(p.getX() + d.x, Saga.floor(p.serverLevel(), p.getX() + d.x, p.getY(), p.getZ() + d.z, p.getY()), p.getZ() + d.z, p.getYRot() + 180, 0);
+      m.setNoAi(true);
+      p.serverLevel().addFreshEntity(m);
+      return m;
+   }
+
+   private static void roll(String name, int step) {
+      tag = name;
+      every = step;
+      count = 0;
+   }
+
+   private static void place(ServerPlayer p, int n, String where) {
+      double x = p.getX(), z = p.getZ();
+      if (n >= 0) {
+         var l = p.serverLevel();
+         var src = l.getChunkSource();
+         if (homes.isEmpty()) {
+            for (int r = 0; r < 60 && homes.size() < 14; r++) for (int q = -r; q <= r; q++) for (int side = 0; side < 4 && homes.size() < 14; side++) {
+               int cx = 64 * (side < 2 ? q : side == 2 ? r : -r), cz = 64 * (side < 2 ? (side == 0 ? r : -r) : q);
+               boolean ok = true;
+               for (int k = 0; k < 13 && ok; k++) {
+                  int bx = cx + (k == 0 ? 0 : (int)(Math.cos(k * 1.05) * (k < 7 ? 22 : 44))), bz = cz + (k == 0 ? 0 : (int)(Math.sin(k * 1.05) * (k < 7 ? 22 : 44)));
+                  ok = src.getGenerator().getBiomeSource().getNoiseBiome(bx >> 2, 18, bz >> 2, src.randomState().sampler()).is(net.minecraft.world.level.biome.Biomes.PLAINS);
+               }
+               if (ok) homes.add(new net.minecraft.core.BlockPos(cx, 0, cz));
+            }
+            log("homes " + homes.size());
+         }
+         x = homes.get(n % homes.size()).getX() + 0.5;
+         z = homes.get(n % homes.size()).getZ() + 0.5;
+      }
+      p.serverLevel().getChunkAt(net.minecraft.core.BlockPos.containing(x, 80, z));
+      double y = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int)Math.floor(x), (int)Math.floor(z));
+      if (where.equals("cave")) {
+         y = 30;
+         for (int i = -4; i <= 8; i++) for (int j = -4; j <= 4; j++) for (int k = 0; k < 5; k++) p.serverLevel().setBlock(net.minecraft.core.BlockPos.containing(x + j, y + k, z + i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+      }
+      p.teleportTo(p.serverLevel(), x, y, z, 0, 0);
+      p.setHealth(p.getMaxHealth());
+   }
+
+   static {
+      if (!PLAN.isEmpty()) {
+         cue(100, () -> {
+            cmd("gamerule doDaylightCycle false");
+            cmd("gamerule doWeatherCycle false");
+            cmd("gamerule doMobSpawning false");
+            cmd("gamerule doImmediateRespawn true");
+            cmd("time set 3000");
+            cmd("gamemode survival");
+            cmd("effect give @s resistance 9999 4 true");
+            Saga.hold = t -> {
+               Cinema.Play p = Cinema.mine();
+               return p == null ? t > 0 && waited++ < 60 : t > p.t + 1 && waited++ < 3000;
+            };
+         });
+         int n = 0;
+         cue(160, () -> server(p -> place(p, 0, "")));
+         for (String s : PLAN.split(",")) {
+            String[] a = s.split("\\.");
+            int id = n++;
+            if (a[0].equals("sheet")) {
+               cue(10, () -> MC.setScreen(new Sheet(Integer.parseInt(a[1]), a.length > 2 ? Integer.parseInt(a[2]) : 0)));
+               cue(30, () -> photo("sheet_" + a[1] + (a.length > 2 ? "_" + a[2] : "")));
+               cue(5, () -> MC.setScreen(null));
+            } else if (a[0].equals("rite")) {
+               int f = Integer.parseInt(a[1]);
+               cue(20, () -> server(p -> place(p, id, "")));
+               cue(60, () -> server(p -> become(p, f <= 3 ? f - 1 : f <= 24 ? (f == 11 ? 12 : 11) : f == 41 ? 42 : f > 41 ? 41 : 31)));
+               cue(30, () -> {
+                  roll("rite_" + f, 6);
+                  server(p -> {
+                     Combat c = combat(p);
+                     set(c, "nextForm", f);
+                     call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, f == 2 ? Denji.Move.TRANSFORM : f == 3 ? Denji.Move.AWAKEN : Denji.Move.SHIFT);
+                  });
+               });
+               cue(110, () -> every = 0);
+            } else if (a[0].equals("combo")) {
+               int f = Integer.parseInt(a[1]);
+               cue(20, () -> server(p -> { place(p, id, ""); become(p, f); }));
+               cue(60, () -> server(p -> victim = foe(p, a[2], 2.5).getId()));
+               cue(20, () -> roll("combo_" + f, 4));
+               for (int i = 0; i < 26; i++) cue(5, () -> server(p -> {
+                  if (p.serverLevel().getEntity(victim) instanceof LivingEntity v && !Saga.busy(p)) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v.getEyePosition());
+                  Combat.input(p, Denji.Key.SLASH);
+               }));
+               cue(70, () -> { every = 0; server(p -> log("combo end victim=" + p.serverLevel().getEntity(victim) + " player=" + p.position())); });
+            } else {
+               int f = Integer.parseInt(a[0]);
+               String who = a.length > 1 ? a[1] : "golem", where = a.length > 2 ? a[2] : "";
+               int step = a.length > 3 ? Integer.parseInt(a[3]) : 5;
+               cue(20, () -> { cmd("gamerule denjiTerrainDamage " + !where.equals("nodig")); server(p -> { place(p, id, where); become(p, f); }); });
+               cue(110, () -> server(p -> {
+                  LivingEntity v = foe(p, who.startsWith("by") ? "rival" + who.substring(2) : who, 3);
+                  victim = v.getId();
+                  if (where.equals("night")) p.serverLevel().setDayTime(18000);
+               }));
+               cue(10, () -> {
+                  MC.gui.getChat().clearMessages(true);
+                  waited = 0;
+                  roll(f + "_" + who + where, step);
+                  server(p -> {
+                     LivingEntity v = (LivingEntity)p.serverLevel().getEntity(victim);
+                     p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v.getEyePosition());
+                     if (who.startsWith("by")) {
+                        ((Rival)v).setTarget(p);
+                        try {
+                           Method m = Rival.class.getDeclaredMethod("film");
+                           m.setAccessible(true);
+                           log("rival film " + m.invoke(v));
+                        } catch (Exception e) {
+                           throw new RuntimeException(e);
+                        }
+                     } else {
+                        set(combat(p), "drive", 100);
+                        Combat.input(p, Denji.Key.EXECUTION);
+                     }
+                     log("scene " + s + " busy=" + Saga.busy(p) + " hp=" + v.getHealth() + "/" + v.getMaxHealth());
+                  });
+               });
+               cue(40, () -> {
+                  every = 0;
+                  server(p -> {
+                     var v = p.serverLevel().getEntity(victim);
+                     log("end " + s + " busy=" + Saga.busy(p) + " player=" + p.position() + " hp=" + p.getHealth() + " wall=" + p.isInWall() + " noPhysics=" + p.noPhysics + " fly=" + p.getAbilities().mayfly
+                        + " victim=" + (v == null ? "gone" : v.position() + " hp=" + ((LivingEntity)v).getHealth()));
+                     if (v != null) v.discard();
+                     p.serverLevel().setDayTime(3000);
+                  });
+               });
+            }
+         }
+         cue(20, () -> {
+            log("done");
+            MC.stop();
+         });
+      }
+   }
+
+   @SubscribeEvent
+   public static void tick(TickEvent.ClientTickEvent e) {
+      if (PLAN.isEmpty() || e.phase != TickEvent.Phase.END) return;
+      if (!made) {
+         if (MC.screen instanceof TitleScreen && MC.getOverlay() == null) {
+            made = true;
+            MC.options.renderDistance().set(8);
+            MC.options.pauseOnLostFocus = false;
+            MC.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
+            String name = "stage" + System.currentTimeMillis();
+            LevelSettings ls = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+            MC.createWorldOpenFlows().createFreshLevel(name, ls, new WorldOptions(20261129L, true, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).createWorldDimensions());
+         }
+         return;
+      }
+      if (MC.level == null || MC.player == null) return;
+      if (Cinema.mine() != null && !tag.startsWith("combo")) return;
+      clock++;
+      while (!CUES.isEmpty() && (int)CUES.get(0)[0] <= clock) ((Runnable)CUES.remove(0)[1]).run();
+   }
+
+   @SubscribeEvent
+   public static void frame(TickEvent.RenderTickEvent e) {
+      if (PLAN.isEmpty() || e.phase != TickEvent.Phase.END || every <= 0 || MC.level == null) return;
+      Cinema.Play p = Cinema.mine();
+      if (p == null && !tag.startsWith("combo") && !tag.startsWith("rite")) return;
+      long k = p != null ? p.t / every : clock / every;
+      if (k == lastShot) return;
+      lastShot = k;
+      photo(tag + "_" + String.format("%04d", p != null ? p.t : 5000 + count));
+      count++;
+   }
+
+   private static void photo(String name) {
+      File f = new File(MC.gameDirectory, "stage/" + name + ".png");
+      f.getParentFile().mkdirs();
+      try (NativeImage i = Screenshot.takeScreenshot(MC.getMainRenderTarget())) {
+         i.writeToFile(f);
+      } catch (Exception x) {
+         log("photo " + x);
+      }
+   }
+
+   private static final class Sheet extends Screen {
+      private static final String[] ALL = {"c_hover", "c_charge", "c_roar", "c_walk", "c_raise", "c_haymaker", "c_uppercut", "c_grab", "c_spin", "c_throw", "c_drag", "c_barrage", "c_still", "c_sheathe", "c_charge_air", "c_blade_up",
+         "c_cannon", "c_dive", "c_fall_fist", "c_fist", "c_slam_ground", "c_land", "c_hammer", "c_struck", "c_held", "c_flail", "c_lie"};
+      private static final int[] LEN = {40, 22, 28, 20, 22, 14, 14, 28, 17, 14, 18, 12, 24, 26, 26, 28, 31, 28, 28, 14, 24, 12, 16, 20, 20, 20, 20};
+      private final int form, part;
+      private final Rig[][] rigs = new Rig[9][6];
+
+      Sheet(int form, int part) {
+         super(Component.empty());
+         this.form = form;
+         this.part = part;
+      }
+
+      @Override
+      public void render(GuiGraphics g, int mx, int my, float d) {
+         g.fill(0, 0, width, height, 0xFF6E7684);
+         float cw = width / 9F, ch = height / 6F;
+         for (int c = 0; c < 9; c++) {
+            int id = part * 9 + c;
+            if (id >= ALL.length) break;
+            g.drawString(font, ALL[id], (int)(c * cw) + 2, 2, -1);
+            for (int r = 0; r < 6; r++) {
+               if (rigs[c][r] == null) {
+                  rigs[c][r] = new Rig(form);
+                  rigs[c][r].preview = true;
+               }
+               PoseStack s = g.pose();
+               s.pushPose();
+               s.translate((c + 0.5) * cw, (r + 0.86) * ch, 200);
+               float z = ch * 0.36F;
+               s.scale(z, z, -z);
+               s.mulPose(Axis.ZP.rotationDegrees(180));
+               s.mulPose(Axis.XP.rotationDegrees(-8));
+               s.mulPose(Axis.YP.rotationDegrees(-128));
+               Lighting.setupForEntityInInventory();
+               rigs[c][r].render(MC.player, form, ALL[id], LEN[id] * r / 5F * 0.999F, 0, s, g.bufferSource(), 0xF000F0);
+               g.flush();
+               s.popPose();
+            }
+         }
+      }
+   }
+}

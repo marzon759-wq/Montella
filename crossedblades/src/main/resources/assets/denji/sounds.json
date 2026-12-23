@@ -1056,5 +1056,50 @@
       "denji:impact_heavy_2",
       "denji:impact_heavy_3"
     ]
+  },
+  "cine_boom": {
+    "subtitle": "subtitles.denji.cine_boom",
+    "sounds": [
+      {
+        "name": "denji:cine_boom",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "cine_sonic": {
+    "subtitle": "subtitles.denji.cine_sonic",
+    "sounds": [
+      {
+        "name": "denji:cine_sonic",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "cine_vanish": {
+    "subtitle": "subtitles.denji.cine_vanish",
+    "sounds": [
+      {
+        "name": "denji:cine_vanish",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "cine_riser": {
+    "subtitle": "subtitles.denji.cine_riser",
+    "sounds": [
+      {
+        "name": "denji:cine_riser",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "cine_rumble": {
+    "subtitle": "subtitles.denji.cine_rumble",
+    "sounds": [
+      {
+        "name": "denji:cine_rumble",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

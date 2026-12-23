@@ -446,5 +446,13 @@
   "finale.denji.48": "Ultrafragor",
   "finale.denji.49": "Five Dragon Destruction",
   "finale.denji.aim": "Face a visible target within %s blocks.",
-  "finale.denji.miss": "Finisher interrupted"
+  "finale.denji.miss": "Finisher interrupted",
+  "key.denji.cinema": "Toggle film camera",
+  "cinema.denji.on": "Film camera on",
+  "cinema.denji.off": "Film camera off: scenes are watched through your own eyes",
+  "subtitles.denji.cine_boom": "A shattering impact",
+  "subtitles.denji.cine_sonic": "The sound barrier breaks",
+  "subtitles.denji.cine_vanish": "Someone vanishes",
+  "subtitles.denji.cine_riser": "Power gathers",
+  "subtitles.denji.cine_rumble": "The ground rumbles"
 }

@@ -42,6 +42,7 @@ final class Rig implements GeoAnimatable {
    private final ResourceLocation animations;
    private final ResourceLocation weaponSkin;
    private final String prefix;
+   private static final ResourceLocation CINEMA = Denji.id("animations/cinema.animation.json");
    private static final ResourceLocation MESH = Denji.id("geo/denji.geo.json");
    private static final ResourceLocation SKIN = Denji.id("textures/entity/denji.png");
    private static final ResourceLocation ANIMS = Denji.id("animations/denji.animation.json");
@@ -96,6 +97,10 @@ final class Rig implements GeoAnimatable {
          ? "animation.mirror."
          : (this.style == 0 ? "animation.denji." : (this.style == 3 ? "animation.apex." : "animation.ichigo."));
       this.renderer = RENDERERS.computeIfAbsent(this.style, var0 -> new Rig.Renderer());
+   }
+
+   private boolean filmed() {
+      return this.active && this.clip.startsWith("c_");
    }
 
    float stridePhase() {
@@ -199,7 +204,7 @@ final class Rig implements GeoAnimatable {
          default -> this.weaponSkin;
       };
       if (var2 == 3 || Ichigo.armed(var2)) {
-         String var9 = this.reaction(var1, var3);
+         String var9 = Cinema.stars(var1) ? var3 : this.reaction(var1, var3);
          if (!var9.equals(var3)) {
             var3 = var9;
             var4 = this.reactionAge(var9);
@@ -303,7 +308,7 @@ final class Rig implements GeoAnimatable {
             0,
             var0 -> {
                Rig var1x = var0.getAnimatable();
-               String var2 = var1x.prefix + var1x.clip;
+               String var2 = (var1x.filmed() ? "animation.cinema." : var1x.prefix) + var1x.clip;
                RawAnimation var3 = Rig.CLIPS
                   .computeIfAbsent(
                      var2,
@@ -340,7 +345,7 @@ final class Rig implements GeoAnimatable {
       }
 
       public ResourceLocation getAnimationResource(Rig var1) {
-         return var1.animations;
+         return var1.filmed() ? CINEMA : var1.animations;
       }
 
       public ResourceLocation getTextureResource(Rig var1) {
@@ -369,7 +374,15 @@ final class Rig implements GeoAnimatable {
          float var13,
          float var14
       ) {
-         if (!var7 && !var2.active) {
+         if (!var7 && var2.filmed()) {
+            String part = var3.getName();
+            if (part.equals("cordLine") || part.equals("offSword") && Nine.is(var2.style) || part.equals("sword") && var2.style >= 48
+               || var2.form == 1 && (part.equals("hybrid") || part.equals("rightSaw") || part.equals("leftSaw"))) {
+               return;
+            }
+         }
+
+         if (!var7 && (!var2.active || var2.filmed())) {
             String var15 = var3.getName();
             if (var2.form == 1 && (var15.equals("hybrid") || var15.equals("rightSaw") || var15.equals("leftSaw"))) {
                return;

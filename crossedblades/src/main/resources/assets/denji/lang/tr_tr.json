@@ -446,5 +446,13 @@
   "finale.denji.48": "Ultrafragor",
   "finale.denji.49": "Goryūtenmetsu",
   "finale.denji.aim": "Görüşündeki bir hedefe yaklaş. Menzil %s blok.",
-  "finale.denji.miss": "Bitirici kırıldı"
+  "finale.denji.miss": "Bitirici kırıldı",
+  "key.denji.cinema": "Film kamerasını aç/kapat",
+  "cinema.denji.on": "Film kamerası açık",
+  "cinema.denji.off": "Film kamerası kapalı: sahneleri kendi gözünden izlersin",
+  "subtitles.denji.cine_boom": "Yeri yaran bir darbe",
+  "subtitles.denji.cine_sonic": "Ses duvarı aşılıyor",
+  "subtitles.denji.cine_vanish": "Biri gözden kayboluyor",
+  "subtitles.denji.cine_riser": "Güç toplanıyor",
+  "subtitles.denji.cine_rumble": "Yer gürlüyor"
 }
