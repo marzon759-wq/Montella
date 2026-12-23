@@ -192,7 +192,7 @@ final class ArtFX {
                float var15 = var6 * (0.36F + 0.72F * IchigoFX.hash(var10 + 314)) * IchigoFX.sin((float) Math.PI * (0.14F + 0.86F * var13));
                float var16 = var7 * (0.25F + 0.79F * IchigoFX.hash(var10 + 79)) * var14;
 
-               for (byte var17 = -1; var17 <= 1; var17 += 2) {
+               for (int var17 = -1; var17 <= 1; var17 += 2) {
                   float var18 = (float)var17 * var16;
                   IchigoFX.pt(var0, var1, 0.0F, 0.076F, -var11, var2.body(), var8);
                   IchigoFX.pt(var0, var1, var18, 0.084F, -var11, var2.glow(), var14);
@@ -487,7 +487,7 @@ final class ArtFX {
             }
 
             if (var7 >= 7.0F) {
-               for (byte var33 = -1; var33 < 2; var33 += 2) {
+               for (int var33 = -1; var33 < 2; var33 += 2) {
                   IchigoFX.cut(
                      var0,
                      at(var1, 1.27F, 1.1F).rotateZ(0.77F * (float)var33),

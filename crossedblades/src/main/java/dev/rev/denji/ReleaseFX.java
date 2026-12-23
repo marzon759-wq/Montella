@@ -215,7 +215,7 @@ final class ReleaseFX {
          float var8 = IchigoFX.ease(var3 / 9.0F);
          Matrix4f var9 = new Matrix4f(var1).translate(0.0F, 1.952F - 0.331F * var7, 0.01F).rotateZ(var6 ? 0.08F - 0.18F * var7 : 0.23F * var7);
 
-         for (byte var10 = -1; var10 <= 1; var10 += 2) {
+         for (int var10 = -1; var10 <= 1; var10 += 2) {
             if (var6 || var10 != -1) {
                Matrix4f var11 = new Matrix4f(var9).translate((float)var10 * var8 * 0.34F, 0.22F * var8, -0.12F * var8).rotateY((float)var10 * var8 * 0.77F);
 
@@ -317,7 +317,7 @@ final class ReleaseFX {
                   horn(var9, var0, MASK, var6, -1);
                   horn(var9, var0, MASK, var6, 1);
 
-                  for (byte var22 = -1; var22 <= 1; var22 += 2) {
+                  for (int var22 = -1; var22 <= 1; var22 += 2) {
                      Matrix4f var28 = new Matrix4f(var0).translate(0.11F * (float)var22, 1.74F, 0.18F).rotateX(1.85F).rotateZ(0.29F * (float)var22);
                      silk(var9, var28, CLOTH, 0.11F, 0.36F, 1.36F + var8 * 0.51F, 4.2F * (float)var22, var3 * 0.31F, 0.094F, var3 * 0.63F, var7);
                   }
@@ -359,7 +359,7 @@ final class ReleaseFX {
                   halo(var9, var20, var10, var3 * 0.23F, 0.11F + 0.22F * var8, 0.032F, var7);
                   break;
                case 21:
-                  for (byte var19 = -1; var19 <= 1; var19 += 2) {
+                  for (int var19 = -1; var19 <= 1; var19 += 2) {
                      float var12 = (float)var19 * (0.79F - var8 * 1.36F);
                      Matrix4f var13 = new Matrix4f(var0).translate((float)var19 * (0.24F + 0.21F * var8), 1.17F, -0.39F).rotateZ(var12).rotateX(-0.45F);
                      silk(
@@ -535,7 +535,7 @@ final class ReleaseFX {
             smoke(var0, var1, var11, var3, 1.41F, var8 * (0.54F - 0.22F * window(var7, -2.0F, 3.0F, 10.0F, 15.0F)), var4);
             roar(var0, var1, MASK, var7 - 0.21F, var4);
 
-            for (byte var27 = -1; var27 <= 1; var27 += 2) {
+            for (int var27 = -1; var27 <= 1; var27 += 2) {
                Matrix4f var36 = new Matrix4f(var1)
                   .translate((float)var27 * 0.43F, 1.14F, 0.32F)
                   .rotateX(0.14F)
@@ -572,7 +572,7 @@ final class ReleaseFX {
             smoke(var0, var1, FINAL, var3, 0.71F + 1.14F * var9, var25, var4);
             vortex(var0, var1, FINAL, var3, var7, var5, 3, var4, true);
 
-            for (byte var34 = -1; var34 <= 1; var34 += 2) {
+            for (int var34 = -1; var34 <= 1; var34 += 2) {
                Matrix4f var41 = new Matrix4f(var1).translate((float)var34 * 0.28F, 1.29F, 0.33F).rotateX((float) (Math.PI / 2)).rotateZ(0.39F * (float)var34);
                silk(var0, var41, FINAL, 0.16F, 0.77F, 2.76F, 4.61F * (float)var34, var3 * 0.14F, 0.19F, var3 * 0.24F, var25);
             }
@@ -592,7 +592,7 @@ final class ReleaseFX {
             }
             break;
          case 21:
-            for (byte var22 = -1; var22 <= 1; var22 += 2) {
+            for (int var22 = -1; var22 <= 1; var22 += 2) {
                Matrix4f var32 = new Matrix4f(var1).translate(0.0F, 1.16F, -0.48F - 0.72F * var9).rotateZ((float)var22 * 0.78F);
                float var40 = (float)var22 * (1.43F - 1.64F * var10);
                float var44 = (float)var22 * (-0.36F + 2.17F * var9);
@@ -674,7 +674,7 @@ final class ReleaseFX {
                float var17 = (float)var3 * 0.5F / (float)var4;
                boolean var18 = var1 == 15 || var1 == 22 || var1 == 24;
 
-               for (byte var19 = -1; var19 <= 1; var19 += 2) {
+               for (int var19 = -1; var19 <= 1; var19 += 2) {
                   float var20 = 0.0F;
                   float var21 = 0.0F;
                   float var22 = (var18 ? 0.16F : 0.0F) * window(var8, -9.0F, -2.0F, 0.5F, 7.0F);

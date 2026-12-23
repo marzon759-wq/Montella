@@ -387,7 +387,7 @@ public final class IchigoFX {
       charge(var0, var5, var2, var3, 17.0F, 2.22F);
       aura(var0, var1, var2, var3, sat(var3 / 8.0F) * sat((32.0F - var3) / 10.0F), true);
 
-      for (byte var6 = -1; var6 <= 1; var6 += 2) {
+      for (int var6 = -1; var6 <= 1; var6 += 2) {
          float var7 = sat((var3 - 3.0F) / 13.0F);
          float var8 = sat(var4 / 12.0F);
          float var9 = sat((var3 - 2.0F) * 0.26F) * sat((30.0F - var3) / 7.0F);
@@ -905,7 +905,7 @@ public final class IchigoFX {
             float var48 = 0.0F;
             float var52 = 0.0F;
             float var55 = 0.0F;
-            byte var58 = 74;
+            int var58 = 74;
 
             for (int var60 = 0; var60 <= var58; var60++) {
                float var23 = (float)var60 / (float)var58;
@@ -1031,7 +1031,7 @@ public final class IchigoFX {
          float var10 = ease((var3 + 0.48F) / 6.0F) * var9;
          Matrix4f var11 = new Matrix4f(var1).rotateZ(var6 ? 0.71F : 1.35F);
 
-         for (byte var12 = -1; var12 <= 1; var12 += 2) {
+         for (int var12 = -1; var12 <= 1; var12 += 2) {
             for (int var13 = 0; var13 < 5; var13++) {
                float var14 = switch (var13) {
                   case 0 -> 1.68F;
@@ -1052,7 +1052,7 @@ public final class IchigoFX {
                float var18 = 0.0F;
                float var19 = 0.0F;
                float var20 = 0.0F;
-               byte var21 = 48;
+               int var21 = 48;
 
                for (int var22 = 0; var22 <= var21; var22++) {
                   float var23 = (float)var22 / (float)var21;
@@ -1121,7 +1121,7 @@ public final class IchigoFX {
          float var6 = sat((17.0F - var2) / 7.0F);
          float var7 = (2.1F + 10.4F * ease((var2 + 0.71F) / 6.0F)) * sat((17.0F - var2) / 6.0F);
 
-         for (byte var8 = -1; var8 <= 1; var8 += 2) {
+         for (int var8 = -1; var8 <= 1; var8 += 2) {
             for (int var9 = 0; var9 < 4; var9++) {
                int var10 = switch (var9) {
                   case 0 -> 7829155;

@@ -406,7 +406,7 @@ final class FinaleFX {
          if (this.f == 2) {
             float var12 = smooth((this.d + 5.0F) / 5.0F);
 
-            for (byte var14 = -1; var14 <= 1; var14 += 2) {
+            for (int var14 = -1; var14 <= 1; var14 += 2) {
                Matrix4f var16 = at(this.hit, (float)var14 * (1.0F - var12 - 0.93F * this.fall), 0.12F, (float)(-var14) * 0.19F).rotateZ(0.73F * (float)var14);
                float var18 = var1 * gate(this.t, 4.0F, 9.0F, 32.0F, 39.0F);
                float var22 = 1.2F - 0.86F * this.rise + this.fall * 1.62F;
@@ -544,7 +544,7 @@ final class FinaleFX {
             Matrix4f var31 = at(this.hit, 0.0F, 0.0F, 0.22F).rotateZ(-0.245F);
             this.stroke(var31, RED, -var19, 0.0F, 0.0F, var19, 0.0F, 0.0F, 0.019F + 0.29F * IchigoFX.pulse(this.d, 7.0F), var1);
 
-            for (byte var41 = -1; var41 <= 1; var41 += 2) {
+            for (int var41 = -1; var41 <= 1; var41 += 2) {
                NineFX.spark(this.v, at(var31, (float)var41 * var19 * (1.0F - smooth((this.d + 5.0F) / 5.0F)), 0.0F, 0.0F), RED, 0.64F, var2);
                if (this.d >= 0.0F) {
                   NineFX.bolt(
@@ -557,7 +557,7 @@ final class FinaleFX {
             break;
          case 15:
             for (int var17 = -5; var17 <= 5; var17++) {
-               for (byte var30 = -1; var30 <= 1; var30 += 2) {
+               for (int var30 = -1; var30 <= 1; var30 += 2) {
                   float var40 = (float)var17 * 0.29F;
                   float var47 = (float)var30 * (1.6F - 0.03F * (float)var17 * (float)var17 - 1.34F * smooth((this.d + 4.0F) / 4.0F) + 1.41F * this.fall);
                   float var50 = (float)var30 * (0.45F + 0.39F * IchigoFX.hash(var17 + 13));
@@ -586,7 +586,7 @@ final class FinaleFX {
             IchigoFX.charge(this.v, var16, RED, this.t, 32.0F, 1.81F);
             NineFX.orb(this.v, var16, RED, (this.first ? 0.255F : 0.56F) * this.rise, var29, true);
 
-            for (byte var39 = -1; var39 <= 1; var39 += 2) {
+            for (int var39 = -1; var39 <= 1; var39 += 2) {
                NineFX.spiral(
                   this.v,
                   new Matrix4f(var16).rotateX((float) (-Math.PI / 2)),
@@ -609,7 +609,7 @@ final class FinaleFX {
             float var15 = var1 * IchigoFX.ease((this.t - 17.0F) / 7.0F);
             float var28 = 5.17F * IchigoFX.ease((this.t - 17.0F) / 10.0F);
 
-            for (byte var38 = -1; var38 <= 1; var38 += 2) {
+            for (int var38 = -1; var38 <= 1; var38 += 2) {
                float var46 = var28 * (float)var38 * (1.0F - smooth((this.d + 3.0F) / 3.0F));
                MirrorFX.edge(this.v, this.hit, this.c, var46, 0.0F, 0.0F, var28 * (float)var38, 0.0F, 0.0F, 0.012F, var15);
                NineFX.spark(this.v, at(this.hit, var46, 0.0F, 0.0F), MOON, 0.28F, var15);
@@ -671,7 +671,7 @@ final class FinaleFX {
                   this.v, new Matrix4f(var43).rotateX((float) (Math.PI / 2)), this.c, var12 + 3, 0.28F + this.fall, 0.0F, 0.1F * this.t, 0.026F, var7
                );
 
-               for (byte var8 = -1; var8 <= 1; var8 += 2) {
+               for (int var8 = -1; var8 <= 1; var8 += 2) {
                   float var9 = 2.51F * IchigoFX.ease((this.d + 8.0F) / 9.0F) + 2.41F * this.fall;
                   MirrorFX.edge(this.v, var43, this.c, 0.0F, 0.0F, 0.0F, (float)var8 * (0.18F + this.fall), var9, 0.29F, 0.032F, var7);
                }
@@ -688,7 +688,7 @@ final class FinaleFX {
          case 22:
             Matrix4f var11 = at(this.actor, 0.34F, 1.49F, -0.76F).rotateX((float) (-Math.PI / 2));
 
-            for (byte var24 = -1; var24 <= 1; var24 += 2) {
+            for (int var24 = -1; var24 <= 1; var24 += 2) {
                NineFX.spiral(
                   this.v,
                   var11,
@@ -709,7 +709,7 @@ final class FinaleFX {
             this.blast(this.d, 3.62F, 1.51F);
             break;
          case 23:
-            for (byte var10 = -1; var10 <= 1; var10 += 2) {
+            for (int var10 = -1; var10 <= 1; var10 += 2) {
                Matrix4f var23 = at(this.hit, (float)var10 * 2.81F * this.fall, 0.0F, 0.0F)
                   .rotateZ(0.28F + (float)var10 * this.fall)
                   .rotateX((float) (Math.PI / 2));
@@ -745,7 +745,7 @@ final class FinaleFX {
       IchigoFX.pt(this.v, var1, var2, var3, 0.0F, this.c.edge(), var4 * 0.33F);
       IchigoFX.pt(this.v, var1, -var2, var3, 0.0F, this.c.glow(), var4 * 0.13F);
 
-      for (byte var5 = -1; var5 <= 1; var5 += 2) {
+      for (int var5 = -1; var5 <= 1; var5 += 2) {
          MirrorFX.edge(this.v, var1, this.c, (float)var5 * var2, -var3, 0.0F, (float)var5 * var2, var3, 0.0F, 0.018F, var4);
          MirrorFX.edge(this.v, var1, this.c, -var2, (float)var5 * var3, 0.0F, var2, (float)var5 * var3, 0.0F, 0.022F, var4);
       }
@@ -859,7 +859,7 @@ final class FinaleFX {
                float var29 = 1.0F - smooth((this.d + 4.0F) / 5.0F);
                var20.scale(1.0F, 1.0F, 0.41F * var29 + 0.015F);
 
-               for (byte var36 = -1; var36 <= 1; var36 += 2) {
+               for (int var36 = -1; var36 <= 1; var36 += 2) {
                   IchigoFX.arc(
                      this.v,
                      var20,
@@ -880,7 +880,7 @@ final class FinaleFX {
                   IchigoFX.ring(this.v, this.ground, this.c, this.d, this.life, 3.16F);
                }
             } else {
-               for (byte var21 = -1; var21 <= 1; var21 += 2) {
+               for (int var21 = -1; var21 <= 1; var21 += 2) {
                   this.slash(this.hit, this.c, this.d, 0.57F * (float)var21, 4.86F, 0.23F);
                   this.stroke(this.hit, this.c, (float)(4 * var21), 2.21F, 0.09F, (float)(-4 * var21), -2.21F, 0.09F, 0.025F, var2);
                }
@@ -968,7 +968,7 @@ final class FinaleFX {
                NineFX.spiral(this.v, var23, this.c, var37, 3.7F, 2.41F * (1.0F - var14), 0.32F, -0.87F, 0.86F, 0.14F, var1);
             }
 
-            for (byte var32 = -1; var32 <= 1; var32 += 2) {
+            for (int var32 = -1; var32 <= 1; var32 += 2) {
                for (int var38 = 0; var38 < 5; var38++) {
                   float var42 = 0.53F + 0.41F * (float)var38;
                   IchigoFX.line(

@@ -146,7 +146,7 @@ final class Trails {
                int var9 = color(this.form);
                float var10 = (1.0F - var7 / 5.1F) * 0.29F;
                if (var6.count % 12 == 0) {
-                  for (byte var11 = 0; var11 < var6.count; var11 += 3) {
+                  for (int var11 = 0; var11 < var6.count; var11 += 3) {
                      float var12 = var6.coords[var11 + 1];
                      float var13 = 0.7F + 0.3F * Mth.sin(18.0F * var12 + var7 * 1.63F);
                      int var14 = fade(var9, var13);
@@ -262,7 +262,7 @@ final class Trails {
    void collect(PoseStack var1, GeoBone var2) {
       String var3 = var2.getName();
 
-      byte var4 = switch (var3) {
+      int var4 = switch (var3) {
          case "rightSaw", "sword" -> 0;
          case "leftSaw", "offSword" -> 1;
          case "extraRightSaw" -> 3;

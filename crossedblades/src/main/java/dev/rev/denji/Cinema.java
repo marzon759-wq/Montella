@@ -230,6 +230,17 @@ public final class Cinema {
       last = null;
    }
 
+   @SubscribeEvent(priority = EventPriority.LOWEST)
+   public static void tag(net.minecraftforge.client.event.RenderNameTagEvent e) {
+      if (e.getEntity() instanceof LivingEntity l && stars(l)) e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+   }
+
+   /** being inside the rock for a moment is part of it */
+   @SubscribeEvent
+   public static void veil(net.minecraftforge.client.event.RenderBlockScreenEffectEvent e) {
+      if (mine() != null || filming()) e.setCanceled(true);
+   }
+
    @SubscribeEvent
    public static void tick(TickEvent.ClientTickEvent e) {
       if (e.phase != TickEvent.Phase.END) return;
@@ -413,11 +424,33 @@ public final class Cinema {
       s.translate(0, -h, 0);
    }
 
+   private static boolean lit;
+
+   /** a lamp for the actors: deep in a cave they still have to be seen */
+   static int light(LivingEntity e, int packed) {
+      if (!stars(e)) return packed;
+      int block = net.minecraft.client.renderer.LightTexture.block(packed), sky = net.minecraft.client.renderer.LightTexture.sky(packed);
+      return net.minecraft.client.renderer.LightTexture.pack(Math.max(block, 11), sky);
+   }
+
    @SubscribeEvent(priority = EventPriority.LOWEST)
+   @SuppressWarnings({"unchecked", "rawtypes"})
    public static void before(RenderLivingEvent.Pre<?, ?> e) {
-      if (!stars(e.getEntity())) return;
+      LivingEntity who = e.getEntity();
+      if (!stars(who)) return;
+      int light = light(who, e.getPackedLight());
+      if (light != e.getPackedLight() && !lit) {
+         lit = true;
+         try {
+            ((net.minecraft.client.renderer.entity.LivingEntityRenderer)e.getRenderer()).render(who, who.getYRot(), e.getPartialTick(), e.getPoseStack(), e.getMultiBufferSource(), light);
+         } finally {
+            lit = false;
+         }
+         e.setCanceled(true);
+         return;
+      }
       e.getPoseStack().pushPose();
-      pose(e.getEntity(), e.getPoseStack(), e.getPartialTick());
+      pose(who, e.getPoseStack(), e.getPartialTick());
    }
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -457,6 +490,8 @@ public final class Cinema {
                float a = (Mth.lerp((float)k, c.cam.a0, c.cam.a1) + o[0]) * o[1];
                room += Math.min(1, clear(f, around(p, still, a, Mth.lerp((float)k, c.cam.d0, c.cam.d1) * bulk(p), Mth.lerp((float)k, c.cam.h0, c.cam.h1) + (o.length > 2 ? o[2] : 0))));
             }
+            // from high above only when there is no other way to see anything
+            if (o.length > 2) room -= 0.3 * o[2];
             if (room > most + 0.12) {
                most = room;
                best = o;
@@ -469,7 +504,9 @@ public final class Cinema {
    /** step back from a giant */
    private static float bulk(Play p) {
       LivingEntity v = p.victim();
-      return v == null ? 1 : Mth.clamp(0.55F + 0.25F * Math.max(v.getBbHeight(), v.getBbWidth() * 1.7F), 1, 1.75F);
+      int f = p.script.form;
+      float wide = f == 3 || f == 47 ? 1.2F : f == 48 ? 1.4F : 1;
+      return v == null ? wide : wide * Mth.clamp(0.55F + 0.25F * Math.max(v.getBbHeight(), v.getBbWidth() * 1.7F), 1, 1.75F);
    }
 
    /** out of the rock, upwards */
@@ -584,7 +621,12 @@ public final class Cinema {
 
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void hand(RenderHandEvent e) {
-      if (mine() != null) e.setCanceled(true);
+      if (mine() != null || filming()) e.setCanceled(true);
+   }
+
+   @SubscribeEvent
+   public static void outline(net.minecraftforge.client.event.RenderHighlightEvent.Block e) {
+      if (mine() != null || filming()) e.setCanceled(true);
    }
 
    // ------------------------------------------------------------------ hands off
@@ -689,12 +731,12 @@ public final class Cinema {
       Font f = MC.font;
       String s = name.getString().toUpperCase(java.util.Locale.forLanguageTag(MC.getLanguageManager().getSelected().replace('_', '-')));
       float in = IchigoFX.ease(t / 9F), out = Mth.clamp((62 - t) / 12F, 0, 1);
-      float scale = Math.min(3.4F, w * 0.62F / Math.max(1, f.width(s)));
+      float scale = Math.min(2.7F, w * 0.62F / Math.max(1, f.width(s)));
       int a = (int)(255 * Mth.clamp(in * out, 0, 1));
       if (a < 8) return;
       PoseStack m = g.pose();
       m.pushPose();
-      m.translate(w * 0.075F - (1 - in) * 60 + t * 0.16F, h * 0.70F, 0);
+      m.translate(w * 0.075F - (1 - in) * 60 + t * 0.16F, h * 0.735F, 0);
       int bar = Math.round((f.width(s) * scale + 26) * in);
       g.fill(-10, -5, -6, Math.round(9 * scale) + 5, a << 24 | tint);
       g.fill(-6, Math.round(9 * scale) + 3, bar, Math.round(9 * scale) + 4, a << 24 | tint);

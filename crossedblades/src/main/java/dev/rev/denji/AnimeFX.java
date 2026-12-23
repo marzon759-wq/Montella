@@ -235,7 +235,7 @@ final class AnimeFX {
             }
          }
 
-         for (byte var24 = -1; var24 <= 1; var24 += 2) {
+         for (int var24 = -1; var24 <= 1; var24 += 2) {
             Matrix4f var26 = new Matrix4f(var1)
                .translate(0.04F * (float)var24 * var5, 0.24F * var5, 0.02F)
                .scale((float)var24, 1.0F, 1.0F)
@@ -289,7 +289,7 @@ final class AnimeFX {
 
          fan(var0, new Matrix4f(var1).translate(0.0F, 1.64F, -0.29F), ENGINE, var2 - 30.0F, 0.81F, 79);
 
-         for (byte var11 = -1; var11 <= 1; var11 += 2) {
+         for (int var11 = -1; var11 <= 1; var11 += 2) {
             Matrix4f var12 = new Matrix4f(var1).translate(0.43F * (float)var11, 1.11F, -0.17F).rotateZ((float)(-var11) * 0.75F);
             fan(var0, var12, ENGINE, var2 - (float)(var11 == 1 ? 37 : 41), 0.62F, 403 + var11);
          }
@@ -397,7 +397,7 @@ final class AnimeFX {
 
    static void awaken(VertexConsumer var0, Matrix4f var1, float var2, boolean var3) {
       if (!var3) {
-         for (byte var4 = -1; var4 <= 1; var4 += 2) {
+         for (int var4 = -1; var4 <= 1; var4 += 2) {
             Matrix4f var5 = new Matrix4f(var1).translate(0.33F * (float)var4, 1.21F, 0.0F).rotateZ((float)var4 * 0.46F);
             fan(var0, var5, ABYSS, var2 - 17.0F, 0.94F, 738 + var4);
 
@@ -543,7 +543,7 @@ final class AnimeFX {
 
    private static void wake(VertexConsumer var0, Matrix4f var1, float var2, float var3, float var4) {
       if (!(var3 < 0.01F)) {
-         for (byte var5 = -1; var5 <= 1; var5 += 2) {
+         for (int var5 = -1; var5 <= 1; var5 += 2) {
             for (int var6 = 0; var6 < 2; var6++) {
                float var7 = fract(var2 * 0.125F + 0.5F * (float)var6 + 0.25F * (float)var5);
                float var8 = IchigoFX.sin(var7 * (float) Math.PI) * var3;

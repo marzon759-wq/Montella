@@ -1355,7 +1355,7 @@ final class IchigoHands {
             return var3 ? at(RETREAT, var2 * 10.0F / 14.0F) : at(PULL, var2 * 24.0F / 14.0F);
          } else if (!var1.equals("ultimate") && !var1.equals("signature")) {
             if (!var3 || !var1.equals("wave") && !var1.equals("cross")) {
-               byte var10 = switch (var0) {
+               int var10 = switch (var0) {
                   case 42, 46, 47 -> 14;
                   case 43, 44 -> 15;
                   case 45, 48 -> 13;
@@ -1513,7 +1513,7 @@ final class IchigoHands {
 
       float var66 = var78;
 
-      for (byte var34 = -1; var34 <= 1; var34 += 2) {
+      for (int var34 = -1; var34 <= 1; var34 += 2) {
          boolean var67 = var34 > 0;
          boolean var36 = var67 ? var11 != 18 && (var11 != 11 || !var8.equals("execution")) : var16;
          GeoBone var37 = var12.getBone(var67 ? "rightForearm" : "leftForearm").orElse(null);

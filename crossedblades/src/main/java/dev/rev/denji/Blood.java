@@ -91,7 +91,7 @@ public final class Blood {
                default -> 0.9;
             };
 
-            byte var11 = switch (var2) {
+            int var11 = switch (var2) {
                case 2 -> 22;
                case 3 -> 31;
                case 4 -> 14;
@@ -211,7 +211,7 @@ public final class Blood {
                      var30[var31] = var29.add(var10.scale(var21 * Math.cos(var32) * var34)).add(var11.scale(var23 * Math.sin(var32) * var34));
                   }
 
-                  for (byte var37 = 0; var37 < var20; var37 += 2) {
+                  for (int var37 = 0; var37 < var20; var37 += 2) {
                      var17.add(var29);
                      var17.add(var30[var37]);
                      var17.add(var30[var37 + 1]);

@@ -27,13 +27,19 @@ public final class AllyRenderer extends EntityRenderer<Ally> {
 
    public void render(Ally var1, float var2, float var3, PoseStack var4, MultiBufferSource var5, int var6) {
       if (!var1.isInvisible()) {
+         if (Cinema.hidden(var1)) {
+            return;
+         }
+
          var4.pushPose();
+         Cinema.pose(var1, var4, var3);
+         String film = Cinema.clip(var1);
          var4.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(var3, var1.yBodyRotO, var1.yBodyRot)));
-         if (var1.deathTime > 0) {
+         if (var1.deathTime > 0 && film == null) {
             var4.mulPose(Axis.ZP.rotationDegrees(90.0F * Mth.clamp(((float)var1.deathTime + var3) / 12.0F, 0.0F, 1.0F)));
          }
 
-         Client.drawModel(var1, var1.form(), var1.moveName(), var1.moveAge(var3), var3, var4, var5, var6);
+         Client.drawModel(var1, var1.form(), film != null ? film : var1.moveName(), film != null ? Cinema.age(var1, var3) : var1.moveAge(var3), var3, var4, var5, Cinema.light(var1, var6));
          var4.popPose();
       }
 

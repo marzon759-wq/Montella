@@ -408,15 +408,15 @@ public final class Denji {
 
       static Denji.State read(FriendlyByteBuf var0) {
          int var1 = var0.readVarInt();
-         short var2 = var0.readUnsignedByte();
+         int var2 = var0.readUnsignedByte();
          Denji.Move var3 = (Denji.Move)var0.readEnum(Denji.Move.class);
-         short var4 = var0.readUnsignedByte();
-         short var5 = var0.readUnsignedByte();
+         int var4 = var0.readUnsignedByte();
+         int var5 = var0.readUnsignedByte();
          int var6 = var0.readInt();
-         short var7 = var0.readUnsignedByte();
+         int var7 = var0.readUnsignedByte();
          int var8 = var0.readVarInt();
-         short var9 = var0.readUnsignedByte();
-         short var10 = var0.readUnsignedByte();
+         int var9 = var0.readUnsignedByte();
+         int var10 = var0.readUnsignedByte();
          int var11 = var0.readVarInt();
          int[] var12 = new int[CombatBar.SIZE];
 

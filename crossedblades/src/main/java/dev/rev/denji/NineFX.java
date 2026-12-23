@@ -184,7 +184,7 @@ final class NineFX {
    private static void nucleus(VertexConsumer var0, Matrix4f var1, IchigoFX.Ink var2, float var3, float var4, float var5) {
       if (!(var4 < 0.005F) && !(var3 < 0.01F)) {
          Matrix4f var6 = new Matrix4f(var1).rotateZ(0.31F * var5);
-         byte var7 = 23;
+         int var7 = 23;
 
          for (int var8 = 0; var8 < var7; var8++) {
             float var9 = (float)var8 * (float) (Math.PI * 2) / (float)var7;
@@ -588,7 +588,7 @@ final class NineFX {
 
    static void orb(VertexConsumer var0, Matrix4f var1, IchigoFX.Ink var2, float var3, float var4, boolean var5) {
       if (!(var3 <= 0.001F) && !(var4 < 0.01F)) {
-         byte var6 = 12;
+         int var6 = 12;
 
          for (int var7 = 0; var7 < 6; var7++) {
             float var8 = (float) Math.PI * ((float)var7 / 6.0F - 0.5F);
@@ -696,7 +696,7 @@ final class NineFX {
          }
 
          if (var3 >= 0.0F) {
-            for (byte var15 = -1; var15 < 2; var15 += 2) {
+            for (int var15 = -1; var15 < 2; var15 += 2) {
                IchigoFX.line(
                   var0,
                   var7,
@@ -837,7 +837,7 @@ final class NineFX {
 
    private static void wake(VertexConsumer var0, Matrix4f var1, IchigoFX.Ink var2, float var3, float var4, float var5, boolean var6) {
       if (!(var4 < 0.02F) && !(var5 < 0.006F)) {
-         for (byte var7 = -1; var7 <= 1; var7 += 2) {
+         for (int var7 = -1; var7 <= 1; var7 += 2) {
             for (int var8 = 0; var8 < 3; var8++) {
                float var9 = 0.23F * var3 - 0.66F * (float)var8;
                float var10 = 0.74F - 0.705F * (float)var8 + 0.13F * IchigoFX.sin(var9);
@@ -861,7 +861,7 @@ final class NineFX {
                   float var27 = IchigoFX.cos(var21) * var25;
                   float var28 = 0.43F + 0.57F * IchigoFX.sat(0.46F + 0.54F * IchigoFX.cos(8.0F * var18 - 0.67F * var3 - (float)var8));
 
-                  for (byte var29 = -1; var29 <= 1; var29 += 2) {
+                  for (int var29 = -1; var29 <= 1; var29 += 2) {
                      int var30 = var29 > 0 ? var2.edge() : var2.glow();
                      IchigoFX.pt(var0, var1, var11, var12, var13, var2.glow(), var5 * 0.6F);
                      IchigoFX.pt(var0, var1, var11 + var14 * (float)var29, var12 + var15 * (float)var29, var13, var30, 0.055F * var5);
@@ -959,7 +959,7 @@ final class NineFX {
             float var7 = gate(var3, -3.0F, 0.0F, 1.0F, 7.0F) * var4;
             float var8 = 4.8F * IchigoFX.ease((var3 + 3.0F) / 5.0F);
 
-            for (byte var9 = -1; var9 <= 1; var9 += 2) {
+            for (int var9 = -1; var9 <= 1; var9 += 2) {
                ystroke(var0, var1, var2, var8 * (float)var9, 1.62F, -0.54F, var8 * (float)var9, 0.014F, 0.01F, 0.035F, var7);
                ystroke(var0, var1, var2, (float)var9 * var8 * 0.59F, 0.19F, -0.82F, var8 * (float)var9 * 0.59F, -0.04F, 0.02F, 0.024F, var7);
             }
@@ -1007,7 +1007,7 @@ final class NineFX {
          }
 
          if (var3 == 42) {
-            for (byte var22 = -1; var22 <= 1; var22 += 2) {
+            for (int var22 = -1; var22 <= 1; var22 += 2) {
                slash(
                   var0, offset(var1, (float)var22 * (0.55F + var7 * 1.34F), 0.5F, 0.23F), SILK, var6 - (float)(var22 * 2), 1.86F, (float)var22 * 0.78F, var10
                );
@@ -1137,7 +1137,7 @@ final class NineFX {
       IchigoFX.pt(var0, var6, var5, var4, 0.0F, LIGHTNING.glow(), var3 * 0.29F);
       IchigoFX.pt(var0, var6, var5, 0.0F, 0.0F, LIGHTNING.body(), var3 * 0.15F);
 
-      for (byte var7 = -1; var7 <= 1; var7 += 2) {
+      for (int var7 = -1; var7 <= 1; var7 += 2) {
          MirrorFX.edge(var0, var6, LIGHTNING, (float)var7 * var5, 0.0F, 0.0F, (float)var7 * var5, var4, 0.0F, 0.018F, var3);
          float var8 = var7 < 0 ? 0.0F : var4;
          MirrorFX.edge(var0, var6, LIGHTNING, -var5, var8, 0.0F, var5, var8, 0.0F, 0.021F, var3);
@@ -1275,7 +1275,7 @@ final class NineFX {
          case 46:
             IchigoFX.Ink var14 = var3 == 46 ? SCARLET : IchigoFX.GOLD;
 
-            for (byte var16 = -1; var16 <= 1; var16 += 2) {
+            for (int var16 = -1; var16 <= 1; var16 += 2) {
                spiral(
                   var0,
                   var1,
@@ -1354,7 +1354,7 @@ final class NineFX {
       float var7 = 0.64F;
       Matrix4f var8 = new Matrix4f(var1).scale(var4);
 
-      for (byte var9 = -1; var9 <= 1; var9 += 2) {
+      for (int var9 = -1; var9 <= 1; var9 += 2) {
          float var10 = 0.24F * (float)var9;
          MirrorFX.wire(var0, var8, 0.0F, 0.0F, 0.48F, var10, 0.06F, 0.04F, 0.22F, INK.dark(), INK.body(), var5);
          MirrorFX.wire(var0, var8, var10, 0.04F, 0.04F, var10 * 0.92F, var6 * 0.51F, -var7, 0.096F, var2.glow(), SILK.edge(), var5);
@@ -1456,7 +1456,7 @@ final class NineFX {
                      );
                   }
 
-                  for (byte var30 = -1; var30 <= 1; var30 += 2) {
+                  for (int var30 = -1; var30 <= 1; var30 += 2) {
                      float var35 = 0.27F * (float)var30;
                      MirrorFX.wire(var0, var1, var35, 0.0F, -var24, var35 * 2.0F, 0.1F, -var14, 0.058F, var2.body(), var2.flame(), var16);
                      if (var3 == 49) {
@@ -1640,7 +1640,7 @@ final class NineFX {
                Matrix4f var23 = offset(var7, var18, var19, var20).rotateY((float) (Math.PI / 2) - var16).rotateX(1.37F * (1.0F - var14) - 1.12F * var15);
                jaws(var0, var23, INK, var2 + (float)var3, 1.59F, var22);
 
-               for (byte var24 = -1; var24 <= 1; var24 += 2) {
+               for (int var24 = -1; var24 <= 1; var24 += 2) {
                   ystroke(var0, var23, INK, (float)var24 * 0.96F, 0.97F, 1.26F, (float)var24 * 0.69F, 0.81F, 1.1F, 0.11F, var22);
                   ystroke(var0, var23, INK, (float)var24 * 1.71F, -0.81F, 0.48F, (float)var24 * 1.43F, -0.52F, 1.36F, 0.038F, var22);
                   MirrorFX.wire(var0, var23, 0.51F * (float)var24, 0.18F, -0.16F, 0.27F * (float)var24, 0.11F, -0.63F, 0.063F, INK.glow(), 16777212, var22);
@@ -1758,7 +1758,7 @@ final class NineFX {
             float var34 = 1.42F + (float)var6.y;
             float var38 = (float)var6.z;
 
-            for (byte var41 = -1; var41 <= 1; var41 += 2) {
+            for (int var41 = -1; var41 <= 1; var41 += 2) {
                float var44 = var4 - (float)(var41 < 0 ? 26 : 32);
                float var47 = gate(var44, -19.0F, -9.0F, 1.0F, 8.0F);
                float var50 = IchigoFX.ease((var44 + 5.0F) / 5.0F);
@@ -1809,7 +1809,7 @@ final class NineFX {
                }
             }
 
-            for (byte var27 = 18; var27 <= 26; var27 += 4) {
+            for (int var27 = 18; var27 <= 26; var27 += 4) {
                rift(var0, var1, INK, var4 - (float)var27, var7, var12, 12);
             }
 

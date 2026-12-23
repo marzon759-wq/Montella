@@ -356,7 +356,7 @@ public final class Client {
          Cinema.pose(var1, var5, var3);
          var5.mulPose(Axis.YP.rotationDegrees(var4));
          if (film != null) {
-            drawModel(var1, var2.form(), film, Cinema.age(var1, var3), var3, var5, var0.getMultiBufferSource(), var0.getPackedLight());
+            drawModel(var1, var2.form(), film, Cinema.age(var1, var3), var3, var5, var0.getMultiBufferSource(), Cinema.light(var1, var0.getPackedLight()));
             var5.popPose();
             return;
          }
@@ -803,7 +803,7 @@ public final class Client {
          bind(var0, Denji.Key.SMASH, 89);
          Client.toggleBlood = new KeyMapping("key.denji.blood", 78, "key.categories.denji");
          var0.register(Client.toggleBlood);
-         Cinema.toggle = new KeyMapping("key.denji.cinema", 86, "key.categories.denji");
+         Cinema.toggle = new KeyMapping("key.denji.cinema", 297, "key.categories.denji");
          var0.register(Cinema.toggle);
       }
 

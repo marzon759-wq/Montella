@@ -259,7 +259,7 @@ final class FormScreen extends Screen {
 
          if (!this.blade) {
             for (int var19 = 0; var19 < CombatBar.SIZE; var19++) {
-               short var21 = 151;
+               int var21 = 151;
                int var23 = 37 + var19 * 15;
                Denji.Move var25 = CombatBar.skill(this.selected == 1 ? 2 : this.selected, var19);
                var1.fill(var21, var23, 284, var23 + 13, -1928851689);
@@ -395,7 +395,7 @@ final class FormScreen extends Screen {
          );
       }
 
-      byte var21 = 34;
+      int var21 = 34;
       if (Ichigo.armed(var6)) {
          for (int var22 = 0; var22 < CombatBar.SIZE; var22++) {
             Denji.Move var16 = CombatBar.skill(var6, var22);

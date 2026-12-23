@@ -44,7 +44,7 @@ public final class RivalRenderer extends EntityRenderer<Rival> {
             var4.mulPose(Axis.ZP.rotationDegrees(90.0F * Mth.clamp(((float)var1.deathTime + var3) / 12.0F, 0.0F, 1.0F)));
          }
 
-         Client.drawModel(var1, var1.form(), film != null ? film : var1.move(), film != null ? Cinema.age(var1, var3) : var1.age(var3), var3, var4, var5, var6);
+         Client.drawModel(var1, var1.form(), film != null ? film : var1.move(), film != null ? Cinema.age(var1, var3) : var1.age(var3), var3, var4, var5, Cinema.light(var1, var6));
          var4.popPose();
          if (Minecraft.renderNames() && Minecraft.getInstance().crosshairPickEntity == var1 && !var1.hasCustomName()) {
             String var7 = var1.form() == 3 ? "Apex" : (var1.form() == 2 ? "" : Ichigo.name(var1.form()));
@@ -58,7 +58,10 @@ public final class RivalRenderer extends EntityRenderer<Rival> {
                var4.translate(0.0F, 0.78F * Client.apexGrowth(var1.move(), var1.age(var3)), 0.0F);
             }
 
-            this.renderNameTag(var1, var8, var4, var5, var6);
+            if (film == null) {
+               this.renderNameTag(var1, var8, var4, var5, var6);
+            }
+
             var4.popPose();
          }
       }

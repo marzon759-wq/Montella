@@ -126,7 +126,7 @@ final class AizenCues {
             emit(var0, var3 == 48 ? "fragor" : (var3 < 45 ? "step" : "seal"), 0.82F, var3 == 49 ? 0.76F : 1.08F);
          }
       } else if (var2 == Denji.Move.ULTIMATE) {
-         byte var5 = switch (var1) {
+         int var5 = switch (var1) {
             case 41, 42 -> 10;
             case 43, 47 -> 10;
             default -> 14;

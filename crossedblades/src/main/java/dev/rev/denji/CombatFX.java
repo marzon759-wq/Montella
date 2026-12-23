@@ -362,7 +362,7 @@ public final class CombatFX {
          if (!var3) {
             IchigoFX.spray(var0, new Matrix4f(var1).translate(0.0F, 1.34F, 0.0F), var6, var4, 1.84F, 33, 114);
 
-            for (byte var16 = -1; var16 <= 1; var16 += 2) {
+            for (int var16 = -1; var16 <= 1; var16 += 2) {
                IchigoFX.swing(
                   var0, new Matrix4f(var1).translate((float)var16 * 0.19F, -0.27F, 0.0F), var6, var4 - 6.0F, 0.37F * (float)var16, -var16, 1.88F, 0.32F
                );

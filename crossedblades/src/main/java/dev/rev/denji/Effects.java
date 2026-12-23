@@ -339,7 +339,7 @@ public final class Effects {
          if (var2 >= 23.0F && var2 < 30.0F) {
             float var13 = var2 - 23.0F;
 
-            for (byte var16 = -1; var16 <= 1; var16 += 2) {
+            for (int var16 = -1; var16 <= 1; var16 += 2) {
                for (int var7 = 0; var7 < 8; var7++) {
                   float var8 = (var13 + 0.44F - (float)var7 * 0.38F) / 4.3F;
                   if (!(var8 < 0.0F) && !(var8 > 1.0F)) {
@@ -354,7 +354,7 @@ public final class Effects {
          impact(var0, var1, var2 - 30.0F, 1.62F, -0.45F, 1.02F, 155);
          eruption(var0, var1, var2 - 30.0F, 1.63F, 1.03F);
 
-         for (byte var14 = -1; var14 <= 1; var14 += 2) {
+         for (int var14 = -1; var14 <= 1; var14 += 2) {
             steam(var0, var1, var2 - 24.0F, 16.0F, var14);
             steam(var0, var1, var2 - 42.0F, 14.0F, var14);
             float var17 = var2 - (float)(var14 > 0 ? 37 : 41);
@@ -496,7 +496,7 @@ public final class Effects {
    private static void sprintBase(VertexConsumer var0, Matrix4f var1, float var2) {
       float var3 = var2 % 8.0F;
 
-      for (byte var4 = -1; var4 <= 1; var4 += 2) {
+      for (int var4 = -1; var4 <= 1; var4 += 2) {
          float var5 = (var3 + (float)(var4 == 1 ? 0 : 4)) % 8.0F / 8.0F;
          float var6 = (float)var4 * 0.135F;
          if (var5 < 0.64F) {
@@ -697,7 +697,7 @@ public final class Effects {
    private static void smashBase(VertexConsumer var0, Matrix4f var1, float var2) {
       float var3 = var2 - 13.0F;
       if (!(var3 < -9.0F) && !(var3 >= 9.0F)) {
-         for (byte var4 = -1; var4 <= 1; var4 += 2) {
+         for (int var4 = -1; var4 <= 1; var4 += 2) {
             Matrix4f var5 = new Matrix4f(var1).translate(0.26F * (float)var4, 1.12F, -0.18F).rotateZ((float) (Math.PI / 2) - 0.06F * (float)var4);
             float var6 = unit((var3 + 4.3F) / 4.3F);
             float var7 = unit((var3 + 1.36F) / 5.86F);
@@ -815,7 +815,7 @@ public final class Effects {
                impact(var8, var7, var4 - 4.0F, 1.1F, -1.65F, 0.82F, 113 + var30);
                break;
             case "slash3":
-               for (byte var29 = -1; var29 <= 1; var29 += 2) {
+               for (int var29 = -1; var29 <= 1; var29 += 2) {
                   swing(var8, var7, var4 - 7.0F, 0.98F * (float)var29, var29, 1.21F, 1.77F, 0.35F);
                }
 
@@ -854,7 +854,7 @@ public final class Effects {
                   cut(var8, var50, var61 + 3.54F * var38, var61, 0.91F + 0.72F * var38, 0.27F, var38);
                }
 
-               for (byte var39 = -1; var39 <= 1; var39 += 2) {
+               for (int var39 = -1; var39 <= 1; var39 += 2) {
                   swing(var8, var7, var27 * 0.86F, 0.49F * (float)var39, -var39, 1.12F, 1.98F, 0.41F);
                   if (!(var27 < 0.0F) && !(var27 > 6.0F)) {
                      Matrix4f var51 = new Matrix4f(var7).translate(0.0F, 1.07F, -0.1F).rotateZ((float)(-var39) * 0.4F);
@@ -874,7 +874,7 @@ public final class Effects {
                   return;
                }
 
-               for (byte var37 = -1; var37 <= 1; var37 += 2) {
+               for (int var37 = -1; var37 <= 1; var37 += 2) {
                   float var49 = unit((var26 - (var37 == 1 ? 0.0F : 1.4F)) / 7.0F);
                   float var60 = (float)var37 * 0.59F;
                   float var69 = 0.73F;
@@ -920,7 +920,7 @@ public final class Effects {
                Matrix4f var35 = new Matrix4f(var7).translate(0.0F, 1.0F, 0.0F);
                exhaust(var8, var35, var4, var23, 233);
 
-               for (byte var46 = -1; var46 <= 1; var46 += 2) {
+               for (int var46 = -1; var46 <= 1; var46 += 2) {
                   float var57 = (float)var46 * 0.34F;
                   streak(var8, var35, var57, 0.21F, -1.51F, -var57 * 0.42F, 0.34F, -3.7F * var23, 0.056F, 16732436, var23);
                   streak(var8, var35, var57, 0.21F, -1.51F, -var57 * 0.42F, 0.34F, -2.6F * var23, 0.018F, 16774873, var23);
@@ -928,7 +928,7 @@ public final class Effects {
 
                Matrix4f var47 = new Matrix4f(var7).translate(0.0F, 0.08F, 0.18F);
 
-               for (byte var58 = -1; var58 <= 1; var58 += 2) {
+               for (int var58 = -1; var58 <= 1; var58 += 2) {
                   for (int var66 = 0; var66 < 12; var66++) {
                      float var73 = (var4 * 0.096F + hash(var66 + 43)) % 1.0F;
                      float var79 = (float)var58 * (0.13F + var73 * (0.34F + hash(var66 + 718) * 0.72F));
@@ -978,7 +978,7 @@ public final class Effects {
                   spray(var8, var7, var4 - 4.0F - (float)(8 * var33), 0.0F, 1.12F, -1.85F, 0.88F, 18, 348 + var33);
                }
 
-               for (byte var34 = -1; var34 <= 1; var34 += 2) {
+               for (int var34 = -1; var34 <= 1; var34 += 2) {
                   float var45 = (float)var34 * (float) Math.PI * 0.5F - (var4 - 4.0F) * (float) (Math.PI * 2) / 8.0F;
                   Matrix4f var56 = new Matrix4f(var7)
                      .translate(0.0F, 0.92F + 0.39F * (float)var34, 0.0F)
@@ -1108,7 +1108,7 @@ public final class Effects {
             int var13 = var1.equals("hurt") ? 9831176 : (var12 ? 10701568 : 1575189);
             float var14 = var1.equals("dodge_left") ? -1.0F : (var1.equals("dodge_right") ? 1.0F : 0.0F);
 
-            for (byte var15 = -1; var15 <= 1; var15 += 2) {
+            for (int var15 = -1; var15 <= 1; var15 += 2) {
                float var16 = (float)var15 * var10;
                float var17 = (float)var15 * var11;
                point(var37, var38, var16, var11, 0.0F, var13, 0.31F * var5);
@@ -1167,7 +1167,7 @@ public final class Effects {
                if (var40 >= -0.5F && var40 < 4.0F) {
                   float var42 = unit((var40 + 0.5F) * 1.31F) * unit((4.0F - var40) / 3.22F) * intensity();
 
-                  for (byte var44 = -1; var44 <= 1; var44 += 2) {
+                  for (int var44 = -1; var44 <= 1; var44 += 2) {
                      float var45 = (float)var44 * var10 * (0.24F + 0.75F * var42);
                      streak(var37, var38, 0.0F, 0.0F, 0.0F, var45, var45 * 0.042F, 0.0F, (float)var4 * 0.008F, 16765737, 0.81F * var42);
                      streak(var37, var38, 0.0F, 0.0F, 0.0F, var45, var45 * 0.042F, 0.0F, (float)var4 * 0.0028F, 16774873, 0.95F * var42);
@@ -1242,7 +1242,7 @@ public final class Effects {
             .scale((float)var4, (float)var4, 1.0F);
          switch (var1) {
             case "transform":
-               for (byte var25 = -1; var25 <= 1; var25 += 2) {
+               for (int var25 = -1; var25 <= 1; var25 += 2) {
                   float var28 = var2 - (float)(var25 > 0 ? 37 : 41);
                   if (!(var28 < 0.0F) && !(var28 > 6.0F)) {
                      Matrix4f var30 = new Matrix4f(var6).translate(0.38F * (float)var25, 0.32F, 0.0F);
@@ -1268,7 +1268,7 @@ public final class Effects {
                ribbon(var5, var32, var33 + 0.12F, var34, 1.51F, 0.016F, 0.68F, 16775077, var31, false);
                break;
             case "smash":
-               for (byte var22 = -1; var22 <= 1; var22 += 2) {
+               for (int var22 = -1; var22 <= 1; var22 += 2) {
                   Matrix4f var26 = new Matrix4f(var6).translate(0.32F * (float)var22, 0.11F, 0.0F);
                   lensCut(var5, var26, (var2 - 12.2F) * 1.13F, (float)var22 * 1.49F, var22, 0.82F);
                }
@@ -1279,7 +1279,7 @@ public final class Effects {
                float var10 = (var21 ? unit((var2 - 7.0F) / 3.0F) * unit((16.0F - var2) / 2.0F) : unit(var2 / 2.0F) * unit((14.0F - var2) / 4.0F)) * intensity();
                float var11 = (float)var3 / (float)var4;
 
-               for (byte var12 = -1; var12 <= 1; var12 += 2) {
+               for (int var12 = -1; var12 <= 1; var12 += 2) {
                   for (int var13 = 0; var13 < 13; var13++) {
                      float var14 = (var2 * (0.095F + 0.071F * hash(var13 + 90)) + hash(var13 + 81)) % 1.0F;
                      float var15 = (float)var12 * var11 * (0.22F + 0.13F * hash(var13 + 77));

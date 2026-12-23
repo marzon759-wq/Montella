@@ -632,7 +632,7 @@ public final class Combat {
       } else if (var1.tickCount >= this.parriedUntil || var2 == Denji.Key.GUARD || var2.name().startsWith("DODGE")) {
          boolean var3 = var2.name().startsWith("DODGE");
          if (var3) {
-            byte var14 = 6;
+            int var14 = 6;
             if (Ichigo.armed(this.form)
                && !var1.isPassenger()
                && !var1.isFallFlying()
@@ -3239,7 +3239,7 @@ public final class Combat {
    }
 
    private void ranged(ServerPlayer var1, int var2) {
-      byte var3 = switch (this.move) {
+      int var3 = switch (this.move) {
          case WAVE -> 8;
          case CROSS -> 11;
          case CERO -> 16;

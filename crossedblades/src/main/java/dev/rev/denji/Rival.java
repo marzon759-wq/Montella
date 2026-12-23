@@ -629,14 +629,14 @@ public final class Rival extends PathfinderMob {
    private void slash() {
       this.chain = this.tickCount > this.comboUntil ? 1 : this.chain % 5 + 1;
 
-      byte var1 = switch (this.chain) {
+      int var1 = switch (this.chain) {
          case 3 -> 14;
          case 4 -> 12;
          case 5 -> 18;
          default -> 10;
       };
 
-      byte var2 = switch (this.chain) {
+      int var2 = switch (this.chain) {
          case 3 -> 7;
          case 4 -> 5;
          case 5 -> 9;

@@ -1025,7 +1025,8 @@ final class CineFX {
       if (darkTicks > 0) darkTicks--;
       else if (Cinema.mine() != null && Cinema.mine().script.kind == Script.FINISHER && Cinema.mine().t < Cinema.mine().script.length - 58) {
          // light needs something to shine against
-         darkGoal = 0.36F;
+         BlockPos here = MC.player.blockPosition();
+         darkGoal = 0.36F * Mth.clamp((MC.level.getMaxLocalRawBrightness(here) - 4) / 8F, 0, 1);
          darkTicks = 2;
          darkTint = IchigoFX.mix(0x000000, ink(Cinema.mine().script.form).dark(), 0.22F);
       }

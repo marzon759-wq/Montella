@@ -44,6 +44,8 @@ public final class Stage {
    private static int at, clock, every, count;
    private static boolean made;
    private static String tag = "";
+   private static volatile boolean starting;
+   private static int stuck;
    private static int victim = -1;
    private static long lastShot = -1;
    private static int waited;
@@ -223,6 +225,7 @@ public final class Stage {
                   MC.gui.getChat().clearMessages(true);
                   waited = 0;
                   roll(f + "_" + who + where, step);
+                  starting = true;
                   server(p -> {
                      LivingEntity v = (LivingEntity)p.serverLevel().getEntity(victim);
                      p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v.getEyePosition());
@@ -240,6 +243,7 @@ public final class Stage {
                         Combat.input(p, Denji.Key.EXECUTION);
                      }
                      log("scene " + s + " busy=" + Saga.busy(p) + " hp=" + v.getHealth() + "/" + v.getMaxHealth());
+                     if (!Saga.busy(p)) starting = false;
                   });
                });
                cue(40, () -> {
@@ -267,7 +271,7 @@ public final class Stage {
       if (!made) {
          if (MC.screen instanceof TitleScreen && MC.getOverlay() == null) {
             made = true;
-            MC.options.renderDistance().set(8);
+            MC.options.renderDistance().set(6);
             MC.options.pauseOnLostFocus = false;
             MC.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
             String name = "stage" + System.currentTimeMillis();
@@ -277,7 +281,9 @@ public final class Stage {
          return;
       }
       if (MC.level == null || MC.player == null) return;
-      if (Cinema.mine() != null && !tag.startsWith("combo")) return;
+      if (Cinema.mine() != null) starting = false;
+      if (!tag.startsWith("combo") && (Cinema.mine() != null || starting && ++stuck < 400)) return;
+      stuck = 0;
       clock++;
       while (!CUES.isEmpty() && (int)CUES.get(0)[0] <= clock) ((Runnable)CUES.remove(0)[1]).run();
    }
