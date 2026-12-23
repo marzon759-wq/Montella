@@ -42,7 +42,7 @@ import org.joml.Vector3f;
 @EventBusSubscriber(modid = "denji", value = Dist.CLIENT)
 final class CineFX {
    private static final Minecraft MC = Minecraft.getInstance();
-   private static final RandomSource R = RandomSource.create();
+   static final RandomSource R = RandomSource.create();
    private static final int PUFFS = 1500, CHUNKS = 420, STREAKS = 900;
    private static final List<Puff> puffs = new ArrayList<>();
    private static final List<Streak> streaks = new ArrayList<>();
@@ -55,7 +55,7 @@ final class CineFX {
 
    private CineFX() {}
 
-   static IchigoFX.Ink ink(int form) { return form == 2 || form == 3 ? BLOOD : IchigoFX.ink(form); }
+   static IchigoFX.Ink ink(int form) { return form <= 3 ? BLOOD : IchigoFX.ink(form); }
 
    private static final IchigoFX.Ink BLOOD = new IchigoFX.Ink(0x3A0503, 0xA81208, 0xFF4A12, 0xFFF0C8, 0xFF7A22);
 
@@ -73,7 +73,7 @@ final class CineFX {
       }
    }
 
-   private static final RenderType GLOW = Paints.of("glow", true), RING = Paints.of("ring", true), STREAK = Paints.of("streak", true), FLARE = Paints.of("flare", true),
+   static final RenderType GLOW = Paints.of("glow", true), RING = Paints.of("ring", true), STREAK = Paints.of("streak", true), FLARE = Paints.of("flare", true),
       FIRE = Paints.of("smoke", true), SMOKE = Paints.of("smoke", false), CRACK = Paints.of("crack", false), EMBER = Paints.of("crack", true);
 
    private static final RenderType SILHOUETTE = Ghosts.TYPE;
@@ -87,12 +87,14 @@ final class CineFX {
    }
 
    /** draws relative to the camera */
-   private static final class Brush {
+   static final class Brush {
       final Matrix4f m;
       final Vec3 eye;
       final MultiBufferSource.BufferSource out = CANVAS;
       final Vector3f right, up;
       final float partial;
+      /** the age of the picture being drawn */
+      float clock;
 
       Brush(RenderLevelStageEvent e) {
          m = e.getPoseStack().last().pose();
@@ -195,7 +197,7 @@ final class CineFX {
       int age, life, color;
    }
 
-   private static final class Chunk {
+   static final class Chunk {
       Vec3 p, o, v;
       BlockState state;
       float size, spin, turn, turnO;
@@ -213,7 +215,7 @@ final class CineFX {
 
    interface Draw { void at(Brush b, float t); }
 
-   private static Fx add(int life, Draw d) {
+   static Fx add(int life, Draw d) {
       Fx f = new Fx() {
          @Override void draw(Brush b, float t) { d.at(b, t); }
       };
@@ -222,7 +224,7 @@ final class CineFX {
       return f;
    }
 
-   private static Fx add(int life, Draw d, Runnable each) {
+   static Fx add(int life, Draw d, Runnable each) {
       Fx f = new Fx() {
          @Override void draw(Brush b, float t) { d.at(b, t); }
          @Override void tick() { each.run(); }
@@ -232,14 +234,15 @@ final class CineFX {
       return f;
    }
 
-   private static double r() { return R.nextDouble() * 2 - 1; }
-   private static Vec3 ball() {
+   static double smooth(double k) { return k * k * (3 - 2 * k); }
+   static double r() { return R.nextDouble() * 2 - 1; }
+   static Vec3 ball() {
       Vec3 v;
       do v = new Vec3(r(), r(), r()); while (v.lengthSqr() > 1 || v.lengthSqr() < 0.01);
       return v;
    }
 
-   private static int amount(double n) {
+   static int amount(double n) {
       ParticleStatus s = MC.options.particles().get();
       double k = n * (s == ParticleStatus.ALL ? 1 : s == ParticleStatus.DECREASED ? 0.6 : 0.3);
       return (int)k + (R.nextDouble() < k - (int)k ? 1 : 0);
@@ -251,11 +254,11 @@ final class CineFX {
       return Mth.clamp(0.26F + 0.74F * Math.max(sky, lamp), 0, 1);
    }
 
-   private static int dim(int c, float k) {
+   static int dim(int c, float k) {
       return (int)((c >> 16 & 255) * k) << 16 | (int)((c >> 8 & 255) * k) << 8 | (int)((c & 255) * k);
    }
 
-   private static void puff(Vec3 p, Vec3 v, float size, float grow, int life, int color, float alpha) {
+   static void puff(Vec3 p, Vec3 v, float size, float grow, int life, int color, float alpha) {
       if (puffs.size() >= PUFFS) return;
       Puff q = new Puff();
       q.p = q.o = p;
@@ -272,7 +275,7 @@ final class CineFX {
       puffs.add(q);
    }
 
-   private static void flame(Vec3 p, Vec3 v, float size, float grow, int life, int color, int to, float alpha) {
+   static void flame(Vec3 p, Vec3 v, float size, float grow, int life, int color, int to, float alpha) {
       if (puffs.size() >= PUFFS) return;
       puff(p, v, size, grow, life, color, alpha);
       Puff q = puffs.get(puffs.size() - 1);
@@ -281,7 +284,7 @@ final class CineFX {
       q.rise = 0.012F;
    }
 
-   private static void spark(Vec3 p, Vec3 v, float w, float len, int life, int color, float fall) {
+   static void spark(Vec3 p, Vec3 v, float w, float len, int life, int color, float fall) {
       if (streaks.size() >= STREAKS) return;
       Streak s = new Streak();
       s.p = s.o = p;
@@ -294,7 +297,7 @@ final class CineFX {
       streaks.add(s);
    }
 
-   private static BlockState ground(Vec3 at) {
+   static BlockState ground(Vec3 at) {
       BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
       for (int i = 0; i <= 7; i++) {
          BlockState s = MC.level.getBlockState(q.set(Mth.floor(at.x), Mth.floor(at.y + 0.4) - i, Mth.floor(at.z)));
@@ -303,13 +306,13 @@ final class CineFX {
       return null;
    }
 
-   private static int dust(BlockState s, Vec3 at) {
+   static int dust(BlockState s, Vec3 at) {
       if (s != null && s.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) s = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
       int c = s == null ? 0x8A8378 : s.getMapColor(MC.level, BlockPos.containing(at)).col;
       return dim(IchigoFX.mix(c, 0xB9B0A2, 0.62F), shade(at.add(0, 1, 0)));
    }
 
-   private static Chunk chunk(BlockState s, Vec3 p, Vec3 v, float size, int life) {
+   static Chunk chunk(BlockState s, Vec3 p, Vec3 v, float size, int life) {
       if (chunks.size() >= CHUNKS || s == null || s.getRenderShape() != RenderShape.MODEL) return null;
       Chunk c = new Chunk();
       c.state = s;
@@ -405,15 +408,15 @@ final class CineFX {
       int c = dust(g, at);
       if (g != null) {
          // a skirt of dust along the ground
-         int n = amount(12 + power * (huge ? 11 : 7));
+         int n = amount(8 + power * (huge ? 11 : 5));
          for (int i = 0; i < n; i++) {
             double a = (i + R.nextDouble()) * Math.PI * 2 / n, s = (0.16 + 0.12 * R.nextDouble()) * Math.sqrt(power) * (huge ? 1.7 : 1.15);
             puff(at.add(Math.cos(a) * power * 0.4, 0.3 + R.nextDouble() * 0.6, Math.sin(a) * power * 0.4), new Vec3(Math.cos(a) * s, 0.02 + R.nextDouble() * 0.05, Math.sin(a) * s),
-               0.5F + power * 0.10F, 0.05F + power * 0.008F, 34 + R.nextInt(26) + (huge ? 24 : 0), dim(c, 0.82F + R.nextFloat() * 0.25F), 0.72F);
+               0.5F + power * 0.10F, 0.05F + power * 0.008F, 22 + R.nextInt(18) + (huge ? 34 : 0), dim(c, 0.82F + R.nextFloat() * 0.25F), huge ? 0.72F : 0.52F);
          }
          if (full) {
-            n = amount(6 + power * (huge ? 8 : 4));
-            for (int i = 0; i < n; i++) puff(at.add(ball().scale(power * 0.35)), new Vec3(r() * 0.12, 0.1 + R.nextDouble() * (0.12 + power * 0.045), r() * 0.12), 0.6F + power * 0.12F, 0.06F, 40 + R.nextInt(34) + (huge ? 20 : 0), dim(c, 0.62F + R.nextFloat() * 0.35F), 0.66F);
+            n = amount(3 + power * (huge ? 8 : 2.5F));
+            for (int i = 0; i < n; i++) puff(at.add(ball().scale(power * 0.35)), new Vec3(r() * 0.12, 0.1 + R.nextDouble() * (0.12 + power * 0.045), r() * 0.12), 0.6F + power * 0.12F, 0.06F, 24 + R.nextInt(22) + (huge ? 40 : 0), dim(c, 0.62F + R.nextFloat() * 0.35F), huge ? 0.66F : 0.48F);
          }
          float size = power * (full ? 2.0F : 2.5F), turn = R.nextFloat() * 6.28F;
          Vec3 flat = new Vec3(at.x, Mth.floor(at.y + 0.3) + 0.03, at.z);
@@ -480,7 +483,7 @@ final class CineFX {
       });
    }
 
-   private static void cone(Vec3 at, Vec3 way, float size, IchigoFX.Ink ink) {
+   static void cone(Vec3 at, Vec3 way, float size, IchigoFX.Ink ink) {
       Vec3 n = way.normalize();
       for (int i = 0; i < 4; i++) {
          int j = i;
@@ -497,7 +500,7 @@ final class CineFX {
    }
 
    /** straight cuts hanging in the air, one after another */
-   private static void slash(Vec3 at, Vec3 view, float power, int count, IchigoFX.Ink ink) {
+   static void slash(Vec3 at, Vec3 view, float power, int count, IchigoFX.Ink ink) {
       Vec3 n = view.lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : view.normalize();
       Vec3 x = n.cross(new Vec3(0, 1, 0)), side = (x.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : x).normalize(), up = side.cross(n).normalize();
       for (int i = 0; i < count; i++) {
@@ -524,7 +527,7 @@ final class CineFX {
       for (int i = 0; i < n2; i++) spark(at.add(ball().scale(0.4)), ball().scale(0.5), 0.03F, 2, 7 + R.nextInt(6), ink.edge(), 0.01F);
    }
 
-   private static void bolt(Vec3 at, IchigoFX.Ink ink, int life) {
+   static void bolt(Vec3 at, IchigoFX.Ink ink, int life) {
       Vec3 from = at.add(r() * 7, 15 + R.nextDouble() * 6, r() * 7);
       int seed = R.nextInt(9999);
       add(life, (b, t) -> {
@@ -745,9 +748,8 @@ final class CineFX {
       });
    }
 
-   private static void coffin(Vec3 at, int life) {
+   static void coffin(Vec3 at, int life, double w, double tall) {
       IchigoFX.Ink ink = IchigoFX.ink(43);
-      double w = 2.7, tall = 7.4;
       add(life, (b, t) -> {
          float g = IchigoFX.ease(t / 15), out = Mth.clamp((life - t) / 5, 0, 1), y = (float)tall * g;
          // walls climb out of the ground, then the lid
@@ -810,7 +812,7 @@ final class CineFX {
    }
 
    /** the marks a vanishing step leaves: upright strokes and a puff */
-   private static void vanish(Vec3 at, float power, IchigoFX.Ink ink) {
+   static void vanish(Vec3 at, float power, IchigoFX.Ink ink) {
       float seed = R.nextFloat() * 6;
       add(8, (b, t) -> {
          float a = 1 - t / 8;
@@ -837,7 +839,7 @@ final class CineFX {
       float alpha;
    }
 
-   private static void ghost(LivingEntity e, List<Vec3> more, int life, int color, float alpha) {
+   static void ghost(LivingEntity e, List<Vec3> more, int life, int color, float alpha) {
       if (e == null || ghosts.size() > 14) return;
       Ghost g = new Ghost();
       g.who = e;
@@ -959,8 +961,9 @@ final class CineFX {
             }
             ghost(a, many, Math.max(4, e.arg()), ink.glow(), 0.55F);
          }
-         case COFFIN -> coffin(at, e.arg());
+         case COFFIN -> coffin(at, e.arg(), 2.7, 7.4);
          case RODS -> rod(at, (int)e.power(), e.arg(), ink);
+         case ART -> CineArt.play(p, e, actor, body, at, ink);
          case DRAGONS -> dragons(at, e.arg(), ink);
          case SPARKS -> sparks(body, e.power() * 1.4F, ink);
          default -> {}

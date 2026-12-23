@@ -46,6 +46,7 @@ public final class Stage {
    private static String tag = "";
    private static volatile boolean starting;
    private static int stuck;
+   private static int settle;
    private static int victim = -1;
    private static long lastShot = -1;
    private static int waited;
@@ -171,6 +172,7 @@ public final class Stage {
             cmd("gamerule doWeatherCycle false");
             cmd("gamerule doMobSpawning false");
             cmd("gamerule doImmediateRespawn true");
+            cmd("gamerule randomTickSpeed 0");
             cmd("time set 3000");
             cmd("gamemode survival");
             cmd("effect give @s resistance 9999 4 true");
@@ -185,7 +187,7 @@ public final class Stage {
             String[] a = s.split("\\.");
             int id = n++;
             if (a[0].equals("sheet")) {
-               cue(10, () -> MC.setScreen(new Sheet(Integer.parseInt(a[1]), a.length > 2 ? Integer.parseInt(a[2]) : 0)));
+               cue(10, () -> MC.setScreen(new Sheet(Integer.parseInt(a[1]), a.length > 2 ? Integer.parseInt(a[2]) : -1)));
                cue(30, () -> photo("sheet_" + a[1] + (a.length > 2 ? "_" + a[2] : "")));
                cue(5, () -> MC.setScreen(null));
             } else if (a[0].equals("rite")) {
@@ -216,7 +218,9 @@ public final class Stage {
                String who = a.length > 1 ? a[1] : "golem", where = a.length > 2 ? a[2] : "";
                int step = a.length > 3 ? Integer.parseInt(a[3]) : 5;
                cue(20, () -> { cmd("gamerule denjiTerrainDamage " + !where.equals("nodig")); server(p -> { place(p, id, where); become(p, f); }); });
-               cue(110, () -> server(p -> {
+               cue(60, () -> settle = 1500);
+               cue(5, () -> server(p -> {
+                  p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, p.getBoundingBox().inflate(48)).forEach(net.minecraft.world.entity.Entity::discard);
                   LivingEntity v = foe(p, who.startsWith("by") ? "rival" + who.substring(2) : who, 3);
                   victim = v.getId();
                   if (where.equals("night")) p.serverLevel().setDayTime(18000);
@@ -284,6 +288,12 @@ public final class Stage {
       if (Cinema.mine() != null) starting = false;
       if (!tag.startsWith("combo") && (Cinema.mine() != null || starting && ++stuck < 400)) return;
       stuck = 0;
+      // the picture only counts once the land around the stage has been built
+      if (settle > 0) {
+         MC.player.setYRot(MC.player.getYRot() + 6); // sections are only built once they have been looked at
+         settle = settle < 1320 && MC.levelRenderer.hasRenderedAllChunks() ? 0 : settle - 1;
+         if (settle > 0) return;
+      }
       clock++;
       while (!CUES.isEmpty() && (int)CUES.get(0)[0] <= clock) ((Runnable)CUES.remove(0)[1]).run();
    }
@@ -311,9 +321,8 @@ public final class Stage {
    }
 
    private static final class Sheet extends Screen {
-      private static final String[] ALL = {"c_hover", "c_charge", "c_roar", "c_walk", "c_raise", "c_haymaker", "c_uppercut", "c_grab", "c_spin", "c_throw", "c_drag", "c_barrage", "c_still", "c_sheathe", "c_charge_air", "c_blade_up",
-         "c_cannon", "c_dive", "c_fall_fist", "c_fist", "c_slam_ground", "c_land", "c_hammer", "c_struck", "c_held", "c_flail", "c_lie"};
-      private static final int[] LEN = {40, 22, 28, 20, 22, 14, 14, 28, 17, 14, 18, 12, 24, 26, 26, 28, 31, 28, 28, 14, 24, 12, 16, 20, 20, 20, 20};
+      private final String[] all;
+      private final int[] len;
       private final int form, part;
       private final Rig[][] rigs = new Rig[9][6];
 
@@ -321,6 +330,18 @@ public final class Stage {
          super(Component.empty());
          this.form = form;
          this.part = part;
+         java.util.List<String> n = new ArrayList<>();
+         java.util.List<Integer> l = new ArrayList<>();
+         try (var r = new java.io.InputStreamReader(Stage.class.getResourceAsStream("/assets/denji/animations/cinema.animation.json"))) {
+            for (var e : com.google.gson.JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("animations").entrySet()) {
+               String k = e.getKey().substring(e.getKey().lastIndexOf('.') + 1);
+               if (part >= 0 ? k.matches("c_[a-z].*") : k.startsWith("c_" + form + "_")) { n.add(k); l.add(Math.round(e.getValue().getAsJsonObject().get("animation_length").getAsFloat() * 20)); }
+            }
+         } catch (java.io.IOException x) {
+            throw new RuntimeException(x);
+         }
+         all = n.toArray(new String[0]);
+         len = l.stream().mapToInt(x -> x).toArray();
       }
 
       @Override
@@ -328,9 +349,9 @@ public final class Stage {
          g.fill(0, 0, width, height, 0xFF6E7684);
          float cw = width / 9F, ch = height / 6F;
          for (int c = 0; c < 9; c++) {
-            int id = part * 9 + c;
-            if (id >= ALL.length) break;
-            g.drawString(font, ALL[id], (int)(c * cw) + 2, 2, -1);
+            int id = Math.max(0, part) * 9 + c;
+            if (id >= all.length) break;
+            g.drawString(font, all[id], (int)(c * cw) + 2, 2, -1);
             for (int r = 0; r < 6; r++) {
                if (rigs[c][r] == null) {
                   rigs[c][r] = new Rig(form);
@@ -345,7 +366,7 @@ public final class Stage {
                s.mulPose(Axis.XP.rotationDegrees(-8));
                s.mulPose(Axis.YP.rotationDegrees(-128));
                Lighting.setupForEntityInInventory();
-               rigs[c][r].render(MC.player, form, ALL[id], LEN[id] * r / 5F * 0.999F, 0, s, g.bufferSource(), 0xF000F0);
+               rigs[c][r].render(MC.player, form, all[id], len[id] * r / 5F * 0.999F, 0, s, g.bufferSource(), 0xF000F0);
                g.flush();
                s.popPose();
             }

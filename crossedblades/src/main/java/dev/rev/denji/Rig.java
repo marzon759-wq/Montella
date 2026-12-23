@@ -376,7 +376,7 @@ final class Rig implements GeoAnimatable {
       ) {
          if (!var7 && var2.filmed()) {
             String part = var3.getName();
-            if (part.equals("cordLine") || part.equals("offSword") && Nine.is(var2.style) || part.equals("sword") && var2.style >= 48
+            if (part.equals("cordLine") || Cinema.bare && part.equals("sword") || part.equals("offSword") && Nine.is(var2.style) || part.equals("sword") && var2.style >= 48
                || var2.form == 1 && (part.equals("hybrid") || part.equals("rightSaw") || part.equals("leftSaw"))) {
                return;
             }

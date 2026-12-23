@@ -55,7 +55,7 @@ public final class Client {
    private static int lastHit = -50;
    private static int lastPower;
    private static boolean guarding;
-   private static boolean spatter = true;
+   static boolean spatter = true;
    private static KeyMapping toggleBlood;
    private static final Map<Integer, Client.Debris> INK = new HashMap<>();
    private static final Map<Integer, Integer> FREEZE = new HashMap<>();

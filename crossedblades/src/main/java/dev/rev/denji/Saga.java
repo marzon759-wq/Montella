@@ -210,8 +210,8 @@ public final class Saga {
          }
          if (c.actor.a().at() != c.actor.b().at()) Destruction.carve(actor, level, a.add(0, 0.9, 0), 1.6, 1.4, v.subtract(from), false);
       }
-      place(actor, a, face(a, v, c.away));
-      if (!fallen || !(victim instanceof ServerPlayer) && !victim.isRemoved()) place(victim, v, face(v, a, false));
+      place(actor, a, face(a, v, c.turn));
+      if (!fallen || !(victim instanceof ServerPlayer) && !victim.isRemoved()) place(victim, v, face(v, a, 0));
       lastVictim = v;
       while (cursor < script.events.size() && script.events.get(cursor).t() <= t) {
          fire(script.events.get(cursor++), a, v);
@@ -224,10 +224,10 @@ public final class Saga {
       return true;
    }
 
-   private float face(Vec3 a, Vec3 b, boolean away) {
+   private float face(Vec3 a, Vec3 b, float turn) {
       double dx = b.x - a.x, dz = b.z - a.z;
       float yaw = dx * dx + dz * dz < 0.09 ? ground.yaw() : (float)Math.toDegrees(Math.atan2(-dx, dz));
-      return Mth.wrapDegrees(away ? yaw + 180 : yaw);
+      return Mth.wrapDegrees(yaw + turn);
    }
 
    private void fire(Script.Ev e, Vec3 a, Vec3 v) {
@@ -242,6 +242,7 @@ public final class Saga {
             if (ground.dig()) Destruction.carve(actor, level, at, e.power(), e.power() * 0.6, new Vec3(0, -1, 0), true);
             deal(1, true);
          }
+         case END -> deal(1, true);
          case WAVE -> {
             if (ground.dig() && e.at().at() != Script.S) {
                Vec3 way = at.subtract(a);

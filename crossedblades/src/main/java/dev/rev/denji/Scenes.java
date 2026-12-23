@@ -1,0 +1,1773 @@
+package dev.rev.denji;
+
+import java.util.Comparator;
+
+/**
+ * One film for every form, and nothing shared between them but the camera's grammar. What a fighter cannot do in his own story he
+ * does not do here either: Denji has feet, a cord and a chain; Kurosaki has his legs; only those who can step through the air, do.
+ */
+final class Scenes extends Script {
+   /** forms that never leave the ground except by jumping, and never vanish */
+   static boolean grounded(int form) { return form <= 3 || form == 11 || form == 12 || form == 13; }
+
+   /** his legs, a badge or a spell: these do their work without the sword */
+   private static boolean emptyHanded(int form) { return form == 11 || form == 19 || form >= 43 && form <= 46; }
+
+   Scenes(int kind, int form, int variant) {
+      super(kind, form, variant);
+      if (kind == PURSUIT) chase(); else film();
+      if (emptyHanded(form)) for (Cut c : cuts) c.bare = true;
+      events.sort(Comparator.comparingInt(Ev::t));
+      for (Cut c : cuts) if (c.len < 1) throw new IllegalStateException("empty cut in " + form);
+   }
+
+   private void film() {
+      switch (form) {
+         case 2 -> hybrid();
+         case 3 -> devil();
+         case 11 -> brawler();
+         case 12 -> substitute();
+         case 13 -> shikai();
+         case 14 -> bankai();
+         case 15 -> mask();
+         case 16 -> vasto();
+         case 17 -> dangai();
+         case 18 -> mugetsu();
+         case 19 -> badge();
+         case 20 -> stitch();
+         case 21 -> crossed();
+         case 22 -> horn();
+         case 23 -> fate();
+         case 24 -> blackSun();
+         case 31 -> cage();
+         case 32 -> hall();
+         case 33 -> crownfall();
+         case 41 -> illusion();
+         case 42 -> betrayal();
+         case 43 -> coffin();
+         case 44 -> kido();
+         case 45 -> chrysalis();
+         case 46 -> thunder();
+         case 47 -> wings();
+         case 48 -> monster();
+         case 49 -> muken();
+         default -> street();
+      }
+   }
+
+   // ------------------------------------------------------------------ shorthand
+   private static Cam c(double mix, double a0, double a1, double d0, double d1, double h0, double h1, double f0, double f1) {
+      return on(mix).ang(a0, a1).dist(d0, d1).high(h0, h1).lens(f0, f1);
+   }
+   private static Pt v(double f, double u, double s) { return pt(V, f, u, s); }
+   private static Pt v(double f) { return pt(V, f, 0, 0); }
+   private static Pt w(double f) { return pt(W, f, 0, 0); }
+   private static final Ease L = Ease.LINEAR, IN = Ease.IN, OUT = Ease.OUT, IO = Ease.IO, SNAP = Ease.SNAP;
+
+   /** the actor goes on from where he is */
+   private Cut go(int len, Pt to, Ease e, double arc) { Cut c = cut(len); return c.a(c.actor.b(), to, e, arc); }
+   private void title() { ev(0, Kind.TITLE, 1); }
+   private void rumble(int t, double p, int len) { ev(t, Kind.RUMBLE, p, len); }
+   private void flip(int t, int len) { ev(t, Kind.INVERT, 1, len); }
+   /** a hit that is felt */
+   private void slam(int t, double share, double power) {
+      hit(t, share);
+      ev(t, Kind.SHOCK, 1.6 + power, null, 2, null);
+      ev(t, Kind.SPARKS, power);
+      rumble(t, power, 7);
+   }
+   /** the end of somebody: everything the form has, in one place */
+   private void burst(double r, Pt at) {
+      ev(0, Kind.WHITE, 1);
+      ev(0, Kind.FINAL, r, at, 0, null);
+      ev(0, Kind.PILLAR, 1.4 + r * 0.12, at, 34, null);
+      rumble(0, 2.5, 34);
+      ev(4, Kind.SHOCK, 10 + r, pt(at.at(), at.f(), at.u() + 0.8, at.s()), 0, null);
+      cue(0, "cine_boom", 0.55);
+      cue(2, "cine_rumble", 0.7);
+      cue(1, Finale.has(form) ? Finale.get(form).crash() : "crash", 0.85);
+   }
+
+   // ================================================================== DENJI
+   /** 1: no saws, no manners */
+   private void street() {
+      cut(30).a(pt(P), v(-1.5), L, 0).clip("c_1_slouch", 0, 30).pose(Pose.STAND).cam(c(0, 24, -20, 2.3, 2.0, 0.0, 0.25, 0.85, 0.8).look(1.35));
+      title();
+      cut(7).clip("c_1_groin", 0, 6).pose(Pose.STAND).cam(c(0.5, 88, 84, 3.4, 3.0, -0.5, -0.6, 0.95, 0.9).look(0.9));
+      go(17, v(-1.4), L, 0).clip("c_1_groin", 7, 16).v(v(0), v(0.1, 0.35, 0), SNAP, 0).pose(Pose.SLUMP).cam(c(0.6, 80, 66, 2.1, 1.9, -0.55, -0.3, 0.76, 0.7).look(0.85).roll(-5, -8));
+      slam(0, 0.12, 0.8);
+      flip(0, 5);
+      cue(0, "ichi_hit", 0.7);
+      go(8, v(-0.75), L, 0).v(v(0.1, 0.35, 0), v(0), IN, 0).clip("c_1_headbutt", 0, 7).pose(Pose.SLUMP).cam(c(0.5, 100, 92, 2.8, 2.4, 0.2, 0.2, 0.9, 0.85).look(1.4));
+      cut(12).v(v(0), v(1.1), OUT, 0).clip("c_1_headbutt", 8, 20).pose(Pose.HURT).cam(c(0.5, 60, 52, 2.4, 2.8, 0.3, 0.3, 0.8, 0.86).look(1.5).roll(7, 3));
+      slam(1, 0.1, 0.9);
+      cue(1, "impact_heavy", 1.1);
+      go(28, v(1.7), L, 0).v(v(1.1), v(2.9), L, 0).clip("c_1_brawl", 0, 28).pose(Pose.HURT).lines(0.4).cam(c(0.5, 118, 38, 3.1, 2.5, 0.2, 0.4, 0.95, 0.84).look(1.3));
+      for (int i = 0; i < 9; i++) { hit(3 + i * 3, 0.025); ev(3 + i * 3, Kind.SPARKS, 0.5); rumble(3 + i * 3, 0.45, 3); cue(3 + i * 3, "ichi_hit", 0.85 + 0.03 * i); }
+      cut(5).clip("c_haymaker", 0, 5).pose(Pose.SLUMP).cam(c(0.4, 150, 142, 2.6, 2.4, 0.3, 0.3, 0.85, 0.8));
+      cut(15).v(v(2.9), v(10), OUT, 1.5).clip("c_haymaker", 6, 14).pose(Pose.TUMBLE, 1).cam(c(0.6, 70, 96, 5, 7, 0.4, 0.8, 1.05, 1.12));
+      slam(0, 0.14, 1.3);
+      cue(0, "impact_heavy", 0.8);
+      // he does not wait for him to get up: a run-up and both feet
+      go(17, v(6.4), IN, 0).clip("c_1_run", 0, 20).pose(Pose.SLUMP).lines(0.7).cam(c(0.1, 24, 12, 5.2, 3.2, -0.5, -0.3, 1.15, 1.0).look(1.1));
+      cue(0, "dash", 0.9);
+      go(9, v(9.1, 0.5, 0), L, 1.0).clip("c_1_dropkick", 0, 9).pose(Pose.HURT).cam(c(0.5, 94, 88, 4.4, 3.4, -0.4, -0.2, 1.0, 0.9).look(1.0));
+      cue(0, "v5_d_taunt", 1.0);
+      cut(4).clip("c_1_dropkick", 9, 11).pose(Pose.HURT).cam(c(0.6, 88, 86, 2.6, 2.4, -0.2, -0.2, 0.8, 0.76).look(1.0).roll(-6, -8));
+      slam(0, 0.16, 1.6);
+      flip(0, 4);
+      cue(0, "cine_boom", 1.2);
+      go(18, v(9.3), IN, 0).v(v(10), w(0), OUT, 1.6).clip("c_1_dropkick", 11, 20).pose(Pose.TUMBLE, 2).drill().lines(0.6).cam(c(1, 150, 120, 6, 7.5, 0.6, 1.4, 1.1, 1.15));
+      cut(8).v(w(0), w(0.4, -0.3), OUT, 0).clip("c_1_run", 0, 2).pose(Pose.LIE).cam(c(1, 120, 112, 6, 5.4, 0.8, 0.9, 1, 0.95));
+      boom(0, 2.6, w(0));
+      rumble(0, 1, 9);
+      cue(0, "crash", 1.0);
+      go(13, w(-2.2), IN, 0).clip("c_1_run", 0, 14).pose(Pose.LIE).cam(c(0.2, 8, -10, 4.4, 3, -0.3, 0.0, 1.05, 0.95));
+      go(9, w(0.1, 0.55), L, 2.4).clip("c_1_stomp", 0, 9).pose(Pose.LIE).cam(c(0.4, 60, 70, 4.6, 3.6, -0.3, 0.1, 1.0, 0.9).look(0.9));
+      cut(16).clip("c_1_stomp", 10, 24).pose(Pose.LIE).cam(c(0.6, 76, 60, 2.7, 3.6, 0.1, 0.7, 0.84, 0.95).look(0.7));
+      flip(0, 4);
+      ev(0, Kind.END, 1);
+      boom(0, 1.9, w(0.4));
+      rumble(0, 1.6, 14);
+      cue(0, "cine_boom", 1.0);
+      go(44, w(-0.9), OUT, 0.4).clip("c_1_squat", 0, 40).pose(Pose.LIE).cam(c(0, 26, 4, 3.4, 2.1, 0.3, 0.1, 0.95, 0.76).look(0.8));
+   }
+
+   private static Pt w(double f, double u) { return pt(W, f, u, 0); }
+
+   /** 2: pull the cord, throw the chain, and put the head in last */
+   private void hybrid() {
+      cut(15).clip("c_2_cord", 0, 14).pose(Pose.STAND).cam(c(0, 20, 4, 2.0, 1.35, 0.1, 0.1, 0.8, 0.66).look(1.45));
+      title();
+      cue(2, "rip", 1.0);
+      cut(17).clip("c_2_cord", 14, 28).pose(Pose.STAND).cam(c(0, -14, -40, 2.2, 4.6, -0.5, 0.2, 1.0, 1.1).look(1.35).roll(6, 0));
+      art(0, "blood", 2.2, pt(P, 0.2, 1.7, 0), 1);
+      art(0, "smoke", 1.6, null, 40);
+      boom(0, 1.8, pt(P));
+      rumble(0, 1.3, 16);
+      cue(0, "motor", 0.9);
+      cue(0, "v5_d_wake", 1.0);
+      // dragging both blades through the dirt, round and in
+      go(12, v(-3, 0, 3.4), IO, 0).clip("c_2_sawrun", 0, 12).pose(Pose.STAND).lines(0.7).cam(c(0.1, 160, 120, 4, 3.4, -0.4, -0.5, 1.1, 1.05).look(0.8));
+      art(0, "grind", 1.4, null, 22);
+      cue(0, "dash", 0.8);
+      go(10, v(-1.3), IN, 0).clip("c_2_sawrun", 12, 22).pose(Pose.STAND).lines(0.9).cam(c(0.3, 60, 80, 4.4, 3.2, -0.5, 0.1, 1.15, 0.95).look(0.9));
+      String[] s = {"slash1", "slash2", "slash3"};
+      for (int i = 0; i < 3; i++) {
+         cut(i == 2 ? 9 : 6).clip(s[i], swing(s[i]) - 2, swing(s[i]) + (i == 2 ? 5 : 3)).pose(Pose.HURT).cam(c(0.55, 70 + i * 30, 60 + i * 30, 2.9, 2.6, 0.2, 0.3, 0.94, 0.88).roll(i % 2 == 0 ? 8 : -8, 0));
+         slam(2, 0.05, 0.7);
+         art(2, "blood", 1.2, null, 1);
+         ev(2, Kind.SLASH, 1.3, 1);
+         cue(0, "slash" + (i + 1), 1.0);
+      }
+      cut(13).v(v(0), v(8.5), OUT, 1.4).clip("c_1_groin", 7, 14).pose(Pose.TUMBLE, 1).cam(c(0.6, 60, 90, 5, 6.4, 0.3, 0.8, 1.05, 1.1));
+      slam(0, 0.06, 1.1);
+      cue(0, "impact_heavy", 0.9);
+      // the chain out of his arm
+      cut(9).clip("c_2_hook", 0, 9).pose(Pose.SLUMP).cam(c(0.25, 158, 150, 4.6, 3.8, 0.5, 0.5, 1.0, 0.95));
+      art(4, "chain", 0.1, null, 72);
+      cue(4, "hook", 1.0);
+      cut(9).v(v(8.5), v(3.8, 0.7, 0), IN, 0.6).clip("c_2_hook", 9, 18).pose(Pose.HELD).cam(c(0.7, 100, 80, 5, 4.4, 0.2, 0.4, 1.0, 0.95));
+      hit(1, 0.04);
+      cue(1, "v5_d_hook", 0.9);
+      // round and round, through whatever stands there
+      cut(18).vOrbit(v(-1.3, 0.8, 0), 5.1, 1).clip("c_2_whirl", 0, 18).pose(Pose.FLY).drill().lines(0.4).cam(c(0, 30, 60, 8.5, 9.5, 2.6, 4.4, 1.05, 1.12).look(0.8));
+      cue(0, "cyclone", 0.8);
+      rumble(0, 0.7, 34);
+      cut(15).vOrbit(v(-1.3, 1.3, 0), 5.1, 2).clip("c_2_whirl", 18, 30).pose(Pose.FLY).drill().lines(0.8).cam(c(0, 110, 130, 4.6, 5.6, -0.3, 0.2, 1.1, 1.2).look(1.2).roll(-6, 6));
+      now.victim = new Path(now.victim.a(), now.victim.b(), L, 0, 5.1, 2);
+      cue(0, "cyclone", 1.15);
+      for (int i = 0; i < 4; i++) hit(i * 4, 0.015);
+      cut(10).v(v(3.8, 1.3, 0), v(-7.4), IN, 5.5).clip("c_2_overhead", 0, 9).pose(Pose.FALL, 0.5).lines(0.7).cam(c(0.2, 84, 92, 9, 8.4, 1.2, 1.4, 1.15, 1.1));
+      cut(12).v(v(-7.4), v(-7.4, -0.7, 0), SNAP, 0).clip("c_2_overhead", 9, 14).pose(Pose.LIE).cam(c(0.8, 88, 70, 7, 6, 0.8, 1.6, 1.05, 1.0));
+      slam(0, 0.14, 1.8);
+      boom(0, 3.6, v(-7.4));
+      cue(0, "crash", 0.9);
+      // reeled in on his own chain, head first
+      art(8, "chain", 0.1, null, 19);
+      cue(8, "hook", 1.2);
+      go(13, v(-5.4, 2.2, 0), IN, 2.4).clip("c_2_headsaw", 0, 14).pose(Pose.LIE).lines(1).cam(c(0, 176, 150, 5.6, 3.6, -0.5, 0.1, 1.2, 1.0).look(1.0));
+      cue(0, "dive", 0.9);
+      go(5, v(-6.6, 0.1, 0), L, 0).clip("c_2_headsaw", 14, 20).pose(Pose.LIE).cam(c(0.7, 92, 88, 3.2, 2.8, 0, 0, 0.9, 0.82).look(0.7));
+      flip(3, 4);
+      cut(34).clip("c_2_tear", 0, 34).pose(Pose.LIE).drill().cam(c(0.5, 84, 214, 3.1, 2.5, 0.0, 0.8, 0.88, 0.8).look(0.8));
+      art(0, "fountain", 0.55, null, 32);
+      art(0, "smoke", 1.4, null, 34);
+      rumble(0, 1.1, 34);
+      cue(0, "rip", 0.9);
+      cue(14, "motor", 1.25);
+      for (int i = 0; i < 8; i++) { hit(2 + i * 4, 0.025); ev(2 + i * 4, Kind.SPARKS, 1.8); }
+      cut(6).clip("c_2_apart", 0, 6).pose(Pose.LIE).cam(c(0, 200, 196, 1.9, 1.7, 0.1, 0.1, 0.76, 0.7).look(1.3));
+      cut(12).clip("c_2_apart", 7, 14).pose(Pose.LIE).cam(c(0.3, 170, 150, 3.4, 5.2, -0.4, 0.4, 1.0, 1.1).look(0.9));
+      flip(0, 5);
+      ev(0, Kind.END, 1);
+      art(0, "blood", 5, null, 1);
+      art(2, "blood", 4, null, 1);
+      boom(0, 3.0, v(-7.4));
+      rumble(0, 1.8, 16);
+      cue(0, "cine_boom", 0.95);
+      cue(0, "v5_d_finish", 1.0);
+      cut(44).clip("c_2_grin", 0, 44).pose(Pose.LIE).cam(c(0, 200, 176, 4.6, 2.2, -0.3, 0.2, 1.0, 0.74).look(1.4));
+      for (int i = 0; i < 5; i++) art(i * 4, "blood", 0.9, v(-6.6 + 0.4 * i, 5, 1.2 - 0.6 * i), 1);
+      art(0, "smoke", 1, null, 40);
+   }
+
+   /** 3: the hero of hell hangs him between chains and hunts him along them */
+   private void devil() {
+      cut(16).clip("c_3_loom", 0, 16).pose(Pose.STAND).cam(c(0, 160, 176, 3.4, 2.7, -0.9, -0.7, 0.95, 0.85).look(1.7));
+      title();
+      cue(0, "motor", 0.6);
+      cut(24).clip("c_roar", 2, 26).pose(Pose.STAND).cam(c(0, 28, -26, 3.2, 6.6, -0.7, 0.5, 1.0, 1.15).look(1.6));
+      ev(0, Kind.WHITE, 0.5);
+      boom(0, 3.4, pt(P));
+      art(0, "smoke", 3, null, 30);
+      rumble(0, 1.8, 24);
+      cue(0, "v5_awaken", 0.8);
+      // chains out of the ground, from every side
+      cut(15).v(v(0), v(0, 5.2, 0), OUT, 0).clip("c_3_loom", 26, 38).pose(Pose.HELD).cam(c(1, 40, 66, 9, 10, -2.4, -2.8, 1.15, 1.2));
+      double[][] web = {{8, 0.2, 5}, {-6, 0.2, 7}, {-8, 0.2, -4}, {6, 0.2, -7}, {1, 0.2, 9}, {-1, 0.2, -9}};
+      for (int i = 0; i < 6; i++) { art(i, "anchor", 0.13, v(web[i][0], web[i][1], web[i][2]), 150 - i); ev(i, Kind.SHOCK, 1.8, v(web[i][0], web[i][1], web[i][2]), 0, null); cue(i, "hook", 0.7 + 0.08 * i); }
+      hit(6, 0.06);
+      // on all fours round his prey
+      go(13, v(-6, 0, 7), IO, 0).clip("c_3_gallop", 0, 13).lines(0.6).pose(Pose.HELD).cam(c(0, 200, 150, 4.6, 5.2, -0.7, -0.5, 1.15, 1.2).look(1.0));
+      art(0, "grind", 1.6, null, 13);
+      cue(0, "dash", 0.6);
+      // and up the chains, straight through him, five times
+      double[][] n = {{-6, 0, 7}, {6, 7.2, -7}, {-8, 3.4, -4}, {8, 6.6, 5}, {-1, 2.4, -9}, {-2.2, 10.4, 0.6}};
+      for (int i = 0; i < 5; i++) {
+         go(i == 4 ? 11 : 9, v(n[i + 1][0], n[i + 1][1], n[i + 1][2]), IO, 0).clip("c_3_sling", 0, 12).pose(i % 2 == 0 ? Pose.HURT : Pose.HELD).lines(0.9).cam(c(0.7, 40 + i * 62, 70 + i * 62, 6.4, 5.6, i % 2 == 0 ? -1.6 : 1.4, 0, 1.15, 1.02).roll(i % 2 == 0 ? 9 : -9, 0));
+         art(0, "tow", 0.12, v(n[i + 1][0], n[i + 1][1] + 0.4, n[i + 1][2]), 8);
+         slam(4, 0.05, 1.1);
+         art(4, "blood", 1.9, null, 1);
+         ev(4, Kind.SLASH, 1.9, 2);
+         cue(0, "hook", 1.1);
+         cue(3, "slash" + (i % 4 + 1), 0.7);
+      }
+      cut(13).clip("c_3_perch", 0, 13).pose(Pose.HELD).cam(c(0, 190, 176, 3.6, 2.6, 0.7, 0.5, 0.95, 0.8).look(1.5));
+      cue(0, "motor", 0.7);
+      // all chains at once, downwards
+      go(9, v(-1.9, 0, 0), IN, 0).clip("c_3_heave", 2, 10).v(v(0, 5.2, 0), v(0), IN, 0).pose(Pose.FALL, 0.5).lines(1).cam(c(1, 60, 54, 7, 6.4, 1, 0.8, 1.15, 1.2).await());
+      cut(10).v(v(0), v(0, -1, 0), SNAP, 0).clip("c_3_heave", 10, 20).pose(Pose.LIE).cam(c(0.6, 70, 88, 7, 6, 1.2, 1.6, 1.1, 1.0));
+      slam(0, 0.1, 2);
+      boom(0, 5.2, v(0));
+      cue(0, "crash", 0.7);
+      go(36, v(-1.4, -0.8, 0), L, 0).clip("c_3_frenzy", 0, 36).pose(Pose.LIE).drill().cam(c(0.5, 100, 236, 4.0, 3.0, 0.4, 1.0, 1.0, 0.86).look(0.9));
+      art(0, "fountain", 0.8, null, 34);
+      rumble(0, 1.5, 36);
+      cue(0, "rip", 0.65);
+      cue(12, "motor", 1.0);
+      cue(20, "rip", 0.8);
+      for (int i = 0; i < 9; i++) { hit(2 + i * 4, 0.02); ev(2 + i * 4, Kind.SPARKS, 2.2); if (i % 3 == 1) boom(2 + i * 4, 2.2 + 0.2 * i, v(0, -1, 0)); }
+      cut(7).clip("c_3_heave", 0, 6).pose(Pose.LIE).cam(c(0, 178, 180, 2.8, 2.5, 0.0, 0.0, 0.84, 0.76).look(1.7));
+      cut(16).clip("c_3_heave", 9, 20).pose(Pose.LIE).cam(c(0.5, 130, 96, 8, 12, 1, 3.4, 1.15, 1.2));
+      flip(0, 5);
+      ev(0, Kind.WHITE, 0.6);
+      ev(0, Kind.END, 1);
+      art(0, "blood", 7, null, 1);
+      art(3, "blood", 6, null, 1);
+      boom(0, 6.6, v(0));
+      ev(0, Kind.SHOCK, 12, v(0, 0.6, 0), 0, null);
+      rumble(0, 2.4, 24);
+      cue(0, "cine_boom", 0.6);
+      go(46, v(-3.6), L, 0).clip("c_3_loom", 0, 46).pose(Pose.LIE).cam(c(0, 30, -8, 7, 3.2, -0.5, -0.6, 1.05, 0.86).look(1.8));
+      art(0, "smoke", 3, null, 44);
+      cue(26, "v5_d_wake", 0.6);
+   }
+
+   // ================================================================== ICHIGO
+   /** 11: a schoolboy with a bad temper and very long legs */
+   private void brawler() {
+      go(24, v(-2.4), L, 0).clip("c_11_guard", 0, 24).pose(Pose.STAND).cam(c(0.4, 96, 74, 4.4, 3.6, -0.3, 0.1, 0.95, 0.85).look(1.2));
+      title();
+      cue(2, "v5_i_taunt", 1.0);
+      cut(9).v(v(0), v(-1.2), IN, 0).pose(Pose.STAND).clip("c_11_guard", 24, 26).cam(c(0.4, 160, 150, 3.2, 2.8, 0.3, 0.3, 0.95, 0.9));
+      go(8, v(-2.0, 0, 0.9), OUT, 0).v(v(-1.2), v(-0.9), OUT, 0).clip("c_11_slip", 0, 8).pose(Pose.STAND).cam(c(0.5, 32, 24, 2.8, 2.6, 0.2, 0.1, 0.88, 0.84).look(1.3));
+      cue(0, "dodge", 1.0);
+      cut(11).v(v(-0.9), v(-0.6, 0.7, 0), OUT, 0).clip("c_11_sweep", 2, 13).pose(Pose.TUMBLE, 0.24).cam(c(0.5, 76, 100, 3.6, 3.3, -0.7, -0.6, 1.0, 0.95).look(0.6));
+      slam(3, 0.08, 0.8);
+      cue(3, "ichi_hit", 0.8);
+      // the falling man meets a heel
+      go(7, v(-2.0), OUT, 0).v(v(-0.6, 0.7, 0), v(-0.5, 0.9, 0), L, 0).clip("c_11_spin", 0, 7).pose(Pose.RISE).cam(c(0.5, 110, 104, 3.4, 3, -0.1, 0, 0.95, 0.88).look(1.1));
+      cut(13).v(v(-0.5, 0.9, 0), v(4), OUT, 0.6).clip("c_11_spin", 8, 16).pose(Pose.TUMBLE, 0.8).cam(c(0.4, 72, 90, 4.2, 5.4, 0, 0.4, 0.98, 1.05).roll(-8, 0));
+      slam(0, 0.12, 1.3);
+      flip(0, 3);
+      cue(0, "impact_heavy", 1.0);
+      go(9, v(2.7), IN, 0).clip("c_1_run", 0, 9).pose(Pose.SLUMP).lines(0.5).cam(c(0.2, 150, 170, 4, 3.4, 0, 0.2, 1.05, 1.0));
+      cut(8).clip("c_11_knee", 1, 7).pose(Pose.SLUMP).cam(c(0.5, 80, 86, 2.6, 2.4, -0.2, 0, 0.88, 0.82).look(1.2));
+      cut(9).v(v(4), v(4.2, 1.5, 0), OUT, 0).clip("c_11_knee", 7, 14).pose(Pose.RISE).cam(c(0.5, 92, 84, 2.5, 2.9, -0.4, -0.3, 0.84, 0.9).look(1.4));
+      slam(0, 0.1, 1.1);
+      cue(0, "ichi_hit", 0.65);
+      for (int i = 0; i < 2; i++) {
+         cut(6).clip("c_11_spin", 2, 8).v(now.victim.b(), v(4.3, 1.2, 0), L, 0).pose(Pose.HURT).cam(c(0.5, 120 - i * 60, 112 - i * 60, 3.2, 2.9, 0.1, 0.2, 0.95, 0.9));
+         cut(4).clip("c_11_spin", 8, 11).pose(Pose.HURT).cam(c(0.5, 110 - i * 60, 106 - i * 60, 2.8, 2.7, 0.1, 0.1, 0.86, 0.84).roll(i == 0 ? 7 : -7, 0));
+         slam(0, 0.07, 1);
+         cue(0, "ichi_hit", 0.9 + 0.1 * i);
+      }
+      cut(16).v(v(4.3, 1.2, 0), v(12), OUT, 1.2).clip("c_11_spin", 11, 16).pose(Pose.TUMBLE, 1.4).cam(c(0.8, 60, 80, 6, 7, 0.4, 0.8, 1.1, 1.15));
+      cue(0, "cine_sonic", 1.2);
+      // run up, and the axe comes down
+      go(15, v(6.6), IN, 0).clip("c_1_run", 0, 15).pose(Pose.SLUMP).lines(0.7).cam(c(0, 14, 4, 4.8, 3.2, -0.4, -0.2, 1.1, 0.95).look(1.1));
+      cue(0, "dash", 1.1);
+      go(20, v(10.6, 3.2, 0), OUT, 0.6).clip("c_11_axe", 0, 22).pose(Pose.SLUMP).cam(c(0.2, 60, 34, 5, 3.6, -1.6, -1.2, 1.05, 0.86).look(1.0));
+      cue(4, "cine_riser", 1.3);
+      go(4, v(11.1, 0.2, 0), IN, 0).clip("c_11_axe", 23, 27).pose(Pose.HURT).lines(1).cam(c(0.6, 90, 90, 4.6, 4.2, 0.1, 0.1, 1, 0.94));
+      cut(18).v(v(12), v(11.9, -0.6, 0), SNAP, 0).clip("c_11_axe", 27, 30).pose(Pose.LIE).cam(c(0.6, 90, 72, 3.2, 5.2, 0.1, 1.2, 0.84, 1.0).look(0.8));
+      flip(0, 6);
+      ev(0, Kind.WHITE, 0.4);
+      ev(0, Kind.END, 1);
+      boom(0, 4, v(12));
+      rumble(0, 1.9, 16);
+      cue(0, "cine_boom", 0.9);
+      cue(0, "impact_heavy", 0.7);
+      go(42, v(7.6, 0, 0.6), L, 0).away().clip("c_11_leave", 0, 40).pose(Pose.LIE).cam(c(0, 176, 160, 2.8, 4.0, 0.0, 0.2, 0.84, 0.95).look(1.35));
+      cue(8, "v5_i_reply", 1.0);
+   }
+
+   /** 12: block, split, and send the soul home */
+   private void substitute() {
+      cut(20).clip("c_12_block", 0, 12).pose(Pose.STAND).cam(c(0, 30, 10, 3.0, 2.2, 0.0, 0.1, 0.9, 0.78).look(1.3));
+      title();
+      ev(0, Kind.AURA, 0.6, 40);
+      cue(0, "ichi_guard", 0.9);
+      cut(9).a(pt(P)).v(v(0), pt(P, 1.5, 0, 0), IN, 0).clip("c_12_block", 12, 14).pose(Pose.STAND).cam(c(0.5, 84, 90, 4.6, 3.4, 0.1, 0.2, 1.0, 0.95));
+      cut(17).clip("c_12_block", 14, 26).pose(Pose.STAND).cam(c(0.5, 62, 40, 2.5, 2.1, 0.1, 0.2, 0.82, 0.74).look(1.35));
+      ev(0, Kind.SHOCK, 3.2, null, 2, null);
+      ev(0, Kind.SPARKS, 2);
+      ev(5, Kind.SPARKS, 1);
+      ev(10, Kind.SPARKS, 1);
+      rumble(0, 1, 16);
+      cue(0, "v5_clash", 0.9);
+      cut(6).clip("c_12_shove", 0, 6).cam(c(0.4, 110, 104, 3, 2.8, 0.2, 0.2, 0.92, 0.88));
+      cut(13).v(pt(P, 1.5, 0, 0), v(5.5), OUT, 0.3).clip("c_12_shove", 6, 14).pose(Pose.HURT).cam(c(0.6, 74, 96, 5, 6.4, 0.3, 0.7, 1.05, 1.1));
+      slam(0, 0.12, 1.2);
+      cue(0, "ichi_smash", 1.0);
+      go(15, v(1.6), IN, 0).clip("c_12_run", 0, 15).pose(Pose.SLUMP).lines(0.6).cam(c(0, 22, 12, 4.6, 3.2, -0.5, -0.2, 1.1, 0.98).look(1.1));
+      cue(0, "ichi_dash", 0.9);
+      go(15, v(4.0, 3.6, 0), OUT, 0.5).clip("c_12_split", 0, 12).pose(Pose.SLUMP).cam(c(0.1, 40, 16, 4.6, 3.2, -1.4, -0.8, 1.05, 0.88).look(1.4));
+      cue(2, "cine_riser", 1.3);
+      go(5, v(7.2), L, 0).clip("c_12_split", 13, 18).pose(Pose.HURT).lines(1).cam(c(0.6, 88, 90, 5, 4.6, 0.3, 0.3, 1.0, 0.98));
+      art(3, "cutup", 4.5, v(5.5, 1.2, 0), 16);
+      cue(2, "ichi_slash5", 0.8);
+      cut(20).clip("c_12_split", 18, 24).away().pose(Pose.HURT).cam(c(0.2, 14, -8, 3.0, 3.6, -0.3, 0, 0.84, 0.92).look(0.9));
+      flip(10, 4);
+      slam(10, 0.35, 1.3);
+      ev(10, Kind.SLASH, 2.6, 3);
+      art(10, "blood", 1.6, null, 1);
+      cue(10, "aizen_cut", 0.8);
+      // the work he is actually there for: the hilt, the seal, and a way out
+      cut(13).clip("c_12_konso", 0, 12).a(v(7.2), v(6.55), IO, 0).pose(Pose.KNEEL).cam(c(0.5, 60, 84, 3.6, 2.8, 0.3, 0.2, 0.95, 0.86).look(1.1));
+      cut(30).clip("c_12_konso", 13, 30).pose(Pose.KNEEL).cam(c(0.7, 100, 130, 2.2, 2.7, 0.2, 0.3, 0.76, 0.84).look(1.2));
+      art(0, "konso", 0.75, null, 44);
+      ev(0, Kind.WHITE, 0.25);
+      ev(0, Kind.AURA, 0.8, 30);
+      cue(0, "aizen_seal", 1.3);
+      cue(6, "cine_riser", 1.5);
+      cut(46).v(v(5.5), v(5.5, 3.4, 0), IO, 0).clip("c_12_konso", 28, 30).pose(Pose.HELD).cam(c(0.6, 150, 196, 5, 7.4, -0.6, 0.2, 1.0, 1.1).look(1.6));
+      ev(0, Kind.PILLAR, 1.5, v(5.5), 60, null);
+      art(0, "butterflies", 2.6, v(5.5), 58);
+      ev(30, Kind.END, 1);
+      ev(30, Kind.WHITE, 0.6);
+      ev(30, Kind.SHOCK, 7, v(5.5, 3.4, 0), 0, null);
+      art(30, "shatter", 2.4, v(5.5, 4, 0), 34);
+      cue(0, "release_12", 1.0);
+      cue(30, "v5_break", 1.4);
+      cut(38).clip("c_12_shoulder", 0, 34).pose(Pose.HELD).turn(150).cam(c(0, 10, 30, 2.8, 3.8, -0.4, 0.0, 0.84, 0.95).look(1.4));
+   }
+
+   /** 13: Zangetsu whirled on its own bandage, then the wave */
+   private void shikai() {
+      cut(20).clip("c_13_unwrap", 0, 20).pose(Pose.STAND).cam(c(0, 34, 8, 3.4, 2.5, -0.2, 0.1, 0.95, 0.82).look(1.4));
+      title();
+      ev(0, Kind.AURA, 1, 60);
+      cue(0, "release_13", 1.0);
+      cut(24).clip("c_13_whirl", 0, 24).bare().pose(Pose.STAND).cam(c(0, 40, 110, 5.4, 6.4, 1.8, 0.2, 1.05, 1.1).look(1.7));
+      art(0, "spinblade", 1, null, 25);
+      cue(0, "cyclone", 0.7);
+      cue(12, "cyclone", 0.95);
+      rumble(6, 0.6, 18);
+      cut(6).clip("c_13_fling", 0, 6).bare().pose(Pose.STAND).cam(c(0.1, 160, 156, 3.4, 3.0, 0.4, 0.4, 0.9, 0.86));
+      cut(5).clip("c_13_fling", 7, 9).bare().pose(Pose.STAND).lines(0.8).cam(c(0.6, 74, 84, 5.4, 5, 0.3, 0.3, 1.1, 1.05));
+      art(0, "throwblade", 1.15, null, 46);
+      cue(0, "v5_i_dash", 0.8);
+      cut(15).v(v(0), v(10), OUT, 0.3).clip("c_13_fling", 9, 14).bare().pose(Pose.HURT).drill().cam(c(0.9, 60, 92, 5, 5.6, 0.3, 0.6, 1.1, 1.0));
+      slam(0, 0.16, 1.7);
+      flip(0, 3);
+      boom(13, 3, v(10));
+      cue(0, "impact_heavy", 0.8);
+      cue(13, "crash", 1.1);
+      cut(8).clip("c_13_yank", 0, 4).bare().pose(Pose.SLUMP).cam(c(0.1, 168, 172, 3, 2.7, 0.3, 0.3, 0.9, 0.84));
+      go(12, v(-3), L, 0).v(v(10), v(-1.6, 0.6, 0), IN, 1.6).clip("c_13_yank", 5, 12).bare().pose(Pose.FLY).lines(0.8).cam(c(0.6, 100, 70, 6.6, 4.4, 0.4, 0.2, 1.15, 0.95));
+      cue(0, "hook", 0.7);
+      cut(4).clip("c_haymaker", 4, 7).pose(Pose.HURT).cam(c(0.5, 84, 82, 2.5, 2.3, 0.1, 0.1, 0.8, 0.76).roll(-8, -9));
+      slam(1, 0.14, 1.6);
+      flip(1, 3);
+      cue(1, "cine_boom", 1.2);
+      cut(15).v(v(-1.6, 0.6, 0), v(12), OUT, 0.8).clip("c_haymaker", 8, 14).pose(Pose.TUMBLE, 1.5).drill().lines(0.7).cam(c(0.8, 64, 90, 6, 7, 0.5, 1.2, 1.15, 1.1));
+      boom(13, 3, v(12));
+      cue(0, "cine_sonic", 1.0);
+      // the edge ploughs the field while he runs
+      go(20, v(1.5), IO, 0).clip("c_13_drag", 0, 20).pose(Pose.SLUMP).lines(0.7).cam(c(0, 150, 96, 3.8, 3.4, -0.6, -0.5, 1.12, 1.05).look(0.8));
+      art(0, "grind", 1.8, null, 20);
+      cue(0, "ichi_dash", 0.8);
+      cut(26).clip("c_13_moon", 0, 21).pose(Pose.SLUMP).cam(c(0, 30, -10, 3.8, 2.5, -0.4, 0.2, 1.0, 0.78).look(1.2));
+      ev(0, Kind.AURA, 2, 34);
+      ev(4, Kind.PILLAR, 0.9, v(1.5), 24, null);
+      rumble(0, 0.8, 26);
+      cue(0, "cine_riser", 0.85);
+      cue(20, "v5_i_moon", 1.0);
+      cut(12).clip("c_13_moon", 22, 28).pose(Pose.HURT).lines(0.6).cam(c(0.5, 66, 96, 9.5, 11, 1.2, 2.8, 1.15, 1.2));
+      ev(0, Kind.WAVE, 9, v(12), 11, null);
+      ev(0, Kind.WHITE, 0.5);
+      rumble(0, 1.6, 12);
+      cue(0, "ichi_ultimate", 0.9);
+      cut(6).clip("c_13_moon", 28, 30).pose(Pose.HURT).cam(c(1, 150, 146, 3.2, 2.9, 0.2, 0.2, 0.84, 0.8));
+      flip(0, 6);
+      hit(0, 0.1);
+      cut(34).clip("c_13_moon", 30, 34).v(v(12), v(12, -1.4, 0), OUT, 0).pose(Pose.LIE).cam(c(0.7, 118, 92, 18, 24, 5, 9, 1.15, 1.1));
+      burst(8, v(12));
+      art(2, "cutway", 20, v(12, 0.6, 0), 34);
+      cut(38).clip("c_12_shoulder", 6, 34).pose(Pose.LIE).cam(c(0, 186, 168, 3.2, 4.4, 0.0, 0.5, 0.9, 1.0).look(1.4));
+   }
+
+   /** 14: there are twelve of him, and none stands still */
+   private void bankai() {
+      cut(24).clip("c_14_ready", 0, 26).pose(Pose.STAND).cam(c(0, 40, 6, 4.2, 2.1, 0.1, 0.2, 1.0, 0.72).look(1.4));
+      title();
+      boom(2, 1.6, pt(P));
+      ev(2, Kind.PILLAR, 0.9, pt(P), 24, null);
+      ev(0, Kind.AURA, 1.3, 30);
+      ev(0, Kind.DOME, 1, 150);
+      cue(0, "release_14", 1.0);
+      cut(5).clip("c_14_blur", 0, 5).a(pt(P), v(-4.5), SNAP, 0).turn(-80).lines(1).pose(Pose.STAND).cam(c(0.7, 160, 150, 4.6, 4.4, 0.3, 0.3, 1.05, 1.0));
+      ev(0, Kind.VANISH, 1);
+      cue(0, "cine_vanish", 1.1);
+      double[] turns = {1.25, 1.5, 1.75, 2};
+      for (int i = 0; i < 4; i++) {
+         cut(12).aOrbit(v(0), 4.5 - i * 0.5, turns[i], L).turn(-80).clip("c_14_blur", 0, 24).v(v(0, i * 0.25, 0)).pose(i % 2 == 0 ? Pose.HURT : Pose.SLUMP).lines(0.5)
+            .cam(i == 1 ? c(1, 0, 40, 7.5, 7, 5.6, 6.4, 1.05, 1.0).look(0.6) : c(1, 70 + i * 80, 100 + i * 80, 6.2 - i * 0.7, 5.6 - i * 0.8, -0.2, 0.3, 1.1, 1.0).roll(i % 2 == 0 ? 6 : -6, 0));
+         art(0, "images", 7 + i, v(0), 12);
+         for (int j = 0; j < 4; j++) { hit(1 + j * 3, 0.018); ev(1 + j * 3, Kind.SLASH, 1.6 + 0.25 * i, 2); cue(1 + j * 3, j % 2 == 0 ? "aizen_flash" : "ichi_slash1", 1.1 + 0.05 * i); }
+         rumble(0, 0.6 + 0.15 * i, 12);
+      }
+      cut(22).a(v(-1.75)).v(v(0)).clip("c_14_point", 0, 22).pose(Pose.HURT).cam(c(0.5, 88, 66, 2.8, 1.9, 0.3, 0.35, 0.86, 0.7).look(1.4));
+      cue(0, "ichi_guard", 1.2);
+      art(3, "orb", 0.5, null, 22);
+      cue(4, "cine_riser", 1.2);
+      cue(8, "v5_i_bankai", 1.0);
+      cut(5).clip("c_14_fire", 0, 5).pose(Pose.HURT).cam(c(0, 14, 10, 2.0, 1.8, 0.1, 0.1, 0.76, 0.7).look(1.5));
+      cut(17).clip("c_14_fire", 6, 16).v(v(0), w(0), L, 0).pose(Pose.FLY).drill().lines(1).cam(c(0.9, 60, 116, 7, 9, 0.8, 2.2, 1.2, 1.3));
+      ev(0, Kind.WAVE, 7, w(0.5), 17, null);
+      ev(0, Kind.WHITE, 0.4);
+      slam(0, 0.16, 2);
+      rumble(1, 1.7, 16);
+      cue(0, "ichi_ultimate", 1.1);
+      cue(0, "cine_sonic", 0.7);
+      cut(6).clip("c_14_fire", 15, 16).pose(Pose.HURT).cam(c(1, 20, 18, 2.8, 2.5, 0.2, 0.2, 0.8, 0.76));
+      flip(0, 6);
+      cut(32).v(w(0), w(0, -1.5), OUT, 0).pose(Pose.LIE).cam(c(1, 160, 130, 17, 22, 4, 7.5, 1.15, 1.1));
+      burst(7.5, w(0));
+      cut(36).clip("c_14_ready", 16, 30).pose(Pose.LIE).cam(c(0, 180, 150, 2.6, 3.8, -0.2, 0.3, 0.84, 0.95).look(1.45));
+   }
+
+   /** 15: eleven seconds, all of them bad */
+   private void mask() {
+      cut(17).clip("c_15_mask", 0, 16).pose(Pose.STAND).cam(c(0, 12, 0, 2.2, 1.2, 0.0, 0.1, 0.8, 0.62).look(1.6));
+      title();
+      art(0, "mask", 1, null, 24);
+      ev(0, Kind.DOME, 1.1, 60);
+      cue(0, "ichi_hollow", 1.0);
+      cut(17).clip("c_15_mask", 16, 26).pose(Pose.STAND).cam(c(0, -20, -44, 2.6, 5.2, -0.6, 0.2, 1.05, 1.15).look(1.4).roll(7, 0));
+      boom(0, 2.6, pt(P));
+      ev(0, Kind.AURA, 2, 46);
+      ev(0, Kind.BOLT, 1, pt(P, 0, 1, 0), 8, null);
+      rumble(0, 1.6, 16);
+      cue(0, "v5_i_hollow", 0.9);
+      cut(4).a(pt(P), v(-0.95), SNAP, 0).clip("c_15_grip", 0, 4).lines(1).pose(Pose.STAND).cam(c(0.5, 90, 90, 4.6, 3.8, 0.2, 0.2, 1.1, 1.0));
+      ev(0, Kind.VANISH, 1);
+      cue(0, "cine_vanish", 0.7);
+      cut(8).clip("c_15_grip", 4, 10).v(v(0), v(0, 0.4, 0), OUT, 0).pose(Pose.HELD).cam(c(0.8, 60, 54, 1.9, 1.7, 0.4, 0.4, 0.74, 0.7).look(1.6));
+      slam(0, 0.06, 1.2);
+      cue(0, "hook", 0.6);
+      // by the face, through the whole countryside
+      Pt[] road = {v(-0.95), v(6, 0, 3.5), v(12, 0, -2.5), w(-1)};
+      for (int i = 0; i < 3; i++) {
+         Pt a = road[i], b = road[i + 1];
+         cut(12).a(a, b, L, 0).v(pt(a.at(), a.f() + 0.95, 0.4, a.s()), pt(b.at(), b.f() + 0.95, 0.4, b.s()), L, 0).clip("c_15_faceplant", 0, 24).pose(Pose.HELD).drill().lines(0.9)
+            .cam(c(0.6, i == 0 ? 130 : i == 1 ? -40 : 60, i == 0 ? 90 : i == 1 ? -80 : 30, 4.2, 4.6, i == 1 ? -0.4 : 0.4, 0.5, 1.2, 1.25));
+         hit(4, 0.03);
+         hit(9, 0.03);
+         rumble(0, 1.2, 12);
+         cue(0, "cine_rumble", 0.9 + 0.1 * i);
+         ev(6, Kind.SPARKS, 1.6);
+      }
+      cut(12).v(w(-0.05, 0.4), w(0, -0.8), SNAP, 0).clip("c_1_stomp", 9, 14).pose(Pose.LIE).cam(c(0.7, 80, 100, 5, 4.4, 0.8, 1.2, 1.05, 0.95));
+      slam(0, 0.1, 1.8);
+      boom(0, 3.8, w(0));
+      cue(0, "crash", 0.8);
+      cut(4).clip("c_15_skewer", 0, 3).pose(Pose.LIE).cam(c(0, 200, 198, 2.4, 2.2, -0.2, -0.2, 0.84, 0.8).look(1.6));
+      cut(30).clip("c_15_skewer", 4, 28).pose(Pose.LIE).cam(c(0.4, 150, 52, 3.2, 2.2, 0.3, 0.1, 0.94, 0.78).look(1.0));
+      slam(0, 0.1, 1.2);
+      art(0, "blood", 2.2, null, 1);
+      art(2, "orbin", 1.7, null, 29);
+      rumble(2, 1.2, 28);
+      cue(0, "aizen_pierce", 0.7);
+      cue(6, "v5_i_wave", 0.8);
+      cue(2, "cine_riser", 0.8);
+      for (int i = 0; i < 5; i++) hit(5 + i * 5, 0.02);
+      cut(6).clip("c_15_skewer", 28, 30).pose(Pose.LIE).cam(c(0, 184, 182, 1.6, 1.4, 0.2, 0.2, 0.66, 0.6).look(1.35));
+      flip(0, 6);
+      cut(32).clip("c_15_skewer", 30, 30).pose(Pose.LIE).cam(c(1, 48, 84, 16, 21, 3, 7, 1.18, 1.1));
+      burst(8, w(0));
+      cut(38).a(w(-1), w(-3.4), OUT, 0).clip("c_15_pant", 0, 30).pose(Pose.LIE).cam(c(0, 30, 10, 3.0, 1.8, 0.0, 0.0, 0.88, 0.7).look(1.25));
+   }
+
+   /** 16: the thing that came out of the hole */
+   private void vasto() {
+      cut(18).clip("c_16_rise", 0, 16).pose(Pose.STAND).cam(c(0, 172, 160, 4.4, 3.4, -0.8, -0.6, 1.0, 0.9).look(1.3));
+      title();
+      ev(0, Kind.DOME, 1.2, 40);
+      ev(0, Kind.AURA, 1.6, 40);
+      cue(0, "cine_riser", 0.6);
+      cut(20).clip("c_16_rise", 17, 32).pose(Pose.STAND).cam(c(0, 20, -12, 2.6, 5.4, -0.7, 0.2, 0.95, 1.15).look(1.6));
+      boom(1, 3.6, pt(P));
+      ev(1, Kind.WHITE, 0.4);
+      rumble(1, 2, 20);
+      cue(1, "release_16", 1.0);
+      // no sound when he moves; that is what is wrong with it
+      cut(20).a(pt(P)).hide().clip("c_16_loom", 0, 4).pose(Pose.STAND).cam(c(1, 172, 140, 3.4, 2.6, 0.3, 0.3, 0.95, 0.8).look(1.4));
+      cut(22).a(v(1.3)).clip("c_16_loom", 0, 20).pose(Pose.STAND).cam(c(1, 196, 184, 3.2, 2.2, 0.0, 0.2, 0.9, 0.72).look(1.5));
+      cue(10, "aizen_pressure", 0.6);
+      cut(5).clip("c_16_claw", 2, 6).pose(Pose.HURT).cam(c(0.5, 270, 268, 3, 2.7, 0.1, 0.1, 0.9, 0.86));
+      cut(14).v(v(0), v(-9), OUT, 1.2).clip("c_16_claw", 7, 14).pose(Pose.TUMBLE, 1.5).drill().cam(c(0.6, 250, 284, 6, 7.6, 0.4, 1, 1.1, 1.15));
+      slam(0, 0.16, 1.8);
+      art(0, "blood", 3, null, 1);
+      ev(0, Kind.SLASH, 2.6, 4);
+      flip(0, 3);
+      cue(0, "impact_heavy", 0.6);
+      cut(8).clip("c_16_hurl", 0, 8).pose(Pose.RISE).cam(c(0, 190, 184, 3.2, 2.6, 0.1, 0.1, 0.9, 0.82).look(1.4));
+      cut(5).clip("c_16_hurl", 9, 12).bare().pose(Pose.HURT).lines(1).cam(c(0.5, 262, 270, 7, 6.6, 0.6, 0.6, 1.15, 1.1));
+      art(0, "throwblade", 1.1, null, 84);
+      cue(0, "cine_sonic", 1.3);
+      cut(14).v(v(-9), v(-13.5), SNAP, 0).clip("c_16_hurl", 12, 16).bare().pose(Pose.LIE).drill().cam(c(1, 300, 280, 5, 4.6, 0.7, 1.4, 1.05, 0.95));
+      slam(0, 0.12, 1.6);
+      boom(2, 3, v(-13.5));
+      cue(0, "aizen_pierce", 0.6);
+      cue(2, "crash", 0.9);
+      go(30, v(-11.6), L, 0).clip("c_16_prowl", 0, 32).bare().pose(Pose.LIE).cam(c(0, 178, 196, 6.4, 3.0, -0.9, -0.6, 1.0, 0.86).look(1.2));
+      for (int i = 0; i < 4; i++) { rumble(3 + i * 7, 0.35, 4); cue(3 + i * 7, "aizen_step", 0.55); }
+      go(9, v(-12.7), L, 0).clip("c_16_foot", 0, 9).bare().pose(Pose.LIE).cam(c(0.5, 262, 268, 3.0, 2.6, -0.2, 0, 0.92, 0.84).look(0.8));
+      slam(8, 0.05, 1);
+      boom(8, 1.8, v(-13.5));
+      cue(8, "impact_heavy", 0.7);
+      cut(38).clip("c_16_foot", 9, 46).bare().pose(Pose.LIE).cam(c(0.2, 196, 232, 3.2, 2.0, -0.9, -0.2, 1.0, 0.72).look(1.5));
+      art(0, "orbhorn", 1.5, null, 40);
+      ev(0, Kind.DOME, 1.35, 66);
+      rumble(6, 1.1, 32);
+      cue(0, "v5_i_cero", 0.8);
+      cue(0, "cine_riser", 0.7);
+      for (int i = 0; i < 3; i++) ev(10 + i * 9, Kind.BOLT, 1, v(-12.7, 2, 0), 7, null);
+      cut(28).clip("c_16_foot", 47, 60).bare().pose(Pose.LIE).cam(c(0.5, 250, 286, 13, 18, 2, 4, 1.2, 1.25));
+      ev(0, Kind.WHITE, 0.8);
+      ev(0, Kind.BEAM, 2.4, v(-13.5), 28, null);
+      ev(0, Kind.PILLAR, 2, v(-13.5), 34, null);
+      boom(0, 4.5, v(-13.5));
+      boom(12, 6, v(-13.5));
+      rumble(0, 2, 28);
+      cue(0, "ichi_cero", 0.7);
+      cue(0, "cine_boom", 0.7);
+      for (int i = 0; i < 5; i++) hit(2 + i * 5, 0.025);
+      cut(5).clip("c_16_foot", 58, 60).bare().cam(c(0, 182, 181, 1.7, 1.5, 0, 0, 0.7, 0.64).look(1.75));
+      flip(0, 5);
+      cut(34).bare().pose(Pose.LIE).cam(c(1, 230, 262, 19, 24, 5, 9, 1.18, 1.1));
+      burst(9, v(-13.5));
+      cut(38).a(v(-12.7), v(-11), OUT, 0).clip("c_16_loom", 0, 20).pose(Pose.LIE).cam(c(0, 150, 176, 5.6, 3.0, -0.8, -0.3, 1.0, 0.8).look(1.5));
+   }
+
+   /** 17: one hand, one cut, one horizon */
+   private void dangai() {
+      cut(28).clip("c_17_calm", 0, 28).pose(Pose.STAND).cam(c(0, 160, 200, 3.8, 2.8, 0.0, 0.2, 0.95, 0.84).look(1.45));
+      title();
+      cue(0, "release_17", 1.0);
+      cut(12).v(v(0), pt(P, 1.0, 0, 0), IN, 0).clip("c_17_calm", 28, 30).pose(Pose.STAND).lines(0.5).cam(c(0.6, 100, 88, 4.8, 3.4, 0.2, 0.2, 1.05, 0.95));
+      cut(26).clip("c_17_catch", 3, 24).pose(Pose.STAND).cam(c(0.4, 84, 48, 3.0, 2.2, 0.2, 0.3, 0.88, 0.74).look(1.4));
+      // the blow goes on without the arm that threw it
+      art(0, "gale", -1, null, 26);
+      ev(0, Kind.SHOCK, 5, null, 2, null);
+      flip(0, 4);
+      for (int i = 0; i < 4; i++) ev(1 + i * 2, Kind.BOOM, 2.4 + i, pt(P, -4.5 - i * 4, 0, 0), 1, null);
+      rumble(0, 1.8, 20);
+      cue(0, "cine_boom", 0.8);
+      cue(2, "cine_rumble", 0.8);
+      cut(5).clip("c_17_flick", 0, 5).pose(Pose.STAND).cam(c(0.5, 60, 58, 2.4, 2.2, 0.3, 0.3, 0.8, 0.76));
+      cut(15).v(pt(P, 1.0, 0, 0), v(11), OUT, 0.6).clip("c_17_flick", 6, 14).pose(Pose.FLY).drill().lines(1).cam(c(0.8, 62, 96, 6, 8, 0.5, 1.4, 1.2, 1.2));
+      slam(0, 0.2, 2);
+      ev(0, Kind.WHITE, 0.3);
+      boom(12, 4, v(11));
+      cue(0, "cine_sonic", 0.7);
+      cue(12, "crash", 0.8);
+      go(30, v(-0.5), L, 0).clip("c_walk", 0, 30).pose(Pose.SLUMP).cam(c(0, 14, -6, 3.2, 2.4, 0.0, 0.2, 0.88, 0.76).look(1.45));
+      cue(4, "aizen_step", 0.8);
+      cue(18, "aizen_step", 0.8);
+      cut(26).clip("c_17_stroke", 0, 24).pose(Pose.SLUMP).cam(c(0, 40, 4, 2.6, 1.5, 0.2, 0.2, 0.8, 0.62).look(1.6));
+      ev(0, Kind.DOME, 1.45, 60);
+      cue(4, "cine_riser", 0.6);
+      cut(5).clip("c_17_stroke", 25, 29).pose(Pose.HURT).cam(c(0.5, 90, 90, 15, 15, 1.4, 1.4, 1.15, 1.15));
+      art(1, "cutside", 60, v(11, 1.3, 0), 46);
+      cue(1, "aizen_unsheathe", 0.5);
+      cut(26).clip("c_17_stroke", 30, 40).pose(Pose.HURT).cam(c(0.15, 188, 180, 4.2, 5.4, 0.6, 0.9, 1.0, 1.05).look(1.4));
+      cue(20, "ichi_guard", 0.8);
+      cut(7).pose(Pose.HURT).cam(c(1, 170, 168, 3, 2.8, 0.2, 0.2, 0.78, 0.74));
+      flip(0, 6);
+      hit(0, 0.1);
+      ev(0, Kind.SLASH, 7, 1);
+      cue(0, "aizen_cut", 0.5);
+      cut(36).v(v(11), v(11, -1.6, 0), OUT, 0).pose(Pose.LIE).cam(c(0.8, 168, 186, 21, 27, 7, 12, 1.2, 1.15));
+      burst(7, v(11));
+      // everything on that line, one after the other
+      for (int i = 1; i <= 4; i++) for (int s = -1; s <= 1; s += 2) { boom(i * 2, 4.4, v(11, 0, s * i * 5.5)); ev(i * 2, Kind.PILLAR, 0.9, v(11, 0, s * i * 5.5), 24, null); }
+      cue(5, "cine_boom", 0.7);
+      cut(34).clip("c_17_calm", 0, 30).turn(140).pose(Pose.LIE).cam(c(0, 6, 28, 2.6, 3.6, 0.0, 0.2, 0.84, 0.95).look(1.45));
+   }
+
+   /** 18: the final Getsuga is not a wave, it is the absence of everything else */
+   private void mugetsu() {
+      cut(34).clip("c_18_drift", 0, 34).pose(Pose.STAND).cam(c(0, 170, 24, 3.6, 2.2, 0.4, 0.2, 0.95, 0.74).look(1.5));
+      title();
+      ev(0, Kind.DOME, 1.3, 120);
+      art(0, "feathers", 5, pt(P), 110);
+      art(0, "darkpillar", 0.5, null, 34);
+      cue(0, "v6_i_mugetsu", 1.0);
+      cue(0, "aizen_field", 0.6);
+      // he only walks, and the other one cannot stay where he is
+      go(28, v(-2.2), L, 0).v(v(0), v(3), IO, 0).clip("c_walk", 0, 28).pose(Pose.SLUMP).cam(c(0.5, 80, 100, 5, 5.6, -0.2, 0.2, 1.0, 1.0));
+      art(4, "gravity", 1.6, null, 44);
+      cue(4, "aizen_pressure", 0.6);
+      hit(12, 0.05);
+      cut(20).v(v(3), v(9), IO, 0).clip("c_18_drift", 20, 40).pose(Pose.SLUMP).cam(c(1, 172, 176, 4.4, 5.6, 0.3, 0.4, 0.95, 1.0));
+      hit(4, 0.05);
+      hit(14, 0.05);
+      ev(4, Kind.BOOM, 3, v(5), 2, null);
+      rumble(0, 0.9, 20);
+      cut(40).clip("c_18_arm", 0, 40).pose(Pose.KNEEL).cam(c(0, 40, 10, 4.2, 3.0, -0.8, -0.9, 1.0, 0.92).look(1.8));
+      art(16, "darkpillar", 1.6, null, 44);
+      rumble(16, 1.2, 24);
+      cue(10, "cine_riser", 0.55);
+      ev(0, Kind.DOME, 1.45, 100);
+      cut(8).clip("c_18_arm", 40, 40).pose(Pose.KNEEL).cam(c(0.5, 90, 90, 20, 20, 5, 5, 1.2, 1.2));
+      cue(0, "aizen_step", 0.5);
+      cut(5).clip("c_18_fall", 0, 5).pose(Pose.KNEEL).cam(c(0, 176, 178, 3.0, 2.8, 0.3, 0.3, 0.86, 0.84));
+      flip(3, 4);
+      cut(28).clip("c_18_fall", 5, 20).pose(Pose.HURT).cam(c(0.15, 158, 142, 13, 30, 3.5, 13, 1.25, 1.3).look(4));
+      art(0, "mugetsu", 24, null, 40);
+      for (int i = 0; i < 5; i++) boom(2 + i * 4, 3 + 0.6 * i, v(i * 3.6));
+      hit(12, 0.15);
+      rumble(0, 2.4, 28);
+      cue(0, "cine_rumble", 0.5);
+      cue(0, "ichi_ultimate", 0.6);
+      cut(14).v(v(9), v(13), L, 0).clip("c_18_fall", 20, 24).pose(Pose.FLY).cam(c(1, 160, 150, 4, 3.4, 0.2, 0.2, 0.9, 0.84));
+      ev(0, Kind.DOME, 1.6, 16);
+      ev(4, Kind.SLASH, 6, 1);
+      cue(4, "aizen_cut", 0.45);
+      cut(38).v(v(13), v(13, -1.7, 0), OUT, 0).pose(Pose.LIE).cam(c(1, 176, 150, 22, 28, 6, 12, 1.2, 1.15));
+      burst(10, v(13));
+      art(0, "cutway", 26, v(13, 0.8, 0), 38);
+      cut(44).clip("c_18_spent", 0, 40).pose(Pose.LIE).cam(c(0, 40, 16, 3.6, 2.3, 0.0, 0.0, 0.95, 0.8).look(1.0));
+      art(0, "feathers", 6, v(-2.2), 44);
+      art(16, "shatter", 1.4, v(-2.2, 1.2, 0), 28);
+      cue(16, "v5_break", 0.8);
+   }
+
+   /** 19: the badge's cross becomes a wheel, and he skates round it */
+   private void badge() {
+      cut(24).clip("c_19_badge", 0, 24).pose(Pose.STAND).cam(c(0, 34, 6, 2.8, 1.8, 0.1, 0.1, 0.88, 0.7).look(1.4));
+      title();
+      art(8, "orb", 0.45, null, 16);
+      ev(16, Kind.AURA, 1.2, 40);
+      cue(0, "release_19", 1.0);
+      Pt[] ice = {v(-2, 0, 4.5), v(3.5, 0, 3.5), v(-4.5)};
+      for (int i = 0; i < 3; i++) {
+         go(9, ice[i], IO, 0.25).clip("c_19_glide", 0, 12).pose(Pose.STAND).lines(0.5).cam(c(0.2, 170 - i * 60, 140 - i * 60, 4.4, 4.0, -0.5, -0.2, 1.1, 1.05).look(1.0));
+         art(0, "step", 2.2, now.actor.a(), 14);
+         art(4, "step", 1.4, now.actor.b(), 12);
+         cue(0, "ichi_dash", 1.0 + 0.12 * i);
+      }
+      cut(7).clip("c_19_cast", 0, 7).pose(Pose.STAND).cam(c(0, 160, 150, 3.0, 2.7, 0.2, 0.2, 0.92, 0.86));
+      cut(25).clip("c_19_cast", 8, 16).pose(Pose.HURT).cam(c(0.6, 60, 110, 7, 6, 2.6, 1.4, 1.1, 1.0));
+      art(0, "wheel", 1.3, null, 25);
+      cue(0, "cyclone", 1.2);
+      slam(10, 0.08, 1);
+      slam(15, 0.08, 1);
+      ev(10, Kind.SLASH, 2, 2);
+      ev(15, Kind.SLASH, 2, 2);
+      cue(10, "ichi_slash3", 1.0);
+      go(6, v(-1.3), IN, 0).clip("c_19_palm", 0, 4).pose(Pose.SLUMP).cam(c(0.4, 100, 90, 3.4, 2.8, 0.1, 0.1, 0.95, 0.88));
+      art(0, "step", 2, v(-4.5), 12);
+      cut(14).v(v(0), v(7), OUT, 0.4).clip("c_19_palm", 5, 14).pose(Pose.TUMBLE, 1).cam(c(0.6, 76, 96, 5, 6.4, 0.2, 0.6, 1.05, 1.1));
+      slam(0, 0.12, 1.5);
+      cue(0, "impact_heavy", 0.9);
+      cut(26).clip("c_19_cast", 5, 16).pose(Pose.HURT).cam(c(1, 20, 130, 6.4, 5, 3.4, 0.6, 1.05, 0.95));
+      art(0, "wheelorbit", 1.1, null, 26);
+      cue(0, "cyclone", 0.9);
+      for (int i = 0; i < 5; i++) { hit(3 + i * 5, 0.03); ev(3 + i * 5, Kind.SLASH, 1.7, 2); cue(3 + i * 5, "ichi_slash1", 1 + 0.06 * i); }
+      go(14, v(6.4, 4.2, 0), OUT, 0.8).clip("c_19_press", 0, 6).pose(Pose.SLUMP).cam(c(0.3, 50, 74, 6, 5.4, -0.8, 0, 1.1, 1.0));
+      art(0, "step", 3, v(-1.3), 14);
+      art(8, "wheelhold", 3.4, null, 42);
+      cue(6, "v5_i_burst", 0.9);
+      cut(30).a(v(6.4, 4.2, 0), v(6.4, 3.2, 0), L, 0).v(v(7), v(7, -2, 0), L, 0).clip("c_19_press", 6, 30).pose(Pose.LIE).drill().cam(c(0.7, 90, 190, 6.4, 5.6, 1.4, 0.7, 1.1, 1.0));
+      rumble(0, 1.5, 30);
+      cue(0, "rip", 1.2);
+      cue(8, "cine_rumble", 1.1);
+      for (int i = 0; i < 6; i++) { hit(2 + i * 5, 0.025); ev(2 + i * 5, Kind.SPARKS, 2); if (i % 2 == 0) boom(2 + i * 5, 2.4 + i * 0.3, v(7)); }
+      cut(5).clip("c_19_press", 29, 30).cam(c(0, 160, 158, 2.4, 2.2, 0.0, 0.0, 0.8, 0.74).look(1.4));
+      flip(0, 5);
+      go(32, v(-2), OUT, 3).clip("c_land", 0, 12).pose(Pose.LIE).cam(c(1, 110, 84, 15, 20, 3.4, 7, 1.15, 1.1));
+      burst(7, v(7, -1, 0));
+      cut(36).clip("c_19_return", 0, 28).pose(Pose.LIE).cam(c(0, 30, 12, 3.6, 2.6, -0.5, 0.0, 0.95, 0.82).look(1.5));
+      art(0, "wheelback", 1.2, null, 11);
+      cue(9, "ichi_guard", 1.3);
+   }
+
+   /** 20: every step leaves a thread behind; then he pulls */
+   private void stitch() {
+      cut(22).clip("c_20_coil", 0, 22).pose(Pose.STAND).cam(c(0, 40, 14, 3.4, 2.4, -0.7, -0.5, 0.95, 0.82).look(1.0));
+      title();
+      ev(0, Kind.AURA, 1.2, 40);
+      cue(0, "release_20", 1.0);
+      double[][] n = {{4.5, 0, 2.6}, {-3.4, 1.6, 4.4}, {2.2, 3.4, -4.6}, {-4.8, 0, -1.6}, {3, 2.2, 4.4}, {0.6, 4.6, -4.2}, {-4.6, 1.2, 2.2}, {4.4, 0, -2.6}};
+      for (int i = 0; i < n.length; i++) {
+         Pt to = v(n[i][0], n[i][1], n[i][2]);
+         go(i < 3 ? 8 : 6, to, IO, 0).clip("c_20_stitch", 0, 5).pose(i % 2 == 0 ? Pose.HURT : Pose.SLUMP).lines(0.8).cam(c(0.7, 30 + i * 52, 50 + i * 52, 6.4, 5.8, i % 2 == 0 ? -0.4 : 1.8, 0.6, 1.12, 1.04).roll(i % 2 == 0 ? 7 : -7, 0));
+         art(0, "step", 1.6, now.actor.a(), 10);
+         int left = 0;
+         for (int j = i; j < n.length; j++) left += j < 3 ? 8 : 6;
+         art(0, "thread", 1, null, left + 52);
+         slam(i < 3 ? 4 : 3, 0.03, 0.8);
+         ev(i < 3 ? 4 : 3, Kind.SLASH, 1.5, 1);
+         cue(0, "ichi_dash", 0.95 + 0.06 * i);
+         cue(3, "ichi_slash2", 1.0 + 0.05 * i);
+      }
+      go(12, v(-5.2), OUT, 0.5).clip("c_20_draw", 0, 4).pose(Pose.HELD).cam(c(0.5, 60, 96, 7, 7.6, 1.6, 0.8, 1.05, 1.0));
+      cut(20).clip("c_20_draw", 4, 20).pose(Pose.HELD).v(v(0), v(0, 1.2, 0), IO, 0).cam(c(0, 24, 4, 2.6, 1.8, 0.0, 0.1, 0.86, 0.7).look(1.45));
+      cue(0, "cine_riser", 1.0);
+      rumble(6, 0.6, 14);
+      cut(20).clip("c_20_draw", 21, 26).pose(Pose.HURT).cam(c(1, 70, 84, 4.6, 3.8, 0.1, 0.2, 1.0, 0.86));
+      flip(9, 4);
+      slam(11, 0.22, 2);
+      ev(11, Kind.SLASH, 3.6, 16);
+      art(11, "blood", 2, null, 1);
+      cue(0, "aizen_binding", 1.2);
+      cue(11, "aizen_cut", 0.8);
+      go(8, v(-1.4, 0.8, 0), IN, 0.9).clip("c_20_nail", 0, 5).pose(Pose.HURT).lines(0.7).cam(c(0.4, 110, 96, 4.4, 3.6, -0.3, 0, 1.05, 0.95));
+      art(0, "step", 2.2, v(-5.2), 12);
+      cut(4).a(v(-1.4, 0.8, 0), v(-1.4), IN, 0).v(v(0, 1.2, 0), v(0), IN, 0).clip("c_20_nail", 6, 8).pose(Pose.LIE).cam(c(0.6, 88, 86, 3, 2.7, 0.1, 0.1, 0.86, 0.8).look(0.9));
+      cue(0, "v5_i_finish", 1.0);
+      cut(5).clip("c_20_nail", 8, 9).pose(Pose.LIE).cam(c(0.6, 84, 82, 2.4, 2.2, 0, 0, 0.76, 0.72).look(0.8));
+      flip(0, 5);
+      cut(32).clip("c_20_nail", 9, 16).v(v(0), v(0, -1.6, 0), OUT, 0).pose(Pose.LIE).cam(c(0.8, 60, 96, 14, 19, 3, 7, 1.15, 1.1));
+      burst(6.5, v(0));
+      art(2, "xscar", 11, v(0, 0.5, 0), 28);
+      go(34, v(-4), OUT, 0).clip("c_20_coil", 8, 0).pose(Pose.LIE).cam(c(0, 200, 170, 3.8, 3.2, -0.2, 0.2, 0.95, 0.9).look(1.3));
+   }
+
+   /** 21: a long one, a short one, and the place where they meet */
+   private void crossed() {
+      cut(22).clip("c_21_stance", 0, 24).pose(Pose.STAND).cam(c(0, 30, 6, 3.4, 2.4, 0.1, 0.1, 0.95, 0.8).look(1.35));
+      title();
+      ev(6, Kind.AURA, 1.2, 40);
+      ev(6, Kind.SPARKS, 1);
+      cue(0, "release_21", 1.0);
+      cut(9).v(v(0), pt(P, 1.3, 0, 0), IN, 0).clip("c_21_stance", 24, 24).pose(Pose.STAND).cam(c(0.4, 150, 140, 3.4, 3.0, 0.3, 0.3, 0.95, 0.9));
+      // turned aside with the short blade
+      cut(13).v(pt(P, 1.3, 0, 0), pt(P, 1.4, 0, 0.5), OUT, 0).clip("c_21_parry", 1, 14).pose(Pose.HURT).cam(c(0.5, 74, 52, 2.6, 2.3, 0.2, 0.3, 0.86, 0.8));
+      ev(3, Kind.SPARKS, 2.2);
+      ev(3, Kind.SHOCK, 2, null, 2, null);
+      rumble(3, 0.8, 6);
+      cue(3, "v5_clash", 1.2);
+      cut(6).clip("c_21_shear", 1, 6).cam(c(0.5, 170, 166, 2.8, 2.6, 0.2, 0.2, 0.88, 0.84));
+      cut(9).v(pt(P, 1.4, 0, 0.5), v(0), OUT, 0).clip("c_21_shear", 7, 14).pose(Pose.HURT).cam(c(0.5, 100, 110, 3, 3.6, 0.2, 0.3, 0.9, 0.95).roll(8, 0));
+      slam(0, 0.12, 1.4);
+      flip(0, 3);
+      ev(0, Kind.SLASH, 2.4, 2);
+      cue(0, "ichi_cross", 1.0);
+      // left, right, round
+      double[][] n = {{-1.9, 0, 0}, {0.4, 0, 2.1}, {2.1, 0, -0.4}, {-0.2, 0, -2.1}, {-2.0, 0, 0.6}, {1.2, 0, 1.8}, {0, 0, -2.0}};
+      go(4, v(n[0][0], 0, 0), IN, 0).clip("c_21_dancea", 0, 2).cam(c(0.5, 120, 116, 3.4, 3.2, 0.2, 0.2, 1, 0.98));
+      for (int i = 1; i < n.length; i++) {
+         go(7, v(n[i][0], 0, n[i][2]), IO, 0).clip(i % 2 == 0 ? "c_21_dancea" : "c_21_danceb", 0, 8).pose(Pose.HURT).lines(0.4).cam(c(0.6, 80 + i * 46, 104 + i * 46, 4.2, 3.8, 0.1 + 0.2 * (i % 3), 0.3, 1.02, 0.96));
+         hit(3, 0.03);
+         hit(5, 0.02);
+         ev(3, Kind.SLASH, 1.8, 1);
+         ev(5, Kind.SLASH, 1.1, 1);
+         rumble(3, 0.6, 4);
+         cue(2, "ichi_slash" + (i % 4 + 1), 1.0);
+         cue(5, "aizen_flash", 1.2);
+      }
+      go(5, v(-1.6), IN, 0).clip("c_uppercut", 1, 6).pose(Pose.SLUMP).cam(c(0.5, 104, 98, 3, 2.7, -0.3, -0.3, 0.92, 0.88));
+      cut(16).v(v(0), v(9, 2.6, 0), OUT, 1.8).clip("c_uppercut", 7, 14).pose(Pose.TUMBLE, 1.2).cam(c(0.7, 60, 80, 6, 7.4, 0, 0.6, 1.1, 1.12));
+      slam(0, 0.08, 1.3);
+      cue(0, "ichi_slash4", 0.9);
+      cut(28).clip("c_21_cross", 0, 27).pose(Pose.HURT).cam(c(0, 20, 0, 3.8, 2.3, -0.3, 0.2, 1.0, 0.76).look(1.55));
+      ev(0, Kind.AURA, 2, 34);
+      art(6, "twins", 0.55, null, 22);
+      rumble(6, 0.8, 22);
+      cue(0, "cine_riser", 0.95);
+      cue(18, "v6_i_cross", 1.0);
+      cut(13).clip("c_21_cross", 29, 36).pose(Pose.HURT).lines(0.6).cam(c(0.4, 150, 160, 7, 8.4, 1.4, 2.0, 1.15, 1.2));
+      ev(0, Kind.WAVE, 8.5, v(9, 2.0, 0), 12, null);
+      ev(0, Kind.WHITE, 0.5);
+      rumble(0, 1.7, 12);
+      cue(0, "ichi_ultimate", 1.0);
+      cut(6).pose(Pose.HURT).cam(c(1, 170, 168, 3, 2.7, 0.1, 0.1, 0.82, 0.78));
+      flip(0, 6);
+      hit(0, 0.08);
+      cut(36).v(v(9, 2.6, 0), v(9, -1.2, 0), IN, 0).clip("c_21_cross", 38, 40).pose(Pose.LIE).cam(c(0.9, 176, 164, 15, 20, 7, 13, 1.12, 1.05));
+      burst(8, v(9, 1, 0));
+      art(1, "xscar", 18, v(9, 0.5, 0), 36);
+      cut(34).clip("c_21_stance", 12, 0).pose(Pose.LIE).turn(-150).cam(c(0, 10, -16, 2.6, 3.8, 0.0, 0.2, 0.86, 0.96).look(1.35));
+   }
+
+   /** 22: run him through, run on, and fire while he is still on the blade */
+   private void horn() {
+      cut(16).clip("c_22_wake", 0, 15).pose(Pose.STAND).cam(c(0, 30, 14, 2.4, 1.4, 0.2, 0.2, 0.84, 0.66).look(1.55));
+      title();
+      art(0, "mask", 1, null, 20);
+      ev(0, Kind.DOME, 1.1, 40);
+      cue(0, "ichi_hollow", 0.8);
+      cut(18).clip("c_22_wake", 16, 28).pose(Pose.STAND).cam(c(0, -20, -52, 2.8, 4.8, -0.6, 0.0, 1.05, 1.1).look(1.4));
+      boom(0, 2.8, pt(P));
+      ev(0, Kind.AURA, 2, 50);
+      rumble(0, 1.6, 16);
+      cue(0, "release_22", 1.0);
+      cut(4).a(pt(P), v(-1.5), SNAP, 0).clip("c_22_impale", 0, 4).pose(Pose.HURT).lines(1).cam(c(0.5, 90, 90, 5.4, 4.2, 0.2, 0.2, 1.1, 1.0));
+      cue(0, "ichi_lunge", 0.8);
+      cut(9).clip("c_22_impale", 4, 10).pose(Pose.HURT).cam(c(0.7, 60, 50, 2.3, 2.0, 0.2, 0.2, 0.78, 0.72));
+      slam(0, 0.14, 1.6);
+      flip(0, 4);
+      art(0, "blood", 3, null, 1);
+      cue(0, "aizen_pierce", 0.7);
+      double[] f = {-1.5, 4.5, 10.5};
+      for (int i = 0; i < 2; i++) {
+         cut(12).a(v(f[i]), v(f[i + 1]), L, 0).v(v(f[i] + 1.5, 0.35, 0), v(f[i + 1] + 1.5, 0.35, 0), L, 0).clip("c_22_carry", 0, 24).pose(Pose.HURT).drill().lines(1).cam(c(0.6, i == 0 ? 130 : 20, i == 0 ? 70 : -20, 4.6, 5, -0.2, 0.3, 1.2, 1.25));
+         hit(3, 0.03);
+         hit(8, 0.03);
+         art(3, "blood", 1, null, 1);
+         rumble(0, 1.1, 12);
+         cue(0, "cine_rumble", 1 + 0.1 * i);
+      }
+      art(0, "grind", 1.4, null, 12);
+      cut(12).v(v(12, 0.35, 0), v(11.9, 1.7, 0), OUT, 0).clip("c_22_hoist", 0, 12).pose(Pose.HELD).cam(c(0.5, 80, 60, 4, 3.4, -0.6, -0.6, 1.0, 0.92).look(1.5));
+      cue(0, "ichi_smash", 0.8);
+      cut(32).clip("c_22_hoist", 12, 40).pose(Pose.HELD).cam(c(0.4, 200, 128, 4.4, 2.8, -0.7, -0.2, 1.05, 0.8).look(1.7));
+      art(0, "orbin", 1.8, null, 34);
+      art(0, "storm", 5, v(11), 70);
+      ev(0, Kind.DOME, 1.4, 66);
+      rumble(4, 1.3, 28);
+      cue(0, "v5_i_rey", 0.9);
+      cue(0, "cine_riser", 0.7);
+      for (int i = 0; i < 4; i++) hit(6 + i * 7, 0.02);
+      cut(5).clip("c_22_hoist", 39, 40).cam(c(0, 10, 8, 1.7, 1.5, 0.1, 0.1, 0.68, 0.62).look(1.6));
+      flip(0, 5);
+      // red outside, black inside, all the way to the horizon
+      cut(28).v(v(11.9, 1.7, 0), w(9, 1.2), OUT, 0).clip("c_cannon", 26, 31).pose(Pose.FLY).drill().lines(0.6).cam(c(0.5, 64, 100, 16, 21, 2.4, 4.4, 1.25, 1.3));
+      ev(0, Kind.WHITE, 0.9);
+      ev(0, Kind.BEAM, 2.7, w(11, 1), 30, null);
+      art(0, "cutway", 24, v(11, 1.6, 0), 28);
+      rumble(0, 2.2, 28);
+      cue(0, "ichi_cero", 0.75);
+      cue(0, "cine_boom", 0.7);
+      for (int i = 0; i < 4; i++) { hit(3 + i * 6, 0.03); ev(3 + i * 6, Kind.BOOM, 3.4, v(13 + i * 4), 2, null); }
+      cut(34).v(w(9, 1.2), w(10, -1.4), IN, 0).pose(Pose.LIE).cam(c(1, 170, 140, 20, 26, 5, 10, 1.2, 1.12));
+      burst(8.5, w(10));
+      cut(36).clip("c_22_wake", 26, 28).pose(Pose.LIE).cam(c(0, 190, 164, 3.6, 3.0, -0.2, 0.3, 0.95, 0.86).look(1.4));
+   }
+
+   /** 23: every future he sees is one in which he has already dodged; so the blade breaks the seeing */
+   private void fate() {
+      cut(24).clip("c_23_stance", 0, 26).pose(Pose.STAND).cam(c(0, 164, 210, 3.8, 2.6, 0.2, 0.2, 0.95, 0.84).look(1.4));
+      title();
+      ev(0, Kind.AURA, 1.4, 60);
+      cue(0, "release_23", 1.0);
+      double[] side = {0, 2.4, -1.8, 1.2};
+      for (int i = 0; i < 3; i++) {
+         cut(5).a(i == 0 ? pt(P) : now.actor.b(), v(-1.5, 0, side[i]), SNAP, 0).clip("c_23_miss", 0, 4).pose(Pose.STAND).cam(c(0.5, 120 - i * 70, 112 - i * 70, 4.4, 4, 0.3, 0.3, 1.0, 0.95));
+         art(0, "fates", 1.5, now.victim.b(), 22);
+         cue(0, "ichi_dash", 1.2);
+         cut(11).v(now.victim.b(), v(0, 0, side[i + 1]), SNAP, 0).clip("c_23_miss", 4, 12).pose(Pose.STAND).cam(c(0.6, 110 - i * 70, 90 - i * 70, 4.0, 4.4, 0.3, 0.4, 0.95, 1.0));
+         ev(1, Kind.SLASH, 2, 1);
+         cue(0, "ichi_slash" + (i + 2), 1.1);
+         cue(1, "aizen_dodge", 1.0);
+      }
+      cut(5).a(now.actor.b(), v(-1.4, 0, 1.2), SNAP, 0).clip("c_23_break", 0, 5).pose(Pose.STAND).lines(0.8).cam(c(0.5, 88, 86, 3.6, 3.0, 0.2, 0.2, 1.0, 0.92));
+      cue(0, "ichi_dash", 0.8);
+      // it breaks on him, and time stops to look
+      cut(34).clip("c_23_break", 5, 33).pose(Pose.HURT).cam(c(0.5, 84, 200, 2.8, 2.6, 0.3, 0.5, 0.84, 0.78).look(1.35));
+      art(0, "shatter", 1.7, v(-0.5, 1.4, 1.2), 90);
+      ev(0, Kind.WHITE, 0.5);
+      ev(0, Kind.DOME, 1.4, 90);
+      flip(0, 3);
+      hit(0, 0.05);
+      cue(0, "v5_break", 0.7);
+      cue(8, "cine_riser", 0.7);
+      cue(16, "v5_i_true", 1.0);
+      cut(7).clip("c_23_break", 34, 40).pose(Pose.HURT).cam(c(0, 30, 24, 2.0, 1.7, 0.1, 0.1, 0.74, 0.68).look(1.5));
+      art(0, "orb", 0.5, null, 7);
+      cut(5).a(v(-1.4, 0, 1.2), v(4.5, 0, -0.6), SNAP, 0).clip("c_23_true", 0, 4).pose(Pose.HURT).lines(1).cam(c(0.5, 94, 92, 8, 8, 0.6, 0.6, 1.1, 1.08));
+      art(2, "cutup", 14, v(0, 1.4, 1.2), 44);
+      cue(2, "aizen_unsheathe", 0.6);
+      cut(30).clip("c_23_true", 5, 26).away().pose(Pose.HURT).cam(c(0.2, 10, -6, 3.2, 4.4, 0.2, 0.5, 0.86, 1.0).look(1.3));
+      art(4, "glass", 9, v(1, 2.6, 1.2), 34);
+      slam(4, 0.25, 1.6);
+      cue(4, "v5_break", 0.6);
+      cue(14, "mirror_shift", 0.6);
+      cue(22, "mirror_shift", 0.8);
+      cut(5).cam(c(1, 176, 174, 3, 2.8, 0.2, 0.2, 0.8, 0.76));
+      flip(0, 5);
+      cut(36).v(v(0, 0, 1.2), v(0, -1.6, 1.2), OUT, 0).pose(Pose.LIE).cam(c(1, 60, 26, 16, 23, 4, 9, 1.18, 1.1));
+      burst(8.5, v(0, 0, 1.2));
+      art(0, "shatter", 6, v(0, 3, 1.2), 40);
+      cut(34).clip("c_23_stance", 10, 26).pose(Pose.LIE).away().cam(c(0, 0, 24, 2.7, 3.6, 0.0, 0.2, 0.86, 0.95).look(1.4));
+   }
+
+   /** 24: he puts the sun out and drops it */
+   private void blackSun() {
+      cut(34).clip("c_24_summon", 0, 34).pose(Pose.STAND).cam(c(0, 160, 176, 4.0, 5.2, -1.6, -2.4, 1.15, 1.25).look(2.9));
+      title();
+      ev(0, Kind.DOME, 1.35, 260);
+      art(6, "eclipse", 3.4, v(16, 20, 0), 121);
+      ev(0, Kind.AURA, 1.8, 50);
+      rumble(6, 0.8, 26);
+      cue(0, "release_24", 1.0);
+      cue(6, "aizen_field", 0.5);
+      cut(4).a(pt(P), v(-1.8), SNAP, 0).clip("c_24_cross", 0, 3).pose(Pose.STAND).lines(1).cam(c(0.5, 90, 90, 5, 4.2, 0.2, 0.2, 1.1, 1.0));
+      cue(0, "ichi_dash", 0.8);
+      cut(9).clip("c_24_cross", 4, 9).v(v(0), v(1.4), OUT, 0).pose(Pose.HURT).cam(c(0.5, 60, 50, 3.4, 3.0, 0.1, 0.2, 0.95, 0.88).roll(9, 0));
+      slam(0, 0.1, 1.5);
+      ev(0, Kind.SLASH, 3.2, 1);
+      cue(0, "ichi_slash5", 0.8);
+      cut(8).clip("c_24_cross", 10, 18).v(v(1.4), v(2.2, 0.8, 0), OUT, 0).pose(Pose.HURT).cam(c(0.5, 130, 122, 3.4, 3.2, -0.2, -0.2, 0.95, 0.9).roll(-9, 0));
+      slam(2, 0.1, 1.5);
+      ev(2, Kind.SLASH, 3.2, 1);
+      flip(2, 3);
+      cue(2, "ichi_cross", 0.8);
+      cut(18).v(v(2.2, 0.8, 0), v(0, 11, 0), OUT, 0).clip("c_24_cross", 18, 18).pose(Pose.TUMBLE, 1.6).lines(0.6).cam(c(0.9, 30, 50, 8, 10, -3.6, -4.6, 1.2, 1.25));
+      ev(0, Kind.PILLAR, 1, v(2), 18, null);
+      cue(0, "cine_sonic", 0.8);
+      // hung up in front of it
+      cut(26).a(v(-9, 6, 0), v(-9, 9, 0), OUT, 0).clip("c_24_call", 0, 24).v(v(0, 11, 0), v(0, 12, 0), L, 0).pose(Pose.HELD).cam(c(0.2, 176, 168, 6, 5, -2.6, -2.2, 1.15, 1.1).look(2.2));
+      ev(0, Kind.VANISH, 1.1);
+      art(0, "arcs", 1.2, null, 30);
+      cue(0, "cine_riser", 0.6);
+      cue(6, "v5_i_last", 1.0);
+      hit(8, 0.05);
+      hit(18, 0.05);
+      cut(6).clip("c_24_call", 25, 30).pose(Pose.HELD).cam(c(0, 14, 8, 2.4, 2.1, 0.1, 0.1, 0.8, 0.74).look(1.5));
+      cut(17).clip("c_24_call", 31, 36).v(v(0, 12, 0), v(0), IN, 0).pose(Pose.FALL, 0.6).lines(0.8).cam(c(1, 60, 70, 13, 15, 1.4, 1.6, 1.25, 1.3).await());
+      art(0, "eclipsefall", 4.6, v(0, 2.4, 0), 44);
+      rumble(0, 1.5, 17);
+      cue(0, "ichi_ultimate", 0.6);
+      cut(24).v(v(0), v(0, -1, 0), SNAP, 0).clip("c_24_call", 36, 50).pose(Pose.LIE).cam(c(1, 70, 110, 15, 13, 2, 3.4, 1.2, 1.1));
+      slam(0, 0.12, 2.2);
+      boom(0, 6, v(0));
+      boom(10, 7, v(0));
+      rumble(1, 2, 23);
+      cue(0, "cine_boom", 0.5);
+      cue(4, "aizen_collapse", 0.6);
+      for (int i = 0; i < 4; i++) hit(4 + i * 5, 0.025);
+      cut(6).cam(c(0, 178, 180, 2.0, 1.8, 0.2, 0.2, 0.74, 0.68).look(1.5));
+      flip(0, 6);
+      go(38, v(-9), IO, 0).clip("c_24_call", 40, 50).pose(Pose.LIE).cam(c(1, 100, 64, 22, 30, 5, 12, 1.25, 1.15));
+      burst(10, v(0));
+      for (int i = 0; i < 6; i++) ev(3 + i, Kind.PILLAR, 0.8, v(9 * Math.cos(i * 1.047), 0, 9 * Math.sin(i * 1.047)), 26, null);
+      cut(36).clip("c_24_summon", 6, 0).pose(Pose.LIE).cam(c(0, 200, 168, 3.6, 3.2, -0.2, 0.3, 0.95, 0.88).look(1.45));
+   }
+
+   // ================================================================== THE GUARDIAN OF MIRRORS
+   private static Pt pane(int i, int n, double d, double u) { double a = i * Math.PI * 2 / n; return v(Math.cos(a) * d, u, Math.sin(a) * d); }
+
+   /** 31: eight panes, and he is in all of them */
+   private void cage() {
+      cut(26).clip("c_31_open", 0, 26).pose(Pose.STAND).cam(c(0.5, 160, 130, 9, 11, 3.4, 5, 1.1, 1.1));
+      title();
+      art(4, "mirrors", 8, v(0), 171);
+      cue(0, "mirror_shift", 0.8);
+      cue(10, "mirror_shift", 1.0);
+      cut(22).a(pt(P), v(-6), IO, 0).clip("c_walk", 0, 20).pose(Pose.STAND).cam(c(1, 20, 60, 3.4, 3.0, 0.3, 0.3, 1.0, 0.95).look(1.4));
+      ev(20, Kind.WHITE, 0.2);
+      art(6, "images", 8, v(0), 30);
+      cue(18, "mirror_shift", 1.4);
+      // out of one, through him, into another
+      int[] at = {4, 0, 3, 6, 2, 5, 1, 4};
+      for (int i = 0; i < 7; i++) {
+         cut(8).a(pane(at[i], 8, 6, 1.4 + (i % 3) * 0.5), pane(at[i + 1], 8, 6, 1.4 + ((i + 1) % 3) * 0.5), IO, 0).clip("c_31_pierce", 0, 8).pose(i % 2 == 0 ? Pose.HURT : Pose.SLUMP).lines(0.7).cam(c(0.8, 30 + i * 67, 50 + i * 67, 4.8, 4.4, 0.3 + 0.5 * (i % 2), 0.4, 1.1, 1.04));
+         ev(0, Kind.SHOCK, 1.8, now.actor.a(), 2, null);
+         slam(4, 0.035, 0.9);
+         ev(4, Kind.SLASH, 1.8, 1);
+         cue(0, "mirror_shift", 1.1 + 0.05 * i);
+         cue(3, "aizen_thrust", 1.1);
+      }
+      // now only light: from pane to pane, and always across him
+      cut(11).a(v(-9.5)).clip("c_31_snap", 0, 10).pose(Pose.HELD).cam(c(0, 40, 16, 2.8, 2.2, 0.1, 0.2, 0.9, 0.78).look(1.45));
+      for (int r = 0; r < 2; r++) {
+         cut(18).clip("c_31_snap", 10, 12).pose(Pose.HELD).v(v(0), v(0, 0.8, 0), OUT, 0).cam(c(1, 30 + r * 90, 80 + r * 90, r == 0 ? 8 : 4.8, r == 0 ? 7 : 4.0, r == 0 ? 5 : 0.4, r == 0 ? 3 : 0.3, 1.1, 1.0));
+         if (r > 0) now.v(v(0, 0.8, 0));
+         for (int i = 0; i < 6; i++) { ev(i * 3, Kind.RODS, i + r * 6, v(0, 1.7, 0), 38 - r * 18 - i * 3, null); hit(i * 3, 0.018); cue(i * 3, "aizen_ray", 1.1 + 0.06 * i); }
+         rumble(0, 0.8, 18);
+      }
+      cut(14).clip("c_31_snap", 12, 14).pose(Pose.HURT).cam(c(0, 8, 4, 1.9, 1.5, 0.1, 0.1, 0.72, 0.64).look(1.55));
+      cue(8, "hook", 1.8);
+      flip(9, 5);
+      cut(34).v(v(0, 0.8, 0), v(0, -1.2, 0), IN, 0).clip("c_31_snap", 14, 24).pose(Pose.LIE).cam(c(1, 120, 80, 14, 19, 3, 7, 1.15, 1.1));
+      for (int i = 0; i < 8; i++) art(0, "shatter", 1.7, pane(i, 8, 5.4, 2.6), 40);
+      burst(6.5, v(0));
+      cue(0, "v5_break", 0.6);
+      cue(3, "v5_break", 0.9);
+      cut(34).clip("c_31_open", 10, 0).pose(Pose.LIE).turn(160).cam(c(0, 4, 26, 2.8, 3.8, 0, 0.2, 0.86, 0.96).look(1.45));
+   }
+
+   /** 32: a corridor with no end, because its end is its beginning */
+   private void hall() {
+      cut(26).clip("c_32_veil", 0, 26).pose(Pose.STAND).cam(c(0, 30, 10, 3.4, 2.4, 0.1, 0.2, 0.95, 0.8).look(1.45));
+      title();
+      ev(0, Kind.AURA, 1, 40);
+      cue(0, "mirror_shift", 0.6);
+      cut(18).a(pt(P)).clip("c_32_veil", 26, 30).pose(Pose.STAND).cam(c(1, 160, 176, 9, 7, 4.4, 2.2, 1.15, 1.1));
+      art(0, "corridor", 15, v(0), 172);
+      ev(0, Kind.DOME, 1.1, 165);
+      cue(2, "mirror_shift", 0.8);
+      cue(8, "mirror_shift", 1.0);
+      // he falls along it, again and again, a little faster every time
+      int[] len = {19, 15, 12, 10, 8, 8};
+      for (int i = 0; i < 6; i++) {
+         double s = i % 2 == 0 ? 2.0 : -2.0;
+         cut(len[i]).a(v(4 + i % 3 * 3, 0, s)).v(v(-3, 0.6, 0), v(15, 0.6, 0), L, 0.4).clip("c_32_side", 0, 9).pose(Pose.TUMBLE, 1.2).lines(0.4 + 0.1 * i)
+            .cam(i % 3 == 1 ? c(1, 2, 4, 5, 4.6, 0.4, 0.4, 1.15, 1.2) : i % 3 == 2 ? c(0.4, 90, 90, 3.0, 2.8, 0.2, 0.2, 1.1, 1.1) : c(1, 176, 178, 4.6, 5.4, 0.4, 0.3, 1.15, 1.2));
+         ev(0, Kind.SHOCK, 2.4, v(-3, 1.4, 0), 2, null);
+         ev(0, Kind.WHITE, 0.12);
+         int mid = len[i] / 2;
+         art(1, "images", 6, v(6), len[i]);
+         hit(mid, 0.04);
+         ev(mid, Kind.SLASH, 2.2, 2);
+         rumble(mid, 0.6, 4);
+         cue(0, "mirror_shift", 0.9 + 0.12 * i);
+         cue(mid, "aizen_flash", 1 + 0.08 * i);
+      }
+      // a hand comes out of the last pane
+      cut(8).a(v(13.2)).v(v(-3, 0.6, 0), v(12.1, 0.4, 0), L, 0).clip("c_32_seize", 0, 1).pose(Pose.FLY).lines(1).cam(c(1, 30, 24, 4.6, 3.4, 0.3, 0.3, 1.2, 1.0).await());
+      cut(19).clip("c_32_seize", 1, 18).pose(Pose.HELD).cam(c(0.5, 70, 44, 2.4, 1.9, 0.3, 0.3, 0.84, 0.72).look(1.55));
+      slam(0, 0.06, 1.1);
+      cue(0, "aizen_pull", 0.8);
+      cue(6, "cine_riser", 1.1);
+      cut(16).clip("c_32_seize", 19, 26).pose(Pose.HURT).cam(c(0.6, 100, 90, 2.6, 2.3, 0.1, 0.1, 0.86, 0.76));
+      slam(1, 0.12, 1.4);
+      art(1, "blood", 2, null, 1);
+      cue(1, "aizen_pierce", 0.8);
+      flip(11, 5);
+      go(34, v(16), OUT, 0).v(v(12.1, 0.4, 0), v(11, -1.2, 0), OUT, 0).clip("c_32_seize", 26, 26).pose(Pose.LIE).cam(c(0.9, 60, 96, 15, 20, 3.4, 7, 1.15, 1.1));
+      for (int i = 0; i < 5; i++) for (int s = -1; s <= 1; s += 2) art(i, "shatter", 1.6, v(i * 3.4, 2.4, s * 1.8), 40);
+      burst(6.8, v(11));
+      cue(0, "v5_break", 0.7);
+      cut(34).clip("c_32_veil", 12, 30).pose(Pose.LIE).cam(c(0, 200, 176, 3.4, 2.6, 0.1, 0.2, 0.9, 0.8).look(1.45));
+      art(24, "shatter", 0.8, v(16, 1.2, 0), 16);
+   }
+
+   /** 33: he does not move from his place; the crown does */
+   private void crownfall() {
+      cut(28).clip("c_33_decree", 0, 28).pose(Pose.STAND).cam(c(0, 24, -14, 4.6, 5.6, -1.5, -1.6, 1.1, 1.18).look(2.0));
+      title();
+      art(6, "crown", 5.2, v(0, 14, 0), 130);
+      ev(0, Kind.PILLAR, 0.9, pt(P), 26, null);
+      ev(0, Kind.DOME, 1, 180);
+      cue(0, "aizen_seal", 0.6);
+      cue(8, "cine_riser", 0.6);
+      cut(8).clip("c_33_brace", 0, 8).v(v(0), pt(P, 1.2, 0, 0), IN, 0).pose(Pose.STAND).cam(c(0.5, 90, 86, 5, 4, 0.2, 0.2, 1.05, 0.95));
+      cut(16).clip("c_33_brace", 8, 20).v(pt(P, 1.2, 0, 0), v(4.5), OUT, 1).pose(Pose.TUMBLE, 1).cam(c(0.2, 70, 60, 3.4, 4, 0.1, 0.3, 0.92, 1.0));
+      ev(0, Kind.SHOCK, 4, null, 2, null);
+      slam(0, 0.06, 1.3);
+      cue(0, "ichi_deflect", 0.7);
+      cut(6).clip("c_33_decree", 8, 12).v(v(4.5), v(4), OUT, 0).pose(Pose.KNEEL).cam(c(0, 12, 8, 2.2, 1.9, 0, 0, 0.8, 0.74).look(1.5));
+      // five judgements
+      for (int i = 0; i < 2; i++) {
+         cut(17).clip("c_33_decree", 14, 28).pose(Pose.KNEEL).cam(c(1, 40 + i * 100, 70 + i * 100, 8 - i * 3, 7 - i * 3, 3 - i * 2.6, 2 - i * 1.6, 1.12, 1.0));
+         if (i == 0) art(0, "spears", 6, v(4), 96);
+         for (int j = 0; j < 3; j++) { slam(3 + j * 5, 0.035, 1.2); ev(3 + j * 5, Kind.BOOM, 2.4, v(4 + Math.cos(i * 3 + j * 2) * 1.6, 0, Math.sin(i * 3 + j * 2) * 1.6), 1, null); cue(3 + j * 5, "aizen_pierce", 0.6 + 0.05 * (i * 3 + j)); }
+      }
+      cut(16).clip("c_33_verdict", 0, 13).v(v(4), v(0), IO, 0).pose(Pose.KNEEL).cam(c(0, 170, 184, 3.2, 2.6, -0.6, -0.4, 0.95, 0.86).look(1.7));
+      cue(0, "cine_riser", 0.8);
+      cut(15).clip("c_33_verdict", 14, 20).pose(Pose.KNEEL).cam(c(1, 50, 60, 13, 12, 0.6, 0.8, 1.2, 1.25).look(3));
+      art(0, "crownfall", 5.2, v(0), 58);
+      cue(0, "cine_sonic", 0.6);
+      cut(24).clip("c_33_verdict", 20, 26).pose(Pose.LIE).cam(c(1, 60, 130, 10, 7, 2.4, 4.4, 1.15, 1.0));
+      slam(0, 0.14, 2.2);
+      boom(0, 5.6, v(0));
+      ev(0, Kind.WHITE, 0.5);
+      art(2, "gravity", 2.2, null, 22);
+      rumble(1, 1.8, 22);
+      cue(0, "crash", 0.55);
+      cue(6, "aizen_pressure", 0.7);
+      for (int i = 0; i < 4; i++) hit(5 + i * 5, 0.03);
+      cut(14).clip("c_fist", 0, 8).pose(Pose.LIE).cam(c(0, 10, 4, 2.0, 1.6, 0.1, 0.1, 0.74, 0.66).look(1.5));
+      flip(9, 5);
+      cue(8, "aizen_collapse", 1.0);
+      cut(36).clip("c_33_brace", 10, 20).v(v(0), v(0, -1.8, 0), OUT, 0).pose(Pose.LIE).cam(c(1, 150, 120, 16, 22, 4, 9, 1.18, 1.1));
+      burst(8, v(0));
+      art(0, "shatter", 6, v(0, 2, 0), 40);
+      cut(32).clip("c_33_brace", 6, 20).pose(Pose.LIE).cam(c(0, 28, 6, 3.8, 2.8, -0.4, 0.0, 0.95, 0.82).look(1.45));
+   }
+
+   // ================================================================== AIZEN
+   /** 41: since when did you think that was him? */
+   private void illusion() {
+      cut(28).clip("c_41_show", 0, 28).pose(Pose.STAND).cam(c(0, 20, 4, 2.8, 1.8, 0.2, 0.2, 0.86, 0.7).look(1.5));
+      title();
+      art(6, "ripple", 7, pt(P), 100);
+      cue(4, "aizen_voice_hypnosis", 1.0);
+      cue(0, "aizen_hypnosis", 0.8);
+      cut(9).v(v(0), pt(P, 0.9, 0, 0), IN, 0).clip("c_41_show", 28, 28).pose(Pose.STAND).lines(0.5).cam(c(0.6, 100, 90, 5, 3.6, 0.2, 0.2, 1.05, 0.95));
+      // it works. of course it does
+      cut(20).clip("c_41_pierced", 0, 20).pose(Pose.STAND).cam(c(0.4, 80, 50, 2.5, 1.9, 0.2, 0.2, 0.82, 0.72).look(1.45));
+      art(1, "blood", 2, pt(P, 0.2, 1.2, 0), 1);
+      flip(1, 4);
+      cue(1, "aizen_pierce", 0.9);
+      cut(22).hide().clip("c_41_pierced", 20, 20).pose(Pose.STAND).cam(c(1, 176, 150, 2.6, 3.2, 0.3, 0.3, 0.84, 0.92));
+      art(0, "shatter", 1.9, pt(P, 0, 1.1, 0), 40);
+      ev(0, Kind.WHITE, 0.3);
+      ev(0, Kind.DOME, 1.3, 120);
+      cue(0, "v5_break", 0.9);
+      cue(8, "aizen_veil", 0.8);
+      // nine of him, and the water is quite still
+      cut(34).hide().v(pt(P, 0.9, 0, 0), v(0), IO, 0).pose(Pose.HURT).cam(c(1, 40, 190, 7.4, 6.4, 0.8, 1.6, 1.12, 1.05));
+      art(0, "ripple", 9, v(0), 130);
+      art(0, "images", 9, v(0), 26);
+      art(12, "images", 9, v(0), 26);
+      cue(0, "aizen_doubles", 1.0);
+      cut(24).a(v(1.9)).clip("c_41_iai", 0, 11).pose(Pose.HURT).cam(c(0.4, 210, 192, 3.6, 2.4, 0.2, 0.3, 0.92, 0.78).look(1.5));
+      cue(2, "aizen_voice_counter", 1.0);
+      cut(4).a(v(1.9), v(-3.4), SNAP, 0).clip("c_41_iai", 12, 15).pose(Pose.HURT).cam(c(0.5, 90, 90, 6, 6, 0.4, 0.4, 1.0, 1.0));
+      art(1, "cutway", 7, v(0, 1.2, 0), 16);
+      cue(0, "aizen_unsheathe", 1.0);
+      cut(30).clip("c_41_iai", 15, 32).away().pose(Pose.HURT).cam(c(0.2, 186, 176, 2.8, 3.4, 0.3, 0.3, 0.84, 0.9).look(1.45));
+      cut(6).clip("c_41_iai", 32, 34).away().pose(Pose.HURT).cam(c(1, 20, 18, 2.8, 2.6, 0.2, 0.2, 0.8, 0.76));
+      cue(0, "aizen_unsheathe", 1.5);
+      cut(26).v(v(0), v(0, 0, 0), L, 0).away().pose(Pose.KNEEL).cam(c(0.7, 150, 120, 4.4, 5.6, 0.3, 1.2, 1.0, 1.05));
+      flip(0, 6);
+      ev(0, Kind.END, 1);
+      ev(0, Kind.SLASH, 5, 14);
+      ev(0, Kind.SHOCK, 6, null, 0, null);
+      art(0, "blood", 5, null, 1);
+      art(4, "blood", 3, null, 1);
+      art(0, "shatter", 3.4, v(0, 1.4, 0), 40);
+      rumble(0, 1.3, 14);
+      cue(0, "aizen_cut", 0.6);
+      go(40, v(-7), L, 0).clip("c_walk", 0, 40).away().pose(Pose.LIE).cam(c(0, 176, 168, 2.8, 4.2, 0.1, 0.4, 0.86, 0.98).look(1.45));
+      for (int i = 0; i < 4; i++) art(i * 10, "step", 1.8, v(-3.4 - i * 0.9), 18);
+   }
+
+   /** 42: he is not there, and then he is behind him, and then he leaves by the sky */
+   private void betrayal() {
+      cut(20).clip("c_42_glasses", 0, 14).pose(Pose.STAND).cam(c(0, 14, 0, 2.2, 1.4, 0.2, 0.2, 0.78, 0.62).look(1.6));
+      title();
+      cue(2, "aizen_veil", 0.9);
+      cut(16).clip("c_42_glasses", 14, 26).pose(Pose.STAND).cam(c(0, -10, -26, 2.0, 2.8, 0.1, 0.1, 0.8, 0.9).look(1.55));
+      art(4, "shatter", 0.45, pt(P, 0.4, 1.5, -0.2), 20);
+      cue(4, "v5_break", 1.6);
+      cut(12).a(pt(P)).hide().pose(Pose.STAND).cam(c(0.2, 160, 150, 4.4, 4.0, 0.4, 0.4, 1.0, 0.96));
+      art(0, "shatter", 1.4, pt(P, 0, 1.1, 0), 30);
+      ev(0, Kind.DOME, 1.2, 150);
+      cue(0, "aizen_doubles", 0.9);
+      // only the footsteps
+      cut(30).hide().pose(Pose.STAND).cam(c(1, 40, 120, 5.4, 3.6, 1.6, 0.4, 1.05, 0.9));
+      double[][] n = {{-3.4, 1.4}, {-1.6, 2.6}, {0.8, 2.6}, {2.2, 1.2}, {1.8, -0.6}};
+      for (int i = 0; i < 5; i++) { art(i * 6, "step", 1.3, v(n[i][0], 0, n[i][1]), 18); cue(i * 6, "aizen_step", 0.8); }
+      for (int i = 0; i < 5; i++) {
+         cut(i < 2 ? 13 : 8).hide().v(now.victim.b(), v(0.5 * Math.cos(i * 2), 0, 0.5 * Math.sin(i * 2)), SNAP, 0).pose(i % 2 == 0 ? Pose.HURT : Pose.SLUMP).cam(c(1, 100 + i * 75, 92 + i * 75, 3.4, 3.0, 0.3, 0.2, 0.92, 0.86).roll(i % 2 == 0 ? 6 : -6, 0));
+         slam(0, 0.06, 0.8);
+         ev(0, Kind.SLASH, 1.9, 1);
+         art(0, "blood", 1.5, null, 1);
+         cue(0, "aizen_cut", 1.0 + 0.07 * i);
+      }
+      cut(8).a(v(1.5)).hide().v(now.victim.b(), v(0), OUT, 0).pose(Pose.SLUMP).cam(c(1, 176, 178, 2.6, 2.4, 0.2, 0.2, 0.82, 0.8));
+      // the blade first, then the man
+      cut(34).a(v(1.45)).clip("c_42_behind", 3, 32).pose(Pose.HURT).cam(c(0.7, 196, 150, 2.6, 1.9, 0.2, 0.3, 0.84, 0.7).look(1.5));
+      slam(0, 0.22, 1.2);
+      flip(0, 5);
+      art(0, "blood", 3, v(-0.4, 1.2, 0), 1);
+      cue(0, "aizen_pierce", 0.7);
+      cue(10, "aizen_voice_seal", 0.9);
+      cut(22).clip("c_42_behind", 33, 40).pose(Pose.KNEEL).cam(c(0.5, 110, 80, 3.4, 4.4, 0.2, 0.6, 0.94, 1.0));
+      ev(1, Kind.END, 1);
+      art(1, "blood", 3.4, null, 1);
+      ev(1, Kind.SHOCK, 4, null, 0, null);
+      cue(1, "aizen_slash3", 0.8);
+      cut(16).a(v(1.45), v(4.6), L, 0).away().clip("c_walk", 0, 16).pose(Pose.LIE).cam(c(0, 0, 10, 3, 3.6, 0.1, 0.0, 0.9, 1.0).look(1.4));
+      // the light comes for him
+      cut(46).a(v(4.6), v(4.6, 7, 0), IO, 0).clip("c_42_ascend", 0, 46).pose(Pose.LIE).cam(c(0, 200, 160, 6.4, 7.6, -1.2, -2.6, 1.15, 1.2).look(1.4));
+      art(0, "negacion", 1, v(4.6), 86);
+      boom(0, 1.6, v(4.6));
+      ev(0, Kind.WHITE, 0.5);
+      rumble(0, 0.9, 20);
+      cue(0, "aizen_field", 1.1);
+      cue(8, "release_23", 0.8);
+      cut(34).a(v(4.6, 7, 0), v(4.6, 11, 0), L, 0).clip("c_42_ascend", 46, 60).pose(Pose.LIE).cam(c(0, 150, 170, 3.0, 2.3, -0.6, -0.4, 0.92, 0.8).look(1.6));
+      now.a(v(4.6, 7, 0), v(4.6, 11, 0), L, 0);
+   }
+
+   /** 43: the whole incantation */
+   private void coffin() {
+      go(30, v(-7), L, 0).clip("c_walk", 0, 30).pose(Pose.KNEEL).cam(c(0, 16, -8, 3.4, 2.4, 0.1, 0.2, 0.92, 0.78).look(1.45));
+      title();
+      art(0, "gravity", 1.6, null, 62);
+      ev(0, Kind.AURA, 1.2, 60);
+      hit(8, 0.04);
+      cue(0, "aizen_voice_pressure", 1.0);
+      cue(4, "aizen_pressure", 0.8);
+      cut(22).clip("c_43_palm", 0, 22).pose(Pose.KNEEL).cam(c(1, 60, 90, 3.4, 4.6, 0.3, 1.0, 0.92, 1.05));
+      now.pose(Pose.LIE);
+      slam(8, 0.08, 1.2);
+      ev(8, Kind.BOOM, 3.4, v(0), 0, null);
+      rumble(8, 1.4, 14);
+      cue(8, "crash", 0.7);
+      cut(48).clip("c_43_chant", 0, 48).v(v(0), v(0, 1.3, 0), IO, 0).pose(Pose.HELD).cam(c(0, 170, 24, 4.0, 2.2, 0.4, 0.2, 1.0, 0.74).look(1.5));
+      art(0, "runes", 2.6, v(-7), 66);
+      art(8, "runes", 4.4, v(0), 60);
+      ev(0, Kind.DOME, 1.45, 190);
+      ev(0, Kind.AURA, 1.8, 60);
+      rumble(10, 0.5, 38);
+      cue(0, "aizen_voice_coffin", 1.0);
+      cue(6, "aizen_field", 0.7);
+      cue(20, "cine_riser", 0.6);
+      cut(28).clip("c_43_chant", 48, 60).pose(Pose.HELD).cam(c(1, 40, 80, 10, 13, -0.4, 1.4, 1.15, 1.1).look(2.4));
+      ev(0, Kind.COFFIN, 1, v(0), 88, null);
+      rumble(0, 1.3, 28);
+      cue(0, "aizen_coffin", 0.85);
+      cut(36).pose(Pose.HELD).cam(c(1, 200, 280, 9, 7.6, 4.2, 1.2, 1.1, 0.95).look(2.2));
+      for (int i = 0; i < 8; i++) { ev(2 + i * 4, Kind.RODS, i, v(0, 2.6, 0), 60 - i * 4, null); hit(2 + i * 4, 0.035); rumble(2 + i * 4, 0.8, 4); cue(2 + i * 4, "aizen_pierce", 0.7 + i * 0.05); }
+      cut(18).clip("c_43_crush", 0, 16).cam(c(0, 10, 2, 2.2, 1.5, 0.2, 0.2, 0.76, 0.62).look(1.55));
+      cue(9, "aizen_collapse", 0.7);
+      flip(12, 6);
+      cut(36).clip("c_43_crush", 16, 22).v(v(0, 1.3, 0), v(0, -1.7, 0), IN, 0).pose(Pose.LIE).cam(c(1, 140, 110, 17, 23, 4, 9, 1.18, 1.1));
+      burst(8, v(0));
+      go(36, v(-9), L, 0).clip("c_walk", 0, 36).away().pose(Pose.LIE).cam(c(0, 180, 168, 2.8, 4.0, 0.1, 0.4, 0.86, 0.96).look(1.45));
+   }
+
+   /** 44: a polite man reads five spells aloud */
+   private void kido() {
+      go(22, v(-6), L, 0).clip("c_44_polite", 0, 22).pose(Pose.STAND).cam(c(0, 24, 6, 2.6, 1.7, 0.2, 0.2, 0.84, 0.7).look(1.5));
+      title();
+      cue(0, "aizen_step", 1.0);
+      cut(16).clip("c_44_point", 0, 16).pose(Pose.HELD).cam(c(0.5, 60, 80, 6, 5.4, 0.5, 0.4, 1.05, 1.0));
+      art(4, "rope", 0.055, null, 60);
+      hit(7, 0.04);
+      cue(4, "aizen_binding", 1.2);
+      cut(6).clip("c_44_point", 3, 8).pose(Pose.HELD).cam(c(0, 170, 168, 2.4, 2.2, 0.3, 0.3, 0.84, 0.8));
+      cut(14).clip("c_44_point", 8, 20).pose(Pose.HURT).cam(c(0.8, 74, 100, 4.6, 4, 0.2, 0.3, 1.0, 0.92));
+      ev(0, Kind.BEAM, 0.45, v(0, 1.2, 0), 10, null);
+      slam(1, 0.1, 1.1);
+      cue(0, "aizen_ray", 1.3);
+      cut(38).v(v(0), v(0, 0.9, 0), IO, 0).clip("c_44_six", 0, 38).pose(Pose.HELD).cam(c(0.9, -20, 130, 6.2, 4.2, 0.3, 1.4, 1.08, 0.9));
+      ev(0, Kind.DOME, 1.1, 130);
+      cue(0, "aizen_voice_rods", 1.0);
+      for (int i = 0; i < 6; i++) { ev(6 + i * 5, Kind.RODS, i, v(0, 1.8, 0), 116 - i * 5, null); hit(6 + i * 5, 0.025); rumble(6 + i * 5, 0.8, 4); cue(6 + i * 5, "aizen_pierce", 0.9 + i * 0.06); }
+      cut(11).clip("c_44_javelin", 0, 10).pose(Pose.HELD).cam(c(0, 40, 26, 3.2, 2.6, -0.4, -0.3, 0.95, 0.88).look(1.5));
+      art(0, "orb", 0.5, null, 11);
+      cue(0, "cine_riser", 1.4);
+      cut(16).clip("c_44_javelin", 11, 20).pose(Pose.HELD).cam(c(0.4, 150, 160, 9, 11, -1, -2, 1.2, 1.25).look(4));
+      art(0, "javelin", 1, null, 16);
+      cue(0, "aizen_thrust", 0.8);
+      cue(9, "aizen_seal", 1.4);
+      cut(42).clip("c_44_polite", 13, 22).pose(Pose.HELD).cam(c(1, 40, 110, 10, 8, 3.4, 1.4, 1.15, 1.0).look(1.6));
+      art(0, "rain", 40, v(0), 58);
+      rumble(2, 1.1, 40);
+      for (int i = 0; i < 13; i++) { hit(4 + i * 3, 0.018); ev(4 + i * 3, Kind.SPARKS, 1); cue(4 + i * 3, "aizen_pierce", 1.0 + 0.04 * (i % 5)); if (i % 4 == 1) ev(4 + i * 3, Kind.BOOM, 2.2, v(Math.cos(i) * 2.4, 0, Math.sin(i) * 2.4), 1, null); }
+      cut(18).clip("c_44_polite", 0, 13).pose(Pose.HELD).cam(c(0, 6, 0, 1.9, 1.5, 0.2, 0.2, 0.7, 0.62).look(1.6));
+      flip(13, 5);
+      cue(12, "aizen_collapse", 1.1);
+      cut(34).v(v(0, 0.9, 0), v(0, -1.4, 0), IN, 0).clip("c_44_polite", 20, 22).pose(Pose.LIE).cam(c(1, 160, 130, 15, 20, 3.4, 8, 1.15, 1.1));
+      burst(6.8, v(0));
+      art(0, "shatter", 4, v(0, 1.6, 0), 36);
+      go(32, v(-8), L, 0).clip("c_walk", 0, 32).away().pose(Pose.LIE).cam(c(0, 182, 170, 2.6, 3.6, 0.1, 0.4, 0.84, 0.94).look(1.45));
+   }
+
+   /** 45: hit him as often as you like, he is only waiting to be born */
+   private void chrysalis() {
+      cut(28).clip("c_45_shell", 0, 30).pose(Pose.STAND).cam(c(0, 28, 4, 3.6, 2.4, 0.0, 0.1, 0.95, 0.8).look(1.3));
+      title();
+      art(4, "cocoon", 1.25, null, 152);
+      cue(0, "release_24", 0.6);
+      cue(4, "aizen_voice_evolve", 1.0);
+      Pt near = pt(P, 1.7, 0, 0);
+      for (int i = 0; i < 3; i++) {
+         cut(8).v(now.victim.b(), near, IN, 0).clip("c_45_shell", 30, 30).pose(Pose.STAND).lines(0.4).cam(c(0.5, 90 + i * 40, 84 + i * 40, 4.4, 3.4, 0.2, 0.2, 1.0, 0.92));
+         cut(i == 2 ? 13 : 10).v(near, v(i == 2 ? 3 : 0.5), OUT, i == 2 ? 1 : 0.3).clip("c_45_shell", 30, 30).pose(i == 2 ? Pose.TUMBLE : Pose.HURT, 1).cam(c(0.3, 80 + i * 40, 70 + i * 40, 3.0, 3.6, 0.2, 0.3, 0.9, 0.98));
+         ev(0, Kind.SHOCK, 2.6 + i, null, 2, null);
+         ev(0, Kind.SPARKS, 1.4);
+         rumble(0, 0.8 + 0.3 * i, 7);
+         cue(0, "aizen_guard", 0.9 - 0.1 * i);
+      }
+      hit(1, 0.05);
+      // nothing he did mattered. now he walks
+      go(36, v(1.3), L, 0).clip("c_walk", 0, 36).v(v(3), v(3), L, 0).pose(Pose.KNEEL).cam(c(0, 170, 150, 4.6, 3.4, 0.2, 0.4, 1.0, 0.9).look(1.4));
+      art(0, "gravity", 1.6, null, 60);
+      ev(0, Kind.DOME, 1.2, 120);
+      for (int i = 0; i < 4; i++) { rumble(2 + i * 9, 0.7, 6); cue(2 + i * 9, "aizen_step", 0.5); if (i > 0) ev(2 + i * 9, Kind.BOOM, 1.8, v(-3 + i * 1.3), 1, null); }
+      cue(6, "aizen_voice_pressure", 0.9);
+      cut(22).clip("c_45_touch", 0, 21).pose(Pose.HELD).cam(c(0.5, 100, 70, 3.0, 2.0, 0.3, 0.3, 0.86, 0.72).look(1.4));
+      cue(4, "cine_riser", 0.9);
+      cut(9).clip("c_45_touch", 22, 30).pose(Pose.HELD).cam(c(0.7, 64, 60, 1.6, 1.4, 0.2, 0.2, 0.64, 0.6).look(1.35));
+      flip(3, 6);
+      hit(3, 0.1);
+      cut(16).v(v(3), w(0), OUT, 0.6).clip("c_roar", 5, 20).pose(Pose.FLY).drill().lines(1).cam(c(0.7, 60, 90, 8, 11, 0.8, 2.2, 1.2, 1.25));
+      ev(0, Kind.WHITE, 0.9);
+      art(0, "shatter", 5, v(1.3, 1.1, 0), 50);
+      boom(0, 4, v(1.3));
+      ev(0, Kind.PILLAR, 1.5, v(1.3), 50, null);
+      slam(0, 0.14, 2.2);
+      boom(13, 4, w(0));
+      cue(0, "v5_break", 0.5);
+      cue(0, "cine_sonic", 0.7);
+      // and the shell follows
+      cut(28).clip("c_45_touch", 14, 22).pose(Pose.SLUMP).cam(c(0, 160, 172, 4.6, 6, 0.8, 1.2, 1.05, 1.15).look(1.5));
+      art(0, "shardrain", 1, null, 30);
+      cue(0, "mirror_shift", 0.7);
+      for (int i = 0; i < 5; i++) { hit(14 + i * 3, 0.025); cue(14 + i * 3, "aizen_pierce", 1.2); }
+      cut(6).pose(Pose.HURT).cam(c(1, 30, 28, 2.8, 2.6, 0.2, 0.2, 0.8, 0.76));
+      flip(0, 6);
+      cut(34).v(w(0), w(0, -1.6), OUT, 0).pose(Pose.LIE).cam(c(1, 170, 140, 16, 22, 4, 9, 1.18, 1.1));
+      burst(8, w(0));
+      cut(34).clip("c_45_shell", 24, 30).pose(Pose.LIE).turn(-150).cam(c(0, 10, -14, 2.4, 3.4, 0, 0.2, 0.82, 0.94).look(1.45));
+   }
+
+   /** 46: he raises a hand and the weather belongs to him */
+   private void thunder() {
+      cut(30).clip("c_46_sky", 0, 30).pose(Pose.STAND).cam(c(0, 30, -14, 4.6, 5.6, -1.4, -1.6, 1.1, 1.2).look(2.0));
+      title();
+      art(4, "storm", 10, v(0), 236);
+      ev(0, Kind.DOME, 1.3, 230);
+      cue(0, "aizen_field", 0.6);
+      cue(6, "cine_rumble", 0.6);
+      cue(8, "aizen_voice_thunder", 1.0);
+      // it walks towards him
+      cut(34).clip("c_46_sky", 30, 30).pose(Pose.STAND).cam(c(1, 160, 120, 5.4, 6.4, 0.6, 1.6, 1.1, 1.15));
+      double[][] n = {{9, 4}, {6.5, -5}, {4, 4.4}, {-1, 4}, {2, -3}, {0, 0}};
+      for (int i = 0; i < 6; i++) { int t = 3 + i * 5; ev(t, Kind.BOLT, 1, v(n[i][0], 0.2, n[i][1]), 8, null); ev(t, Kind.BOOM, i == 5 ? 3 : 2, v(n[i][0], 0, n[i][1]), 0, null); rumble(t, 0.7 + 0.15 * i, 5); cue(t, "aizen_impact_heavy", 0.9 + 0.05 * i); }
+      hit(28, 0.12);
+      ev(28, Kind.WHITE, 0.4);
+      now.pose(Pose.HURT);
+      go(10, v(-7), IO, 0).clip("c_44_point", 0, 8).pose(Pose.HELD).cam(c(0.4, 150, 140, 4.4, 4, 0.4, 0.4, 1.0, 0.95));
+      art(4, "arcs", 1.3, null, 66);
+      art(4, "rope", 0.05, null, 26);
+      cue(4, "aizen_binding", 0.9);
+      cut(26).clip("c_46_twin", 0, 24).v(v(0), v(0, 1, 0), IO, 0).pose(Pose.HELD).cam(c(0, 14, -4, 3.6, 2.4, -0.2, 0.2, 1.0, 0.78).look(1.45));
+      art(0, "twins", 0.95, null, 27);
+      ev(0, Kind.AURA, 1.6, 40);
+      rumble(4, 0.9, 22);
+      cue(0, "aizen_voice_twin", 1.0);
+      cue(0, "cine_riser", 0.85);
+      for (int i = 0; i < 4; i++) hit(3 + i * 6, 0.02);
+      cut(24).clip("c_46_twin", 26, 40).v(v(0, 1, 0), v(12, 0.8, 0), OUT, 0).pose(Pose.FLY).drill().lines(0.7).cam(c(0.6, 64, 96, 11, 14, 1.4, 3, 1.2, 1.25));
+      ev(0, Kind.WHITE, 0.8);
+      ev(0, Kind.BEAM, 1.9, v(13, 1, 0), 24, null);
+      slam(0, 0.12, 2);
+      rumble(1, 1.8, 22);
+      cue(0, "aizen_ray", 0.6);
+      cue(0, "cine_boom", 0.8);
+      for (int i = 0; i < 3; i++) ev(5 + i * 6, Kind.BOLT, 1, v(4 + i * 3.5, 0.4, i % 2 == 0 ? 3 : -3), 8, null);
+      cut(20).clip("c_46_sky", 6, 24).v(v(12, 0.8, 0), v(12), IN, 0).pose(Pose.KNEEL).cam(c(0, 170, 186, 3.6, 2.8, -0.9, -1.0, 1.05, 0.95).look(1.9));
+      art(0, "arcs", 1.3, null, 26);
+      cue(0, "cine_riser", 1.1);
+      cut(6).pose(Pose.KNEEL).cam(c(1, 40, 40, 14, 14, 1, 1, 1.25, 1.25).look(5));
+      flip(1, 5);
+      cut(36).v(v(12), v(12, -1.8, 0), OUT, 0).pose(Pose.LIE).cam(c(1, 40, 74, 18, 25, 3, 9, 1.22, 1.12));
+      burst(9, v(12));
+      for (int i = 0; i < 6; i++) ev(i * 2, Kind.BOLT, 1, v(12 + 5 * Math.cos(i * 1.05), 0.3, 5 * Math.sin(i * 1.05)), 10, null);
+      cue(0, "aizen_impact_heavy", 0.5);
+      cut(34).clip("c_43_palm", 24, 0).pose(Pose.LIE).cam(c(0, 190, 166, 3.2, 3.0, 0.1, 0.3, 0.92, 0.86).look(1.45));
+   }
+
+   /** 47: wings, and a coffin the size of a church */
+   private void wings() {
+      cut(17).clip("c_47_unfold", 0, 16).pose(Pose.STAND).a(pt(P), pt(P, 0, 1.6, 0), IO, 0).cam(c(0, 150, 170, 4.6, 4.4, -0.4, 0, 1.05, 1.0).look(1.4));
+      title();
+      art(0, "butterflies", 3.4, null, 70);
+      cue(0, "aizen_voice_evolve", 0.9);
+      cut(19).clip("c_47_unfold", 17, 34).a(pt(P, 0, 1.6, 0), pt(P, 0, 4.4, 0), OUT, 0).cam(c(0, 20, -8, 3.8, 5.4, -1.4, -1.2, 1.05, 1.15).look(1.4));
+      art(0, "gale", 1, null, 24);
+      rumble(0, 0.9, 18);
+      cue(0, "aizen_pressure", 1.0);
+      cut(16).v(v(0), v(1.5, 8, 0), OUT, 0).clip("c_47_offer", 0, 6).pose(Pose.TUMBLE, 1.2).cam(c(1, 40, 60, 7, 8, -2, -2.6, 1.15, 1.2));
+      slam(0, 0.08, 1.4);
+      ev(0, Kind.PILLAR, 0.8, v(0), 16, null);
+      cue(0, "cine_sonic", 1.0);
+      double[][] n = {{0, 0, 0}, {8, 10.5, 5}, {-6, 7, 6}, {7, 6.6, -7}, {-7, 9.4, -1}};
+      for (int i = 0; i < 4; i++) {
+         go(12, v(n[i + 1][0], n[i + 1][1], n[i + 1][2]), IO, 0.8).clip("c_47_swoop", 0, 12).pose(i % 2 == 0 ? Pose.HURT : Pose.TUMBLE, 0.3).lines(0.6).cam(c(0.6, 60 + i * 80, 96 + i * 80, 9, 8, i % 2 == 0 ? -1 : 2.4, 0.4, 1.12, 1.05).roll(i % 2 == 0 ? 8 : -8, 0));
+         slam(6, 0.05, 1.3);
+         ev(6, Kind.SLASH, 3.4, 2);
+         cue(3, "aizen_slash" + (i + 1), 0.8);
+      }
+      cut(26).v(v(1.5, 8, 0), v(1.5, 8.6, 0), IO, 0).clip("c_47_offer", 0, 14).pose(Pose.HELD).cam(c(1, 20, 80, 5.4, 4.2, 0.4, 0.2, 1.05, 0.92));
+      art(0, "butterflies", 2.4, v(0), 112);
+      ev(0, Kind.DOME, 1.5, 130);
+      cue(0, "aizen_hypnosis", 0.8);
+      cue(4, "cine_riser", 0.55);
+      hit(10, 0.03);
+      hit(20, 0.03);
+      cut(44).a(v(-7, 9.4, -1), v(-13, 12, 0), IO, 0).clip("c_47_offer", 14, 42).pose(Pose.HELD).cam(c(0.7, 100, 60, 21, 25, 0, 3.4, 1.25, 1.22));
+      art(0, "giantcoffin", 5, v(1.5, 1, 0), 58);
+      rumble(0, 1.6, 44);
+      cue(0, "aizen_voice_coffin", 0.9);
+      cue(2, "aizen_coffin", 0.6);
+      for (int i = 0; i < 7; i++) { ev(12 + i * 4, Kind.RODS, i, v(1.5, 9.4, 0), 40 - i * 4, null); hit(12 + i * 4, 0.02); cue(12 + i * 4, "aizen_pierce", 0.55 + i * 0.04); }
+      cut(14).clip("c_47_offer", 42, 50).cam(c(0, 10, 4, 3.0, 2.4, 0.2, 0.2, 0.82, 0.72).look(1.45));
+      cue(3, "aizen_collapse", 0.5);
+      cut(16).cam(c(1, 90, 100, 14, 15, 0.4, 0.4, 1.2, 1.2));
+      art(0, "implode", 5, v(1.5, 9.4, 0), 14);
+      cue(0, "cine_vanish", 0.4);
+      flip(11, 5);
+      cut(36).v(v(1.5, 8.6, 0), v(1.5, -1.4, 0), IN, 0).pose(Pose.LIE).cam(c(1, 60, 96, 22, 28, -2, 6, 1.25, 1.15).await());
+      ev(0, Kind.SHOCK, 16, v(1.5, 8, 0), 0, null);
+      burst(9, v(1.5));
+      go(36, v(-6), IO, 0).clip("c_47_unfold", 34, 8).pose(Pose.LIE).cam(c(0, 30, 6, 5, 3.4, -0.6, 0.0, 1.0, 0.86).look(1.4));
+   }
+
+   /** 48: six heads and nobody thinking */
+   private void monster() {
+      cut(15).clip("c_48_scream", 0, 14).pose(Pose.STAND).cam(c(0, 24, 10, 4.2, 3.4, -0.7, -0.5, 1.0, 0.9).look(1.5));
+      title();
+      ev(0, Kind.DOME, 1.2, 240);
+      cue(0, "cine_riser", 0.6);
+      cut(24).clip("c_48_scream", 15, 38).pose(Pose.STAND).cam(c(0, -10, -30, 5, 8.4, -1.2, -0.4, 1.1, 1.25).look(2.2));
+      art(0, "jaws", 1.1, null, 158);
+      boom(0, 3.6, pt(P));
+      ev(0, Kind.WHITE, 0.5);
+      rumble(0, 2.2, 24);
+      cue(0, "aizen_voice_fragor", 1.0);
+      cue(0, "crash", 0.6);
+      // passed from mouth to mouth
+      double[][] n = {{0, 0, 0}, {0.4, 3.4, 3.2}, {-0.4, 5.6, -0.6}, {0.6, 3.0, -3.6}, {-0.6, 6, 1.6}, {0.4, 3.4, 3.4}};
+      for (int i = 1; i < 6; i++) {
+         cut(i == 1 ? 9 : 7).v(v(n[i - 1][0], n[i - 1][1], n[i - 1][2]), v(n[i][0], n[i][1], n[i][2]), IO, i == 1 ? 0 : 1).clip("c_48_hang", i * 6, i * 6 + 6).pose(Pose.TUMBLE, 0.7).cam(c(0.7, 40 + i * 24, 50 + i * 24, 7.4, 6.6, -0.6, 0, 1.12, 1.05));
+         cut(i == 5 ? 13 : 9).v(v(n[i][0], n[i][1], n[i][2])).clip("c_48_hang", i * 6, i * 6 + 6).pose(Pose.HURT).cam(c(0.95, 60 + i * 50, 70 + i * 50, 4.6, 4.0, 0.2, 0.1, 1.0, 0.9).roll(i % 2 == 0 ? 8 : -8, 0));
+         slam(0, 0.05, 1.5);
+         art(0, "blood", 2.6, null, 1);
+         cue(0, "aizen_fragor", 0.8 + 0.08 * i);
+         cue(1, "v5_d_rip", 0.8);
+      }
+      cut(9).v(v(0.4, 3.4, 3.4), v(6), IN, 1.5).clip("c_48_scream", 10, 15).pose(Pose.FALL, 0.6).lines(0.7).cam(c(1, 60, 70, 7, 7, 1, 1, 1.15, 1.15).await());
+      cut(12).v(v(6), v(6, -0.8, 0), SNAP, 0).clip("c_48_scream", 15, 26).pose(Pose.LIE).cam(c(1, 100, 90, 7, 6, 1, 1.8, 1.05, 1.0));
+      slam(0, 0.1, 2);
+      boom(0, 4.4, v(6));
+      cue(0, "crash", 0.75);
+      // twelve eyes open around him
+      cut(42).clip("c_48_hang", 0, 40).v(v(6, -0.8, 0), v(6, 1.4, 0), IO, 0).pose(Pose.HELD).cam(c(1, 20, 150, 10, 7, 1.2, 2.6, 1.15, 1.02));
+      art(0, "eyes", 0.75, null, 48);
+      rumble(8, 1.3, 34);
+      cue(0, "aizen_field", 0.5);
+      cue(4, "cine_riser", 0.5);
+      for (int i = 0; i < 5; i++) hit(6 + i * 7, 0.02);
+      cut(6).clip("c_48_scream", 14, 16).cam(c(0, 6, 4, 2.6, 2.3, 0.1, 0.1, 0.8, 0.72).look(1.6));
+      flip(1, 5);
+      cut(40).clip("c_48_scream", 16, 40).v(v(6, 1.4, 0), v(6, -2, 0), IN, 0).pose(Pose.LIE).cam(c(1, 120, 70, 23, 32, 5, 13, 1.25, 1.15));
+      burst(11, v(6));
+      for (int i = 0; i < 6; i++) { double a = i * 1.047; ev(4 + i * 2, Kind.PILLAR, 1.2, v(6 + 10 * Math.cos(a), 0, 10 * Math.sin(a)), 28, null); ev(4 + i * 2, Kind.BOOM, 3, v(6 + 10 * Math.cos(a), 0, 10 * Math.sin(a)), 0, null); }
+      cue(6, "cine_boom", 0.6);
+      cut(36).clip("c_48_hang", 0, 36).pose(Pose.LIE).cam(c(0, 200, 170, 5.4, 4.2, -0.4, 0.2, 1.05, 0.92).look(1.5));
+   }
+
+   /** 49: bound hand and foot, and it makes no difference */
+   private void muken() {
+      cut(34).clip("c_49_bound", 0, 34).pose(Pose.STAND).cam(c(0, 34, 2, 3.6, 1.8, 0.1, 0.2, 0.95, 0.68).look(1.5));
+      title();
+      art(0, "bands", 44, null, 100);
+      ev(0, Kind.DOME, 1.4, 320);
+      cue(0, "aizen_voice_dragons", 1.0);
+      cue(0, "aizen_field", 0.6);
+      cut(8).v(v(0), pt(P, 1.4, 0, 0), IN, 0).clip("c_49_bound", 34, 40).pose(Pose.STAND).cam(c(0.5, 90, 88, 5, 4, 0.2, 0.2, 1.05, 0.95));
+      // the seals go, one after the other; the attack never arrives
+      cut(48).clip("c_49_strain", 0, 20).v(pt(P, 1.4, 0, 0), v(2), OUT, 0.4).pose(Pose.KNEEL).cam(c(0.1, 60, -20, 3.4, 2.4, 0.0, 0.2, 0.98, 0.82).look(1.4));
+      for (int i = 0; i < 6; i++) { ev(2 + i * 7, Kind.SHOCK, 2.4 + 0.5 * i, pt(P, 0, 0.4 + i * 0.3, 0), 0, null); rumble(2 + i * 7, 0.7 + 0.14 * i, 6); cue(2 + i * 7, "aizen_seal", 0.7 + 0.09 * i); }
+      art(4, "gravity", 1.8, null, 44);
+      hit(2, 0.05);
+      hit(24, 0.05);
+      cut(20).clip("c_49_release", 0, 18).pose(Pose.KNEEL).cam(c(0, 14, 0, 2.6, 2.0, 0.1, 0.1, 0.84, 0.72).look(1.45));
+      ev(0, Kind.AURA, 2, 120);
+      cue(4, "aizen_dragons", 0.8);
+      cue(4, "cine_rumble", 0.6);
+      // one, two, three: each takes him from the last
+      double[][] n = {{2, 0, 0}, {3, 8, 5}, {9, 10, -4}, {4, 13, -2}}, from = {{5, 0, 8}, {12, 0, -7}, {-3, 0, -8}};
+      for (int i = 0; i < 3; i++) {
+         cut(19).v(v(n[i][0], n[i][1], n[i][2]), v(n[i + 1][0], n[i + 1][1], n[i + 1][2]), OUT, 0).clip("c_49_release", 18 + i * 6, 24 + i * 6).pose(Pose.TUMBLE, 0.8).lines(0.4).cam(c(0.9, 40 + i * 90, 66 + i * 90, 12, 11, -3, -1, 1.2, 1.15));
+         art(0, "serpent", 1, v(from[i][0], 0, from[i][2]), 32);
+         ev(0, Kind.BOOM, 3.2, v(from[i][0], 0, from[i][2]), 0, null);
+         slam(6, 0.09, 1.8);
+         rumble(0, 1.2, 14);
+         cue(0, "crash", 0.7 + 0.08 * i);
+         cue(5, "aizen_impact_heavy", 0.8);
+      }
+      cut(12).v(v(4, 13, -2), v(6, 1.4, 0), IN, 0).clip("c_49_release", 36, 46).pose(Pose.FALL, 0.6).lines(0.7).cam(c(1, 50, 60, 11, 11, 1, 1, 1.2, 1.2).await());
+      cue(0, "cine_sonic", 0.8);
+      cut(38).clip("c_49_release", 44, 50).pose(Pose.HELD).cam(c(1, 130, 40, 16, 20, 2, 7, 1.22, 1.1).look(3));
+      ev(0, Kind.DRAGONS, 1, v(6), 38, null);
+      rumble(0, 1.8, 38);
+      cue(0, "aizen_dragons", 0.65);
+      cue(6, "cine_rumble", 0.55);
+      for (int i = 0; i < 6; i++) hit(6 + i * 5, 0.025);
+      cut(9).clip("c_49_release", 50, 54).cam(c(0, 6, 2, 1.8, 1.5, 0.2, 0.2, 0.68, 0.6).look(1.6));
+      flip(4, 5);
+      cut(38).clip("c_49_release", 54, 60).v(v(6, 1.4, 0), v(6, -2, 0), IN, 0).pose(Pose.LIE).cam(c(1, 150, 100, 24, 33, 5, 13, 1.25, 1.15));
+      burst(12, v(6));
+      cut(40).clip("c_49_bound", 0, 40).pose(Pose.LIE).cam(c(0, 200, 168, 3.6, 2.8, 0.1, 0.3, 0.95, 0.84).look(1.4));
+      art(4, "bands", 0, null, 40);
+      cue(6, "aizen_seal", 0.8);
+      cue(16, "aizen_seal", 0.6);
+   }
+
+   // ================================================================== inside an ordinary fight
+   private void chase() {
+      if (form <= 3) { if (variant == 1) headlong(); else if (variant == 2) towed(); else hooked(); }
+      else if (form <= 13) { if (variant == 1) runUp(); else shoulder(); }
+      else if (form == 15 || form == 16) { if (variant == 1) maul(); else ground(); }
+      else if (form == 19) skate();
+      else if (Mirror.is(form) && form < 41) { if (variant == 1) returned(); else fromPane(); }
+      else if (form >= 41) { if (variant == 1) nail(); else waiting(); }
+      else { if (variant == 1) overtake(); else above(); }
+   }
+
+   private void strike(int dt, double power) {
+      hit(dt, 0.3);
+      ev(dt, Kind.INVERT, 0.9, 3);
+      ev(dt, Kind.SHOCK, 2.4 * power, null, 2, null);
+      ev(dt, Kind.SPARKS, 1.2);
+      rumble(dt, power, 6);
+      cue(dt, "cine_boom", 1.25);
+   }
+
+   private void crash(Pt at, double r) {
+      hit(0, 0.45);
+      ev(0, Kind.WHITE, 0.4);
+      boom(0, r, at);
+      rumble(0, 1.7, 16);
+      cue(0, "cine_boom", 0.85);
+   }
+
+   /** the first moment of a pursuit: he is in the air and the other one is on his way */
+   private Cut fly(int len, Pt to, double mix) {
+      return cut(len).v(v(0), to, L, 0).pose(Pose.FLY).cam(c(mix, 150, 126, 5, 4.8, 0.8, 0.7, 1.12, 1.08).flow());
+   }
+
+   /** Denji: the hook catches up with him and brings him back over the shoulder */
+   private void hooked() {
+      fly(8, v(4, 1, 0), 0.4).clip("c_2_hook", 0, 8);
+      art(3, "chain", 0.1, null, 34);
+      cue(3, "hook", 1.0);
+      cut(7).v(v(4, 1, 0), v(3.6, 1, 0), OUT, 0).clip("c_2_hook", 8, 15).pose(Pose.HELD).cam(c(0.6, 100, 90, 5.4, 4.6, 0.2, 0.3, 1.0, 0.92));
+      strike(1, 0.9);
+      cut(11).v(v(3.6, 1, 0), pt(P, -6, 0, 0), IN, 5).clip("c_2_overhead", 0, 9).pose(Pose.FALL, 0.5).lines(0.8).cam(c(0.2, 80, 92, 8.6, 8, 1, 1.4, 1.15, 1.1));
+      cue(0, "cyclone", 1.0);
+      cut(18).v(pt(P, -6, 0, 0), pt(P, -6, -0.8, 0), SNAP, 0).clip("c_2_overhead", 9, 14).pose(Pose.LIE).cam(c(0.7, 90, 70, 7, 6, 0.8, 1.8, 1.05, 1.0));
+      crash(pt(P, -6, 0, 0), 3.8);
+      art(0, "blood", 2, null, 1);
+      cue(0, "crash", 1.0);
+   }
+
+   /** Denji: head first after him */
+   private void headlong() {
+      fly(8, v(4, 1, 0), 0.4).a(pt(P), v(-1), IN, 0).clip("c_2_sawrun", 0, 8).lines(0.6);
+      art(0, "grind", 1.4, null, 8);
+      cue(0, "motor", 1.0);
+      cut(11).a(v(-1), v(6.2, 0.7, 0), L, 1.6).v(v(4, 1, 0), v(7.6, 0.6, 0), L, 0).clip("c_2_headsaw", 0, 18).pose(Pose.RISE).lines(0.9).cam(c(0.5, 80, 100, 5.6, 4.4, 0, 0.1, 1.15, 1.0));
+      cue(2, "dive", 1.0);
+      cut(16).a(v(6.2, 0.7, 0), v(8.6, 0, 0), L, 0).v(v(7.6, 0.6, 0), v(10, 0, 0), L, 0).clip("c_2_tear", 0, 16).pose(Pose.LIE).drill().cam(c(0.5, 100, 40, 3.6, 3.0, 0.2, 0.6, 0.98, 0.9));
+      strike(0, 1.2);
+      art(0, "fountain", 0.6, null, 15);
+      cue(0, "rip", 1.1);
+      for (int i = 1; i < 4; i++) ev(i * 4, Kind.SPARKS, 2);
+      cut(16).v(v(10), v(10.4, -0.6, 0), SNAP, 0).clip("c_2_apart", 6, 14).pose(Pose.LIE).cam(c(0.5, 60, 80, 4, 5.6, 0, 0.8, 0.98, 1.05));
+      crash(v(10), 3.4);
+      art(0, "blood", 3.4, null, 1);
+   }
+
+   /** Denji: the chain holds; so he comes along it, and both plough on */
+   private void towed() {
+      fly(8, v(4, 1, 0), 0.4).clip("c_2_hook", 0, 8);
+      art(3, "chain", 0.1, null, 16);
+      cue(3, "hook", 1.1);
+      cut(9).a(pt(P), v(3.4, 0.5, 0), IN, 0.6).v(v(4, 1, 0), v(4.6, 0.2, 0), L, 0).clip("c_1_dropkick", 0, 9).pose(Pose.HELD).lines(1).cam(c(0.3, 150, 120, 4.6, 4, 0, 0.2, 1.15, 1.0));
+      cut(16).a(v(3.4), w(-1.2), IO, 0).v(v(4.6, -0.5, 0), w(0, -0.5), IO, 0).clip("c_2_tear", 3, 20).pose(Pose.LIE).tilt(6).drill().lines(1).cam(c(0.6, 130, 60, 4.8, 5.4, 0, 0.8, 1.15, 1.2));
+      strike(0, 1.1);
+      art(0, "grind", 2, null, 16);
+      cue(0, "rip", 1.2);
+      cue(0, "cine_rumble", 1.1);
+      cut(16).v(w(0, -0.5), w(1.4, -0.6), OUT, 0.7).clip("c_haymaker", 6, 14).pose(Pose.TUMBLE, 0.5).cam(c(0.8, 60, 74, 6, 7, 0.6, 1.8, 1.05, 1.0));
+      crash(w(0), 3.6);
+      art(0, "blood", 2.4, null, 1);
+   }
+
+   /** Ichigo before he learned to step: run, jump, and come down with everything */
+   private void runUp() {
+      fly(9, v(4.5, 1, 0), 0.4).a(pt(P), v(0.5), IN, 0).clip(form == 13 ? "c_13_drag" : form == 12 ? "c_12_run" : "c_1_run", 0, 9).lines(0.6);
+      cue(0, "ichi_dash", 1.0);
+      cut(12).a(v(0.5), v(5.6, 3.6, 0), OUT, 0.4).v(v(4.5, 1, 0), v(6.6, 0.6, 0), L, 0).clip(form == 11 ? "c_11_axe" : "c_12_split", 0, form == 11 ? 20 : 12).pose(Pose.RISE).cam(c(0.4, 60, 40, 5.4, 4.4, -1.2, -0.8, 1.08, 0.95));
+      cut(4).a(v(5.6, 3.6, 0), v(5.8, 0.2, 0), IN, 0).clip(form == 11 ? "c_11_axe" : "c_12_split", form == 11 ? 22 : 13, form == 11 ? 28 : 18).pose(Pose.HURT).lines(1).cam(c(0.6, 90, 90, 4.6, 4.2, 0.1, 0.1, 1, 0.94));
+      cut(18).v(v(6.6, 0.6, 0), v(7, -0.7, 0), SNAP, 0).pose(Pose.LIE).cam(c(0.6, 88, 68, 3.6, 5.4, 0.2, 1.4, 0.88, 1.0));
+      strike(0, 1.3);
+      crash(v(7), 3.8);
+      if (form != 11) ev(0, Kind.SLASH, 3.4, 1);
+   }
+
+   /** Ichigo before he learned to step: he simply keeps up */
+   private void shoulder() {
+      fly(10, v(5, 0.8, 0), 0.4).a(pt(P), v(3.4), IN, 0).clip("c_1_run", 0, 10).lines(0.7);
+      cue(0, "ichi_dash", 0.9);
+      cut(5).clip("c_11_spin", 3, 8).pose(Pose.HURT).cam(c(0.5, 104, 98, 3.4, 3, 0, 0, 0.95, 0.88));
+      cut(12).v(v(5, 0.8, 0), w(0), L, 0.6).clip("c_11_spin", 8, 16).pose(Pose.TUMBLE, 1.4).drill().lines(0.9).cam(c(0.8, 66, 100, 6, 7, 0.6, 1.4, 1.15, 1.2));
+      strike(0, 1.4);
+      cue(0, "impact_heavy", 1.0);
+      cut(18).v(w(0), w(0.8, -0.6), OUT, 0).pose(Pose.LIE).cam(c(1, 140, 122, 8, 7, 1, 2.6, 1.1, 1.0));
+      crash(w(0), 3.6);
+   }
+
+   /** those who step: he is above, then the ground is */
+   private void above() {
+      fly(6, v(3, 1.6, 0), 1).hide().clip("c_hover", 0, 6);
+      ev(0, Kind.VANISH, 1.1);
+      cue(0, "cine_vanish", 1.0);
+      cut(8).a(v(2.6, 5.4, 0), v(2.5, 4.0, 0), IN, 0).v(v(3, 1.6, 0), v(3.2, 2.2, 0), OUT, 0).clip("c_12_split", 4, 12).pose(Pose.RISE).cam(c(0.3, 196, 184, 4.6, 3.8, 1.6, 1.2, 1.0, 0.92));
+      ev(0, Kind.VANISH, 1.1);
+      cut(4).clip("c_12_split", 13, 16).pose(Pose.HURT).cam(c(0.6, 92, 90, 3.0, 2.8, 0.2, 0.2, 0.88, 0.84).roll(-9, -10));
+      strike(1, 1.3);
+      ev(1, Kind.SLASH, 3, 1);
+      cut(7).v(v(3.2, 2.2, 0), v(7), IN, 0).clip("c_12_split", 16, 17).pose(Pose.FALL, 1).drill().lines(1).cam(c(1, 60, 66, 6.6, 6, 0.8, 0.8, 1.15, 1.25).await());
+      ev(0, Kind.WAVE, 3.4, v(7), 7, null);
+      cue(0, "ichi_wave", 1.0);
+      cut(16).a(v(2.5, 4, 0), v(2.5), IN, 0).v(v(7), v(7, -0.8, 0), SNAP, 0).clip("c_land", 0, 12).pose(Pose.LIE).cam(c(1, 130, 112, 9, 8, 1.4, 3.6, 1.12, 1.0));
+      crash(v(7), 4);
+   }
+
+   /** those who step: three cuts, each from where he is going to be */
+   private void overtake() {
+      fly(6, v(3.5, 1.2, 0), 1).hide().clip("c_hover", 0, 6);
+      ev(0, Kind.VANISH, 1.1);
+      cue(0, "cine_vanish", 1.0);
+      double[][] n = {{5.2, 1.0, 1.4}, {2.2, 1.8, -1.6}, {5.4, 0.6, -1.2}, {2.0, 0, 0.4}};
+      for (int i = 0; i < 3; i++) {
+         cut(5).a(v(n[i][0], n[i][1], n[i][2]), v(n[i + 1][0], n[i + 1][1], n[i + 1][2]), SNAP, 0).clip("slash" + (i % 2 + 1), 2, 7).pose(Pose.HURT).lines(0.6).cam(c(0.7, 80 + i * 70, 92 + i * 70, 4.4, 4, 0.3, 0.3, 1.05, 0.98));
+         ev(1, Kind.SLASH, 2.2, 1);
+         ev(1, Kind.RUMBLE, 0.7, 4);
+         cue(0, "aizen_flash", 1.1 + 0.1 * i);
+         if (i == 1) hit(1, 0.12);
+      }
+      cut(12).v(v(3.5, 1.2, 0), w(0), L, 0.5).clip("lunge", 6, 13).pose(Pose.TUMBLE, 1.5).drill().lines(1).cam(c(0.9, 64, 104, 6, 7.4, 0.7, 1.6, 1.2, 1.25));
+      strike(0, 1.3);
+      cue(0, "cine_sonic", 1.0);
+      cut(16).v(w(0), w(1, -0.8), OUT, 0).pose(Pose.LIE).cam(c(1, 140, 122, 9, 8, 1.2, 3, 1.12, 1.0));
+      crash(w(0), 4);
+   }
+
+   /** the hollows: a hand over the face, and the earth for a grater */
+   private void ground() {
+      fly(6, v(2.6, 0.5, 0), 1).hide().clip("c_hover", 0, 6);
+      cue(0, "cine_vanish", 0.6);
+      cut(5).a(v(1.7, 0.2, 0)).clip("c_15_grip", 0, 6).pose(Pose.HELD).cam(c(0.6, 96, 88, 3, 2.6, 0.2, 0.2, 0.9, 0.82));
+      strike(1, 1);
+      cut(16).a(v(1.7), w(-0.9), IO, 0).v(v(2.6, 0.3, 0), w(0, 0.3), IO, 0).clip("c_15_faceplant", 0, 24).pose(Pose.HELD).drill().lines(1).cam(c(0.7, 130, 50, 4.6, 5.6, 0, 1, 1.15, 1.25));
+      cue(0, "cine_rumble", 1.0);
+      rumble(1, 1, 15);
+      cut(16).v(w(0, 0.3), w(0, -0.9), SNAP, 0).clip("c_1_stomp", 9, 14).pose(Pose.LIE).cam(c(0.8, 70, 84, 6, 6.6, 0.8, 2, 1.1, 1.0));
+      crash(w(0), 4.2);
+   }
+
+   private void maul() {
+      fly(6, v(3.5, 1, 0), 1).hide().clip("c_hover", 0, 6);
+      cue(0, "cine_vanish", 0.6);
+      cut(6).a(v(5, 0.4, 0)).clip("c_16_claw", 0, 6).pose(Pose.HURT).cam(c(0.5, 280, 274, 3.4, 3.0, 0.1, 0.1, 0.94, 0.88));
+      cut(12).v(v(3.5, 1, 0), v(-5), L, 1).clip("c_16_claw", 7, 14).pose(Pose.TUMBLE, 1.4).drill().lines(0.8).cam(c(0.7, 250, 284, 6, 7, 0.4, 1, 1.12, 1.15));
+      strike(0, 1.4);
+      ev(0, Kind.SLASH, 3, 4);
+      art(0, "blood", 2.4, null, 1);
+      cut(16).v(v(-5), v(-5.6, -0.8, 0), OUT, 0).pose(Pose.LIE).cam(c(1, 220, 240, 8, 7, 1, 2.6, 1.1, 1.0));
+      crash(v(-5), 4);
+   }
+
+   /** the badge: a wheel to stop him, a heel to finish */
+   private void skate() {
+      fly(8, v(4, 1.1, 0), 0.5).clip("c_19_cast", 1, 9);
+      cut(12).v(v(4, 1.1, 0), v(4.4, 1.6, 0), OUT, 0).a(pt(P), v(1, 0, 3), IO, 0.3).clip("c_19_glide", 0, 12).pose(Pose.HURT).cam(c(0.7, 80, 120, 6, 5, 1.6, 0.8, 1.1, 1.0));
+      art(0, "wheelorbit", 1.2, null, 13);
+      art(0, "step", 2, pt(P), 12);
+      cue(0, "cyclone", 1.2);
+      strike(4, 0.9);
+      cut(7).a(v(1, 0, 3), v(4.2, 3.8, 0), OUT, 0.4).clip("c_19_press", 0, 6).pose(Pose.RISE).cam(c(0.4, 40, 60, 5, 4.2, -0.6, 0, 1.05, 0.95));
+      art(0, "step", 2.4, v(1, 0, 3), 12);
+      cut(5).a(v(4.2, 3.8, 0), v(4.2, 1, 0), IN, 0).v(v(4.4, 1.6, 0), v(4.4), IN, 0).clip("c_19_press", 6, 14).pose(Pose.LIE).lines(1).cam(c(0.7, 88, 86, 4.4, 4, 0.2, 0.2, 1.05, 1.0));
+      cut(16).a(v(4.2, 1, 0), v(3), OUT, 0.6).v(v(4.4), v(4.4, -0.8, 0), SNAP, 0).clip("c_land", 0, 12).pose(Pose.LIE).cam(c(1, 100, 76, 7, 7.4, 1, 3, 1.1, 1.0));
+      crash(v(4.4), 4);
+      art(0, "wheelhold", 2.4, null, 9);
+   }
+
+   /** the mirrors: he flies into one and out of another, onto the point */
+   private void fromPane() {
+      fly(9, v(5.6, 1, 0), 0.9).clip("c_31_snap", 6, 14);
+      art(0, "corridor", 5.6, v(0.6), 34);
+      cue(0, "mirror_shift", 1.0);
+      cut(4).v(v(-1.4, 1, 0), v(0, 1, 0), L, 0).a(v(3.6)).clip("c_31_pierce", 0, 3).pose(Pose.FLY).cam(c(0.5, 270, 268, 5, 4.6, 0.3, 0.3, 1.1, 1.05));
+      ev(0, Kind.SHOCK, 2.4, v(-1.4, 1.4, 0), 2, null);
+      cut(5).v(v(0, 1, 0), v(2, 0.9, 0), L, 0).a(v(3.6), v(3.3), L, 0).clip("lunge", 4, 7).pose(Pose.HURT).cam(c(0.5, 258, 256, 3.0, 2.7, 0.2, 0.2, 0.9, 0.84));
+      strike(3, 1.3);
+      cue(3, "aizen_pierce", 0.9);
+      cut(11).v(v(2, 0.9, 0), v(-5), L, 0.8).clip("lunge", 7, 13).pose(Pose.TUMBLE, 1.2).drill().lines(0.8).cam(c(0.8, 240, 278, 6, 7, 0.6, 1.4, 1.15, 1.15));
+      art(0, "shatter", 2.6, v(-1.4, 1.6, 0), 30);
+      cue(0, "v5_break", 0.9);
+      cut(16).v(v(-5), v(-5.6, -0.7, 0), OUT, 0).pose(Pose.LIE).cam(c(1, 220, 240, 8, 7, 1, 2.6, 1.1, 1.0));
+      crash(v(-5), 3.6);
+   }
+
+   /** the mirrors: six of him wait along the way */
+   private void returned() {
+      fly(7, v(3, 1.2, 0), 0.9).clip("c_32_veil", 10, 18);
+      art(0, "mirrors", 6, v(3), 40);
+      cue(0, "mirror_shift", 1.0);
+      for (int i = 0; i < 3; i++) {
+         cut(6).a(v(3 + 5 * Math.cos(i * 2.1), 1, 5 * Math.sin(i * 2.1)), v(3 - 5 * Math.cos(i * 2.1), 1, -5 * Math.sin(i * 2.1)), IO, 0).clip("c_31_pierce", 0, 8).pose(Pose.HURT).lines(0.6).cam(c(0.8, 70 + i * 80, 86 + i * 80, 5, 4.6, 0.6, 0.3, 1.1, 1.0));
+         ev(3, Kind.SLASH, 2, 1);
+         rumble(3, 0.7, 4);
+         if (i == 1) hit(3, 0.15);
+         cue(0, "mirror_shift", 1.2 + 0.1 * i);
+         cue(3, "aizen_flash", 1.1);
+      }
+      cut(5).a(v(1, 3.4, 0)).v(v(3, 1.2, 0), v(3, 1, 0), L, 0).clip("c_hammer", 5, 10).pose(Pose.HURT).cam(c(0.6, 92, 90, 3.4, 3, 0.4, 0.4, 0.92, 0.86));
+      strike(3, 1.3);
+      cut(18).a(v(1, 3.4, 0), v(0), IN, 0).v(v(3, 1, 0), v(4, -0.9, 0), SNAP, 0).clip("c_land", 0, 12).pose(Pose.LIE).cam(c(1, 120, 100, 9, 8, 1.2, 3.6, 1.12, 1.0));
+      crash(v(4), 4);
+      for (int i = 0; i < 6; i++) art(0, "shatter", 1.1, v(3 + 5.6 * Math.cos(i * 1.047), 2.4, 5.6 * Math.sin(i * 1.047)), 28);
+   }
+
+   /** Aizen: he was standing there all along */
+   private void waiting() {
+      fly(9, v(5, 0.7, 0), 1).a(v(6.6)).clip("c_43_palm", 0, 8);
+      art(0, "ripple", 3, v(6.6), 40);
+      cue(0, "aizen_step", 1.0);
+      cut(14).v(v(5, 0.7, 0), v(5.6, 0.5, 0), OUT, 0).clip("c_17_catch", 4, 20).pose(Pose.HURT).cam(c(0.6, 250, 226, 3.4, 2.5, 0.2, 0.3, 0.92, 0.8).look(1.4));
+      ev(2, Kind.SHOCK, 3, null, 2, null);
+      hit(2, 0.1);
+      rumble(2, 0.8, 8);
+      cue(2, "aizen_guard", 0.8);
+      cut(12).v(v(5.6, 0.5, 0), v(-4), L, 0.4).clip("c_17_flick", 6, 14).pose(Pose.FLY).drill().lines(1).cam(c(0.8, 250, 284, 6, 7.4, 0.5, 1.4, 1.2, 1.2));
+      strike(0, 1.4);
+      cue(0, "cine_sonic", 0.9);
+      cut(18).v(v(-4), v(-4.8, -0.8, 0), OUT, 0).clip("c_43_palm", 24, 10).pose(Pose.LIE).cam(c(1, 214, 236, 9, 8, 1.2, 3, 1.12, 1.0));
+      crash(v(-4), 4);
+   }
+
+   /** Aizen: a finger, and six rods of light */
+   private void nail() {
+      fly(8, v(3.6, 1.6, 0), 0.7).clip("c_44_point", 0, 8);
+      cue(2, "aizen_binding", 1.1);
+      cut(20).v(v(3.6, 1.6, 0), v(3.8, 2, 0), OUT, 0).clip("c_44_point", 8, 20).pose(Pose.HELD).cam(c(1, 60, 130, 5.4, 4.4, 0.4, 0.4, 1.08, 0.95));
+      for (int i = 0; i < 6; i++) { ev(1 + i * 2, Kind.RODS, i, v(3.8, 3, 0), 26 - i * 2, null); cue(1 + i * 2, "aizen_pierce", 1 + 0.06 * i); rumble(1 + i * 2, 0.6, 3); }
+      strike(12, 1);
+      cut(7).v(v(3.8, 2, 0), v(4), IN, 0).clip("c_43_crush", 8, 14).pose(Pose.FALL, 0.4).lines(0.8).cam(c(1, 80, 78, 6, 5.6, 0.8, 0.8, 1.1, 1.1).await());
+      cut(18).v(v(4), v(4, -0.9, 0), SNAP, 0).clip("c_43_crush", 14, 22).pose(Pose.LIE).cam(c(1, 120, 100, 8, 8, 1.2, 3.4, 1.12, 1.0));
+      crash(v(4), 4);
+      cue(0, "aizen_collapse", 1.1);
+   }
+}

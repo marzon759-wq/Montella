@@ -50,11 +50,18 @@ def clip(name, length, keys, air=False, loop=False, shake=0.0, flap=None):
             val[foot] = [(max(-55, min(50, a)), b, c) for a, b, c in val[foot]]
     bones = {}
     tt = lambda j: ('%.3f' % (j / 40)).rstrip('0').rstrip('.') or '0.0'
-    key = lambda seq: {(tt(j) if '.' in tt(j) else tt(j) + '.0'): [round(x, 2) for x in seq[j]] for j in range(N + 1)}
+    def key(seq, eps=.6):
+        """only the frames a straight line between its neighbours would miss"""
+        keep = [0]; i = 0
+        while i < N:
+            j = min(N, i + 1)
+            while j < N and all(abs(seq[i][a] + (seq[j + 1][a] - seq[i][a]) * (m - i) / (j + 1 - i) - seq[m][a]) <= eps for m in range(i + 1, j + 1) for a in range(3)): j += 1
+            keep.append(j); i = j
+        return {(tt(j) if '.' in tt(j) else tt(j) + '.0'): [round(x, 2) for x in seq[j]] for j in sorted(set(keep))}
     for c, b in BONE.items():
         if c == 'root' and not track['root'][1:] and track['root'][0][1] == (0, 0, 0): continue
         bones.setdefault(b, {})['rotation'] = key(val[c])
-    bones['hips']['position'] = key(val['hipP'])
+    bones['hips']['position'] = key(val['hipP'], .04)
     # cloth: hangs behind what the hips and the air do
     fl = flap if flap is not None else (1.0 if air else 0.35)
     lag = [0.0]; turn = [0.0]
@@ -228,6 +235,10 @@ clip('c_held', 20, [(0, dict(body=(-6, 0, 0), head=(-24, 0, 0), ra=(-120, -30, 1
 clip('c_flail', 20, [(0, dict(body=(-18, 0, 0), head=(-14, 0, 0), ra=(-70, 0, -70), rf=-20, la=(-50, 0, 80), lf=-24, rl=(-30, 0, -14), rs=30, ll=(14, 0, 14), ls=40)), (10, dict(ra=(-40, 0, -88), la=(-84, 0, 62), rl=(6, 0, -14), rs=46, ll=(-26, 0, 14), ls=24)),
                      (20, dict(ra=(-70, 0, -70), la=(-50, 0, 80), rl=(-30, 0, -14), rs=30, ll=(14, 0, 14), ls=40))], air=True, flap=1.4)
 clip('c_lie', 20, [(0, dict(body=(0, 0, 0), head=(-6, 26, 0), ra=(-4, 0, -52), rf=-16, la=(-12, 0, 44), lf=-24, rl=(-6, 0, -12), rs=14, ll=(-2, 0, 9), ls=4)), (20, {})], flap=0)
+
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cinema_forms import make
+make(clip, math)
 
 json.dump({'format_version': '1.8.0', 'animations': ANIMS}, open(OUT, 'w'), separators=(',', ':'))
 print(len(ANIMS), 'clips', os.path.getsize(OUT) // 1024, 'KB')

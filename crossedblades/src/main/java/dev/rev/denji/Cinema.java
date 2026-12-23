@@ -95,10 +95,10 @@ public final class Cinema {
          return ground.along(c.victim, Script.phase(c, Math.max(tt, c.start)));
       }
 
-      float yaw(Vec3 a, Vec3 b, boolean away) {
+      float yaw(Vec3 a, Vec3 b, float turn) {
          double dx = b.x - a.x, dz = b.z - a.z;
          float y = dx * dx + dz * dz < 0.09 ? scene.yaw() : (float)Math.toDegrees(Math.atan2(-dx, dz));
-         return Mth.wrapDegrees(away ? y + 180 : y);
+         return Mth.wrapDegrees(y + turn);
       }
    }
 
@@ -283,9 +283,9 @@ public final class Cinema {
       LivingEntity a = p.actor(), v = p.victim();
       Script.Cut c = p.cut();
       Vec3 a1 = p.actorAt(p.t), a0 = p.actorAt(p.t - 1), v1 = p.victimAt(p.t), v0 = p.victimAt(p.t - 1);
-      if (a != null) ride(a, a0, a1, p.yaw(a1, v1, c.away), p.t == c.start);
+      if (a != null) ride(a, a0, a1, p.yaw(a1, v1, c.turn), p.t == c.start);
       if (v != null) {
-         ride(v, v0, v1, p.yaw(v1, a1, false), p.t == c.start);
+         ride(v, v0, v1, p.yaw(v1, a1, 0), p.t == c.start);
          v.deathTime = 0;
       }
       while (p.cursor < p.script.events.size() && p.script.events.get(p.cursor).t() <= p.t) {
@@ -348,14 +348,19 @@ public final class Cinema {
    }
 
    // ------------------------------------------------------------------ bodies
+   /** the body asked for last has let go of its sword */
+   static boolean bare;
+
    /** the clip a fighter with one of our models has to show, or null */
    static String clip(LivingEntity e) {
       Play p = PLAYS.isEmpty() ? null : playing(e);
+      bare = p != null && p.scene.actor() == e.getId() && p.cut().bare;
       if (p == null) return null;
       Script.Cut c = p.cut();
       if (p.scene.actor() == e.getId()) return c.clip;
       return switch (c.pose) {
-         case STAND -> "";
+         case STAND -> Math.abs(p.victimAt(p.t).distanceToSqr(p.victimAt(p.t - 1))) > 0.01 ? "c_charge_in" : "";
+         case KNEEL -> "c_kneel";
          case HURT, SLUMP -> "c_struck";
          case HELD, RISE -> "c_held";
          case LIE -> "c_lie";
@@ -387,6 +392,7 @@ public final class Cinema {
          case LIE -> 88;
          case SLUMP -> 26;
          case RISE -> 40;
+         case KNEEL -> 0;
       };
    }
 
@@ -414,7 +420,13 @@ public final class Cinema {
       }
       double h = e.getBbHeight() * 0.5;
       // lying down, the middle of the body rests on the ground instead of floating at hip height
-      double low = c.pose == Script.Pose.LIE && p.scene.actor() != e.getId() ? h - e.getBbWidth() * 0.35 : 0;
+      boolean body = p.scene.actor() != e.getId();
+      double low = !body ? 0 : c.pose == Script.Pose.LIE ? h - e.getBbWidth() * 0.35 : 0;
+      // most creatures have no knees to bend: they sink a little and hang their heads
+      if (body && c.pose == Script.Pose.KNEEL && !(e instanceof net.minecraft.world.entity.player.Player || e instanceof Rival || e instanceof Ally)) {
+         low = e.getBbHeight() * 0.2;
+         x = 22;
+      }
       s.translate(0, h - low, 0);
       s.mulPose(Axis.YP.rotationDegrees(turn));
       s.mulPose(Axis.XP.rotationDegrees(x));
@@ -437,7 +449,11 @@ public final class Cinema {
    @SuppressWarnings({"unchecked", "rawtypes"})
    public static void before(RenderLivingEvent.Pre<?, ?> e) {
       LivingEntity who = e.getEntity();
-      if (!stars(who)) return;
+      if (!stars(who)) {
+         // nobody walks through the picture
+         if (current != null && mine() != null && filming() && who.getBoundingBox().inflate(2.5).contains(current.at)) e.setCanceled(true);
+         return;
+      }
       int light = light(who, e.getPackedLight());
       if (light != e.getPackedLight() && !lit) {
          lit = true;
@@ -482,13 +498,14 @@ public final class Cinema {
       return p.views.computeIfAbsent(c, x -> {
          float[] best = {0, 1};
          double most = -1;
-         for (float[] o : new float[][]{{0, 1}, {0, -1}, {35, 1}, {-35, 1}, {35, -1}, {-35, -1}, {75, 1}, {-75, 1}, {0, 1, 2.5F}, {0, -1, 2.5F}, {60, 1, 2.5F}, {-60, 1, 2.5F}, {0, 1, 5}, {90, 1, 5}, {-90, 1, 5}, {180, 1, 5}, {0, 1, 9}}) {
+         for (float[] o : new float[][]{{0, 1}, {0, -1}, {0, 1, 0.8F}, {22, 1}, {-22, 1}, {35, 1}, {-35, 1}, {35, -1}, {-35, -1}, {75, 1}, {-75, 1}, {0, 1, 2.5F}, {0, -1, 2.5F}, {60, 1, 2.5F}, {-60, 1, 2.5F}, {0, 1, 5}, {90, 1, 5}, {-90, 1, 5}, {180, 1, 5}, {0, 1, 9}}) {
             double room = 0;
             for (double k : new double[]{0.02, 0.5, 0.98}) {
                Vec3 f = focus(p, c, k);
                Vec3 still = c.cam.mode == 0 ? f : focus(p, c, c.cam.mode == 1 ? 0 : 1);
                float a = (Mth.lerp((float)k, c.cam.a0, c.cam.a1) + o[0]) * o[1];
-               room += Math.min(1, clear(f, around(p, still, a, Mth.lerp((float)k, c.cam.d0, c.cam.d1) * bulk(p), Mth.lerp((float)k, c.cam.h0, c.cam.h1) + (o.length > 2 ? o[2] : 0))));
+               Vec3 eye = around(p, still, a, Mth.lerp((float)k, c.cam.d0, c.cam.d1) * bulk(p, c), Mth.lerp((float)k, c.cam.h0, c.cam.h1) + (o.length > 2 ? o[2] : 0));
+               room += Math.min(1, clear(f, eye)) - crowded(p, c, k, f, eye);
             }
             // from high above only when there is no other way to see anything
             if (o.length > 2) room -= 0.3 * o[2];
@@ -501,12 +518,32 @@ public final class Cinema {
       });
    }
 
+   /** a lens inside somebody, or behind his back, shows nothing */
+   private static double crowded(Play p, Script.Cut c, double k, Vec3 focus, Vec3 eye) {
+      double bad = 0;
+      // grass right in front of the lens
+      Vec3 in = focus.subtract(eye).normalize();
+      for (int i = 0; i < 3; i++) if (!MC.level.getBlockState(net.minecraft.core.BlockPos.containing(eye.add(in.scale(i * 0.8)))).isAir()) { bad += 0.35; break; }
+      for (LivingEntity e : new LivingEntity[]{p.actor(), p.victim()}) {
+         boolean actor = e == p.actor();
+         if (e == null || actor && c.hidden) continue;
+         Vec3 at = p.ground.along(actor ? c.actor : c.victim, k);
+         double w = e.getBbWidth() * 0.5;
+         net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(at.x - w, at.y, at.z - w, at.x + w, at.y + e.getBbHeight(), at.z + w);
+         if (box.inflate(0.55).contains(eye)) bad += 0.9;
+         else if ((actor ? c.cam.mix > 0.7 : c.cam.mix < 0.3) && box.clip(eye, focus).isPresent()) bad += 0.45;
+      }
+      return bad;
+   }
+
    /** step back from a giant */
-   private static float bulk(Play p) {
+   private static float bulk(Play p, Script.Cut c) {
       LivingEntity v = p.victim();
       int f = p.script.form;
       float wide = f == 3 || f == 47 ? 1.2F : f == 48 ? 1.4F : 1;
-      return v == null ? wide : wide * Mth.clamp(0.55F + 0.25F * Math.max(v.getBbHeight(), v.getBbWidth() * 1.7F), 1, 1.75F);
+      // a portrait of the attacker needs no room for the other one
+      float near = Mth.clamp(c.cam.mix * 2.5F, 0, 1);
+      return v == null ? wide : wide * Mth.lerp(near, 1, Mth.clamp(0.55F + 0.25F * Math.max(v.getBbHeight(), v.getBbWidth() * 1.7F), 1, 1.75F));
    }
 
    /** out of the rock, upwards */
@@ -528,7 +565,7 @@ public final class Cinema {
       Vec3 f = focus(p, c, k);
       Vec3 still = cam.mode == 0 ? f : focus(p, c, cam.mode == 1 ? 0 : 1);
       float[] o = view(p, c);
-      Vec3 at = around(p, still, (Mth.lerp(e, cam.a0, cam.a1) + o[0]) * o[1], Mth.lerp(e, cam.d0, cam.d1) * bulk(p), Mth.lerp(e, cam.h0, cam.h1) + (o.length > 2 ? o[2] : 0));
+      Vec3 at = around(p, still, (Mth.lerp(e, cam.a0, cam.a1) + o[0]) * o[1], Mth.lerp(e, cam.d0, cam.d1) * bulk(p, c), Mth.lerp(e, cam.h0, cam.h1) + (o.length > 2 ? o[2] : 0));
       if (cam.mode == 0) {
          double room = clear(f, at);
          if (room < 1) at = f.lerp(at, Math.max(0.18, room - 0.08));
