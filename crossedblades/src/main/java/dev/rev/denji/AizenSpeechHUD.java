@@ -108,7 +108,7 @@ final class AizenSpeechHUD {
                            started = var4;
                            lastActor = var0.entity();
                            caption = var2;
-                           until = var4 + (long)(var2.equals("hypnosis") ? 62 : (var0.move() == Denji.Move.SHIFT ? 47 : 38));
+                           until = var4 + (long)(VoiceMix.hud(var2.equals("hypnosis") ? 62 : (var0.move() == Denji.Move.SHIFT ? 47 : 38), var2));
                            tint = Nine.color(var1);
                            String var6 = "aizen_voice_" + var2;
                            WeighedSoundEvents var7 = mc.getSoundManager().getSoundEvent(Denji.id(var6));

@@ -87,58 +87,114 @@ public final class Destruction {
       return false;
    }
 
+   /** how many blocks one world may lose in one tick: the rest of a crater follows in the next ones, from the middle outwards */
+   private static final int BUDGET = 260;
+   private static final java.util.Map<ServerLevel, java.util.ArrayDeque<Job>> JOBS = new java.util.WeakHashMap<>();
+
+   private static final class Job {
+      final LivingEntity who;
+      final java.util.List<BlockPos> gone;
+      int next;
+
+      Job(LivingEntity who, java.util.List<BlockPos> gone) {
+         this.who = who;
+         this.gone = gone;
+      }
+   }
+
    /**
-    * Take a rough bite out of the world: radius across the way of the blow, depth along it. Ores drop; everything else flies off as rubble
-    * on the clients. Returns how many blocks went.
+    * Take a bite out of the world: radius across the way of the blow, depth along it. A blow downwards leaves a shallow bowl whose floor never
+    * climbs more than one block at a time, so whoever stands in it can walk out; a blow sideways leaves a tunnel with an even floor.
+    * Ores drop; everything else flies off as rubble on the clients. Returns how many blocks go.
     */
    static int carve(LivingEntity who, ServerLevel level, Vec3 at, double radius, double depth, Vec3 way, boolean crater) {
       if (!permitted(who, level) || !Double.isFinite(at.x + at.y + at.z)) return 0;
       Vec3 n = way.lengthSqr() < 1.0E-6 ? new Vec3(0, -1, 0) : way.normalize();
-      int r = Mth.ceil(Math.max(radius, depth)) + 1;
-      BlockPos mid = BlockPos.containing(at);
+      radius = Math.min(radius, 11);
       java.util.List<BlockPos> gone = new ArrayList<>();
+      if (n.y < -0.7 && crater) bowl(level, at, radius, Math.min(depth, 4.2), gone);
+      else tunnel(level, at, radius, depth, n, gone);
+      int[] kinds = new int[12];
+      int seen = 0;
+      for (int i = 0; i < gone.size() && seen < kinds.length; i += Math.max(1, gone.size() / 14)) {
+         BlockState s = level.getBlockState(gone.get(i));
+         if (s.isCollisionShapeFullBlock(level, gone.get(i))) kinds[seen++] = Block.getId(s);
+      }
+      if (!gone.isEmpty()) JOBS.computeIfAbsent(level, x -> new java.util.ArrayDeque<>()).add(new Job(who, gone));
+      if (crater || !gone.isEmpty() && level.getGameTime() % 3 == 0) {
+         Denji.NET.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(at.x, at.y, at.z, 96, level.dimension())), new Saga.Quake(at, n, (float)radius, crater, java.util.Arrays.copyOf(kinds, seen)));
+      }
+      return gone.size();
+   }
+
+   private static void bowl(ServerLevel level, Vec3 at, double radius, double depth, java.util.List<BlockPos> gone) {
+      int r = Mth.ceil(radius), bx = Mth.floor(at.x), bz = Mth.floor(at.z), top = Mth.floor(at.y + 0.3);
+      // no steeper than one block for every block walked
+      depth = Math.min(depth, radius * 0.46);
+      BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+      java.util.List<int[]> columns = new ArrayList<>();
+      for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+         double k = Math.sqrt(x * x + z * z) / radius;
+         if (k < 1) columns.add(new int[]{x, z, (int)Math.round(k * 1000)});
+      }
+      columns.sort(java.util.Comparator.comparingInt(c -> c[2]));
+      for (int[] c : columns) {
+         double k = c[2] / 1000.0;
+         int floor = top - (int)Math.round(depth * (1 - k * k)), high = top + 1 + (int)Math.round(radius * 0.55 * Math.sqrt(1 - k * k));
+         for (int y = high; y >= floor; y--) {
+            q.set(bx + c[0], y, bz + c[1]);
+            if (inside(level, q) && soft(level, q, level.getBlockState(q))) gone.add(q.immutable());
+         }
+      }
+   }
+
+   private static void tunnel(ServerLevel level, Vec3 at, double radius, double depth, Vec3 n, java.util.List<BlockPos> gone) {
+      int r = Mth.ceil(Math.max(radius, depth)) + 1;
+      // whoever is driven through the earth keeps the ground under his feet
+      int feet = Math.abs(n.y) < 0.55 ? Mth.floor(at.y - 0.92) : Integer.MIN_VALUE;
+      BlockPos mid = BlockPos.containing(at);
       for (BlockPos q : BlockPos.betweenClosed(mid.offset(-r, -r, -r), mid.offset(r, r, r))) {
+         if (q.getY() < feet) continue;
          Vec3 d = Vec3.atCenterOf(q).subtract(at);
-         double along = d.dot(n), across = d.subtract(n.scale(along)).length();
-         double k = (across * across) / (radius * radius) + (along * along) / (depth * depth);
-         double rough = 0.8 + 0.34 * ((Mth.getSeed(q) >>> 5 & 255) / 255.0);
-         if (k < rough && inside(level, q)) gone.add(q.immutable());
+         double along = d.dot(n), across = d.subtract(n.scale(along)).lengthSqr();
+         if (across / (radius * radius) + along * along / (depth * depth) < 1 && inside(level, q) && soft(level, q, level.getBlockState(q))) gone.add(q.immutable());
       }
       // what rests on something goes before what it rests on
       gone.sort(java.util.Comparator.comparingInt((BlockPos q) -> -q.getY()));
-      int count = 0;
-      int[] kinds = new int[20];
-      int seen = 0;
+   }
+
+   private static void dig(ServerLevel level, LivingEntity who, BlockPos q) {
+      BlockState s = level.getBlockState(q);
       ServerPlayer p = who instanceof ServerPlayer x ? x : null;
-      for (BlockPos q : gone) {
-         BlockState s = level.getBlockState(q);
-         if (!soft(level, q, s) || delicate(level, q) || !s.canEntityDestroy(level, q, who)) continue;
-         if (p != null && (!level.mayInteract(p, q) || ForgeHooks.onBlockBreakEvent(level, p.gameMode.getGameModeForPlayer(), p, q) < 0)) continue;
-         if (level.getBlockState(q) != s) continue;
-         if (s.is(Tags.Blocks.ORES) ? !level.destroyBlock(q, p == null || !p.isCreative()) : !level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 1 | 32)) continue;
-         count++;
-         if (s.isCollisionShapeFullBlock(level, q)) {
-            if (seen < kinds.length) kinds[seen] = Block.getId(s);
-            else {
-               int j = level.random.nextInt(seen + 1);
-               if (j < kinds.length) kinds[j] = Block.getId(s);
-            }
-            seen++;
+      if (!soft(level, q, s) || delicate(level, q) || !s.canEntityDestroy(level, q, who)) return;
+      if (p != null && (!level.mayInteract(p, q) || ForgeHooks.onBlockBreakEvent(level, p.gameMode.getGameModeForPlayer(), p, q) < 0)) return;
+      if (level.getBlockState(q) != s) return;
+      if (s.is(Tags.Blocks.ORES)) level.destroyBlock(q, p == null || !p.isCreative());
+      else level.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+      BlockPos up = q.above();
+      BlockState over = level.getBlockState(up);
+      if (over.isAir() || !over.getFluidState().isEmpty() || over.hasBlockEntity()) return;
+      if (over.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) level.scheduleTick(up, over.getBlock(), 2);
+      else if (over.getCollisionShape(level, up).isEmpty() && !over.canSurvive(level, up)) level.setBlock(up, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+   }
+
+   /** once every tick, for every world */
+   static void work(ServerLevel level) {
+      java.util.ArrayDeque<Job> jobs = JOBS.get(level);
+      if (jobs == null) return;
+      int left = BUDGET;
+      while (left > 0 && !jobs.isEmpty()) {
+         Job j = jobs.peek();
+         if (j.who.level() != level || j.next >= j.gone.size()) {
+            jobs.poll();
+            continue;
+         }
+         while (left > 0 && j.next < j.gone.size()) {
+            dig(level, j.who, j.gone.get(j.next++));
+            left--;
          }
       }
-      // plants and torches left hanging over the hole
-      if (count > 0) {
-         for (BlockPos q : gone) {
-            BlockPos up = q.above();
-            BlockState s = level.getBlockState(up);
-            if (!s.isAir() && s.getFluidState().isEmpty() && !s.hasBlockEntity() && s.getCollisionShape(level, up).isEmpty() && !s.canSurvive(level, up)) level.setBlock(up, Blocks.AIR.defaultBlockState(), 2 | 1 | 32);
-         }
-      }
-      if (count > 0 || crater) {
-         int[] some = java.util.Arrays.copyOf(kinds, Math.min(seen, kinds.length));
-         Denji.NET.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(at.x, at.y, at.z, 128, level.dimension())), new Saga.Quake(at, n, (float)radius, crater, some));
-      }
-      return count;
+      if (jobs.isEmpty()) JOBS.remove(level);
    }
 
    public static void impact(ServerPlayer var0, Vec3 var1, Vec3 var2, double var3) {

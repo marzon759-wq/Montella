@@ -121,6 +121,18 @@ public final class Combat {
    private int pursuitUntil = -1;
    private int pursuitReady;
    private int pursuits;
+   /** thrown through the air since; -1 = on his feet */
+   private int thrownAt = -1;
+   private int techUntil = -1;
+   private int groundedUntil = -1;
+   private int techBuffer = -100;
+   private Denji.Key techKey = Denji.Key.DODGE_BACK;
+   private int untouchable = -1;
+   private boolean held;
+   private int lastGuard = -100;
+   private int streak;
+   private int streakAt = -100;
+   private static final AttributeModifier STRIDE = new AttributeModifier(UUID.fromString("5a1f6d0e-2c57-4b8c-9d1b-7a7f0b6f2c11"), "Denji stride", 0.55, Operation.ADDITION);
 
    static int current(ServerPlayer var0) {
       Combat var1 = players.get(var0);
@@ -164,6 +176,14 @@ public final class Combat {
    }
 
    private void sprint(ServerPlayer var1) {
+      // broken ground is no obstacle to these legs
+      AttributeInstance step = var1.getAttribute(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get());
+      if (step != null) {
+         boolean wide = this.bound != 0 && this.form != 0 && !var1.isCrouching() && !var1.isPassenger();
+         if (wide && !step.hasModifier(STRIDE)) step.addTransientModifier(STRIDE);
+         else if (!wide && step.hasModifier(STRIDE)) step.removeModifier(STRIDE.getId());
+      }
+
       AttributeInstance var2 = var1.getAttribute(Attributes.MOVEMENT_SPEED);
       if (var2 != null) {
          boolean var3 = Ichigo.armed(this.form)
@@ -511,6 +531,11 @@ public final class Combat {
 
    static void input(ServerPlayer var0, Denji.Key var1) {
       if (Saga.busy(var0)) {
+         Combat held = players.get(var0);
+         if (held != null && held.bound != 0) {
+            Saga.answer(var0, var1);
+         }
+
          return;
       }
 
@@ -570,6 +595,7 @@ public final class Combat {
                   if (var2.bound == 3 || !var1.name().startsWith("PRISM_")) {
                      if (var2.bound == 2 || !var1.name().startsWith("FORM_")) {
                         if (var1 == Denji.Key.RELEASE) {
+                           var2.held = false;
                            if (var2.move == Denji.Move.GUARD) {
                               var2.move = Denji.Move.IDLE;
                               var2.age = 0;
@@ -589,6 +615,39 @@ public final class Combat {
    }
 
    private void handle(ServerPlayer var1, Denji.Key var2) {
+      boolean fresh = true;
+      if (var2 == Denji.Key.GUARD) {
+         fresh = !this.held || var1.tickCount - this.lastGuard > 12;
+         this.held = true;
+         this.lastGuard = var1.tickCount;
+      }
+
+      if (var2.name().startsWith("DODGE")) {
+         this.techKey = var2 == Denji.Key.DODGE ? Denji.Key.DODGE_BACK : var2;
+         if (var1.tickCount < this.techUntil && this.tech(var1)) {
+            return;
+         }
+
+         if (this.thrownAt >= 0) {
+            // pressed a moment before the ground: he rolls the instant he touches it
+            this.techBuffer = var1.tickCount;
+            return;
+         }
+
+         if (this.move == Denji.Move.PARRY && this.age >= 2 && var1.onGround() && var1.tickCount >= this.readyAt[6]) {
+            this.move = Denji.Move.IDLE;
+            this.queued = false;
+         }
+      }
+
+      if (var2 == Denji.Key.GUARD && fresh && (this.move == Denji.Move.PARRY && this.age >= 1 || this.move == Denji.Move.COUNTER && this.age >= 9)
+         || this.move.dodge() && this.age >= 6 && (var2 == Denji.Key.SLASH || var2 == Denji.Key.GUARD && fresh)) {
+         // one answer runs into the next
+         this.move = Denji.Move.IDLE;
+         this.age = 0;
+         this.queued = false;
+      }
+
       if (var2 == Denji.Key.AIR) {
          if ((this.ichi() || this.mirror())
             && this.form >= 12
@@ -766,7 +825,7 @@ public final class Combat {
                               } else if (var2 == Denji.Key.GUARD) {
                                  this.guardUntil = var1.tickCount + 12;
                                  this.guardAt = var1.tickCount;
-                                 this.parryUsed = var1.tickCount < this.parryReady;
+                                 this.parryUsed = var1.tickCount < this.parryReady || !fresh;
                                  if (!this.parryUsed) {
                                     this.parryReady = var1.tickCount + 19;
                                  }
@@ -895,6 +954,259 @@ public final class Combat {
          this.drive -= var2;
          return true;
       }
+   }
+
+   // ------------------------------------------------------------------ falling, and getting up again
+   /** he has been thrown: from here to the ground he can only wait for the ground */
+   static void thrown(ServerPlayer p, LivingEntity by) {
+      Combat c = players.get(p);
+      if (c == null || c.bound == 0 || p.tickCount < c.groundedUntil || !Ichigo.armed(c.form) || p.isPassenger() || Saga.busy(p) || c.move == Denji.Move.SHIFT || c.move == Denji.Move.TRANSFORM || c.move == Denji.Move.AWAKEN) {
+         return;
+      }
+
+      c.thrownAt = p.tickCount;
+      c.techBuffer = -100;
+      c.techUntil = -1;
+      c.safeUntil = p.tickCount + 70;
+      c.counterUntil = -1;
+      c.clearAction();
+      c.sync(p);
+      Saga.Gap.send(p, by, Saga.Gap.THROWN, 60, Vec3.ZERO);
+   }
+
+   /** flat on the ground after a scene */
+   static void floored(ServerPlayer p, LivingEntity by) {
+      Combat c = players.get(p);
+      if (c != null && c.bound != 0 && Ichigo.armed(c.form)) {
+         c.down(p, by, 15);
+      }
+   }
+
+   private void down(ServerPlayer p, LivingEntity by, int ticks) {
+      this.thrownAt = -1;
+      this.techUntil = p.tickCount + ticks;
+      // nobody is kept on the floor: the next heavy blow only pushes him
+      this.groundedUntil = p.tickCount + ticks + 60;
+      this.parriedUntil = Math.max(this.parriedUntil, p.tickCount + ticks - 3);
+      if (p.tickCount - this.techBuffer <= 6 && this.tech(p)) {
+         return;
+      }
+
+      p.setDeltaMovement(p.getDeltaMovement().multiply(0.3, 1.0, 0.3));
+      p.hurtMarked = true;
+      p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks - 2, 5, false, false, false));
+      Saga.Gap.send(p, by, Saga.Gap.DOWN, ticks, p.position());
+   }
+
+   /** off the ground sideways the moment he touches it, and the blade is already on its way back */
+   private boolean tech(ServerPlayer p) {
+      if (p.isPassenger() || p.isInWaterOrBubble() || !Ichigo.armed(this.form)) {
+         return false;
+      }
+
+      this.techUntil = -1;
+      this.thrownAt = -1;
+      this.techBuffer = -100;
+      this.parriedUntil = 0;
+      p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+      this.begin(p, Denji.Move.valueOf(this.techKey.name()));
+      this.readyAt[6] = p.tickCount + 12;
+      this.untouchable = p.tickCount + 8;
+      this.counterUntil = p.tickCount + 26;
+      this.launch(p, 1.12, 0.06);
+      if (this.ichi() || this.mirror()) {
+         this.energy = Math.min(100, this.energy + 10);
+      }
+
+      this.gain(p, 14);
+      this.sync(p);
+      Saga.Gap.send(p, null, Saga.Gap.ROLL, 10, p.position());
+      return true;
+   }
+
+   /** still on the ground, or on the way there */
+   static boolean helpless(LivingEntity e) {
+      return e instanceof ServerPlayer p && players.get(p) != null && players.get(p).techUntil > p.tickCount;
+   }
+
+   /** his killing blow was answered: he stands open */
+   static void countered(ServerPlayer p, int ticks) {
+      Combat c = players.get(p);
+      if (c != null) {
+         c.clearAction();
+         c.begin(p, Denji.Move.PARRY);
+         c.parriedUntil = p.tickCount + ticks;
+         c.counterUntil = -1;
+         c.pursuitUntil = -1;
+         c.sync(p);
+      }
+   }
+
+   /** he found the gap: now it is his turn */
+   static void answered(ServerPlayer p, boolean blade) {
+      Combat c = players.get(p);
+      if (c != null) {
+         c.clearAction();
+         c.untouchable = p.tickCount + 12;
+         c.safeUntil = p.tickCount + 40;
+         if (blade) {
+            c.begin(p, Denji.Move.PARRY);
+         } else {
+            play(p, "dodge", 1.0F);
+         }
+
+         c.counterUntil = p.tickCount + 32;
+         c.energy = Math.min(100, c.energy + 20);
+         c.lastDrive = -10;
+         c.gain(p, 25);
+         c.sync(p);
+      }
+   }
+
+   /** in how many ticks this player's blow would arrive; -1 = nothing is coming */
+   static int incoming(ServerPlayer p, LivingEntity at) {
+      Combat c = players.get(p);
+      if (c == null || c.move == Denji.Move.IDLE) {
+         return -1;
+      }
+
+      int when = contactTime(c.move);
+      if (when < 0) {
+         when = switch (c.move) {
+            case HOOK, DASH -> 5;
+            case FLURRY, CYCLONE, RIP -> 4;
+            case GRIP -> 7;
+            case WAVE, SIGNATURE -> 8;
+            case CROSS -> 11;
+            case BURST -> 12;
+            case DIVE, PLUNGE -> 14;
+            case CERO -> 16;
+            case ULTIMATE -> 23;
+            default -> -1;
+         };
+      }
+
+      return when > c.age && faces(p, at) ? when - c.age : -1;
+   }
+
+   static boolean casting(ServerPlayer p) {
+      Combat c = players.get(p);
+      return c != null && contactTime(c.move) < 0;
+   }
+
+   private static boolean faces(LivingEntity who, LivingEntity at) {
+      return at.position().subtract(who.position()).multiply(1.0, 0.0, 1.0).normalize().dot(Vec3.directionFromRotation(0.0F, who.getYRot())) > 0.3;
+   }
+
+   /** his blade is out at this very moment */
+   private boolean mid(int slack) {
+      return Math.abs(this.age - contactTime(this.move)) <= slack;
+   }
+
+   /** two blades want the same place: true = neither gets it */
+   static boolean clash(Rival r, ServerPlayer p) {
+      Combat c = players.get(p);
+      return c != null && Ichigo.armed(c.form) && c.mid(2) && faces(p, r) && p.tickCount >= c.clashUntil && r.distanceToSqr(p) < 25.0 && c.cross(p, r);
+   }
+
+   private boolean cross(ServerPlayer p, Rival r) {
+      boolean speak = p.tickCount >= this.clashUntil + 40;
+      this.clashUntil = p.tickCount + 14;
+      Vec3 way = r.position().subtract(p.position()).multiply(1.0, 0.0, 1.0).normalize();
+      Denji.effect(p, r.getId(), p.position().lerp(r.position(), 0.5).add(0.0, 1.25, 0.0), way.add(0.0, 0.5, 0.0), 5);
+      if (!this.orbit() && speak) {
+         Drama.start(p, this.form, "clash");
+      } else {
+         play(p, "parry", 0.85F);
+      }
+
+      this.queued = false;
+      this.begin(p, Denji.Move.PARRY);
+      this.counterUntil = -1;
+      this.gain(p, 10);
+      p.setDeltaMovement(way.scale(-0.42).add(0.0, 0.12, 0.0));
+      p.hurtMarked = true;
+      this.sync(p);
+      r.crossed();
+      return true;
+   }
+
+   /** a wave of light meets a blade that is already moving, and comes apart */
+   static boolean cleaves(LivingEntity by, ServerPlayer p) {
+      Combat c = players.get(p);
+      if (c == null || !Ichigo.armed(c.form) || !c.mid(3) || !faces(p, by)) {
+         return false;
+      }
+
+      Vec3 way = by.position().subtract(p.position()).multiply(1.0, 0.0, 1.0).normalize();
+      Denji.effect(p, by.getId(), p.position().add(way.scale(1.3)).add(0.0, 1.2, 0.0), way.add(0.0, 0.3, 0.0), 5);
+      play(p, "deflect", 0.9F);
+      p.setDeltaMovement(way.scale(-0.3).add(0.0, 0.05, 0.0));
+      p.hurtMarked = true;
+      c.gain(p, 16);
+      return true;
+   }
+
+   private record Bolt(ServerPlayer by, Combat of, Vec3 a, Vec3 b, double wide, long until) {
+   }
+
+   private static final List<Bolt> BOLTS = new java.util.ArrayList<>();
+
+   /** two waves in the same air: they tear each other to pieces */
+   private boolean met(ServerPlayer p, Vec3 a, Vec3 b, double wide, boolean beam) {
+      long now = p.level().getGameTime();
+      BOLTS.removeIf(x -> now > x.until || x.by.level() != p.level() || x.by.isRemoved());
+      for (Bolt x : BOLTS) {
+         if (x.by == p || !this.valid(p, x.by)) {
+            continue;
+         }
+
+         for (int i = 0; i <= 12; i++) {
+            Vec3 q = a.lerp(b, i / 12.0);
+            Vec3 d = x.b.subtract(x.a);
+            double k = d.lengthSqr() < 0.01 ? 0.0 : net.minecraft.util.Mth.clamp(q.subtract(x.a).dot(d) / d.lengthSqr(), 0.0, 1.0);
+            if (x.a.add(d.scale(k)).distanceTo(q) < wide + x.wide) {
+               x.of.rangeLimit = 0.0;
+               BOLTS.remove(x);
+               Denji.effect(p, x.by.getId(), q, b.subtract(a).normalize(), 5);
+               Destruction.impact(p, q, new Vec3(0.0, -1.0, 0.0), 0.9);
+               play(p, "impact_heavy", 1.0F);
+               for (ServerPlayer near : List.of(p, x.by)) {
+                  Vec3 away = near.position().subtract(q).multiply(1.0, 0.0, 1.0);
+                  if (away.lengthSqr() < 64.0) {
+                     near.setDeltaMovement(away.normalize().scale(0.7).add(0.0, 0.25, 0.0));
+                     near.hurtMarked = true;
+                  }
+               }
+
+               return true;
+            }
+         }
+      }
+
+      BOLTS.add(new Bolt(p, this, a, b, wide, now + (beam ? 6 : 1)));
+      return false;
+   }
+
+   /** take hold of him: a live scene between two people which either of them can still turn */
+   private boolean seize(ServerPlayer p, LivingEntity v, int variant) {
+      return v != null && v.isAlive() && this.valid(p, v) && this.film(p, v, Script.CLINCH, variant);
+   }
+
+   private LivingEntity ahead(ServerPlayer p, double reach) {
+      Vec3 look = Vec3.directionFromRotation(0.0F, p.getYRot());
+      LivingEntity best = null;
+      double least = Double.MAX_VALUE;
+      for (LivingEntity e : this.nearby(p, reach)) {
+         Vec3 d = e.position().subtract(p.position()).multiply(1.0, 0.0, 1.0);
+         double score = d.length() - (e.getId() == this.lockId ? 20.0 : 0.0);
+         if (score < least && p.hasLineOfSight(e) && (d.lengthSqr() < 0.6 || d.normalize().dot(look) > 0.5)) {
+            best = e;
+            least = score;
+         }
+      }
+
+      return best;
    }
 
    private static int contactTime(Denji.Move var0) {
@@ -1076,6 +1388,11 @@ public final class Combat {
          Combat var8 = players.get(var1);
          if (var8 != null && Ichigo.armed(var8.form) && var8.bound != 0) {
             Entity var3 = var0.getSource().getDirectEntity();
+            if (var1.tickCount < var8.untouchable && !Saga.busy(var1) && (var3 instanceof LivingEntity || var3 instanceof Projectile)) {
+               var0.setCanceled(true);
+               return;
+            }
+
             if (var8.form == 41
                && var8.move == Denji.Move.BURST
                && var8.age >= 6
@@ -1157,11 +1474,19 @@ public final class Combat {
                      && !var8.parryUsed
                      && var1.tickCount - var8.guardAt <= 5
                      && var3 instanceof LivingEntity var12
-                     && frontal(var1, var12)) {
+                     && (frontal(var1, var12) || var1.distanceToSqr(var12) > 25.0 && faces(var1, var12))) {
                      var0.setCanceled(true);
                      var8.parryUsed = true;
+                     // whoever hits the beat may try for the next one at once
+                     var8.parryReady = var1.tickCount;
+                     var8.streak = var1.tickCount - var8.streakAt < 50 ? var8.streak + 1 : 1;
+                     var8.streakAt = var1.tickCount;
                      Vec3 var15 = Vec3.directionFromRotation(0.0F, var1.getYRot());
-                     var12.knockback(0.24, -var15.x, -var15.z);
+                     var12.knockback(0.24 + 0.14 * Math.min(3, var8.streak - 1), -var15.x, -var15.z);
+                     if (var12 instanceof Rival rival) {
+                        rival.parried(var8.streak);
+                     }
+
                      if (var8.mirror()) {
                         var8.energy = Math.min(100, var8.energy + 18);
                         var8.focus(var1, 4);
@@ -1180,7 +1505,7 @@ public final class Combat {
                            var7.target = -2;
                         }
 
-                        var7.parriedUntil = var6.tickCount + 7;
+                        var7.parriedUntil = var6.tickCount + (var8.streak >= 3 ? 18 : 6);
                      }
 
                      var8.counterUntil = var1.tickCount + 20;
@@ -1337,18 +1662,22 @@ public final class Combat {
 
    /** play a cinematic with this fighter in the lead; false = it cannot be staged here and the ordinary move has to do */
    private boolean film(ServerPlayer p, LivingEntity v, int kind, int variant) {
-      if (defending(v, p) || v instanceof Rival r && r.changing() || v instanceof ServerPlayer q && players.get(q) != null && players.get(q).evading()) {
+      if (defending(v, p) || v instanceof Rival r && r.changing() || v instanceof ServerPlayer q && slipping(q)) {
          return false;
       }
 
       int form = this.form;
       Finale.Pattern pattern = Finale.get(form);
-      float total = kind == Script.PURSUIT ? 17.0F : (float)(pattern.damage() * 1.35);
+      float total = kind == Script.PURSUIT ? 17.0F : kind == Script.CLINCH ? (variant == 1 ? 21.0F : 18.0F) : (float)(pattern.damage() * 1.35);
       float[] spent = {0.0F};
+      if (v instanceof Rival r && r.slipping()) {
+         return false;
+      }
+
       boolean rolling = Saga.start(kind, form, variant, p, v, new Saga.Host() {
          @Override
          public void strike(LivingEntity victim, float share, boolean last) {
-            boolean end = last || kind == Script.PURSUIT && spent[0] + share >= 0.74F;
+            boolean end = last || kind != Script.FINISHER && spent[0] + share >= 0.74F;
             float amount = end ? total * Math.max(0.2F, 1.0F - spent[0]) : total * share;
             if (!end && amount * Ichigo.multiplier(form) * (victim instanceof Player ? 0.39F : 1.0F) >= victim.getHealth() - 0.5F) {
                // the story is not over yet
@@ -1361,7 +1690,7 @@ public final class Combat {
             }
 
             if (end) {
-               double wide = kind == Script.PURSUIT ? 3.4 : 3.5 + pattern.width() * 0.7;
+               double wide = kind == Script.CLINCH ? 1.8 : kind == Script.PURSUIT ? 3.4 : 3.5 + pattern.width() * 0.7;
                for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(wide))) {
                   if (e != victim && !Saga.busy(e) && Combat.this.valid(p, e) && Combat.this.hit(p, e, total * 0.4F, 0.0)) {
                      Vec3 away = e.position().subtract(victim.position()).multiply(1.0, 0.0, 1.0).normalize();
@@ -1427,6 +1756,10 @@ public final class Combat {
       return this.move.dodge() && this.age < 6;
    }
 
+   static boolean slipping(LivingEntity e) {
+      return e instanceof ServerPlayer p && players.get(p) != null && (players.get(p).evading() || p.tickCount < players.get(p).untouchable);
+   }
+
    /** he is still in the air from the last blow: go and get him */
    private boolean pursue(ServerPlayer p) {
       if (p.tickCount >= this.pursuitUntil || p.tickCount < this.pursuitFrom || p.tickCount < this.pursuitReady || !Ichigo.armed(this.form) || p.isPassenger() || p.isFallFlying()) {
@@ -1457,6 +1790,15 @@ public final class Combat {
    private void update(ServerPlayer var1) {
       if (Saga.busy(var1)) {
          return;
+      }
+
+      if (this.thrownAt >= 0) {
+         int air = var1.tickCount - this.thrownAt;
+         if (air >= 3 && var1.onGround()) {
+            this.down(var1, null, 12);
+         } else if (air > 70 || var1.isInWaterOrBubble() || var1.isPassenger() || var1.getAbilities().flying) {
+            this.thrownAt = -1;
+         }
       }
 
       if (!this.hypnotized.isEmpty() && var1.tickCount % 20 == 0) {
@@ -1640,6 +1982,13 @@ public final class Combat {
                      break;
                   case GRIP:
                      if (var9 == 6
+                        && var1.level().getEntity(this.target) instanceof LivingEntity held
+                        && var1.distanceToSqr(held) <= 225.0
+                        && this.seize(var1, held, 0)) {
+                        return;
+                     }
+
+                     if (var9 == 6
                         && var1.level().getEntity(this.target) instanceof LivingEntity var11
                         && this.valid(var1, var11)
                         && var1.distanceToSqr(var11) <= 225.0) {
@@ -1797,6 +2146,13 @@ public final class Combat {
                      }
                      break;
                   case HOOK:
+                     if (var9 == 5
+                        && var1.level().getEntity(this.target) instanceof LivingEntity held
+                        && var1.distanceToSqr(held) <= 225.0
+                        && this.seize(var1, held, 0)) {
+                        return;
+                     }
+
                      if (var9 == 5
                         && var1.level().getEntity(this.target) instanceof LivingEntity var3
                         && this.valid(var1, var3)
@@ -2284,6 +2640,13 @@ public final class Combat {
          default:
             return false;
          case GRIP:
+            if (var2 == 6
+               && var1.level().getEntity(this.target) instanceof LivingEntity held
+               && var1.distanceToSqr(held) <= 225.0
+               && this.seize(var1, held, 0)) {
+               return true;
+            }
+
             if (var2 == 8
                && var1.level().getEntity(this.target) instanceof LivingEntity var11
                && var1.distanceToSqr(var11) < 256.0
@@ -2426,6 +2789,13 @@ public final class Combat {
          default:
             return false;
          case GRIP:
+            if (var2 == 5
+               && var1.level().getEntity(this.target) instanceof LivingEntity held
+               && var1.distanceToSqr(held) <= 225.0
+               && this.seize(var1, held, 0)) {
+               return true;
+            }
+
             if (var2 == 8
                && var1.level().getEntity(this.target) instanceof LivingEntity var3
                && var1.distanceToSqr(var3) <= 225.0
@@ -2485,6 +2855,10 @@ public final class Combat {
             }
             break;
          case CROSS:
+            if (var2 == 5 && (this.form == 41 || this.form == 42 || this.form >= 45 && this.form <= 47) && this.seize(var1, this.ahead(var1, 7.5), 1)) {
+               return true;
+            }
+
             if (var2 == 13) {
                this.orbitRay(var1, true);
             }
@@ -3282,6 +3656,11 @@ public final class Combat {
                default -> 2.5;
             };
 
+            if (this.met(var1, var8, var9, var11, var5)) {
+               this.rangeLimit = 0.0;
+               return;
+            }
+
             for (LivingEntity var14 : var1.level().getEntitiesOfClass(LivingEntity.class, new AABB(var8, var9).inflate(var11), var2x -> this.valid(var1, var2x))) {
                if (this.struck.size() >= 18) {
                   break;
@@ -3467,6 +3846,16 @@ public final class Combat {
          return false;
       }
 
+      if (var2 instanceof Rival r && this.mid(1) && var1.tickCount >= this.clashUntil && faces(var1, r) && r.meets(var1) && this.cross(var1, r)) {
+         return false;
+      }
+
+      if (this.move == Denji.Move.WAVE || this.move == Denji.Move.CROSS && !this.mirror()) {
+         if (var2 instanceof ServerPlayer q && cleaves(var1, q) || var2 instanceof Rival r && r.cleaves(var1)) {
+            return false;
+         }
+      }
+
       var3 *= Ichigo.multiplier(this.form);
       if (var2 instanceof Player) {
          var3 *= 0.39F;
@@ -3526,6 +3915,9 @@ public final class Combat {
 
          if (var7 == null || var7.move != Denji.Move.GUARD || !frontal((ServerPlayer)var2, var1)) {
             Flight.strike(var1, var2, this.move, var4, var3);
+            if (var4 >= 0.8 && var2 instanceof ServerPlayer flying && var2.isAlive()) {
+               thrown(flying, var1);
+            }
          }
          int var12 = switch (this.move) {
             case SLASH3, SLASH4, DASH -> 2;
@@ -3617,10 +4009,11 @@ public final class Combat {
          && frontal(var2, var1)
          && var1.tickCount >= this.clashUntil
          && var2.tickCount >= var3.clashUntil
+         && !Saga.busy(var1)
          && Math.abs(this.age - contactTime(this.move)) <= 1
          && Math.abs(var3.age - contactTime(var3.move)) <= 2) {
-         this.clashUntil = var1.tickCount + 46;
-         var3.clashUntil = var2.tickCount + 46;
+         this.clashUntil = var1.tickCount + 15;
+         var3.clashUntil = var2.tickCount + 15;
          Vec3 var4 = var2.position().subtract(var1.position()).multiply(1.0, 0.0, 1.0).normalize();
          Vec3 var5 = var1.position().lerp(var2.position(), 0.5).add(0.0, 1.25, 0.0);
          Denji.effect(var1, var2.getId(), var5, var4.add(0.0, 0.5, 0.0), 5);

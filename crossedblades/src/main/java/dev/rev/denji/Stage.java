@@ -104,6 +104,22 @@ public final class Stage {
       }
    }
 
+   private static Object get(Object o, String name) {
+      try {
+         var f = Combat.class.getDeclaredField(name);
+         f.setAccessible(true);
+         return f.get(o);
+      } catch (Exception e) {
+         throw new RuntimeException(e);
+      }
+   }
+
+   private static void set2(Object o, String name, Object v) throws ReflectiveOperationException {
+      var f = Rival.class.getDeclaredField(name);
+      f.setAccessible(true);
+      f.set(o, v);
+   }
+
    private static void become(ServerPlayer p, int form) {
       Ichigo.progress(p).putInt("CrossedBladesLinks", 30);
       Combat c = combat(p);
@@ -286,6 +302,135 @@ public final class Stage {
                   });
                });
                cue(8, () -> { StageReel.stop(); StageReel.chase = -1; });
+            } else if (a[0].equals("dig")) {
+               cue(20, () -> server(p -> place(p, Integer.parseInt(a[1]), "")));
+               cue(60, () -> settle = 1500);
+               for (int i = 0; i < 4; i++) {
+                  int k = i;
+                  cue(20, () -> server(p -> {
+                     var l = p.serverLevel();
+                     double x = p.getX() + 24 * k + 8, z = p.getZ() + 14;
+                     Vec3 at = new Vec3(x, Saga.floor(l, x, p.getY() + 6, z, p.getY() + 6), z);
+                     long t0 = System.nanoTime();
+                     Destruction.carve(p, l, at, 7 + k, 1.6, new Vec3(0, -1, 0), true);
+                     long t1 = System.nanoTime();
+                     StringBuilder cost = new StringBuilder();
+                     for (int w = 0; w < 6; w++) { long q = System.nanoTime(); Destruction.work(l); cost.append(String.format(" %.1f", (System.nanoTime() - q) / 1e6)); }
+                     int worst = 0;
+                     // the steepest step anywhere in the crater
+                     for (int i1 = -10; i1 <= 10; i1++) for (int j1 = -10; j1 <= 10; j1++) {
+                        int h = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int)x + i1, (int)z + j1), h2 = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int)x + i1 + 1, (int)z + j1);
+                        if (Math.abs(h - h2) > worst) worst = Math.abs(h - h2);
+                     }
+                     log(String.format("dig r=%d plan=%.1fms ticks=%s step=%d", 7 + k, (t1 - t0) / 1e6, cost, worst));
+                  }));
+               }
+               cue(10, () -> {});
+            } else if (a[0].equals("duel")) {
+               // duel.<form>.<rival form>.<ticks>.<place>: a player with quick hands against a rival who fights back
+               int f = Integer.parseInt(a[1]), len = Integer.parseInt(a[3]);
+               cue(20, () -> { MC.options.keyUp.setDown(false); MC.options.keySprint.setDown(false); MC.options.autoJump().set(false); server(p -> { place(p, Integer.parseInt(a[4]), ""); become(p, f); p.getInventory().setItem(0, net.minecraft.world.item.ItemStack.EMPTY); }); });
+               cue(60, () -> settle = 1500);
+               cue(5, () -> server(p -> {
+                  p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48)).forEach(x -> { if (x != p) x.discard(); });
+                  p.setYRot(0); p.setInvulnerable(false); p.removeAllEffects();
+                  p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(900);
+                  p.setHealth(900);
+                  LivingEntity v = foe(p, "rival" + a[2], 6);
+                  v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(900);
+                  v.setHealth(900);
+                  ((Rival)v).setTarget(p);
+                  victim = v.getId();
+               }));
+               cue(14, () -> {
+                  tag = "combo"; waited = 0; StageReel.chase = -1; StageReel.chased = false;
+                  MC.gui.getChat().clearMessages(true);
+                  MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                  TargetLock.confirm(victim);
+                  StageReel.start(String.format("%02d_duel_%d_%s", id, f, a[2]));
+               });
+               String[] was = {"", ""};
+               int[] n0 = {0, 0};
+               for (int t = 0; t < len; t++) {
+                  int tt = t;
+                  cue(1, () -> {
+                     if (tt == len - 1) { StageReel.stop(); MC.options.keyUp.setDown(false); TargetLock.clear(); return; }
+                     var foe = MC.level.getEntity(victim);
+                     Cinema.Play scene = Cinema.mine();
+                     MC.options.keyUp.setDown(foe != null && scene == null && foe.distanceTo(MC.player) > 3);
+                     if (scene != null && scene.scene.victim() == MC.player.getId() && scene.t == scene.script.opening() + 4) Denji.NET.sendToServer(new Denji.Input(tt % 2 == 0 ? Denji.Key.GUARD : Denji.Key.DODGE_LEFT));
+                     server(p -> {
+                        Combat c = combat(p);
+                        Rival r = (Rival)p.serverLevel().getEntity(victim);
+                        if (r == null) return;
+                        set(c, "energy", 100); set(c, "drive", 100);
+                        String now = get(c, "move") + (Saga.busy(p) ? " SAGA" : "") + ((int)get(c, "thrownAt") >= 0 ? " THROWN" : "") + ((int)get(c, "techUntil") > p.tickCount ? " DOWN" : "") + ((int)get(c, "streak") > 1 && p.tickCount - (int)get(c, "streakAt") < 50 ? " x" + get(c, "streak") : "");
+                        String his = r.move();
+                        if (!now.equals(was[0]) || !his.equals(was[1])) log(String.format("t%d me=%s rival=%s d=%.1f hp=%.0f/%.0f", tt, now, his, p.distanceTo(r), p.getHealth(), r.getHealth()));
+                        was[0] = now; was[1] = his;
+                        if (Saga.busy(p)) return;
+                        if ((int)get(c, "thrownAt") >= 0 || (int)get(c, "techUntil") > p.tickCount) { if (tt % 3 == 0) Combat.input(p, Denji.Key.DODGE_LEFT); return; }
+                        int left = r.due();
+                        if ((left == 2 || left == 3) && n0[0] == 0) { n0[0] = 7; Combat.input(p, Denji.Key.GUARD); return; }
+                        if (n0[0] > 0 && --n0[0] == 0) Combat.input(p, Denji.Key.RELEASE);
+                        if (n0[0] > 0) return;
+                        String[] keys = {"SLASH", "SLASH", "SLASH", "CYCLONE", "SLASH", "SLASH", "DASH", "HOOK", "SLASH", "DIVE", "SLASH"};
+                        if ((int)get(c, "counterUntil") > p.tickCount) Combat.input(p, Denji.Key.SLASH);
+                        else if (tt % 9 == 0 && tt > 20) { try { Combat.input(p, Denji.Key.valueOf(keys[n0[1]++ % keys.length])); } catch (IllegalArgumentException x) { Combat.input(p, Denji.Key.SLASH); } }
+                     });
+                  });
+               }
+            } else if (a[0].equals("grab")) {
+               // grab.<form>.<kind><variant>.<foe>.<place>[.<answer>]; answer: guard, left, right, by (the rival does it to the player), none
+               int f = Integer.parseInt(a[1]), kind = a[2].charAt(0) - '0', var = a[2].charAt(1) - '0';
+               String how = a.length > 5 ? a[5] : "none";
+               boolean by = how.startsWith("by");
+               cue(20, () -> { MC.options.keyUp.setDown(false); MC.options.keySprint.setDown(false); server(p -> { place(p, Integer.parseInt(a[4]), ""); become(p, by ? 41 : f); p.getInventory().setItem(0, by || f != 1 ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(Relics.POCHITA.get())); }); });
+               cue(60, () -> settle = 1500);
+               cue(5, () -> server(p -> {
+                  p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48)).forEach(x -> { if (x != p) x.discard(); });
+                  p.setYRot(0); p.setInvulnerable(true); p.removeAllEffects();
+                  LivingEntity v = foe(p, by ? "rival" + f : a[3], 4.5);
+                  ((Mob)v).setNoAi(true);
+                  v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+                  v.setHealth(400);
+                  victim = v.getId();
+               }));
+               cue(14, () -> {
+                  tag = "combo"; waited = 0; StageReel.chase = -1; StageReel.chased = false;
+                  MC.gui.getChat().clearMessages(true);
+                  MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                  TargetLock.confirm(victim);
+                  StageReel.start(String.format("%02d_%d_%s_%s", id, f, a[2], how));
+               });
+               int[] begun = {0};
+               cue(18, () -> server(p -> {
+                  Mob v = (Mob)p.serverLevel().getEntity(victim);
+                  Saga.luck = how.startsWith("rival") ? 1 : -1;
+                  begun[0] = p.tickCount;
+                  if (by) {
+                     v.setNoAi(false);
+                     boolean ok = false;
+                     try {
+                        v.setTarget(p);
+                        if (kind == 0) { var m = Rival.class.getDeclaredMethod("film"); m.setAccessible(true); set2(v, "locked", p); ok = (boolean)m.invoke(v); }
+                        else { var m = Rival.class.getDeclaredMethod("live", int.class, int.class, LivingEntity.class, float.class); m.setAccessible(true); ok = (boolean)m.invoke(v, kind, var, p, 18F); }
+                     } catch (Exception x) { log("by " + x); }
+                     v.setNoAi(true);
+                     log("grab " + s + " " + ok);
+                  } else log("grab " + s + " " + call(combat(p), "film", new Class[]{ServerPlayer.class, LivingEntity.class, int.class, int.class}, p, v, kind, var));
+               }));
+               int len = Script.of(kind, f, var).length + 34;
+               for (int t = 0; t < len; t++) {
+                  int tt = t;
+                  cue(1, () -> {
+                     if (tt == len - 1) { StageReel.stop(); Saga.luck = 0; TargetLock.clear(); return; }
+                     if (!by || how.equals("by")) return;
+                     Cinema.Play p = Cinema.mine();
+                     Script q = Script.of(kind, f, var);
+                     if (p != null && p.t == q.opening() + 4) Denji.NET.sendToServer(new Denji.Input(how.equals("byguard") ? Denji.Key.GUARD : how.equals("byleft") ? Denji.Key.DODGE_LEFT : Denji.Key.DODGE_RIGHT));
+                  });
+               }
             } else if (a[0].equals("moves")) {
                // moves.<form>.<foe>.<place>[.<move+move>]: every ordinary move once, seen from the side
                int f = Integer.parseInt(a[1]);

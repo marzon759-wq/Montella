@@ -51,6 +51,11 @@ public final class Saga {
    private boolean dealing, fallen;
    private final boolean actorFly, victimFly;
    private Vec3 lastVictim;
+   /** the answer: open for a moment before the last blow */
+   private boolean open, spent;
+   private int willAnswer = -1, early = -100;
+   /** development: Rivals always (1) or never (-1) find the gap */
+   static int luck;
 
    private Saga(ServerLevel level, LivingEntity actor, LivingEntity victim, Script script, Script.Ground ground, Host host) {
       this.level = level;
@@ -146,7 +151,7 @@ public final class Saga {
          p = new Vec3(p.x, floor(l, p.x, p.y, p.z, p.y), p.z);
          v = new Vec3(v.x, floor(l, v.x, v.y, v.z, v.y), v.z);
       }
-      double far = kind == Script.PURSUIT ? 12 : 18;
+      double far = kind == Script.FINISHER ? 18 : 12;
       if (!dig) far = Math.max(2.5, reach(l, actor, v, way, far));
       Vec3 w = v.add(way.scale(far));
       if (!l.isLoaded(BlockPos.containing(w)) || !l.getWorldBorder().isWithinBounds(BlockPos.containing(w))) w = v.add(way.scale(far = 2.5));
@@ -213,6 +218,7 @@ public final class Saga {
       place(actor, a, face(a, v, c.turn));
       if (!fallen || !(victim instanceof ServerPlayer) && !victim.isRemoved()) place(victim, v, face(v, a, 0));
       lastVictim = v;
+      if (gap(a, v)) return false;
       while (cursor < script.events.size() && script.events.get(cursor).t() <= t) {
          fire(script.events.get(cursor++), a, v);
          if (!ACTIVE.contains(this)) return false;
@@ -224,6 +230,109 @@ public final class Saga {
       return true;
    }
 
+   // ------------------------------------------------------------------ the answer
+   /** just before the end there is a gap, for whoever sees it. true = the scene is over */
+   private boolean gap(Vec3 a, Vec3 v) {
+      if (spent || fallen) return false;
+      int from = script.opening(), to = script.fatal();
+      if (t == from) {
+         open = true;
+         tell(new Gap(actor.getId(), victim.getId(), Gap.OPEN, to - from, Vec3.ZERO));
+         if (victim instanceof Rival r) {
+            float chance = luck != 0 ? luck : r.reads(script.kind);
+            if (r.getRandom().nextFloat() < chance) willAnswer = from + 2 + r.getRandom().nextInt(Math.max(1, to - from - 3));
+         }
+      }
+      if (t >= to) {
+         open = false;
+         spent = true;
+      }
+      if (open && t == willAnswer) {
+         answer(actor.distanceToSqr(victim) < 20 && victim.getRandom().nextFloat() < 0.6F ? 0 : victim.getRandom().nextBoolean() ? 1 : -1);
+         return true;
+      }
+      return false;
+   }
+
+   /** the one who is being beaten pressed something */
+   static void answer(ServerPlayer p, Denji.Key key) {
+      Saga s = of(p);
+      if (s == null || s.victim != p || s.spent || !p.isAlive()) return;
+      boolean guard = key == Denji.Key.GUARD, dodge = key.name().startsWith("DODGE");
+      if (!guard && !dodge) return;
+      if (!s.open) {
+         // whoever only hammers the key misses the moment
+         if (s.t > s.script.opening() - 14) s.early = s.t;
+         return;
+      }
+      if (s.t - s.early < 9) return;
+      s.answer(guard ? 0 : key == Denji.Key.DODGE_LEFT ? -1 : 1);
+   }
+
+   /** hand 0: blade against blade; -1/1: a step to the side on a gust of air */
+   private void answer(int hand) {
+      spent = true;
+      open = false;
+      Vec3 a = actor.position(), v = victim.position();
+      Vec3 way = v.subtract(a).multiply(1, 0, 1);
+      way = way.lengthSqr() < 0.04 ? ground.dir() : way.normalize();
+      Vec3 right = new Vec3(-way.z, 0, way.x);
+      close(false);
+      v = victim.position();
+      boolean near = a.distanceToSqr(v) < 49;
+      if (hand == 0) {
+         if (near) settle(actor, v.subtract(way.scale(2.4)));
+         push(actor, way.scale(-0.85).add(0, 0.3, 0));
+         push(victim, way.scale(0.42).add(0, 0.1, 0));
+         Vec3 mid = victim.getEyePosition().subtract(way.scale(0.9)).add(0, -0.15, 0);
+         Denji.effect(victim, actor.getId(), mid, way.scale(-1).add(0, 0.4, 0), 5);
+         if (script.kind == Script.FINISHER && ground.dig()) Destruction.carve(victim, level, v.add(0, -0.2, 0), 3, 1.1, new Vec3(0, -1, 0), true);
+         tell(new Gap(actor.getId(), victim.getId(), Gap.BLADE, 0, mid));
+      } else {
+         Vec3 to = v.add(right.scale(hand * 3.4)).subtract(way.scale(0.6));
+         if (level.clip(new ClipContext(v.add(0, 1, 0), to.add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, victim)).getType() != HitResult.Type.MISS) to = v.subtract(right.scale(hand * 3.4)).subtract(way.scale(0.6));
+         settle(victim, to);
+         // his blow comes down where the other one was
+         if (near) settle(actor, v.subtract(way.scale(0.6)));
+         if (ground.dig()) Destruction.carve(actor, level, v, script.kind == Script.FINISHER ? 4.2 : 2.6, 1.6, new Vec3(0, -1, 0), true);
+         push(victim, right.scale(hand * 0.35));
+         tell(new Gap(actor.getId(), victim.getId(), hand < 0 ? Gap.LEFT : Gap.RIGHT, 0, v));
+      }
+      face(actor, victim);
+      face(victim, actor);
+      if (actor instanceof ServerPlayer p) Combat.countered(p, hand == 0 ? 20 : 16);
+      if (actor instanceof Rival r) r.countered(hand == 0 ? 22 : 17);
+      if (victim instanceof ServerPlayer p) Combat.answered(p, hand == 0);
+      if (victim instanceof Rival r) r.answered(actor, hand);
+   }
+
+   private void settle(LivingEntity e, Vec3 near) {
+      if (e.isRemoved() || !e.isAlive() || e.level() != level) return;
+      Vec3 at = safe(e, near);
+      if (e instanceof ServerPlayer p) {
+         if (!p.hasDisconnected()) p.connection.teleport(at.x, at.y, at.z, p.getYRot(), p.getXRot());
+      } else e.setPos(at.x, at.y, at.z);
+   }
+
+   private static void push(LivingEntity e, Vec3 v) {
+      e.setDeltaMovement(v);
+      e.hurtMarked = true;
+      e.hasImpulse = true;
+   }
+
+   private static void face(LivingEntity e, LivingEntity to) {
+      Vec3 d = to.position().subtract(e.position());
+      if (d.horizontalDistanceSqr() < 0.01 || e.isRemoved()) return;
+      float yaw = (float)Math.toDegrees(Math.atan2(-d.x, d.z));
+      if (e instanceof ServerPlayer p) {
+         if (!p.hasDisconnected()) p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, 0);
+      } else {
+         e.setYRot(yaw);
+         e.setYBodyRot(yaw);
+         e.setYHeadRot(yaw);
+      }
+   }
+
    private float face(Vec3 a, Vec3 b, float turn) {
       double dx = b.x - a.x, dz = b.z - a.z;
       float yaw = dx * dx + dz * dz < 0.09 ? ground.yaw() : (float)Math.toDegrees(Math.atan2(-dx, dz));
@@ -231,7 +340,7 @@ public final class Saga {
    }
 
    private void fire(Script.Ev e, Vec3 a, Vec3 v) {
-      Vec3 at = e.at() == null ? v.add(0, victim.getBbHeight() * 0.55, 0) : ground.pos(e.at());
+      Vec3 at = VoiceMix.source(e.at() == null ? v.add(0, victim.getBbHeight() * 0.55, 0) : ground.pos(e.at()), e, a);
       switch (e.kind()) {
          case HIT -> deal(e.power(), false);
          case BOOM -> {
@@ -251,7 +360,7 @@ public final class Saga {
          }
          case SOUND -> {
             float vol = e.cue().startsWith("cine") ? 3.2F : 2.0F;
-            level.playSound(null, at.x, at.y, at.z, Denji.sound(e.cue()), SoundSource.PLAYERS, vol, Mth.clamp(e.power(), 0.5F, 2F));
+            level.playSound(null, at.x, at.y, at.z, Denji.sound(e.cue()), VoiceMix.bus(e), VoiceMix.level(vol, e, script), Mth.clamp(e.power(), 0.5F, 2F));
          }
          default -> {}
       }
@@ -307,6 +416,11 @@ public final class Saga {
       release(victim, victimFly, lastVictim);
       tell(new Stop(actor.getId(), complete));
       host.done(complete);
+      // he lies there now: the quick ones are up before the next blow
+      if (complete && victim.isAlive() && !victim.isRemoved()) {
+         if (victim instanceof ServerPlayer p) Combat.floored(p, actor);
+         if (victim instanceof Rival r) r.landed(actor);
+      }
    }
 
    // ------------------------------------------------------------------ events
@@ -404,6 +518,32 @@ public final class Saga {
       static void accept(Stop s, Supplier<NetworkEvent.Context> c) {
          c.get().enqueueWork(() -> Cinema.stop(s.actor, s.complete));
          c.get().setPacketHandled(true);
+      }
+   }
+
+   /** a moment between two fighters that every screen near them should show; see the constants */
+   record Gap(int actor, int victim, int what, int ticks, Vec3 at) {
+      static final int OPEN = 0, BLADE = 1, LEFT = 2, RIGHT = 3, THROWN = 4, DOWN = 5, ROLL = 6, UP = 7;
+
+      void write(FriendlyByteBuf b) {
+         b.writeVarInt(actor);
+         b.writeVarInt(victim);
+         b.writeByte(what);
+         b.writeByte(ticks);
+         b.writeDouble(at.x);
+         b.writeDouble(at.y);
+         b.writeDouble(at.z);
+      }
+
+      static Gap read(FriendlyByteBuf b) { return new Gap(b.readVarInt(), b.readVarInt(), b.readByte(), b.readByte(), new Vec3(b.readDouble(), b.readDouble(), b.readDouble())); }
+
+      static void accept(Gap g, Supplier<NetworkEvent.Context> c) {
+         c.get().enqueueWork(() -> DuelFX.receive(g));
+         c.get().setPacketHandled(true);
+      }
+
+      static void send(LivingEntity who, LivingEntity by, int what, int ticks, Vec3 at) {
+         Denji.NET.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> who), new Gap(by == null ? -1 : by.getId(), who.getId(), what, ticks, at));
       }
    }
 

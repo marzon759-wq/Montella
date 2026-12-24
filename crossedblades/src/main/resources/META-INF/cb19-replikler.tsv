@@ -1,0 +1,40 @@
+Olay	Karakter	Duyulan	Türkçe	Süre	Kaynak
+aizen_voice_hypnosis	Aizen	Yōkoso, watashi no Sōru Sosaeti e.	Benim Soul Society’me hoş geldin.	3.212	Yokoso-watashi-no-soul-society.mp3
+aizen_voice_release	Aizen	Kudakero!	Parçalan!	0.719	aizen-shatter.mp3
+aizen_voice_counter	Aizen	Igai da na.	Şaşırtıcı.	1.036	aizen_voice_counter.ogg
+aizen_voice_dragons	Aizen	Hadō no kyūjūkyū. Goryūtenmetsu!	Hadō 99. Goryūtenmetsu!	3.592	hado-99-goryutenmetsu.mp3
+aizen_voice_coffin	Aizen	Kurohitsugi!	Kurohitsugi!	0.888	kurohitsugi.wav
+aizen_voice_pressure	Aizen	Reiatsu de hitoiki ni oshitsubusu!	Ruhsal basıncımla seni tek seferde ezeceğim!	2.243	reiatsu.wav
+aizen_voice_evolve	Aizen	Mazu mazu da.	Fena değil.	1.024	mazu-mazu-da.mp3
+aizen_voice_seal	Aizen	Kokkei da na.	Ne gülünç.	1.084	kokkei.wav
+aizen_voice_rods	Aizen	Yare yare.	Hay aksi.	0.879	yare-yare-1.mp3
+v6_a_ask	Aizen	Kurohitsugi ga mitai ka?	Kurohitsugi’yi görmek ister misin?	1.574	kuroask.wav
+v6_a_welcome	Aizen	Yōkoso.	Hoş geldin.	0.806	Yokoso-watashi-no-soul-society.mp3
+aizen_voice_thunder	Aizen	Kudakero!	Parçalan!	0.719	aizen-shatter.mp3
+aizen_voice_twin	Aizen	Kokkei da na.	Ne gülünç.	1.084	kokkei.wav
+aizen_voice_fragor	Aizen	Reiatsu de hitoiki ni oshitsubusu!	Ruhsal basıncımla seni tek seferde ezeceğim!	2.243	reiatsu.wav
+v6_i_intro	Ichigo	Shinigami daikō, Kurosaki Ichigo da!	Ben Vekil Shinigami Ichigo Kurosaki!	2.657	ichigo-voice5.mp3
+v6_i_bankai	Ichigo	Bankai!	Bankai!	0.958	ichigo-bankai.mp3
+v6_i_true	Ichigo	Bankai! Tensa Zangetsu!	Bankai! Tensa Zangetsu!	2.754	ichigo-bankai.mp3
+v6_i_resolve	Ichigo	Zetsubō ga nandatte? Yoku shitteru ze.	Umutsuzluk mu dedin? Onu iyi tanırım.	3.479	ichigo-voice1.mp3
+v6_i_rise	Ichigo	Ima made nando mo, norikoete kitan dakara na!	Şimdiye dek defalarca üstesinden geldim!	4.046	ichigo-voice1.mp3
+v6_i_counter	Ichigo	Fuzaketen ja nē zo!	Saçmalama!	1.432	ichigo-voice2.mp3
+v6_i_stop	Ichigo	Ore ga tomeru!	Ben durduracağım!	1.14	ichigo-voice2.mp3
+v6_i_thanks	Ichigo	Arigatō, Zangetsu.	Teşekkürler, Zangetsu.	1.424	ichigo-voice4.mp3
+v6_i_lastmoon	Ichigo	Saigo no Getsuga Tenshō tte no wa, ore jishin ga Getsuga ni naru koto da.	Son Getsuga Tenshō, bizzat Getsuga olmam demek.	5.564	ichigo-voice3.mp3
+v6_i_moon	Ichigo	Saigo no Getsuga Tenshō.	Son Getsuga Tenshō.	1.832	saigo.wav
+v6_i_finish	Ichigo	Getsuga… Tenshō!	Getsuga… Tenshō!	3.401	getsuga-tensho.mp3
+v6_i_wave	Ichigo	Getsuga Tenshō!	Getsuga Tenshō!	1.859	v6_i_wave.ogg
+v6_i_duel	Ichigo	Ore ga yarazu ni nigete ii riyū ni wa naranēn da yo!	Bu, savaştan kaçmam için bir gerekçe olamaz!	3.4	v6_i_duel.ogg
+v6_i_cross	Ichigo	Getsuga Jūjishō!	Getsuga Jūjishō!	2.016	v6_i_cross.ogg
+v6_i_mugetsu	Ichigo	Mugetsu.	Mugetsu.	1.319	v6_i_mugetsu.ogg
+v6_i_vasto	Ichigo	Kükreme	Hollow kükremesi	2.187	v6_i_vasto.ogg
+v6_d_entry	Denji	Ta-dān!	Ta da!	1.179	tadaa.wav
+v6_d_groan	Denji	Mō!	Of!	0.937	groan.wav
+v6_d_refuse	Denji	Mō, iya da!	Of, istemem!	1.958	mo_yada.wav
+v6_d_start	Denji	Warui yatsu wa suki da ze!	Kötü adamları severim!	2.921	v6_d_start.ogg
+v6_d_reply	Denji	E, maji?	Ha? Cidden mi?	0.942	v6_d_reply.ogg
+v6_d_counter	Denji	Iya da!	İstemem!	0.73	v6_d_counter.ogg
+v6_d_finish	Denji	Kahkaha	Denji güler	1.2	v6_d_finish.ogg
+v6_d_wake	Denji	Motor sesiyle kahkaha	Denji kahkahaya boğulur	2.493	v6_d_wake.ogg
+v6_d_taunt	Denji	Daijōbui desho?	Sorun yok, değil mi?	1.656	v6_d_taunt.ogg

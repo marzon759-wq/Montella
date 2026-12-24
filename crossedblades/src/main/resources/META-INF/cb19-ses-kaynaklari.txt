@@ -1,0 +1,113 @@
+Crossed Blades 19.1.0 / Ses kaynakları ve kullanım bilgisi
+Japonca replikler topluluk arşivlerinden alınmış kısa ses kesitleridir. Bunlar CC0 efekt lisansına dahil değildir. Seslendirenlerin kimliği, stüdyo kaynağı ve yeniden dağıtım izinleri doğrulanmadı. Kişisel kullanım içindir. Yayımlamadan önce hakları kontrol et.
+Japanese dialogue clips are not CC0. Voice actor identity and redistribution rights are unverified. For personal use.
+V19 ile gelen seslerin önceki kaynak notları META-INF/denji-audio.txt içinde. Eski isteğe bağlı V5 replikleri V19’dan korunur.
+ANIMÉDIA voice source credit — @anime_blur_official (TikTok / Instagram)
+https://animeclipsraw.fr/ichigo-voice/
+https://animeclipsraw.fr/aizen-voice/
+https://anime-soundboard.com/en/anime/chainsaw-man/
+
+Dosya	Kaynak / URL
+Yokoso-watashi-no-soul-society.mp3	https://animeclipsraw.fr/wp-content/uploads/2023/03/Yokoso-watashi-no-soul-society.mp3
+aizen-shatter.mp3	https://www.myinstants.com/en/instant/aizen-shatter-878/
+getsuga-tensho.mp3	https://animeclipsraw.fr/wp-content/uploads/2022/11/getsuga-tensho.mp3
+groan.wav	https://anime-soundboard.com/audio/targeted-seo-53/2278-denji-reaction-ugh-i-don-t-wanna.mp3
+hado-99-goryutenmetsu.mp3	https://animeclipsraw.fr/wp-content/uploads/2023/03/hado-99-goryutenmetsu.mp3
+ichigo-bankai.mp3	https://animeclipsraw.fr/wp-content/uploads/2022/11/ichigo-bankai.mp3
+ichigo-voice1.mp3	https://animeclipsraw.fr/wp-content/uploads/2024/05/ichigo-voice1.mp3
+ichigo-voice2.mp3	https://animeclipsraw.fr/wp-content/uploads/2024/05/ichigo-voice2.mp3
+ichigo-voice3.mp3	https://animeclipsraw.fr/wp-content/uploads/2024/05/ichigo-voice3.mp3
+ichigo-voice4.mp3	https://animeclipsraw.fr/wp-content/uploads/2024/05/ichigo-voice4.mp3
+ichigo-voice5.mp3	https://animeclipsraw.fr/wp-content/uploads/2024/05/ichigo-voice5.mp3
+kokkei.wav	https://www.myinstants.com/en/instant/aizen-ses-58721/
+kuroask.wav	https://www.myinstants.com/en/instant/aizen-ses-58721/
+kurohitsugi.wav	https://www.myinstants.com/en/instant/hado-no-90-kurohitsugi-8925/
+mazu-mazu-da.mp3	https://animeclipsraw.fr/wp-content/uploads/2023/03/mazu-mazu-da.mp3
+mo_yada.wav	https://anime-soundboard.com/audio/targeted-seo-53/2278-denji-reaction-ugh-i-don-t-wanna.mp3
+reiatsu.wav	https://www.myinstants.com/en/instant/aizen-reiatsu-de-11972/
+saigo.wav	https://animeclipsraw.fr/ichigo-voice/
+tadaa.wav	https://anime-soundboard.com/audio/targeted-seo-53/2279-denji-tadaan-reaction.mp3
+yare-yare-1.mp3	https://animeclipsraw.fr/wp-content/uploads/2023/03/yare-yare-1.mp3
+
+Yeni dövüş efektleri / Added SFX
+https://creativecommons.org/publicdomain/zero/1.0/
+Dosya	Kayıt sahibi	Lisans	Kaynak
+cord.wav	Joseph SARDIN	CC0 1.0	https://bigsoundbank.com/chainsaw-2-s0707.html
+cut.wav	Stefan021	CC0 1.0	https://freesound.org/people/Stefan021/sounds/431739/
+growl.wav	AugustSandberg	CC0 1.0	https://freesound.org/people/AugustSandberg/sounds/508846/
+idle.wav	AugustSandberg	CC0 1.0	https://freesound.org/people/AugustSandberg/sounds/508846/
+ignition.wav	Joseph SARDIN	CC0 1.0	https://bigsoundbank.com/chainsaw-2-s0707.html
+off.wav	Stefan021	CC0 1.0	https://freesound.org/people/Stefan021/sounds/431739/
+pull2.wav	esperri	CC0 1.0	https://freesound.org/people/esperri/sounds/118971/
+rev1.wav	Stefan021	CC0 1.0	https://freesound.org/people/Stefan021/sounds/431738/
+rev2.wav	Stefan021	CC0 1.0	https://freesound.org/people/Stefan021/sounds/431738/
+rev3.wav	Stefan021	CC0 1.0	https://freesound.org/people/Stefan021/sounds/431738/
+rev4.wav	AugustSandberg	CC0 1.0	https://freesound.org/people/AugustSandberg/sounds/508846/
+spin.wav	Joseph SARDIN	CC0 1.0	https://bigsoundbank.com/chainsaw-2-s0707.html
+teeth.wav	Stefan021	CC0 1.0	https://freesound.org/people/Stefan021/sounds/431739/
+bfh1_rock_breaking_01.ogg	rubberduck	CC0-1.0	https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+bfh1_rock_breaking_02.ogg	rubberduck	CC0-1.0	https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+bfh1_rock_breaking_03.ogg	rubberduck	CC0-1.0	https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+bfh1_rock_falling_01.ogg	rubberduck	CC0-1.0	https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+bfh1_rock_falling_03.ogg	rubberduck	CC0-1.0	https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+bfh1_rock_falling_04.ogg	rubberduck	CC0-1.0	https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+bfh1_rock_falling_08.ogg	rubberduck	CC0-1.0	https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+cave_in_-_starninjas_0.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/cave-in
+chunky.mp3	Joth	CC0-1.0	https://opengameart.org/content/chunky-explosion
+doomsday_laser_cannon_short.wav	TAD	CC0-1.0	https://opengameart.org/content/doomsday-laser-cannon-sound-effect
+explosion_dull.flac	qubodup	CC0-1.0	https://opengameart.org/content/dull-explosion
+hit02.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit11.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit13.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit14.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit15.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit17.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit18.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit19.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit20.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit22.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit23.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit25.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit28.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit29.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit31.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+hit35.mp3.flac	Independent.nu	CC0-1.0	https://opengameart.org/content/37-hitspunches
+machete_vs_spatula_2.wav	CYBERDEViL	CC0-1.0	https://opengameart.org/content/machete-vs-spatula
+machete_vs_spatula_4.wav	CYBERDEViL	CC0-1.0	https://opengameart.org/content/machete-vs-spatula
+machete_vs_spatula_5.wav	CYBERDEViL	CC0-1.0	https://opengameart.org/content/machete-vs-spatula
+swish-1.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-10.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-11.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-12.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-13.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-2.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-3.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-4.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-5.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-6.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-7.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-8.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+swish-9.wav	artisticdude	CC0-1.0	https://opengameart.org/content/swishes-sound-pack
+sword-unsheathe2.wav	artisticdude	CC0-1.0	https://opengameart.org/content/rpg-sound-pack
+sword-unsheathe3.wav	artisticdude	CC0-1.0	https://opengameart.org/content/rpg-sound-pack
+sword-unsheathe4.wav	artisticdude	CC0-1.0	https://opengameart.org/content/rpg-sound-pack
+sword-unsheathe5.wav	artisticdude	CC0-1.0	https://opengameart.org/content/rpg-sound-pack
+sword.1.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword.10.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword.2.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword.3.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword.4.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword.5.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword.6.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword.7.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword.8.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.1.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.10.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.2.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.4.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.5.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.6.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.7.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.8.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+sword_clash.9.ogg	StarNinjas	CC0-1.0	https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+whoosh2_0.wav	pyranostudios	CC0-1.0	https://opengameart.org/content/air-whoosh

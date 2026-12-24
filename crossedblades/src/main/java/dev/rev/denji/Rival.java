@@ -106,6 +106,7 @@ public final class Rival extends PathfinderMob {
                .add(Attributes.FOLLOW_RANGE, 36.0)
                .add(Attributes.KNOCKBACK_RESISTANCE, 0.22)
                .add(Attributes.ARMOR, 4.0)
+               .add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), 0.55)
                .build();
             var0x.put(SAW.get(), var1x);
             var0x.put(APEX.get(), var1x);
@@ -444,6 +445,10 @@ public final class Rival extends PathfinderMob {
          }
 
          if (this.eligible(var3)) {
+            if (this.tickCount < this.safe && !Saga.busy(this)) {
+               return false;
+            }
+
             if (this.changing()) {
                var2 *= this.age(0.0F) < 19.0F ? 0.36F : 0.66F;
             }
@@ -498,6 +503,127 @@ public final class Rival extends PathfinderMob {
       return super.hurt(var1, var2);
    }
 
+   // ------------------------------------------------------------------ answers
+   private int chaseAt = -1;
+   private int watched;
+   private int clinchReady = 90;
+   private int safe = -1;
+
+   /** how likely he is to see the gap before the last blow */
+   float reads(int kind) {
+      if (this.changing() || this.energy < 8) return 0;
+      return (kind == Script.FINISHER ? 0.24F : 0.3F) + (this.form() == 3 || this.form() >= 17 ? 0.08F : 0);
+   }
+
+   /** nothing touches him just now */
+   boolean slipping() {
+      return this.tickCount < this.safe || this.move().startsWith("dodge_") && this.age(0.0F) < 6.0F;
+   }
+
+   void countered(int ticks) {
+      this.stagger(12);
+      this.stunUntil = this.tickCount + ticks;
+      this.rest = this.stunUntil;
+      this.chaseAt = -1;
+   }
+
+   void answered(LivingEntity foe, int hand) {
+      this.charge(8);
+      this.stunUntil = 0;
+      this.safe = this.tickCount + 12;
+      if (this.eligible(foe)) this.setTarget(foe);
+      if (hand == 0) this.begin("parry", 6, 0);
+      else {
+         this.dodgeWindow = this.tickCount + 11;
+         this.begin(hand < 0 ? "dodge_left" : "dodge_right", 10, 0);
+      }
+   }
+
+   /** back on the ground after a throw: sometimes he is up again before anyone can use it */
+   void landed(LivingEntity by) {
+      if (this.level().isClientSide || !this.isAlive() || this.changing() || Saga.busy(this)) return;
+      if (this.energy >= 8 && this.random.nextFloat() < 0.5F) {
+         this.charge(-8);
+         this.stunUntil = 0;
+         if (this.eligible(by)) this.setTarget(by);
+         this.aim = by == null ? this.aim : this.toward(by);
+         this.dodgeWindow = this.tickCount + 11;
+         this.safe = this.tickCount + 8;
+         this.evade();
+         Saga.Gap.send(this, by, Saga.Gap.ROLL, 10, this.position());
+      } else {
+         this.stagger(12);
+         Saga.Gap.send(this, by, Saga.Gap.DOWN, 12, this.position());
+      }
+   }
+
+   /** a player turned his blow aside: often he is already in the next one */
+   void parried(int streak) {
+      // the one who parried gets his answer in before anybody is seized
+      this.clinchReady = Math.max(this.clinchReady, this.tickCount + 50);
+      boolean on = streak < 3 && this.random.nextFloat() < 0.62F;
+      if (streak >= 3) this.countered(20);
+      else {
+         this.stagger(on ? 3 : 9);
+         if (on) {
+            this.comboUntil = this.tickCount + 20;
+            this.rest = this.tickCount + 3;
+         }
+      }
+   }
+
+   /** ticks until his blade arrives, or -1 */
+   int due() { return this.swingingBlade() ? this.contact - (int)this.age(0.0F) : -1; }
+
+   private boolean blade(int slack) { return this.swingingBlade() && Math.abs(this.age(0.0F) - (float)this.contact) <= slack; }
+
+   boolean meets(ServerPlayer p) { return this.blade(2) && this.tickCount >= this.clashUntil && this.distanceToSqr(p) < 25.0 && this.aim.dot(this.toward(p)) > 0.4; }
+
+   boolean cleaves(LivingEntity by) {
+      if (!this.blade(3) || this.aim.dot(this.toward(by)) < 0.4) return false;
+      Vec3 way = this.toward(by);
+      Denji.effect(this, by.getId(), this.position().add(way.scale(1.3)).add(0, 1.2, 0), way.add(0, 0.3, 0), 5);
+      this.playSound(Denji.sound(this.blade() ? "ichi_guard" : "parry"), 0.85F, 1.05F);
+      return true;
+   }
+
+   void crossed() {
+      this.clashUntil = this.tickCount + 14;
+      this.recoil(this.random.nextBoolean());
+      this.clashRecovery = this.random.nextFloat() < 0.4F;
+   }
+
+   private boolean live(int kind, int variant, LivingEntity v, float total) {
+      if (v == null || Saga.busy(this) || Combat.defending(v, this) || Combat.slipping(v) || v instanceof Rival r && (r.changing() || r.slipping())) return false;
+      float scale = total * 0.5F * (this.form() == 3 ? 1.16F : Ichigo.multiplier(this.form())) * (v instanceof ServerPlayer ? 0.53F : 0.82F);
+      boolean rolling = Saga.start(kind, this.form(), variant, this, v, new Saga.Host() {
+         private float spent;
+
+         @Override
+         public void strike(LivingEntity victim, float share, boolean last) {
+            boolean end = last || this.spent + share >= 0.74F;
+            float amount = end ? scale * Math.max(0.2F, 1.0F - this.spent) : scale * share;
+            if (!victim.isAlive() || !end && amount >= victim.getHealth() - 0.5F) return;
+            this.spent += share;
+            victim.invulnerableTime = 0;
+            victim.hurt(Rival.this.damageSources().mobAttack(Rival.this), amount);
+         }
+
+         @Override
+         public void done(boolean complete) {
+            Rival.this.rest = Rival.this.tickCount + (complete ? 14 : 20);
+            Rival.this.entityData.set(ACTION, "");
+         }
+      });
+      if (rolling) {
+         this.entityData.set(ACTION, "");
+         this.contact = 0;
+         this.getNavigation().stop();
+         if (v instanceof Rival r) r.stagger(3);
+      }
+      return rolling;
+   }
+
    private boolean clash(Rival var1) {
       if (var1.locked == this
          && this.tickCount >= this.clashUntil
@@ -543,6 +669,16 @@ public final class Rival extends PathfinderMob {
             return false;
          }
 
+         if (this.locked instanceof ServerPlayer p) {
+            if (this.swingingBlade() && this.tickCount >= this.clashUntil && Combat.clash(this, p)) {
+               return false;
+            }
+
+            if ((this.move().equals("wave") || this.move().equals("cross")) && Combat.cleaves(this, p)) {
+               return false;
+            }
+         }
+
          LivingEntity var15 = this.locked;
          int var16 = var15.invulnerableTime;
          boolean var10 = this.move().equals("execution");
@@ -582,7 +718,14 @@ public final class Rival extends PathfinderMob {
                   );
             }
 
-            if (var4 > 0.0) {
+            boolean heavy = var4 >= 0.8 || this.move().equals("slash5") || this.move().equals("smash") || this.move().equals("counter");
+            if (heavy && !var10 && var15 instanceof ServerPlayer p && p.isAlive() && !Combat.defending(p, this)) {
+               // a blow like this carries him off his feet
+               p.setDeltaMovement(this.aim.scale(1.15).add(0.0, 0.46, 0.0));
+               p.hurtMarked = true;
+               Combat.thrown(p, this);
+               this.chaseAt = this.random.nextFloat() < 0.55F && this.energy >= 24 ? this.tickCount + 40 : -1;
+            } else if (var4 > 0.0) {
                var15.knockback(var4, -this.aim.x, -this.aim.z);
             }
 
@@ -656,7 +799,7 @@ public final class Rival extends PathfinderMob {
 
    private boolean film() {
       LivingEntity v = this.getTarget();
-      if (v == null || Combat.defending(v, this) || v instanceof Rival r && r.changing()) {
+      if (v == null || Combat.defending(v, this) || Combat.slipping(v) || v instanceof Rival r && (r.changing() || r.slipping())) {
          return false;
       }
 
@@ -993,6 +1136,20 @@ public final class Rival extends PathfinderMob {
             var5 = CASTS.contains(var6.move());
          }
 
+         if (var1 instanceof ServerPlayer p) {
+            int left = Combat.incoming(p, this);
+            var5 = left > 0 && Combat.casting(p);
+            if (left >= 3 && left <= 5 && !var5 && var2 < 3.9 && this.move().isEmpty() && this.random.nextFloat() < 0.4F) {
+               // blade to meet blade
+               this.defense = this.tickCount + 20;
+               this.aim = this.toward(var1);
+               this.begin("slash" + (1 + this.random.nextInt(2)), 10, left);
+               return true;
+            }
+
+            var4 = left > 0 && left <= 4;
+         }
+
          boolean var8 = this.hits >= 2 && this.tickCount < this.hitWindow;
          if (var4 || var8 || this.move().isEmpty() && !(var2 > 3.9) && !(this.random.nextFloat() > 0.16F)) {
             this.defense = this.tickCount + 32 + this.random.nextInt(21);
@@ -1041,7 +1198,11 @@ public final class Rival extends PathfinderMob {
             }
 
             if (!this.defenseAgainst(var1, var2)) {
-               if (this.blade()
+               if (this.tickCount >= this.clinchReady && var2 < 11.0 && var2 > 1.6 && this.random.nextFloat() < 0.2F && this.energy >= 24
+                  && Math.abs(var1.getY() - this.getY()) < 3.0 && this.live(Script.CLINCH, 0, var1, 18.0F)) {
+                  this.charge(-18);
+                  this.clinchReady = this.tickCount + 240 + this.random.nextInt(160);
+               } else if (this.blade()
                   && this.tickCount >= this.artReady
                   && var2 <= Signature.range(this.form())
                   && (this.form() != 12 || var2 < 4.25)
@@ -1124,6 +1285,20 @@ public final class Rival extends PathfinderMob {
             if (this.eligible(var1)) {
                if (this.tickCount % 5 == 0) {
                   this.charge(1);
+               }
+
+               if (this.chaseAt >= 0) {
+                  // he is down: if he stays there, that was the wrong decision
+                  if (this.tickCount > this.chaseAt) {
+                     this.chaseAt = -1;
+                  } else if (Combat.helpless(var1) && ++this.watched >= 7) {
+                     this.chaseAt = -1;
+                     this.watched = 0;
+                     if (this.distanceToSqr(var1) < 400.0 && this.hasLineOfSight(var1) && this.live(Script.PURSUIT, this.random.nextInt(2), var1, 17.0F)) {
+                        this.charge(-20);
+                        return;
+                     }
+                  }
                }
 
                if (!CASTS.contains(this.move()) && !this.move().equals("signature")) {

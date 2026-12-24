@@ -118,7 +118,11 @@ public final class Cinema {
    /** the scene the person at this screen is in */
    static Play mine() { return PLAYS.isEmpty() || MC.player == null ? null : playing(MC.player); }
 
-   static boolean filming() { return film && (mine() != null || rite != null && rite.film); }
+   /** only a finisher takes the camera and the screen; everything else happens in front of the fighter's own eyes */
+   static boolean filming() {
+      Play p = mine();
+      return film && (p != null && p.script.kind == Script.FINISHER || rite != null && rite.film);
+   }
 
    // ------------------------------------------------------------------ transformations
    private static final class Rite {
@@ -224,6 +228,7 @@ public final class Cinema {
       PLAYS.clear();
       others.clear();
       rite = null;
+      DuelFX.clear();
       bars = shake = white = 0;
       invert = 0;
       title = -1;
@@ -323,7 +328,7 @@ public final class Cinema {
       switch (e.kind()) {
          case RUMBLE -> quake(e.power() * near, e.arg());
          case INVERT -> {
-            if (in && flashes()) invert = invertLen = e.arg();
+            if (in && flashes()) invert = invertLen = p.script.kind == Script.FINISHER ? e.arg() : Math.min(2, e.arg());
          }
          case WHITE -> {
             if (in && flashes()) white = Math.max(white, e.power() * 0.8F);
@@ -362,7 +367,7 @@ public final class Cinema {
    static String clip(LivingEntity e) {
       Play p = PLAYS.isEmpty() ? null : playing(e);
       bare = p != null && p.scene.actor() == e.getId() && p.cut().bare;
-      if (p == null) return null;
+      if (p == null) return DuelFX.clip(e);
       Script.Cut c = p.cut();
       if (p.scene.actor() == e.getId()) return c.clip;
       return switch (c.pose) {
@@ -377,7 +382,7 @@ public final class Cinema {
 
    static float age(LivingEntity e, float partial) {
       Play p = playing(e);
-      if (p == null) return 0;
+      if (p == null) return DuelFX.age(e, partial);
       if (p.scene.actor() == e.getId()) return Script.age(p.cut(), p.t - 1 + partial);
       return (p.t + partial) % 19.9F;
    }
@@ -406,7 +411,10 @@ public final class Cinema {
    /** throw the body around: call with the stack at the entity's feet, before it is turned */
    static void pose(LivingEntity e, PoseStack s, float partial) {
       Play p = PLAYS.isEmpty() ? null : playing(e);
-      if (p == null) return;
+      if (p == null) {
+         DuelFX.pose(e, s, partial);
+         return;
+      }
       Script.Cut c = p.cut();
       float t = p.t - 1 + partial, turn = 180 - Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
       float x, y = 0, z = 0;
@@ -621,6 +629,7 @@ public final class Cinema {
          current = null;
          last = null;
          lastPlay = null;
+         shoulder(e, partial);
          float s = shake * strength();
          if (s > 0 && MC.player != null) {
             float n = MC.player.tickCount + partial;
@@ -643,6 +652,146 @@ public final class Cinema {
          s = new Shot(last.at.lerp(s.at, k), Mth.rotLerp(k, last.yaw, s.yaw), Mth.lerp(k, last.pitch, s.pitch), s.roll * k, Mth.lerp(k, last.fov, s.fov));
       }
       aim(e, s, p.t + partial);
+   }
+
+   // ------------------------------------------------------------------ over the shoulder
+   /** 0: the game's own camera, 1: beside the fighter, with the other one in the picture */
+   private static float beside, sideNow = 1, roomNow = 1;
+   private static double heading = Double.NaN;
+   private static int sideWish = 1, sideAge;
+   private static long lastFrame;
+   private static float lift, climb;
+   private static Vec3 pivot;
+   static float markX = 0.5F, markY = 0.5F;
+   static boolean marked;
+
+   static boolean shouldering() { return beside > 0.3F; }
+
+   private static double sight(Vec3 eye, Vec3 foe, double yaw, double side, double back, double high) {
+      Vec3 q = eye.add(-Math.cos(yaw) * side - -Math.sin(yaw) * back, high, -Math.sin(yaw) * side - Math.cos(yaw) * back);
+      return clear(eye, q) + 0.6 * clear(q, foe);
+   }
+
+   private static void shoulder(ViewportEvent.ComputeCameraAngles e, float partial) {
+      long now = net.minecraft.Util.getNanos();
+      float dt = Mth.clamp((now - lastFrame) / 1.0E9F, 0.001F, 0.1F);
+      lastFrame = now;
+      LocalPlayer me = MC.player;
+      if (me == null || MC.level == null) { beside = 0; return; }
+      Play p = mine();
+      LivingEntity foe = p == null ? TargetLock.get() : p.scene.actor() == me.getId() ? p.victim() : p.actor();
+      var view = MC.options.getCameraType();
+      boolean own = view == net.minecraft.client.CameraType.THIRD_PERSON_BACK;
+      // a grip moves both bodies: nobody wants to see that through his own eyes
+      boolean want = foe != null && MC.getCameraEntity() == me && !me.isSleeping() && (own || p != null && !(view == net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+      beside = want ? Math.min(1, beside + dt * (p != null ? 7 : 4)) : own ? Math.max(0, beside - dt * 4) : 0;
+      if (beside <= 0) { heading = Double.NaN; marked = false; pivot = null; lift = climb = 0; return; }
+      Vec3 eye = me.getEyePosition(partial);
+      Vec3 body = foe == null ? eye.add(me.getViewVector(partial).scale(6)) : foe.getPosition(partial).add(0, foe.getBbHeight() * 0.6, 0);
+      double apart = 0;
+      if (p != null && foe != null) {
+         // two bodies that jump about: watch the place between them, from one side, and stay calm
+         Vec3 mid = eye.lerp(body, 0.5);
+         apart = eye.distanceTo(body);
+         pivot = pivot == null ? eye : pivot.lerp(mid, 1 - Math.exp(-dt * 9));
+         eye = pivot;
+      } else if (pivot != null) {
+         // and back to his own shoulder without a jump
+         pivot = pivot.lerp(eye, 1 - Math.exp(-dt * 9));
+         if (pivot.distanceToSqr(eye) < 0.01) pivot = null; else eye = pivot;
+      }
+      Vec3 d = body.subtract(eye);
+      double flat = d.horizontalDistance();
+      double to = p == null ? Math.atan2(-d.x, d.z) : Math.toRadians(p.scene.yaw() + (p.scene.actor() == me.getId() ? 0 : 180));
+      if (Double.isNaN(heading)) heading = Math.toRadians(me.getViewYRot(partial));
+      // he may be behind you a moment from now: follow quickly, but never jump
+      if (flat > 0.55 || p != null) {
+         double off = Mth.wrapDegrees(Math.toDegrees(to - heading));
+         heading += Math.toRadians(off) * (1 - Math.exp(-dt * (p != null ? 5.5 : 10)));
+      }
+      double close = Mth.clamp((7 - flat) / 5.5, 0, 1);
+      double far = Math.min(7, apart) * 0.32;
+      double side = p != null ? 2.7 + far * 0.5 : Mth.lerp(close, 1.25, 2.25), back = p != null ? 3.0 + far : Mth.lerp(close, 3.1, 3.3);
+      int kind = Client.form(me.getId());
+      if (kind == 3 || kind >= 46 && kind <= 49) {
+         // wings and horns need room
+         double more = kind == 47 || kind == 48 ? 1.35 : 0.5;
+         side += more;
+         back += more * 0.8;
+      }
+      double high = (p != null ? 0.45 : Mth.lerp(close, 0.42, 0.7) - Mth.clamp(d.y * 0.18, -1.2, 0.9)) + lift;
+      if (++sideAge > 12) {
+         double here = sight(eye, body, heading, side * sideWish, back, high), there = sight(eye, body, heading, -side * sideWish, back, high);
+         if (there > here + 0.3) { sideWish = -sideWish; sideAge = -40; }
+      }
+      sideNow += (sideWish - sideNow) * (1 - (float)Math.exp(-dt * 5));
+      double fx = -Math.sin(heading), fz = Math.cos(heading), rx = -Math.cos(heading), rz = -Math.sin(heading);
+      // walls close behind him: look over them instead of crowding his back
+      double best = -1, up = 0;
+      for (double c = 0; c <= 2.8; c += 0.7) {
+         double free = clear(eye, eye.add(rx * side * sideNow - fx * back, high + c, rz * side * sideNow - fz * back)) - c * 0.06;
+         if (free > best + 0.05) { best = free; up = c; }
+      }
+      climb += ((float)up - climb) * (1 - (float)Math.exp(-dt * 6));
+      high += climb;
+      Vec3 arm = new Vec3(rx * side * sideNow - fx * back, high, rz * side * sideNow - fz * back);
+      double room = 1;
+      for (int i = 0; i < 5; i++) {
+         Vec3 o = i == 4 ? Vec3.ZERO : new Vec3((i & 1) == 0 ? 0.12 : -0.12, i < 2 ? 0.12 : -0.12, (i == 0 || i == 3) ? 0.12 : -0.12);
+         room = Math.min(room, clear(eye.add(o), eye.add(o).add(arm)));
+      }
+      room = Math.max(0.12, room - (room < 1 ? 0.06 : 0));
+      // in at once, out again slowly
+      roomNow = room < roomNow ? (float)room : roomNow + (float)(room - roomNow) * (1 - (float)Math.exp(-dt * 4));
+      Vec3 at = eye.add(arm.scale(roomNow));
+      // between the two of them, nearer to the rival
+      Vec3 look = p != null ? eye.add(0, -0.2, 0) : eye.add(0, -0.25, 0).lerp(body, flat < 0.55 ? 0.5 : 0.62);
+      if (p != null) body = look;
+      // over the tall grass, not through it
+      boolean weeds = false;
+      Vec3 ahead = look.subtract(at).normalize();
+      for (int i = 0; i < 6; i++) {
+         var cell = net.minecraft.core.BlockPos.containing(at.add(ahead.scale(i * 0.7)).add(0, -0.3, 0));
+         var plant = MC.level.getBlockState(cell);
+         weeds |= !plant.isAir() && plant.getFluidState().isEmpty() && plant.getCollisionShape(MC.level, cell).isEmpty();
+      }
+      lift = weeds ? Math.min(1.7F, lift + dt * 5) : Math.max(0, lift - dt * 0.6F);
+      Vec3 q = look.subtract(at), w = body.subtract(at);
+      float yaw = Mth.rotLerp(0.45F, (float)Math.toDegrees(Math.atan2(-q.x, q.z)), (float)Math.toDegrees(Math.atan2(-w.x, w.z)));
+      float pitch = (float)-Math.toDegrees(Math.atan2(q.y, q.horizontalDistance()));
+      float k = beside * beside * (3 - 2 * beside);
+      Vec3 home = e.getCamera().getPosition();
+      at = home.lerp(at, k);
+      if (k < 1) {
+         double free = clear(eye, at);
+         if (free < 1) at = eye.lerp(at, Math.max(0.1, free - 0.06));
+      }
+      yaw = Mth.rotLerp(k, e.getYaw(), yaw);
+      pitch = Mth.clamp(Mth.lerp(k, e.getPitch(), pitch), -80, 80);
+      try {
+         TURN.invoke(e.getCamera(), yaw, pitch);
+         MOVE.invoke(e.getCamera(), at);
+         DETACHED.setBoolean(e.getCamera(), true);
+      } catch (ReflectiveOperationException x) {
+         throw new IllegalStateException(x);
+      }
+      e.setYaw(yaw);
+      e.setPitch(pitch);
+   }
+
+   /** where the rival stands on the screen */
+   @SubscribeEvent
+   public static void mark(net.minecraftforge.client.event.RenderLevelStageEvent e) {
+      if (e.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES || !shouldering()) return;
+      LivingEntity foe = TargetLock.get();
+      marked = false;
+      if (foe == null) return;
+      Vec3 q = foe.getPosition(e.getPartialTick()).add(0, foe.getBbHeight() * 0.6, 0).subtract(e.getCamera().getPosition());
+      org.joml.Vector4f v = new org.joml.Vector4f((float)q.x, (float)q.y, (float)q.z, 1).mul(e.getPoseStack().last().pose()).mul(e.getProjectionMatrix());
+      if (v.w <= 0.05F) return;
+      markX = 0.5F + 0.5F * v.x / v.w;
+      markY = 0.5F - 0.5F * v.y / v.w;
+      marked = markX > 0 && markX < 1 && markY > 0 && markY < 1;
    }
 
    private static void aim(ViewportEvent.ComputeCameraAngles e, Shot s, float n) {

@@ -42,7 +42,7 @@ final class TargetLock {
       waiting = false;
    }
 
-   private static LivingEntity get() {
+   static LivingEntity get() {
       return id >= 0
             && MC.level != null
             && world == MC.level
@@ -150,7 +150,7 @@ final class TargetLock {
                }
             } else {
                lost = 0;
-               if (MC.screen == null && !var1.isSleeping() && MC.getCameraEntity() == var1) {
+               if (MC.screen == null && Cinema.mine() == null && !var1.isSleeping() && MC.getCameraEntity() == var1) {
                   Vec3 var3 = center(var2).subtract(var1.getEyePosition());
                   double var4 = var3.horizontalDistance();
                   if (!(var4 < 0.18)) {
@@ -180,6 +180,9 @@ final class TargetLock {
          int var4 = lost > 0 ? -17049 : -9109536;
          int var5 = var1 / 2;
          int var6 = var2 / 2;
+         // over the shoulder the mark sits on the rival, not in the middle of the screen
+         int markX = Cinema.shouldering() ? Math.round(Cinema.markX * var1) : var5;
+         int markY = Cinema.shouldering() ? Math.round(Cinema.markY * var2) : var6;
          int var7 = Math.min(104, Math.max(68, var1 - 298));
          int var8 = var5 - var7 / 2;
          int var9 = var1 < 380 ? 42 : 8;
@@ -193,12 +196,12 @@ final class TargetLock {
          var0.fill(
             var8, var9 + 11, var8 + Mth.ceil((float)var7 * Mth.clamp(var3.getHealth() / Math.max(1.0F, var3.getMaxHealth()), 0.0F, 1.0F)), var9 + 14, var4
          );
-         if (lost == 0) {
+         if (lost == 0 && (!Cinema.shouldering() || Cinema.marked)) {
             for (int var16 : new int[]{-1, 1}) {
                for (int var17 = 0; var17 < 5; var17++) {
-                  int var18 = var5 + var16 * (12 + var17);
-                  var0.fill(var18, var6 - var17, var18 + 2, var6 - var17 + 2, var4);
-                  var0.fill(var18, var6 + var17, var18 + 2, var6 + var17 + 2, var4);
+                  int var18 = markX + var16 * (12 + var17);
+                  var0.fill(var18, markY - var17, var18 + 2, markY - var17 + 2, var4);
+                  var0.fill(var18, markY + var17, var18 + 2, markY + var17 + 2, var4);
                }
             }
          }

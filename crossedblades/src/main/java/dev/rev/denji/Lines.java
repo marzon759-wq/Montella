@@ -1,7 +1,7 @@
 package dev.rev.denji;
 
 final class Lines {
-   static final String[] SOUNDS = new String[]{
+   static final String[] SOUNDS = VoiceMix.extend(new String[]{
       "v6_d_start",
       "v6_d_wake",
       "v6_d_counter",
@@ -55,29 +55,13 @@ final class Lines {
       "v5_i_last",
       "v5_d_taunt",
       "v5_i_taunt"
-   };
+   });
 
    private Lines() {
    }
 
    static int clipDuration(String var0) {
-      return switch (var0) {
-         case "d_start" -> 59;
-         case "d_wake" -> 53;
-         case "d_counter" -> 20;
-         case "d_reply" -> 22;
-         case "d_finish" -> 32;
-         case "d_taunt" -> 39;
-         case "i_duel" -> 75;
-         case "i_bankai" -> 48;
-         case "i_vasto" -> 66;
-         case "i_moon" -> 49;
-         case "i_mugetsu" -> 37;
-         case "i_cross" -> 41;
-         case "i_wave" -> 39;
-         case "i_finish" -> 66;
-         default -> 0;
-      };
+      return VoiceMix.duration(var0);
    }
 
    static int duration(String var0) {

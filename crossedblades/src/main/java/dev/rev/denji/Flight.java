@@ -91,6 +91,7 @@ public final class Flight {
    @SubscribeEvent
    public static void tick(LevelTickEvent var0) {
       if (var0.phase == Phase.END && var0.level instanceof ServerLevel var1) {
+         Destruction.work(var1);
          Map var12 = ACTIVE.get(var1);
          if (var12 != null && !var12.isEmpty()) {
             Iterator var3 = var12.values().iterator();
@@ -157,6 +158,8 @@ public final class Flight {
                                  var7.invulnerableTime = var10;
                               }
                            }
+                        } else if (var7 instanceof Rival rival && var7.onGround()) {
+                           rival.landed(var15);
                         } else if (var7.onGround() && var14.power > 0.64 && var7.position().distanceToSqr(var14.start) > 5.0) {
                            Vec3 var19 = new Vec3(0.0, -1.0, 0.0);
                            BlockHitResult var11 = trace(var1, var7, var7.position().add(0.0, 0.18, 0.0), var19);

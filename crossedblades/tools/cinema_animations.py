@@ -135,6 +135,48 @@ clip('c_flail', 20, [(0, dict(body=(-18, 0, 0), head=(-14, 0, 0), ra=(-70, 0, -7
                      (20, dict(ra=(-70, 0, -70), la=(-50, 0, 80), rl=(-30, 0, -14), rs=30, ll=(14, 0, 14), ls=40))], air=True, flap=1.4)
 clip('c_lie', 20, [(0, dict(body=(0, 0, 0), head=(-6, 26, 0), ra=(-4, 0, -52), rf=-16, la=(-12, 0, 44), lf=-24, rl=(-6, 0, -12), rs=14, ll=(-2, 0, 9), ls=4)), (20, {})], flap=0)
 
+# ---------------------------------------------------------------- live grips and answers: seen from the fighter's own camera
+FEET = dict(hipP=(0, -1, 0), hipR=(0, 0, 0), rl=(18, 0, -9), rs=14, ll=(-22, 0, 9), ls=18)
+# one hand round the throat: reach, close, lift until his feet leave the ground, draw back the other fist, let go with it
+clip('c_choke', 48, [(0, dict(FEET, body=(12, -34, 0), head=(-4, 34, 0), ra=(20, 0, -26), rf=-50, la=(-40, 0, 14), lf=-70, sw=(80, 0, 0))),
+                     (4, dict(body=(16, 30, 0), head=(-6, -28, 0), la=(-98, 8, -2), lf=-3, ra=(34, 0, -34), rf=-40)),
+                     (8, dict(body=(6, 26, 0), head=(4, -24, 0), la=(-100, 8, -2), lf=-10)),
+                     (18, dict(body=(-10, 22, 0), head=(-8, -20, 4), la=(-132, 8, -2), lf=-2, hipP=(0, -.4, 0), ra=(12, 0, -22), rf=-26)),
+                     (26, dict(la=(-134, 8, -2), body=(-12, 20, 0), head=(-10, -20, 7))),
+                     (34, dict(body=(-14, 44, 0), head=(-4, -40, 0), ra=(44, 0, -46), rf=-104, la=(-124, 0, 6), hipP=(0, -3, 2), rl=(30, 0, -12), rs=30, ll=(-30, 0, 10), ls=40)),
+                     (38, dict(body=(30, -44, 0), head=(-20, 40, 0), ra=(-88, 14, 6), rf=0, la=(30, 0, 40), lf=-50, hipP=(0, -4, -4), rl=(44, 0, -12), rs=16, ll=(-60, 0, 10), ls=66)),
+                     (48, dict(body=(26, -40, 0), ra=(-84, 14, 6), rf=-6))], shake=.5, flap=1.1)
+# both hands on one arm, a foot against his side, and pull
+clip('c_wrench', 30, [(0, dict(FEET, body=(14, -20, 0), head=(-6, 20, 0), ra=(-40, 0, -10), rf=-60, la=(-60, 0, 10), lf=-50, sw=(60, 0, 0))),
+                      (5, dict(body=(18, 10, 0), head=(-8, -8, 0), ra=(-94, 18, 6), rf=-8, la=(-94, -18, -6), lf=-8)),
+                      (14, dict(body=(-8, 20, -8), head=(6, -16, 6), ra=(-96, 20, 6), rf=-24, la=(-96, -20, -6), lf=-24, rl=(-88, 0, 2), rs=26, hipP=(0, -.6, 1))),
+                      (20, dict(body=(-30, 60, -14), head=(10, -50, 0), ra=(-70, 40, -50), rf=-90, la=(-60, 10, 30), lf=-96, rl=(-94, 0, 2), rs=2, hipP=(0, -1, 2))),
+                      (30, dict(body=(-22, 56, -8), ra=(-40, 30, -70), rf=-70, la=(-30, 10, 40), lf=-70, rl=(-30, 0, -4), rs=30))], shake=1, flap=1.4)
+# over his shoulder: catch the wrist, turn in, throw
+clip('c_catch', 34, [(0, dict(FEET, body=(4, 0, 0), head=(0, 0, 0), ra=(4, 0, -12), rf=-20, la=(-30, 0, 10), lf=-60, sw=(60, 0, 0))),
+                     (4, dict(la=(-96, 0, 2), lf=-4, body=(2, 16, 0), head=(4, -14, 0))),
+                     (14, dict(la=(-92, 0, 4), lf=-20, body=(0, 12, 0), head=(6, -12, 10))),
+                     (20, dict(body=(30, -100, 0), hipR=(0, -60, 0), head=(0, 50, 0), la=(-150, 0, -20), lf=-60, ra=(-110, 0, 10), rf=-80, hipP=(0, -4.6, 0), rl=(-30, 0, -14), rs=60, ll=(-30, 0, 14), ls=60)),
+                     (25, dict(body=(74, -110, 0), head=(-30, 40, 0), la=(-60, 0, 0), lf=-10, ra=(-60, 0, 0), rf=-20, hipP=(0, -5, 0))),
+                     (34, dict(body=(50, -90, 0), la=(-30, 0, 10), ra=(-30, 0, -10)))], flap=1.4)
+# the sword comes up under the killing blow
+clip('c_deflect', 14, [(0, dict(FEET, body=(20, 40, 0), head=(-10, -36, 0), ra=(20, 0, -40), rf=-70, la=(-20, 0, 30), lf=-50, sw=(40, 0, 0), hipP=(0, -4, 0))),
+                       (2, dict(body=(-6, -46, 0), head=(4, 40, 0), ra=(-140, -20, 30), rf=-6, sw=(84, 0, 0), la=(30, 0, 50), hipP=(0, -3, -2), rl=(30, 0, -14), rs=20, ll=(-46, 0, 14), ls=50)),
+                       (8, dict(body=(-10, -52, 0), ra=(-150, -24, 36))), (14, dict(body=(8, -20, 0), head=(-4, 18, 0), ra=(-80, 0, -10), rf=-50, la=(-10, 0, 24), hipP=(0, -2, 0)))], shake=.9, flap=1.6)
+# his own blow comes back at him
+clip('c_recoil', 18, [(0, dict(FEET, body=(26, 20, 0), head=(-10, -16, 0), ra=(-90, 0, 0), rf=-10, la=(-30, 0, 20), lf=-40, sw=(80, 0, 0))),
+                      (3, dict(body=(-34, 30, 10), head=(-20, -10, 0), ra=(-176, 0, -50), rf=-30, la=(-60, 0, 80), lf=-20, hipP=(0, -2, 4), rl=(-50, 0, -8), rs=20, ll=(30, 0, 10), ls=40)),
+                      (10, dict(body=(-22, 24, 6), ra=(-130, 0, -70), la=(-30, 0, 60), hipP=(0, -4, 3), rl=(-30, 0, -10), rs=50, ll=(16, 0, 12), ls=70)),
+                      (18, dict(body=(18, 0, 0), head=(-8, 0, 0), ra=(-20, 0, -24), rf=-50, la=(-20, 0, 24), lf=-50, hipP=(0, -4, 0)))], shake=1, flap=1.4)
+# rolled into a ball, then out of it with the blade already back
+clip('c_roll', 12, [(0, dict(hipP=(0, -5, 0), body=(70, 0, 0), head=(40, 0, 0), ra=(-60, 0, -10), rf=-100, la=(-60, 0, 10), lf=-100, rl=(-110, 0, -4), rs=120, ll=(-110, 0, 4), ls=120, sw=(120, 0, 0))),
+                    (7, dict(body=(66, 0, 0))),
+                    (12, dict(hipP=(0, -6, 1), body=(30, -40, 0), head=(-20, 40, 0), ra=(40, 0, -40), rf=-60, la=(-60, 0, 30), lf=-20, rl=(20, 0, -16), rs=70, ll=(-70, 0, 14), ls=76, sw=(70, 0, 0)))], air=True, flap=1.8)
+# a step that leaves only the air behind
+clip('c_slip', 12, [(0, dict(FEET, body=(10, 0, -14), head=(0, 0, 10), ra=(10, 0, -40), rf=-40, la=(10, 0, 40), lf=-40, sw=(70, 0, 0))),
+                    (3, dict(body=(16, -40, -30), head=(-6, 40, 20), hipP=(0, -5, 0), ra=(30, 0, -60), rf=-20, la=(-30, 0, 60), lf=-20, rl=(-10, 0, -40), rs=30, ll=(-20, 0, 30), ls=90)),
+                    (8, dict(body=(20, -50, -14), hipP=(0, -5.6, 0))), (12, dict(body=(24, -50, 0), head=(-12, 46, 0), ra=(30, 0, -36), rf=-60, rl=(20, 0, -14), rs=50, ll=(-56, 0, 12), ls=70, hipP=(0, -4.6, 0)))], flap=1.8)
+
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cinema_forms import make
 make(clip, math)

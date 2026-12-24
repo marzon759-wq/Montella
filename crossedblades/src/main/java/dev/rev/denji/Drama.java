@@ -38,14 +38,7 @@ public final class Drama {
    }
 
    private static String recording(int var0, String var1) {
-      return switch (var1) {
-         case "d_duel" -> "d_start";
-         case "i_reply", "i_last", "i_taunt" -> "i_duel";
-         case "d_last" -> "d_counter";
-         case "i_true" -> "i_bankai";
-         case "i_hollow" -> var0 == 16 ? "i_vasto" : "";
-         default -> var1;
-      };
+      return VoiceMix.normal(var0, var1);
    }
 
    static int style(LivingEntity var0) {
@@ -161,7 +154,7 @@ public final class Drama {
                );
             }
             String var6 = switch (var2) {
-               case "execution" -> var10 ? "i_finish" : "d_finish";
+               case "cb19_no_generic_execution" -> var10 ? "i_finish" : "d_finish";
                case "duel" -> var10 ? "i_duel" : "d_duel";
                case "awaken" -> "d_wake";
                case "transform" -> "d_start";
@@ -207,7 +200,7 @@ public final class Drama {
                return;
             }
             boolean var11 = switch (var2) {
-               case "shift", "execution", "transform", "awaken", "ultimate", "duel", "cero", "cross", "wave" -> true;
+               case "shift", "cb19_no_generic_execution", "transform", "awaken", "ultimate", "duel", "cero", "cross", "wave" -> true;
                default -> false;
             };
             long var12 = var3.getGameTime();

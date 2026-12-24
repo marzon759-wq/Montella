@@ -117,7 +117,36 @@ final class Strike {
       l.tick = t;
    }
 
+   /** what every special move does to the air and the ground around it, whoever makes it */
+   private static void force(S s, String m, int t) {
+      boolean leap = switch (m) { case "dash", "lunge", "dive", "plunge", "rev_rush", "flurry" -> true; default -> false; };
+      boolean cast = switch (m) { case "wave", "cross", "cero", "burst", "signature", "ultimate", "grip", "hook" -> true; default -> false; };
+      if (!leap && !cast && !m.equals("counter")) return;
+      Vec3 mid = s.p(0, 1.05, 0);
+      if (t == 1) {
+         if (s.e.onGround()) {
+            CineFX.shock(s.at.add(0, 0.08, 0), new Vec3(0, 1, 0), cast ? 3.6F : 2.6F, 11, 0xFFFFFF, s.ink.glow());
+            dust(s.at, cast ? 12 : 8, 1.1F);
+         }
+         if (!s.own) CineFX.flash(mid, 1.1F, s.ink, 6);
+      }
+      if (leap && t >= 2 && t <= 7 && !s.own) {
+         if (t % 2 == 0) CineFX.shock(mid, s.way, 1.5F, 7, 0xFFFFFF, s.ink.glow());
+         for (int i = 0; i < CineFX.amount(4); i++) CineFX.spark(mid.add(CineFX.ball().scale(0.7)), s.way.scale(-0.35), 0.045F, 9, 7, i % 2 == 0 ? 0xFFFFFF : s.ink.glow(), 0);
+      }
+      if (cast && t >= 2 && t <= 9 && !s.own) {
+         // power gathers before it goes
+         for (int i = 0; i < CineFX.amount(3); i++) {
+            Vec3 d = CineFX.ball().normalize().scale(1.8);
+            CineFX.spark(mid.add(d), d.scale(-0.14), 0.04F, 7, 9, i % 2 == 0 ? 0xFFFFFF : s.ink.edge(), 0);
+         }
+      }
+      if (m.equals("counter") && t <= 6 && t % 2 == 0) CineFX.ghost(s.e, null, 8, s.ink.glow(), 0.5F);
+      if (m.equals("counter") && t == 5) CineFX.cone(s.p(1.4, 1.1, 0), s.way, 2.8F, s.ink);
+   }
+
    private static void at(S s, String m, int t) {
+      force(s, m, t);
       switch (m) {
          case "idle", "guard", "parry", "transform", "revert", "shift", "execution", "awaken" -> { return; }
          case "dash", "dodge_left", "dodge_right", "dodge_forward", "dodge_back" -> { step(s, m, t); return; }

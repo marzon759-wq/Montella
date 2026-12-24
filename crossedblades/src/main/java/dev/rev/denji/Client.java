@@ -67,6 +67,16 @@ public final class Client {
       return var1 == null ? 0 : (var1.drops >= 7 ? 3 : (var1.drops >= 4 ? 2 : 1));
    }
 
+   static String moving(int id) {
+      Client.View v = VIEWS.get(id);
+      return v == null || v.packet.move() == Denji.Move.IDLE ? "" : v.packet.move().clip;
+   }
+
+   static int form(int id) {
+      Client.View v = VIEWS.get(id);
+      return v == null ? 0 : v.form();
+   }
+
    static boolean running(int var0) {
       Client.View var1 = VIEWS.get(var0);
       return var1 != null && (var1.form() == 2 || var1.form() == 3) && var1.packet.move() != Denji.Move.REVERT;
@@ -226,6 +236,8 @@ public final class Client {
       return var0 != null && var0.packet.counterTicks() > var0.elapsed();
    }
 
+   private static boolean dodgeHeld;
+
    @SubscribeEvent
    public static void tick(ClientTickEvent var0) {
       if (var0.phase == Phase.END && MC.player != null && MC.level != null && !MC.isPaused()) {
@@ -241,7 +253,18 @@ public final class Client {
          jumpHeld = var1;
          airborne = MC.player.onGround() ? 0 : airborne + 1;
          boolean var2 = MC.screen == null && local() != null && Ichigo.armed(local().form()) && KEYS.get(Denji.Key.GUARD).isDown();
-         if (var2 && (!guarding || clock % 6 == 0)) {
+         boolean dodging = MC.screen == null && local() != null && KEYS.get(Denji.Key.DODGE).isDown();
+         Cinema.Play scene = Cinema.mine();
+         if (scene != null) {
+            // held by somebody: only a fresh press counts, and only for the one who is held
+            if (scene.scene.victim() == MC.player.getId()) {
+               if (var2 && !guarding) {
+                  Denji.NET.sendToServer(new Denji.Input(Denji.Key.GUARD));
+               } else if (dodging && !dodgeHeld) {
+                  Denji.NET.sendToServer(new Denji.Input(dodge()));
+               }
+            }
+         } else if (var2 && (!guarding || clock % 6 == 0)) {
             Denji.NET.sendToServer(new Denji.Input(Denji.Key.GUARD));
          }
 
@@ -250,6 +273,7 @@ public final class Client {
          }
 
          guarding = var2;
+         dodgeHeld = dodging;
          if (clock % 200 == 0) {
             VIEWS.keySet().removeIf(var0x -> MC.level.getEntity(var0x) == null);
          }

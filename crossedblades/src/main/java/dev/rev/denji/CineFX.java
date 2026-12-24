@@ -43,7 +43,7 @@ import org.joml.Vector3f;
 final class CineFX {
    private static final Minecraft MC = Minecraft.getInstance();
    static final RandomSource R = RandomSource.create();
-   private static final int PUFFS = 1500, CHUNKS = 420, STREAKS = 900;
+   private static final int PUFFS = 900, CHUNKS = 170, STREAKS = 700;
    private static final List<Puff> puffs = new ArrayList<>();
    private static final List<Streak> streaks = new ArrayList<>();
    private static final List<Chunk> chunks = new ArrayList<>();
@@ -242,9 +242,18 @@ final class CineFX {
       return v;
    }
 
+   /** a computer that begins to struggle gets less to draw: 1 = everything */
+   private static double ease = 1;
+
+   private static void breathe() {
+      int fps = MC.getFps();
+      double want = fps <= 0 || fps >= 50 ? 1 : fps >= 36 ? 0.7 : fps >= 24 ? 0.45 : 0.28;
+      ease += (want - ease) * 0.08;
+   }
+
    static int amount(double n) {
       ParticleStatus s = MC.options.particles().get();
-      double k = n * (s == ParticleStatus.ALL ? 1 : s == ParticleStatus.DECREASED ? 0.6 : 0.3);
+      double k = n * (s == ParticleStatus.ALL ? 1 : s == ParticleStatus.DECREASED ? 0.6 : 0.3) * ease;
       return (int)k + (R.nextDouble() < k - (int)k ? 1 : 0);
    }
 
@@ -336,27 +345,27 @@ final class CineFX {
       if (q.crater()) {
          slabs(q.at(), q.radius(), what);
          if (what.isEmpty()) return;
-         int n = amount(Math.min(46, 10 + q.radius() * 5));
+         int n = amount(Math.min(26, 6 + q.radius() * 2.6));
          for (int i = 0; i < n; i++) {
             double a = R.nextDouble() * Math.PI * 2, out = 0.12 + R.nextDouble() * 0.4;
             chunk(what.get(R.nextInt(what.size())), q.at().add(Math.cos(a) * q.radius() * 0.5, 0.4, Math.sin(a) * q.radius() * 0.5),
-               new Vec3(Math.cos(a) * out, 0.35 + R.nextDouble() * (0.45 + q.radius() * 0.05), Math.sin(a) * out), 0.16F + R.nextFloat() * R.nextFloat() * 0.75F, 70 + R.nextInt(50));
+               new Vec3(Math.cos(a) * out, 0.35 + R.nextDouble() * (0.45 + q.radius() * 0.05), Math.sin(a) * out), 0.16F + R.nextFloat() * R.nextFloat() * 0.75F, 40 + R.nextInt(30));
          }
          return;
       }
-      int n = amount(Math.min(7, what.size()));
+      int n = amount(Math.min(4, what.size()));
       for (int i = 0; i < n; i++) {
          BlockState s = what.get(R.nextInt(what.size()));
          Vec3 v = q.way().scale(-0.16 + R.nextDouble() * 0.5).add(ball().scale(0.3)).add(0, 0.24 + R.nextDouble() * 0.3, 0);
-         chunk(s, q.at().add(ball().scale(q.radius() * 0.7)), v, 0.14F + R.nextFloat() * 0.5F, 50 + R.nextInt(40));
+         chunk(s, q.at().add(ball().scale(q.radius() * 0.7)), v, 0.14F + R.nextFloat() * 0.5F, 30 + R.nextInt(24));
          if (i % 2 == 0) puff(q.at().add(ball()), q.way().scale(-0.05).add(ball().scale(0.09)), 0.7F, 0.07F, 26 + R.nextInt(16), dust(s, q.at()), 0.55F);
       }
    }
 
    /** plates of ground thrown up round the rim, leaning outwards */
    private static void slabs(Vec3 at, float radius, List<BlockState> what) {
-      int n = Mth.clamp((int)(radius * 3.2F), 7, 44);
-      for (int ring = 0; ring < (radius > 5 ? 2 : 1); ring++) {
+      int n = amount(Mth.clamp((int)(radius * 2.4F), 6, 20));
+      for (int ring = 0; ring < 1; ring++) {
          for (int i = 0; i < n; i++) {
             double a = (i + R.nextDouble() * 0.7) * Math.PI * 2 / n, far = radius * (0.93 + ring * 0.42) + R.nextDouble() * 0.7;
             Vec3 p = at.add(Math.cos(a) * far, 0, Math.sin(a) * far);
@@ -364,7 +373,7 @@ final class CineFX {
             if (Double.isNaN(y) || Math.abs(y - at.y) > 4) continue;
             BlockState s = what.isEmpty() || R.nextInt(3) == 0 ? ground(new Vec3(p.x, y, p.z)) : what.get(R.nextInt(what.size()));
             float size = (0.75F + R.nextFloat() * 0.8F) * (ring == 0 ? 1 : 0.62F) * Math.min(1.5F, 0.7F + radius * 0.07F);
-            Chunk c = chunk(s, new Vec3(p.x, y - size * 0.12, p.z), Vec3.ZERO, size, 90 + R.nextInt(60));
+            Chunk c = chunk(s, new Vec3(p.x, y - size * 0.12, p.z), Vec3.ZERO, size, 46 + R.nextInt(34));
             if (c == null) continue;
             c.slab = c.still = true;
             c.yaw = (float)-Math.toDegrees(a) + 90 + (float)r() * 16;
@@ -418,19 +427,19 @@ final class CineFX {
             n = amount(3 + power * (huge ? 8 : 2.5F));
             for (int i = 0; i < n; i++) puff(at.add(ball().scale(power * 0.35)), new Vec3(r() * 0.12, 0.1 + R.nextDouble() * (0.12 + power * 0.045), r() * 0.12), 0.6F + power * 0.12F, 0.06F, 24 + R.nextInt(22) + (huge ? 40 : 0), dim(c, 0.62F + R.nextFloat() * 0.35F), huge ? 0.66F : 0.48F);
          }
-         float size = power * (full ? 2.0F : 2.5F), turn = R.nextFloat() * 6.28F;
+         float size = Math.min(9.5F, power * (full ? 2.0F : 2.5F)), turn = R.nextFloat() * 6.28F;
          Vec3 flat = new Vec3(at.x, Mth.floor(at.y + 0.3) + 0.03, at.z);
          List<int[]> cells = new ArrayList<>();
          int[] age = {0};
          survey(cells, flat, size);
-         add(full ? 130 : 90, (b, t) -> {
-            float k = IchigoFX.ease(t / 4), out = Mth.clamp((full ? 130 - t : 90 - t) / 30, 0, 1);
+         add(full ? 80 : 60, (b, t) -> {
+            float k = IchigoFX.ease(t / 4), out = Mth.clamp((full ? 80 - t : 60 - t) / 24, 0, 1);
             b.drape(CRACK, cells, flat, size * k, turn, 0.02F, 0x100B08, 0.9F * out);
-            b.drape(EMBER, cells, flat, size * k, turn, 0.035F, ink.glow(), 0.95F * Mth.clamp(1 - t / 34, 0, 1));
+            if (t < 34) b.drape(EMBER, cells, flat, size * k, turn, 0.035F, ink.glow(), 0.95F * Mth.clamp(1 - t / 34, 0, 1));
          }, () -> {
             // the crater arrives a moment after the blow
             int now = ++age[0];
-            if (now < 12 && now % 3 == 1 || now % 24 == 0) survey(cells, flat, size);
+            if (now == 3 || now == 7 || now == 12) survey(cells, flat, size);
          });
       }
       flash(at.add(0, 0.6, 0), power * (huge ? 2.6F : 1.7F), ink, huge ? 14 : 8);
@@ -1027,6 +1036,7 @@ final class CineFX {
    }
 
    static void tick() {
+      breathe();
       darkO = dark;
       if (darkTicks > 0) darkTicks--;
       else if (Cinema.mine() != null && Cinema.mine().script.kind == Script.FINISHER && Cinema.mine().t < Cinema.mine().script.length - 58) {

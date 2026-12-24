@@ -202,6 +202,55 @@ final class CineArt {
          });
          case "serpent" -> serpent(p, at, w, life);
          case "xscar" -> { for (int s = -1; s <= 1; s += 2) split(at, way.add(side.scale(s)).normalize(), w, life, s < 0 ? ink : IchigoFX.bladeInk(21, true)); }
+         case "grip" -> CineFX.add(life, (b, t) -> {
+            // five fingers and the light that runs out between them
+            LivingEntity v = p.victim();
+            if (v == null) return;
+            Vec3 n = v.getPosition(b.partial).add(0, v.getBbHeight() * 0.83, 0);
+            float in = sat(t / 4), out = sat((life - t) / 4), beat = 0.75F + 0.25F * Mth.sin(t * 1.3F);
+            b.disc(CineFX.RING, n, UP.add(way.scale(0.25)), 0.3F + 0.5F * (1 - in), t * 0.1F, 0xFFFFFF, in * out * beat);
+            b.board(CineFX.GLOW, n, 0.62F * beat, 0, ink.glow(), 0.55F * in * out);
+            for (int i = 0; i < 9; i++) {
+               float k = (t * 0.11F + h(i)) % 1;
+               Vec3 d = round(i * 2.4, 0.25 + 1.1 * k, 0.25 * (h(i + 20) - 0.5) + 0.5 * k);
+               b.ribbon(CineFX.STREAK, n.add(d.scale(0.7)), n.add(d), 0.045F * (1 - k), 0.01F, i % 3 == 0 ? 0xFFFFFF : ink.edge(), out * (1 - k), 0);
+            }
+         });
+         case "fistcharge" -> CineFX.add(life, (b, t) -> {
+            LivingEntity a = p.actor();
+            if (a == null) return;
+            Vec3 q = a.getPosition(b.partial).add(0, a.getBbHeight() * 0.72, 0).subtract(way.scale(0.6)).add(side.scale(0.5));
+            float k = sat(t / life);
+            for (int i = 0; i < 14; i++) {
+               float z = 1 - (t * 0.13F + h(i)) % 1;
+               Vec3 d = round(i * 2.4, 1.7 * z, (h(i + 9) - 0.5) * 2.4 * z);
+               b.ribbon(CineFX.STREAK, q.add(d), q.add(d.scale(0.55)), 0.015F, 0.07F, i % 3 == 0 ? 0xFFFFFF : ink.glow(), 0, 1 - z * 0.5F);
+            }
+            b.board(CineFX.GLOW, q, w * (0.35F + 0.75F * k), 0, ink.glow(), 0.4F + 0.5F * k);
+            b.board(CineFX.FLARE, q, w * (0.5F + 1.2F * k), t * 0.12F, 0xFFFFFF, k);
+         });
+         case "tip" -> CineFX.add(life, (b, t) -> {
+            Vec3 q = e.at() != null ? at : hand(p, b.partial);
+            if (q == null) return;
+            float k = sat(t / life), a = sat(t / 2) * sat((life - t) / 2);
+            b.board(CineFX.FLARE, q, w * (0.35F + 0.9F * k), 0.2F, 0xFFFFFF, a);
+            b.board(CineFX.GLOW, q, w * (0.25F + 0.5F * k), 0, ink.glow(), a);
+            b.disc(CineFX.RING, q, way, w * 1.5F * (1 - (t * 0.12F) % 1), t, ink.edge(), a * 0.8F);
+         });
+         case "crystal" -> CineFX.add(life, (b, t) -> {
+            LivingEntity v = p.victim();
+            if (v == null) return;
+            Vec3 n = v.getPosition(b.partial);
+            float grow = IchigoFX.ease(t / 6);
+            for (int i = 0; i < 16; i++) {
+               double an = i * 2.4, lean = 0.5 + 0.35 * h(i);
+               Vec3 foot = n.add(round(an, 0.95, 0.1 + 0.9 * h(i + 7))), top = n.add(round(an + 0.5, 0.42, (0.9 + 1.5 * h(i + 3)) * grow));
+               Vec3 x = round(an + Math.PI / 2, 0.13 * grow * lean, 0);
+               b.solid(foot.add(x), top.add(x.scale(0.3)), top.subtract(x.scale(0.3)), foot.subtract(x), i % 3 == 0 ? 0xFFFFFF : IchigoFX.mix(ink.edge(), 0xFFFFFF, 0.35F), 0.62F);
+               b.ribbon(CineFX.STREAK, foot, top, 0.05F, 0.02F, 0xFFFFFF, 0.9F, 0.9F);
+            }
+            b.board(CineFX.GLOW, n.add(0, 1, 0), 1.7F, 0, ink.glow(), 0.4F * grow);
+         });
          default -> Strike.stage(e.cue(), p, actor, body, at, w, life, ink);
       }
    }

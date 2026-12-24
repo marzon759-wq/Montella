@@ -12,7 +12,24 @@ import net.minecraft.world.phys.Vec3;
 class Script {
    /** anchors: where the attacker stood, where the victim stood, first crash, the sky, the last crash */
    static final int P = 0, V = 1, W = 2, S = 3, G = 4;
-   static final int FINISHER = 0, PURSUIT = 1;
+   static final int FINISHER = 0, PURSUIT = 1, CLINCH = 2;
+
+   /** the tick of the blow that decides everything, and how long before it the other one can still answer */
+   private int fatal = -1;
+
+   synchronized int fatal() {
+      if (fatal < 0) {
+         int hit = 0, end = 0;
+         for (Ev e : events) {
+            if (e.kind == Kind.HIT) hit = Math.max(hit, e.t);
+            if (e.kind == Kind.FINAL || e.kind == Kind.END) end = Math.max(end, e.t);
+         }
+         fatal = end > 0 ? end : hit;
+      }
+      return fatal;
+   }
+
+   int opening() { return Math.max(3, fatal() - (kind == FINISHER ? 15 : 11)); }
 
    enum Ease { LINEAR, IN, OUT, IO, SNAP }
 
