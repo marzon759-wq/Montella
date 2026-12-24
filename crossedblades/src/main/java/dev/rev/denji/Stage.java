@@ -173,6 +173,8 @@ public final class Stage {
             cmd("gamerule doMobSpawning false");
             cmd("gamerule doImmediateRespawn true");
             cmd("gamerule randomTickSpeed 0");
+            cmd("gamerule announceAdvancements false");
+            cmd("gamerule sendCommandFeedback false");
             cmd("time set 3000");
             cmd("gamemode survival");
             cmd("effect give @s resistance 9999 4 true");
@@ -203,6 +205,68 @@ public final class Stage {
                   });
                });
                cue(110, () -> every = 0);
+            } else if (a[0].equals("reel")) {
+               // reel.<form>.<ticks of fighting>.<foe>.<keys joined with +>.<place>
+               int f = Integer.parseInt(a[1]), fight = Integer.parseInt(a[2]);
+               String[] keys = fight > 0 && a.length > 4 ? a[4].split("[+]") : new String[0];
+               cue(20, () -> { StageReel.chase = -1; server(p -> { place(p, a.length > 5 ? Integer.parseInt(a[5]) : id, ""); become(p, f); p.getInventory().setItem(0, f == 1 ? new net.minecraft.world.item.ItemStack(Relics.POCHITA.get()) : net.minecraft.world.item.ItemStack.EMPTY); }); });
+               cue(60, () -> settle = 1500);
+               cue(5, () -> server(p -> {
+                  p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48)).forEach(x -> { if (x != p) x.discard(); });
+                  p.setYRot(0);
+                  p.removeAllEffects();
+                  p.setInvulnerable(true);
+                  p.getFoodData().eat(20, 1);
+                  LivingEntity v = foe(p, a[3], fight > 0 ? 7 : 3);
+                  if (fight > 0) {
+                     v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+                     v.setHealth(400);
+                     if (v instanceof Mob m) m.setNoAi(false);
+                  } else {
+                     ((Mob)v).setNoAi(true);
+                     v.setHealth(Math.min(v.getHealth(), 30));
+                  }
+                  victim = v.getId();
+               }));
+               cue(12, () -> {
+                  tag = "reel";
+                  waited = 0;
+                  StageReel.chase = victim;
+                  StageReel.chased = false;
+                  MC.gui.getChat().clearMessages(true);
+                  MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                  StageReel.start(String.format("%02d_%d", id, f));
+               });
+               for (int t = 0; t < fight; t += 2) {
+                  int tt = t;
+                  cue(2, () -> {
+                     if (Cinema.mine() != null) StageReel.chased = true;
+                     if (StageReel.chased) { MC.options.keyUp.setDown(false); return; }
+                     var foe = MC.level.getEntity(victim);
+                     boolean go = foe != null && Cinema.mine() == null && foe.distanceTo(MC.player) > 2.6;
+                     MC.options.keyUp.setDown(go);
+                     MC.options.keySprint.setDown(go);
+                     int now = keys.length == 0 ? -1 : tt * (keys.length + 1) / fight - 1, was = keys.length == 0 ? -1 : (tt - 2) * (keys.length + 1) / fight - 1;
+                     server(p -> {
+                        set(combat(p), "blood", 100);
+                        set(combat(p), "energy", 100);
+                        if (now >= 0 && now != was) Combat.input(p, Denji.Key.valueOf(keys[now]));
+                        else if (tt > 10 && tt % 6 == 0) Combat.input(p, Denji.Key.SLASH);
+                     });
+                  });
+               }
+               if (fight == 0) cue(2, () -> {
+                  starting = true;
+                  server(p -> {
+                     LivingEntity v = (LivingEntity)p.serverLevel().getEntity(victim);
+                     p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v.getEyePosition());
+                     set(combat(p), "drive", 100);
+                     Combat.input(p, Denji.Key.EXECUTION);
+                     log("reel " + s + " busy=" + Saga.busy(p) + " foe=" + v.position().subtract(p.position()));
+                     if (!Saga.busy(p)) starting = false;
+                  });
+               });
+               cue(8, () -> { StageReel.stop(); StageReel.chase = -1; });
             } else if (a[0].equals("combo")) {
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> { place(p, id, ""); become(p, f); }));
@@ -275,9 +339,10 @@ public final class Stage {
       if (!made) {
          if (MC.screen instanceof TitleScreen && MC.getOverlay() == null) {
             made = true;
+            if (PLAN.startsWith("reel")) MC.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(0.0);
             MC.options.renderDistance().set(6);
             MC.options.pauseOnLostFocus = false;
-            MC.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
+            MC.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(PLAN.startsWith("reel") ? 1.0 : 0.0);
             String name = "stage" + System.currentTimeMillis();
             LevelSettings ls = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
             MC.createWorldOpenFlows().createFreshLevel(name, ls, new WorldOptions(20261129L, true, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).createWorldDimensions());
