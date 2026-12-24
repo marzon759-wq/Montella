@@ -208,7 +208,13 @@ public final class Stage {
             } else if (a[0].equals("reel")) {
                // reel.<form>.<ticks of fighting>.<foe>.<keys joined with +>.<place>
                int f = Integer.parseInt(a[1]), fight = Integer.parseInt(a[2]);
-               String[] keys = fight > 0 && a.length > 4 ? a[4].split("[+]") : new String[0];
+               String[] all = fight > 0 && a.length > 4 ? a[4].split("[+]") : new String[0];
+               // a list that ends in EXECUTION is one unbroken take: the fight, then the finisher
+               boolean end = all.length > 0 && all[all.length - 1].equals("EXECUTION");
+               String[] keys = end ? java.util.Arrays.copyOf(all, all.length - 1) : all;
+               int war = end ? fight - 90 : fight;
+               boolean[] filmed = {false};
+               cue(1, () -> { MC.options.keyUp.setDown(false); MC.options.keySprint.setDown(false); MC.options.autoJump().set(true); cmd("gamerule denjiTerrainDamage " + !end); });
                cue(20, () -> { StageReel.chase = -1; server(p -> { place(p, a.length > 5 ? Integer.parseInt(a[5]) : id, ""); become(p, f); p.getInventory().setItem(0, f == 1 ? new net.minecraft.world.item.ItemStack(Relics.POCHITA.get()) : net.minecraft.world.item.ItemStack.EMPTY); }); });
                cue(60, () -> settle = 1500);
                cue(5, () -> server(p -> {
@@ -243,18 +249,31 @@ public final class Stage {
                      if (Cinema.mine() != null) StageReel.chased = true;
                      if (StageReel.chased) { MC.options.keyUp.setDown(false); return; }
                      var foe = MC.level.getEntity(victim);
+                     if (end && tt == war) cmd("gamerule denjiTerrainDamage true");
                      boolean go = foe != null && Cinema.mine() == null && foe.distanceTo(MC.player) > 2.6;
                      MC.options.keyUp.setDown(go);
                      MC.options.keySprint.setDown(go);
-                     int now = keys.length == 0 ? -1 : tt * (keys.length + 1) / fight - 1, was = keys.length == 0 ? -1 : (tt - 2) * (keys.length + 1) / fight - 1;
+                     int now = keys.length == 0 ? -1 : tt * (keys.length + 1) / war - 1, was = keys.length == 0 ? -1 : (tt - 2) * (keys.length + 1) / war - 1;
                      server(p -> {
                         set(combat(p), "blood", 100);
                         set(combat(p), "energy", 100);
-                        if (now >= 0 && now != was) Combat.input(p, Denji.Key.valueOf(keys[now]));
+                        if (end) set(combat(p), "pursuitReady", p.tickCount + 100);
+                        if (end && tt >= war) {
+                           if (!filmed[0] && tt >= war + 8 && p.serverLevel().getEntity(victim) instanceof LivingEntity v && !Saga.busy(p)
+                              && p.distanceTo(v) < 5 && p.onGround() && v.onGround() && !Combat.defending(v, p) && !(v instanceof Rival r && r.changing())) {
+                              v.setHealth(30);
+                              call(combat(p), "clearAction", new Class[0]);
+                              filmed[0] = (boolean)call(combat(p), "film", new Class[]{ServerPlayer.class, LivingEntity.class, int.class, int.class}, p, v, Script.FINISHER, 0);
+                              log("finisher " + f + " " + filmed[0]);
+                           }
+                           return;
+                        }
+                        if (now >= 0 && now < keys.length && now != was) Combat.input(p, Denji.Key.valueOf(keys[now]));
                         else if (tt > 10 && tt % 6 == 0) Combat.input(p, Denji.Key.SLASH);
                      });
                   });
                }
+               if (fight > 0) cue(1, () -> { MC.options.keyUp.setDown(false); MC.options.keySprint.setDown(false); });
                if (fight == 0) cue(2, () -> {
                   starting = true;
                   server(p -> {
