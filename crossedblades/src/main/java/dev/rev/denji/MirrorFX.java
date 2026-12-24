@@ -52,6 +52,12 @@ final class MirrorFX {
          NineFX.impacts(var0.getPoseStack().last().pose(), var0.getCamera().getPosition(), var2, var1.level().getGameTime(), var0.getPartialTick());
       }
 
+      // Strike paints everything the nine do with their hands; only the guard and the change of form are still drawn here
+      if (var6 && Strike.replaces(var5.name().toLowerCase(java.util.Locale.ROOT)) || var6 && (var5 == Denji.Move.PLUNGE || var5.dodge())) {
+         casts.remove(var1);
+         return;
+      }
+
       int var7 = var5 == Denji.Move.SHIFT && Mirror.is(var2.target()) ? var2.target() : var4;
       int var8 = var5 == Denji.Move.SHIFT && Nine.is(var7) ? Release.length(var7) : var5.length;
       if (Mirror.is(var4) && var5 != Denji.Move.IDLE && !(var3 < 0.0F) && (var5 == Denji.Move.GUARD || !(var3 >= (float)var8))) {

@@ -125,7 +125,7 @@ final class Rig implements GeoAnimatable {
          if (this.grips[var5] != null) {
             boolean var6 = var5 == 0;
             boolean var7 = var6 == (var1.getMainArm() == HumanoidArm.LEFT);
-            ItemStack var8 = var7 ? var1.getMainHandItem() : var1.getOffhandItem();
+            ItemStack var8 = var7 ? Cinema.prop(var1, var1.getMainHandItem()) : var1.getOffhandItem();
             if (!var8.isEmpty()) {
                var4.renderItem(
                   var1, var8, var6 ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, var6, this.grips[var5], var2, var3
@@ -227,6 +227,12 @@ final class Rig implements GeoAnimatable {
       boolean var13 = var2 == 2 || var2 == 3 || var2 >= 14 && !Mirror.is(var2);
       if (Mirror.is(var2) && !Nine.is(var2) && var3.equals("grip")) {
          var3 = "lunge";
+      }
+
+      if (var2 == 1 && var3.equals("punch")) {
+         // three ways to hit a man, chosen by the moment the blow began so that it never changes half way
+         int n = Math.floorMod(Math.round((this.time - var4) / 3.0F), 3);
+         if (n > 0) var3 = "punch_" + (n + 1);
       }
 
       this.clip = this.active ? var3 : (var13 ? "rev_" : "") + var12;

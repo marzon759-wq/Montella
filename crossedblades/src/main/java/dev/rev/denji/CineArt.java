@@ -202,7 +202,7 @@ final class CineArt {
          });
          case "serpent" -> serpent(p, at, w, life);
          case "xscar" -> { for (int s = -1; s <= 1; s += 2) split(at, way.add(side.scale(s)).normalize(), w, life, s < 0 ? ink : IchigoFX.bladeInk(21, true)); }
-         default -> {}
+         default -> Strike.stage(e.cue(), p, actor, body, at, w, life, ink);
       }
    }
 
@@ -225,13 +225,13 @@ final class CineArt {
    }
 
    // ------------------------------------------------------------------ simple shapes
-   private static void tri(CineFX.Brush b, Vec3 q, float s, float turn, int c, float a) {
+   static void tri(CineFX.Brush b, Vec3 q, float s, float turn, int c, float a) {
       Vec3 x = new Vec3(Math.cos(turn), Math.sin(turn * 1.7), Math.sin(turn)).normalize(), y = x.cross(new Vec3(0.3, 1, 0.2)).normalize();
       b.solid(q.add(x.scale(s * 1.5)), q.add(y.scale(s * 0.6)), q.subtract(x.scale(s)), q.subtract(y.scale(s * 0.4)), c, a);
    }
 
    /** a flat black or white disc turned to the eye: a ball without shading */
-   private static void ball(CineFX.Brush b, Vec3 p, float s, int c, float a) {
+   static void ball(CineFX.Brush b, Vec3 p, float s, int c, float a) {
       Vec3 x = new Vec3(b.right).scale(s), y = new Vec3(b.up).scale(s);
       for (int i = 0; i < 14; i++) {
          double u = i * Math.PI / 14, v = (i + 1) * Math.PI / 14;
@@ -240,14 +240,14 @@ final class CineArt {
       }
    }
 
-   private static void beamlet(CineFX.Brush b, Vec3 p, Vec3 q, float w, IchigoFX.Ink ink, float a) {
+   static void beamlet(CineFX.Brush b, Vec3 p, Vec3 q, float w, IchigoFX.Ink ink, float a) {
       b.ribbon(CineFX.STREAK, p, q, w * 1.6F, w * 1.6F, ink.glow(), a * 0.8F, a * 0.8F);
       b.ribbon(CineFX.STREAK, p, q, w * 0.7F, w * 0.7F, ink.edge(), a, a);
       b.ribbon(CineFX.STREAK, p, q, w * 0.35F, w * 0.35F, 0xFFFFFF, a, a);
    }
 
    // ------------------------------------------------------------------ chains, cloth, rope
-   private static void line(Function<CineFX.Brush, Vec3> from, Function<CineFX.Brush, Vec3> to, int life, float w, boolean links, int light, int deep, boolean wrap) {
+   static void line(Function<CineFX.Brush, Vec3> from, Function<CineFX.Brush, Vec3> to, int life, float w, boolean links, int light, int deep, boolean wrap) {
       CineFX.add(life, (b, t) -> {
          Vec3 a = from.apply(b), z = to.apply(b);
          if (a == null || z == null) return;
@@ -276,7 +276,7 @@ final class CineArt {
    }
 
    /** one steel oval, seen as a frame of four bars */
-   private static void link(CineFX.Brush b, Vec3 p, Vec3 q, Vec3 side, float w, int light, int deep, float a) {
+   static void link(CineFX.Brush b, Vec3 p, Vec3 q, Vec3 side, float w, int light, int deep, float a) {
       Vec3 d = q.subtract(p).scale(0.16), x = side.scale(w), y = side.scale(w * 0.42);
       p = p.subtract(d);
       q = q.add(d);
@@ -286,7 +286,7 @@ final class CineArt {
       b.solid(q.add(x), q.subtract(x), q.subtract(x).subtract(d), q.add(x).subtract(d), deep, a);
    }
 
-   private static void blood(Vec3 at, float w, IchigoFX.Ink ink) {
+   static void blood(Vec3 at, float w, IchigoFX.Ink ink) {
       boolean red = Client.spatter;
       for (int i = 0; i < CineFX.amount(11 * w); i++) {
          Vec3 v = CineFX.ball().scale(0.24 + 0.16 * w).add(0, 0.16 + 0.05 * w, 0);
@@ -296,7 +296,7 @@ final class CineArt {
    }
 
    // ------------------------------------------------------------------ mirrors
-   private static void pane(CineFX.Brush b, Vec3 mid, Vec3 x, double tall, float grow, float t, int seed, IchigoFX.Ink ink, float a) {
+   static void pane(CineFX.Brush b, Vec3 mid, Vec3 x, double tall, float grow, float t, int seed, IchigoFX.Ink ink, float a) {
       Vec3 y = new Vec3(0, tall * 0.5 * grow, 0), n = x.cross(UP).normalize();
       Vec3 p = mid.subtract(x).subtract(y), q = mid.add(x).subtract(y), u = mid.add(x).add(y), v = mid.subtract(x).add(y);
       b.solid(p, q, u, v, ink.body(), a * 0.30F);
@@ -307,7 +307,7 @@ final class CineArt {
       for (int i = 0; i < 2; i++) { double f = Mth.clamp(k + i * 0.13, 0, 1), g = Mth.clamp(k + i * 0.13 - 0.25, 0, 1); b.ribbon(CineFX.STREAK, p.lerp(v, f), q.lerp(u, g), 0.16F, 0.16F, 0xFFFFFF, a * 0.35F, a * 0.35F); }
    }
 
-   private static void mirrors(Vec3 at, Vec3 way, Vec3 side, int n, int life, IchigoFX.Ink ink) {
+   static void mirrors(Vec3 at, Vec3 way, Vec3 side, int n, int life, IchigoFX.Ink ink) {
       CineFX.add(life, (b, t) -> {
          for (int i = 0; i < n; i++) {
             float in = IchigoFX.ease((t - i * 1.5F) / 8), a = in * sat((life - t) * 0.7F);
@@ -319,7 +319,7 @@ final class CineArt {
       });
    }
 
-   private static void corridor(Vec3 at, Vec3 way, Vec3 side, float len, int life, IchigoFX.Ink ink) {
+   static void corridor(Vec3 at, Vec3 way, Vec3 side, float len, int life, IchigoFX.Ink ink) {
       CineFX.add(life, (b, t) -> {
          // towards the end the walls close in
          float shut = sat((t - (life - 22)) / 22), gone = sat((life - t) * 0.7F);
@@ -332,7 +332,7 @@ final class CineArt {
       });
    }
 
-   private static void shatter(Vec3 at, float w, int life, IchigoFX.Ink ink) {
+   static void shatter(Vec3 at, float w, int life, IchigoFX.Ink ink) {
       int n = CineFX.amount(26 + 16 * w), seed = CineFX.R.nextInt(999);
       CineFX.add(life, (b, t) -> {
          float a = sat((life - t) / 8);
@@ -346,7 +346,7 @@ final class CineArt {
       CineFX.flash(at, w * 0.7F, ink, 6);
    }
 
-   private static void glass(Vec3 at, Vec3 way, Vec3 side, float w, int life, IchigoFX.Ink ink) {
+   static void glass(Vec3 at, Vec3 way, Vec3 side, float w, int life, IchigoFX.Ink ink) {
       CineFX.add(life, (b, t) -> {
          float a = sat((life - t) / 4);
          for (int i = 0; i < 15; i++) {
@@ -368,7 +368,7 @@ final class CineArt {
    }
 
    // ------------------------------------------------------------------ blades that leave the hand
-   private static void sword(CineFX.Brush b, Vec3 grip, Vec3 d, Vec3 flat, float w, int form) {
+   static void sword(CineFX.Brush b, Vec3 grip, Vec3 d, Vec3 flat, float w, int form) {
       boolean big = form == 13, black = form == 16;
       d = d.normalize();
       Vec3 x = flat.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : flat.normalize(), z = d.cross(x).normalize();
@@ -453,7 +453,7 @@ final class CineArt {
    }
 
    // ------------------------------------------------------------------ darkness
-   private static void mugetsu(Vec3 from, Vec3 way, Vec3 side, float w, int life) {
+   static void mugetsu(Vec3 from, Vec3 way, Vec3 side, float w, int life) {
       CineFX.add(life, (b, t) -> {
          float k = IchigoFX.ease(t / (life * 0.75F)), rise = IchigoFX.ease(t / 9), out = sat((life - t) / 9);
          Vec3 c = from.add(way.scale(3 + 34 * k));
@@ -474,7 +474,7 @@ final class CineArt {
       });
    }
 
-   private static void darkpillar(Cinema.Play p, float w, int life, IchigoFX.Ink ink) {
+   static void darkpillar(Cinema.Play p, float w, int life, IchigoFX.Ink ink) {
       CineFX.add(life, (b, t) -> {
          LivingEntity a = p.actor();
          if (a == null) return;
@@ -492,7 +492,7 @@ final class CineArt {
       });
    }
 
-   private static void eclipse(Function<CineFX.Brush, Vec3> where, Function<CineFX.Brush, Float> big, int life, IchigoFX.Ink ink) {
+   static void eclipse(Function<CineFX.Brush, Vec3> where, Function<CineFX.Brush, Float> big, int life, IchigoFX.Ink ink) {
       CineFX.add(life, (b, t) -> {
          b.clock = t;
          Vec3 c = where.apply(b);
@@ -578,7 +578,7 @@ final class CineArt {
       });
    }
 
-   private static void butterflies(Function<CineFX.Brush, Vec3> who, float w, int life, IchigoFX.Ink ink) {
+   static void butterflies(Function<CineFX.Brush, Vec3> who, float w, int life, IchigoFX.Ink ink) {
       int n = Math.min(70, (int)(w * 12));
       CineFX.add(life, (b, t) -> {
          Vec3 c = who.apply(b);
@@ -628,7 +628,7 @@ final class CineArt {
    }
 
    // ------------------------------------------------------------------ power
-   private static void orb(Function<CineFX.Brush, Vec3> where, float w, int life, IchigoFX.Ink ink, boolean inside) {
+   static void orb(Function<CineFX.Brush, Vec3> where, float w, int life, IchigoFX.Ink ink, boolean inside) {
       CineFX.add(life, (b, t) -> {
          Vec3 c = where.apply(b);
          if (c == null) return;
@@ -679,7 +679,7 @@ final class CineArt {
    }
 
    // ------------------------------------------------------------------ beasts
-   private static void neck(CineFX.Brush b, Vec3 a, Vec3 m, Vec3 z, float w, int light, int deep, float o) {
+   static void neck(CineFX.Brush b, Vec3 a, Vec3 m, Vec3 z, float w, int light, int deep, float o) {
       Vec3 l = a;
       for (int i = 1; i <= 16; i++) {
          double k = i / 16.0;
@@ -690,7 +690,7 @@ final class CineArt {
       }
    }
 
-   private static void jaw(CineFX.Brush b, Vec3 at, Vec3 look, float t, float size, IchigoFX.Ink ink, float a) {
+   static void jaw(CineFX.Brush b, Vec3 at, Vec3 look, float t, float size, IchigoFX.Ink ink, float a) {
       Matrix4f m = b.at(at).rotateY((float)Math.atan2(look.x, look.z)).rotateX((float)-Math.atan2(look.y, look.horizontalDistance()));
       NineFX.jaws(b.out.getBuffer(IchigoFX.Paint.PEN), m, ink, t, size, a);
       b.board(CineFX.GLOW, at, size * 1.3F, 0, ink.glow(), a * 0.45F);

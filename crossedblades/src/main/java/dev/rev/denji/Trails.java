@@ -58,7 +58,7 @@ final class Trails {
    private void startFrame(LivingEntity var1, String var2, float var3) {
       this.current = null;
       this.echo = false;
-      boolean var4 = var1 != null && (var2.equals("dash") || var2.startsWith("dodge_") || var2.equals("execution") || var2.equals("lunge"));
+      boolean var4 = var1 != null && !Strike.paints(this.form) && (var2.equals("dash") || var2.startsWith("dodge_") || var2.equals("execution") || var2.equals("lunge"));
       if (!var4 || !var2.equals(this.last) || var3 < this.now - 0.1F || (double)(var3 - this.now) > 2.1) {
          this.frames.clear();
       }

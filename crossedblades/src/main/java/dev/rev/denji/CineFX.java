@@ -442,7 +442,7 @@ final class CineFX {
       }
    }
 
-   private static void explode(Vec3 at, float power, IchigoFX.Ink ink) {
+   static void explode(Vec3 at, float power, IchigoFX.Ink ink) {
       boom(at, power, ink, true, true);
       Vec3 mid = at.add(0, power * 0.4, 0);
       int n = amount(30 + power * 5);
@@ -542,7 +542,7 @@ final class CineFX {
       sparks(at, 0.8F, ink);
    }
 
-   private static void pillar(Vec3 at, float power, int life, IchigoFX.Ink ink) {
+   static void pillar(Vec3 at, float power, int life, IchigoFX.Ink ink) {
       float tall = 16 + power * 22;
       add(life, (b, t) -> {
          float in = IchigoFX.ease(t / 5), out = Mth.clamp((life - t) / (life * 0.55F), 0, 1), w = power * 1.5F * (0.35F + 0.65F * in) * (0.25F + 0.75F * out) * (1 + 0.08F * Mth.sin(t * 2.3F));
@@ -565,7 +565,7 @@ final class CineFX {
       });
    }
 
-   private static void aura(Cinema.Play p, float power, int life, IchigoFX.Ink ink) {
+   static void aura(Cinema.Play p, float power, int life, IchigoFX.Ink ink) {
       aura(() -> p.t >= p.script.length || p.cut().hidden ? null : p.actor(), power, life, ink);
    }
 
@@ -630,7 +630,7 @@ final class CineFX {
       }
    }
 
-   private static void aura(java.util.function.Supplier<LivingEntity> who, float power, int life, IchigoFX.Ink ink) {
+   static void aura(java.util.function.Supplier<LivingEntity> who, float power, int life, IchigoFX.Ink ink) {
       int[] n = {0};
       add(life, (b, t) -> {
          LivingEntity e = who.get();
@@ -709,7 +709,7 @@ final class CineFX {
       });
    }
 
-   private static void wave(Vec3 from, Vec3 to, float power, int life, boolean cross, IchigoFX.Ink ink) {
+   static void wave(Vec3 from, Vec3 to, float power, int life, boolean cross, IchigoFX.Ink ink) {
       Vec3 way = to.subtract(from).normalize(), side0 = way.cross(new Vec3(0, 1, 0)), side = (side0.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : side0).normalize(), up = side.cross(way).normalize();
       float R0 = 1.6F + power * 0.62F;
       add(life + 5, (b, t) -> {
@@ -780,7 +780,7 @@ final class CineFX {
       });
    }
 
-   private static void rod(Vec3 at, int i, int life, IchigoFX.Ink ink) {
+   static void rod(Vec3 at, int i, int life, IchigoFX.Ink ink) {
       double a = i * 2.39996, up = ((i * 0.618) % 1) * 1.4 - 0.35;
       Vec3 way = new Vec3(Math.cos(a), up, Math.sin(a)).normalize();
       add(life, (b, t) -> {
@@ -795,7 +795,7 @@ final class CineFX {
       });
    }
 
-   private static void dragons(Vec3 at, int life, IchigoFX.Ink ink) {
+   static void dragons(Vec3 at, int life, IchigoFX.Ink ink) {
       add(life + 6, (b, t) -> {
          Matrix4f m = b.at(at).scale(2.1F);
          VertexConsumer q = b.out.getBuffer(IchigoFX.Paint.PEN);
@@ -847,7 +847,10 @@ final class CineFX {
       g.more = more;
       g.life = life;
       g.color = color;
-      g.alpha = alpha;
+      // robes are many layers of light: a pale outline has to be thin or it turns into a white block
+      float pale = ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255)) / 765F;
+      g.alpha = pale > 0.6F ? Math.min(alpha, 0.24F) : alpha;
+      if (pale > 0.6F) g.color = IchigoFX.mix(color, 0x5A30C0, color == 0xDDEBFF || (color >> 8 & 255) > (color & 255) ? 0 : 0.45F);
       ghosts.add(g);
    }
 
@@ -945,7 +948,7 @@ final class CineFX {
             slash(body, look, e.power(), Math.max(1, e.arg()), ink);
          }
          case BOLT -> bolt(at, ink, Math.max(4, e.arg()));
-         case BEAM -> beam(p, at, e.power(), e.arg(), ink);
+         case BEAM -> beam(p, at, e.power(), e.arg(), p.scene.form() == 22 ? Strike.GRANREY : ink);
          case WAVE -> wave(actor.add(0, 0.4, 0), at.add(0, 0.4, 0), e.power(), Math.max(4, e.arg()), p.scene.form() == 21, ink);
          case PILLAR -> pillar(at, e.power(), e.arg(), ink);
          case DOME -> {

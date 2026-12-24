@@ -205,6 +205,7 @@ public final class Client {
       Blood.clear();
       Cinema.clear();
       CineFX.clear();
+      Strike.clear();
       Ignition.clear();
       guarding = false;
       lastHit = -50;
@@ -231,6 +232,7 @@ public final class Client {
          clock++;
          upkeep();
          TargetLock.tick(local() != null);
+         strikes();
          boolean var1 = MC.screen == null && MC.options.keyJump.isDown();
          if (var1 && !jumpHeld && airborne >= 2 && local() != null && local().form() >= 12 && !MC.player.getAbilities().flying && !MC.player.isInWaterOrBubble()) {
             Denji.NET.sendToServer(new Denji.Input(Denji.Key.AIR));
@@ -304,6 +306,22 @@ public final class Client {
                slash();
             }
          }
+      }
+   }
+
+   /** every fighter in sight is painted by the same hand, from the tick the server gave him */
+   private static void strikes() {
+      for (Entry<Integer, Client.View> e : VIEWS.entrySet()) {
+         if (MC.level.getEntity(e.getKey()) instanceof LivingEntity l) {
+            Denji.State p = e.getValue().packet();
+            float t = e.getValue().raw(0);
+            Strike.watch(l, p.form(), t < p.move().length ? p.move().name().toLowerCase(java.util.Locale.ROOT) : "", t, p.target());
+         }
+      }
+
+      for (Entity e : MC.level.entitiesForRendering()) {
+         if (e instanceof Rival r) Strike.watch(r, r.form(), r.move(), r.age(0), r.executionTarget());
+         else if (e instanceof Ally a) Strike.watch(a, a.form(), a.moveName(), a.moveAge(0), -1);
       }
    }
 
@@ -406,9 +424,7 @@ public final class Client {
                      MirrorFX.world(var0, var5, var4.packet(), var4.raw(var1));
                   } else {
                      CombatFX.world(var0, var5, var4.form(), var4.move(var1), var4.age(var1), var4.packet().target());
-                     if (var4.move(var1).equals("signature")) {
-                        ArtFX.world(var0, var5, var4.form(), var4.age(var1));
-                     } else if (Ichigo.is(var4.form()) && !var4.move(var1).isEmpty()) {
+                     if (Ichigo.is(var4.form()) && Release.is(var4.move(var1))) {
                         IchigoFX.world(var0, var5, var4.form(), var4.move(var1), var4.age(var1));
                      }
                   }
@@ -419,9 +435,7 @@ public final class Client {
          for (Entity var8 : MC.level.entitiesForRendering()) {
             if (var8 instanceof Rival var9 && !var9.isInvisible() && !Cinema.stars(var9)) {
                CombatFX.world(var0, var9, var9.form(), var9.move(), var9.age(var1), var9.executionTarget());
-               if (var9.move().equals("signature")) {
-                  ArtFX.world(var0, var9, var9.form(), var9.age(var1));
-               } else if (Ichigo.is(var9.form()) && !var9.move().isEmpty()) {
+               if (Ichigo.is(var9.form()) && Release.is(var9.move())) {
                   IchigoFX.world(var0, var9, var9.form(), var9.move(), var9.age(var1));
                }
                continue;
@@ -456,7 +470,7 @@ public final class Client {
       if (!Mirror.is(var1)) {
          if (Ichigo.is(var1)) {
             boolean var11 = var2.isEmpty() && var0.isSprinting() && var0.onGround() && var9.stridePhase() >= 0.0F;
-            IchigoFX.draw(var0, var5, var6, var1, var11 ? "sprint" : var2, var11 ? var9.stridePhase() : var8, var4);
+            if (!Strike.replaces(var2) || Cinema.stars(var0)) IchigoFX.draw(var0, var5, var6, var1, var11 ? "sprint" : var2, var11 ? var9.stridePhase() : var8, var4);
          } else {
             if (var2.isEmpty()
                && (var1 == 2 || var1 == 3)
@@ -466,7 +480,7 @@ public final class Client {
                && var0.walkAnimation.speed(var4) > 0.62F
                && var9.stridePhase() >= 0.0F) {
                Effects.draw(var0, var5, var6, "sprint", var9.stridePhase(), true, var4);
-            } else {
+            } else if (!Strike.replaces(var2) || Cinema.stars(var0)) {
                Effects.draw(var0, var5, var6, var2, var3, var1 == 2 || var1 == 3, var4);
             }
 

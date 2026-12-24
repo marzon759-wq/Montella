@@ -267,6 +267,45 @@ public final class Stage {
                   });
                });
                cue(8, () -> { StageReel.stop(); StageReel.chase = -1; });
+            } else if (a[0].equals("moves")) {
+               // moves.<form>.<foe>.<place>[.<move+move>]: every ordinary move once, seen from the side
+               int f = Integer.parseInt(a[1]);
+               String list = a.length > 4 ? a[4] : f == 1 ? "punch+punch+punch+saw_throw+plunge" : f <= 3 ? "slash1+slash2+slash3+slash4+slash5+counter+smash+hook+cyclone+dive+rip+dash+saw_throw+rev_rush+plunge+overdrive"
+                  : "slash1+slash2+slash3+slash4+slash5+counter+smash+lunge+flurry+dash+wave+cross+burst+signature" + (f == 16 || f == 15 || f == 22 || f == 24 ? "+cero" : "") + (f == 18 || f >= 23 ? "+ultimate" : "") + (f > 30 ? "+grip" : "");
+               String[] mv = list.split("[+]");
+               Vec3[] home = new Vec3[2];
+               cue(20, () -> server(p -> { place(p, Integer.parseInt(a[3]), ""); become(p, f); p.getInventory().setItem(0, f == 1 ? new net.minecraft.world.item.ItemStack(Relics.POCHITA.get()) : net.minecraft.world.item.ItemStack.EMPTY); }));
+               cue(60, () -> settle = 1500);
+               cue(5, () -> server(p -> {
+                  p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48)).forEach(x -> { if (x != p) x.discard(); });
+                  p.setYRot(0); p.setInvulnerable(true); p.removeAllEffects();
+                  LivingEntity v = foe(p, a[2], 2.7);
+                  v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); v.setHealth(1000);
+                  victim = v.getId(); home[0] = p.position(); home[1] = v.position();
+               }));
+               cue(12, () -> {
+                  var eye = new net.minecraft.world.entity.decoration.ArmorStand(MC.level, 0, 0, 0);
+                  Vec3 h = MC.player.position(), e0 = h.add(-4.0, 0.6, -2.2); while (!MC.level.getBlockState(net.minecraft.core.BlockPos.containing(e0.add(0, 1.2, 0))).isAir() && e0.y < h.y + 6) e0 = e0.add(0, 0.5, 0); Vec3 e = e0, to = h.add(0, 1.2, 2.4).subtract(e.add(0, eye.getEyeHeight(), 0));
+                  float yaw = (float)Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float)-Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)));
+                  eye.absMoveTo(e.x, e.y, e.z, yaw, pitch); eye.setYHeadRot(yaw); eye.yHeadRotO = yaw; eye.yBodyRot = yaw;
+                  MC.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                  MC.options.hideGui = true;
+                  MC.setCameraEntity(eye);
+                  StageReel.start(String.format("%02d_%d", id, f));
+               });
+               for (String m : mv) {
+                  Denji.Move move = Denji.Move.valueOf(m.toUpperCase());
+                  cue(1, () -> server(p -> {
+                     Combat c = combat(p);
+                     call(c, "clearAction", new Class[0]);
+                     p.connection.teleport(home[0].x, home[0].y, home[0].z, 0, 0);
+                     p.setDeltaMovement(Vec3.ZERO);
+                     if (p.serverLevel().getEntity(victim) instanceof LivingEntity v) { v.teleportTo(home[1].x, home[1].y, home[1].z + (m.equals("wave") || m.equals("cero") || m.equals("ultimate") ? 5 : 0)); v.setDeltaMovement(Vec3.ZERO); v.setHealth(1000); v.removeAllEffects(); }
+                  }));
+                  cue(3, () -> { log("move " + f + " " + m + " @" + StageReel.at()); server(p -> { Combat c = combat(p); set(c, "energy", 100); set(c, "blood", 100); set(c, "target", victim); call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, move); }); });
+                  cue(move.length + 3, () -> {});
+               }
+               cue(8, () -> { StageReel.stop(); MC.setCameraEntity(MC.player); MC.options.hideGui = false; });
             } else if (a[0].equals("combo")) {
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> { place(p, id, ""); become(p, f); }));

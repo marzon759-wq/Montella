@@ -351,6 +351,13 @@ public final class Cinema {
    /** the body asked for last has let go of its sword */
    static boolean bare;
 
+   /** the hatchet he has in hand for as long as it takes to throw it */
+   static net.minecraft.world.item.ItemStack prop(LivingEntity e, net.minecraft.world.item.ItemStack held) {
+      Play p = PLAYS.isEmpty() ? null : playing(e);
+      if (p == null || p.scene.form() != 1 || p.scene.actor() != e.getId() || p.cut().clip == null || !p.cut().clip.endsWith("c_1_chop")) return held;
+      return p.cut().from < 7 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_AXE) : net.minecraft.world.item.ItemStack.EMPTY;
+   }
+
    /** the clip a fighter with one of our models has to show, or null */
    static String clip(LivingEntity e) {
       Play p = PLAYS.isEmpty() ? null : playing(e);
@@ -524,6 +531,17 @@ public final class Cinema {
       // grass right in front of the lens
       Vec3 in = focus.subtract(eye).normalize();
       for (int i = 0; i < 3; i++) if (!MC.level.getBlockState(net.minecraft.core.BlockPos.containing(eye.add(in.scale(i * 0.8)))).isAir()) { bad += 0.35; break; }
+      // and a bank of earth filling a corner of the picture
+      Vec3 wide = in.cross(new Vec3(0, 1, 0));
+      if (wide.lengthSqr() > 0.01) {
+         wide = wide.normalize();
+         Vec3 tall = wide.cross(in);
+         double far = Math.min(4, eye.distanceTo(focus) * 0.7);
+         for (int i = 0; i < 4; i++) {
+            Vec3 corner = in.add(wide.scale(i % 2 == 0 ? 0.75 : -0.75)).add(tall.scale(i < 2 ? 0.3 : -0.25)).scale(far);
+            if (clear(eye, eye.add(corner)) < 1) bad += i < 2 ? 0.22 : 0.14;
+         }
+      }
       for (LivingEntity e : new LivingEntity[]{p.actor(), p.victim()}) {
          boolean actor = e == p.actor();
          if (e == null || actor && c.hidden) continue;

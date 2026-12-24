@@ -62,6 +62,8 @@ final class StageReel {
       rolling = true;
    }
 
+   static int at() { return frame; }
+
    static void stop() {
       if (!rolling) return;
       rolling = false;
