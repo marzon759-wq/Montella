@@ -23,11 +23,19 @@ public final class Release {
    }
 
    public static int length(int var0) {
-      return Nine.is(var0) ? 50 : (var0 >= 11 && var0 <= 24 ? LENGTH[var0 - 11] : 32);
+      if (Luffy.is(var0)) {
+         return 52;
+      } else {
+         return Nine.is(var0) ? 50 : (var0 >= 11 && var0 <= 24 ? LENGTH[var0 - 11] : 32);
+      }
    }
 
    public static int reveal(int var0) {
-      return Nine.is(var0) ? 25 : (var0 >= 11 && var0 <= 24 ? REVEAL[var0 - 11] : 16);
+      if (Luffy.is(var0)) {
+         return 32;
+      } else {
+         return Nine.is(var0) ? 25 : (var0 >= 11 && var0 <= 24 ? REVEAL[var0 - 11] : 16);
+      }
    }
 
    public static String clip(int var0) {

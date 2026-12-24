@@ -30,84 +30,88 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import software.bernie.geckolib.util.RenderUtils;
 
 final class Rig implements GeoAnimatable {
-   private static final ResourceLocation APEX_MESH = Denji.id("geo/apex.geo.json");
-   private static final ResourceLocation APEX_SKIN = Denji.id("textures/entity/apex.png");
-   private static final ResourceLocation APEX_ANIMS = Denji.id("animations/apex.animation.json");
-   private static final ResourceLocation BLADE_SKIN = Denji.id("textures/entity/ichigo.png");
-   private static final Map<Integer, Rig.Renderer> RENDERERS = new HashMap<>();
+   static final ResourceLocation APEX_MESH = Denji.id("geo/apex.geo.json");
+   static final ResourceLocation APEX_SKIN = Denji.id("textures/entity/apex.png");
+   static final ResourceLocation APEX_ANIMS = Denji.id("animations/apex.animation.json");
+   static final ResourceLocation BLADE_SKIN = Denji.id("textures/entity/ichigo.png");
+   static final Map<Integer, Rig.Renderer> RENDERERS = new HashMap<>();
    final int style;
    boolean preview;
-   private final ResourceLocation mesh;
-   private final Rig.Renderer renderer;
-   private final ResourceLocation animations;
-   private final ResourceLocation weaponSkin;
-   private final String prefix;
-   private static final ResourceLocation CINEMA = Denji.id("animations/cinema.animation.json");
-   private static final ResourceLocation MESH = Denji.id("geo/denji.geo.json");
-   private static final ResourceLocation SKIN = Denji.id("textures/entity/denji.png");
-   private static final ResourceLocation ANIMS = Denji.id("animations/denji.animation.json");
-   private static final Map<String, RawAnimation> CLIPS = new HashMap<>();
-   private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this, false);
-   private String clip = "idle";
-   private float time;
-   private float age;
-   private float pitch;
-   private float yaw;
-   private float strideTick = -1.0F;
-   private double stride;
-   private double lastX;
-   private double lastZ;
-   private boolean trackingRun;
-   private final Trails trails = new Trails();
-   private static final ResourceLocation[] SKINS = new ResourceLocation[]{
+   final ResourceLocation mesh;
+   final Rig.Renderer renderer;
+   final ResourceLocation animations;
+   final ResourceLocation weaponSkin;
+   final String prefix;
+   static final ResourceLocation CINEMA = Denji.id("animations/cinema.animation.json");
+   static final ResourceLocation MESH = Denji.id("geo/denji.geo.json");
+   static final ResourceLocation SKIN = Denji.id("textures/entity/denji.png");
+   static final ResourceLocation ANIMS = Denji.id("animations/denji.animation.json");
+   static final Map<String, RawAnimation> CLIPS = new HashMap<>();
+   final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this, false);
+   String clip = "idle";
+   float time;
+   float age;
+   float pitch;
+   float yaw;
+   float strideTick = -1.0F;
+   double stride;
+   double lastX;
+   double lastZ;
+   boolean trackingRun;
+   final Trails trails = new Trails();
+   static final ResourceLocation[] SKINS = new ResourceLocation[]{
       SKIN, Denji.id("textures/entity/denji_blood1.png"), Denji.id("textures/entity/denji_blood2.png"), Denji.id("textures/entity/denji_blood3.png")
    };
-   private ResourceLocation texture = SKIN;
-   private boolean wasAir;
-   private int landTick = -100;
-   private int flinchTick = -100;
-   private int prevHurt;
-   private int airTicks;
-   private boolean active;
-   private int form;
-   private final PoseStack[] grips = new PoseStack[2];
-   private boolean held;
+   ResourceLocation texture = SKIN;
+   boolean wasAir;
+   int landTick = -100;
+   int flinchTick = -100;
+   int prevHurt;
+   int airTicks;
+   boolean active;
+   int form;
+   final PoseStack[] grips = new PoseStack[2];
+   boolean held;
 
    static int styleFor(int var0) {
-      return var0 != 3 && !Ichigo.is(var0) && !Mirror.is(var0) ? 0 : var0;
+      if (Luffy.is(var0)) {
+         return var0;
+      } else {
+         return var0 != 3 && !Ichigo.is(var0) && !Mirror.is(var0) ? 0 : var0;
+      }
    }
 
    Rig(int var1) {
       this.style = styleFor(var1);
 
-      this.mesh = switch (this.style) {
+      this.mesh = Luffy.is(var1) ? LuffyView.resource(var1, "mesh") : switch (this.style) {
          case 0 -> MESH;
          case 3 -> APEX_MESH;
          default -> Denji.id((Mirror.is(this.style) ? "geo/mirror_" : "geo/ichigo_") + this.style + ".geo.json");
       };
-      this.weaponSkin = Mirror.is(this.style) ? Denji.id("textures/entity/mirror_" + this.style + ".png") : BLADE_SKIN;
-      this.animations = Nine.is(this.style)
+      this.weaponSkin = Luffy.is(var1) ? LuffyView.resource(var1, "weaponSkin") : Mirror.is(this.style) ? Denji.id("textures/entity/mirror_" + this.style + ".png") : BLADE_SKIN;
+      this.animations = Luffy.is(var1) ? LuffyView.resource(var1, "animations") : Nine.is(this.style)
          ? Denji.id("animations/mirror_" + this.style + ".animation.json")
          : (
             Mirror.is(this.style)
                ? Denji.id("animations/mirror.animation.json")
                : (this.style == 0 ? ANIMS : (this.style == 3 ? APEX_ANIMS : Denji.id("animations/ichigo_" + this.style + ".animation.json")))
          );
-      this.prefix = Mirror.is(this.style)
+      this.prefix = Luffy.is(var1) ? "animation.luffy." : Mirror.is(this.style)
          ? "animation.mirror."
          : (this.style == 0 ? "animation.denji." : (this.style == 3 ? "animation.apex." : "animation.ichigo."));
       this.renderer = RENDERERS.computeIfAbsent(this.style, var0 -> new Rig.Renderer());
    }
 
-   private boolean filmed() {
-      return this.active && this.clip.startsWith("c_");
+   boolean filmed() {
+      return Luffy.is(this.style) ? false : this.active && this.clip.startsWith("c_");
    }
 
    float stridePhase() {
       return this.strideTick;
    }
 
-   private void capture(PoseStack var1, GeoBone var2, int var3) {
+   void capture(PoseStack var1, GeoBone var2, int var3) {
       PoseStack var4 = new PoseStack();
       var4.last().pose().set(var1.last().pose());
       var4.last().normal().set(var1.last().normal());
@@ -118,7 +122,7 @@ final class Rig implements GeoAnimatable {
       this.grips[var3] = var4;
    }
 
-   private void drawItems(LivingEntity var1, MultiBufferSource var2, int var3) {
+   void drawItems(LivingEntity var1, MultiBufferSource var2, int var3) {
       ItemInHandRenderer var4 = Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer();
 
       for (int var5 = 0; var5 < 2; var5++) {
@@ -152,7 +156,7 @@ final class Rig implements GeoAnimatable {
       var1.add(new Rig.Controller(this));
    }
 
-   private String reaction(LivingEntity var1, String var2) {
+   String reaction(LivingEntity var1, String var2) {
       if (this.preview) {
          return var2;
       } else {
@@ -185,7 +189,7 @@ final class Rig implements GeoAnimatable {
       }
    }
 
-   private float reactionAge(String var1) {
+   float reactionAge(String var1) {
       return this.time - (float)(var1.equals("hurt") ? this.flinchTick : this.landTick);
    }
 
@@ -277,31 +281,36 @@ final class Rig implements GeoAnimatable {
    }
 
    void hands(PoseStack var1, MultiBufferSource var2, int var3, float var4, String var5, float var6, float var7) {
-      LocalPlayer var8 = Minecraft.getInstance().player;
-      if (var8 != null) {
-         this.time = (float)var8.tickCount + var4;
-         String var9 = this.reaction(var8, var5);
-         if (!var9.equals(var5)) {
-            var5 = var9;
-            var6 = this.reactionAge(var9);
-         }
-
-         if (Mirror.is(this.style)) {
-            if (var5.equals("shift") && !Nine.is(this.style)) {
-               var5 = "shift_12";
-               var6 *= (float)Release.length(12) / 32.0F;
-            } else if (var5.equals("grip") && !Nine.is(this.style)) {
-               var5 = "lunge";
+      if (Luffy.is(this.style)) {
+         this.time = var7;
+         LuffyHands.hands(this, var1, var2, var3, var4, var5, var6, var7);
+      } else {
+         LocalPlayer var8 = Minecraft.getInstance().player;
+         if (var8 != null) {
+            this.time = (float)var8.tickCount + var4;
+            String var9 = this.reaction(var8, var5);
+            if (!var9.equals(var5)) {
+               var5 = var9;
+               var6 = this.reactionAge(var9);
             }
 
-            IchigoHands.hands(
-               this, this.renderer, this.mesh, this.weaponSkin, var1, var2, var3, var4, var5, var6, var7, this.style != 48 && this.style != 49 ? 12 : 18
-            );
-         } else if (Ichigo.is(this.style)) {
-            IchigoHands.hands(this, this.renderer, this.mesh, this.weaponSkin, var1, var2, var3, var4, var5, var6, var7, this.style);
-         } else {
-            ResourceLocation var10 = this.style == 3 ? APEX_SKIN : SKINS[var5.equals("human_execution") ? 0 : Client.stain(var8.getId())];
-            FirstPerson.hands(this, this.renderer, this.mesh, var10, var1, var2, var3, var4, var5, var6, var7);
+            if (Mirror.is(this.style)) {
+               if (var5.equals("shift") && !Nine.is(this.style)) {
+                  var5 = "shift_12";
+                  var6 *= (float)Release.length(12) / 32.0F;
+               } else if (var5.equals("grip") && !Nine.is(this.style)) {
+                  var5 = "lunge";
+               }
+
+               IchigoHands.hands(
+                  this, this.renderer, this.mesh, this.weaponSkin, var1, var2, var3, var4, var5, var6, var7, this.style != 48 && this.style != 49 ? 12 : 18
+               );
+            } else if (Ichigo.is(this.style)) {
+               IchigoHands.hands(this, this.renderer, this.mesh, this.weaponSkin, var1, var2, var3, var4, var5, var6, var7, this.style);
+            } else {
+               ResourceLocation var10 = this.style == 3 ? APEX_SKIN : SKINS[var5.equals("human_execution") ? 0 : Client.stain(var8.getId())];
+               FirstPerson.hands(this, this.renderer, this.mesh, var10, var1, var2, var3, var4, var5, var6, var7);
+            }
          }
       }
    }
@@ -359,7 +368,7 @@ final class Rig implements GeoAnimatable {
       }
    }
 
-   private static final class Renderer extends GeoObjectRenderer<Rig> {
+   static final class Renderer extends GeoObjectRenderer<Rig> {
       Renderer() {
          super(new Rig.Model());
       }
@@ -422,6 +431,13 @@ final class Rig implements GeoAnimatable {
                var1.mulPose(Axis.XP.rotationDegrees(-var2.pitch));
                var1.translate(0.0, -1.65, 0.0);
                super.renderRecursively(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14);
+               var1.popPose();
+            } else if (!var7 && !var2.preview && Luffy.is(var2.style)) {
+               var1.pushPose();
+               LuffyView.Backup back = LuffyFX.before(var1, var3);
+               LuffyFX.note(var1, var3);
+               super.renderRecursively(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14);
+               if (back != null) back.reset();
                var1.popPose();
             } else {
                super.renderRecursively(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14);

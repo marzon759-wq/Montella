@@ -58,7 +58,7 @@ final class Strike {
    private static final class Last { String move = ""; int tick = -1; long born; }
 
    /** he who strikes, and the directions as he sees them */
-   private static final class S {
+   static final class S {
       LivingEntity e; int f; IchigoFX.Ink ink; Vec3 at, look, way, side; boolean own; int aim;
       Vec3 p(double fwd, double up, double right) { return at.add(way.scale(fwd)).add(0, up, 0).add(side.scale(right)); }
       Vec3 eye() { return at.add(0, e.getBbHeight() * 0.72, 0); }
@@ -83,7 +83,7 @@ final class Strike {
    }
 
    // ------------------------------------------------------------------ the clockwork
-   static void clear() { LAST.clear(); }
+   static void clear() { LAST.clear(); LuffyFX.clear(); }
 
    /** the moves whose old drawing this class took over */
    static boolean replaces(String move) {
@@ -93,7 +93,7 @@ final class Strike {
       };
    }
 
-   static boolean paints(int form) { return form >= 1 && form <= 3 || form >= 11 && form <= 24 || Nine.is(form); }
+   static boolean paints(int form) { return form >= 1 && form <= 3 || form >= 11 && form <= 24 || Nine.is(form) || Luffy.is(form); }
 
    static void watch(LivingEntity e, int form, String move, float age, int target) {
       if (e == null || !paints(form) || e.isInvisible() || Cinema.stars(e) || MC.player == null || e.distanceToSqr(MC.player) > 6400) return;
@@ -146,6 +146,7 @@ final class Strike {
    }
 
    private static void at(S s, String m, int t) {
+      if (Luffy.is(s.f)) { LuffyFX.at(s, m, t); return; }
       force(s, m, t);
       switch (m) {
          case "idle", "guard", "parry", "transform", "revert", "shift", "execution", "awaken" -> { return; }
@@ -665,7 +666,7 @@ final class Strike {
    private static Vec3 round(double a) { return new Vec3(Math.cos(a), 0, Math.sin(a)); }
    private static void shock(Vec3 at, Vec3 n, float size, int life, int hot, int cool) { CineFX.shock(at, n, size, life, hot, cool); }
    private static boolean near(S s, double d) { return MC.player != null && s.e.distanceToSqr(MC.player) < d * d; }
-   private static void quake(S s, float p) { if (near(s, 26)) Cinema.quake(p * (float)Mth.clamp(1.2 - Math.sqrt(s.e.distanceToSqr(MC.player)) / 26, 0.1, 1), 8 + (int)(4 * p)); }
+   static void quake(S s, float p) { if (near(s, 26)) Cinema.quake(p * (float)Mth.clamp(1.2 - Math.sqrt(s.e.distanceToSqr(MC.player)) / 26, 0.1, 1), 8 + (int)(4 * p)); }
    private static double reach(S s, double far) {
       Vec3 a = s.at.add(0, 1, 0);
       return Math.max(1.2, s.e.level().clip(new ClipContext(a, a.add(s.way.scale(far)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, s.e)).getLocation().distanceTo(a));
@@ -912,7 +913,7 @@ final class Strike {
       }, () -> { if (!e.isRemoved()) path.add(hand(e, 1).add(CineFX.r() * 0.05, 0.12 * Math.sin(path.size() * 1.1), CineFX.r() * 0.05)); if (path.size() > 9) path.remove(0); });
    }
 
-   private static void gouge(Vec3 from, Vec3 way, double len, float w) {
+   static void gouge(Vec3 from, Vec3 way, double len, float w) {
       Vec3 side = new Vec3(-way.z, 0, way.x);
       int life = Math.max(3, (int)(len / 1.8));
       int[] n = {0};

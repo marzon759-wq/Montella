@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  " W ",
+  "WRW",
+  "WWW"
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:wheat"
+  },
+  "R": {
+   "item": "minecraft:red_wool"
+  }
+ },
+ "result": {
+  "item": "denji:straw_hat",
+  "count": 1
+ },
+ "show_notification": true
+}

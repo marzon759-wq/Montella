@@ -28,14 +28,11 @@ final class Relics {
    static final int BADGE = 2;
    static final int PRISM = 3;
    static final int ORBIT = 4;
-   private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "denji");
+   static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "denji");
    static final RegistryObject<Item> POCHITA = ITEMS.register("pochita_cord", () -> new Relics.Relic("pochita_cord", ChatFormatting.GOLD));
    static final RegistryObject<Item> SOUL = ITEMS.register("soul_badge", () -> new Relics.Relic("soul_badge", ChatFormatting.AQUA));
    static final RegistryObject<Item> MIRROR = ITEMS.register("prism_mirror", () -> new Relics.Relic("prism_mirror", ChatFormatting.LIGHT_PURPLE));
    static final RegistryObject<Item> KYOKA = ITEMS.register("kyoka_suigetsu", () -> new Relics.Relic("kyoka_suigetsu", ChatFormatting.AQUA));
-
-   private Relics() {
-   }
 
    static void register(IEventBus var0) {
       ITEMS.register(var0);
@@ -52,12 +49,15 @@ final class Relics {
             var0x.accept(SOUL);
             var0x.accept(MIRROR);
             var0x.accept(KYOKA);
+            Luffy.tab(var0x);
          }
       });
    }
 
    static int held(Player var0) {
-      if (var0 != null && var0.isAlive() && !var0.isSpectator() && !var0.isRemoved()) {
+      if (Luffy.holding(var0)) {
+         return 5;
+      } else if (var0 != null && var0.isAlive() && !var0.isSpectator() && !var0.isRemoved()) {
          ItemStack var1 = var0.getMainHandItem();
          if (var1.is(POCHITA.get())) {
             return 1;
@@ -74,12 +74,20 @@ final class Relics {
    }
 
    static int required(int var0) {
-      return Nine.is(var0) ? 4 : (Mirror.is(var0) ? 3 : (Ichigo.is(var0) ? 2 : (var0 >= 1 && var0 <= 3 ? 1 : 0)));
+      if (Luffy.is(var0)) {
+         return 5;
+      } else {
+         return Nine.is(var0) ? 4 : (Mirror.is(var0) ? 3 : (Ichigo.is(var0) ? 2 : (var0 >= 1 && var0 <= 3 ? 1 : 0)));
+      }
    }
 
-   private static final class Relic extends Item {
-      private final String name;
-      private final ChatFormatting colour;
+   static {
+      Luffy.register();
+   }
+
+   static final class Relic extends Item {
+      final String name;
+      final ChatFormatting colour;
 
       Relic(String var1, ChatFormatting var2) {
          super(new Properties().stacksTo(1).rarity(Rarity.UNCOMMON));

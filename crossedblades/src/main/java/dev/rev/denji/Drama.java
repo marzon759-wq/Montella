@@ -53,7 +53,7 @@ public final class Drama {
       if (var0.level() instanceof ServerLevel var3 && var1 != null && !var0.isSilent() && !var1.isSilent() && var1.isAlive() && var0.isAlive()) {
          int var15 = style(var0);
          int var5 = style(var1);
-         if (!Mirror.is(var15) && !Mirror.is(var5)) {
+         if (!Luffy.exclude(var15) && !Luffy.exclude(var5)) {
             if (Ichigo.armed(var15) && Ichigo.armed(var5) && Ichigo.is(var15) != Ichigo.is(var5)) {
                LivingEntity var6 = Ichigo.is(var15) ? var0 : var1;
                LivingEntity var7 = var6 == var0 ? var1 : var0;
@@ -132,7 +132,7 @@ public final class Drama {
    }
 
    static void start(LivingEntity var0, int var1, String var2) {
-      if (!Mirror.is(var1)) {
+      if (!Luffy.exclude(var1)) {
          if (var0.level() instanceof ServerLevel var3 && !var0.isSilent()) {
             boolean var10 = Ichigo.is(var1);
 

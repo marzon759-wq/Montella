@@ -37,7 +37,9 @@ final class CombatBar {
    }
 
    static Denji.Move skill(int var0, int var1) {
-      if (Mirror.is(var0)) {
+      if (Luffy.is(var0)) {
+         return Mirror.skill(key(var1));
+      } else if (Mirror.is(var0)) {
          return Mirror.skill(key(var1));
       } else if (!Ichigo.armed(var0)) {
          return Denji.Move.IDLE;
@@ -59,11 +61,19 @@ final class CombatBar {
    }
 
    static int cost(int var0, Denji.Move var1) {
-      return Mirror.is(var0) ? Mirror.cost(var1) : (Ichigo.is(var0) ? Ichigo.cost(var1) : (var1 != Denji.Move.AWAKEN && var1 != Denji.Move.OVERDRIVE ? 0 : 50));
+      if (Luffy.is(var0)) {
+         return Luffy.cost(var0, var1);
+      } else {
+         return Mirror.is(var0)
+            ? Mirror.cost(var1)
+            : (Ichigo.is(var0) ? Ichigo.cost(var1) : (var1 != Denji.Move.AWAKEN && var1 != Denji.Move.OVERDRIVE ? 0 : 50));
+      }
    }
 
    static int cooldown(int var0, Denji.Move var1) {
-      if (Mirror.is(var0)) {
+      if (Luffy.is(var0)) {
+         return Luffy.cooldown(var0, var1);
+      } else if (Mirror.is(var0)) {
          return Mirror.cooldown(var0, var1);
       } else if (Ichigo.is(var0)) {
          return Ichigo.cooldown(var0, var1);
@@ -75,7 +85,9 @@ final class CombatBar {
    }
 
    static String cue(int var0, Denji.Move var1) {
-      if (var1.dodge()) {
+      if (Luffy.is(var0)) {
+         return var1.clip;
+      } else if (var1.dodge()) {
          return "dodge";
       } else {
          return switch (var1) {
@@ -92,7 +104,9 @@ final class CombatBar {
    }
 
    static String clip(int var0, Denji.Move var1, float var2) {
-      if (Nine.is(var0) && var1 == Denji.Move.GRIP) {
+      if (Luffy.is(var0)) {
+         return var1.clip;
+      } else if (Nine.is(var0) && var1 == Denji.Move.GRIP) {
          return "grip";
       } else {
          return switch (var1) {

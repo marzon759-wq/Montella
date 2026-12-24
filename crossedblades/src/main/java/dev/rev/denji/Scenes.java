@@ -24,6 +24,7 @@ final class Scenes extends Script {
    }
 
    private void film() {
+      if (Luffy.is(form)) { GrandLine.score(this); return; }
       switch (form) {
          case 2 -> hybrid();
          case 3 -> devil();
@@ -1659,6 +1660,7 @@ final class Scenes extends Script {
 
    // ================================================================== LIVE GRIPS: nobody's camera is taken, and the held one can still answer
    private void clinch() {
+      if (Luffy.is(form)) { GrandLine.score(this); return; }
       if (variant == 1) {
          switch (form) {
             case 41 -> oneStroke();
@@ -2054,6 +2056,7 @@ final class Scenes extends Script {
    }
 
    private void chase() {
+      if (Luffy.is(form)) { GrandLine.score(this); return; }
       if (form <= 3) { if (variant == 1) headlong(); else if (variant == 2) towed(); else hooked(); }
       else if (form <= 13) { if (variant == 1) runUp(); else shoulder(); }
       else if (form == 15 || form == 16) { if (variant == 1) maul(); else ground(); }

@@ -67,7 +67,11 @@ public final class IchigoFX {
    }
 
    static IchigoFX.Ink ink(int var0) {
-      return Mirror.is(var0) ? MirrorFX.palette(var0) : (var0 >= 11 && var0 <= 24 ? PALETTE[var0 - 11] : GOLD);
+      if (Luffy.is(var0)) {
+         return LuffyView.ink(var0);
+      } else {
+         return Mirror.is(var0) ? MirrorFX.palette(var0) : (var0 >= 11 && var0 <= 24 ? PALETTE[var0 - 11] : GOLD);
+      }
    }
 
    static IchigoFX.Ink bladeInk(int var0, boolean var1) {

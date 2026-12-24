@@ -624,6 +624,11 @@ final class CineFX {
    static void blow(Vec3 at, Vec3 way, int power, int form) {
       IchigoFX.Ink ink = ink(form);
       if (Cinema.mine() != null) return;
+      if (Luffy.is(form) && power < 5) { // his fists already paint their own blow
+         sparks(at, 0.3F + 0.3F * power, ink);
+         if (power == 3) Cinema.quake(MC.player != null && MC.player.position().distanceToSqr(at) < 144 ? 0.6F : 0, 8);
+         return;
+      }
       if (power == 3) {
          Vec3 d = way.lengthSqr() < 0.01 ? new Vec3(0, 1, 0) : way;
          flash(at, 1.9F, ink, 6);
@@ -1095,6 +1100,7 @@ final class CineFX {
    public static void stage(RenderLevelStageEvent e) {
       if (MC.level == null) return;
       if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+         LuffyFX.view(e.getPoseStack().last().pose());
          float d = Mth.lerp(e.getPartialTick(), darkO, dark);
          if (d > 0.01F) night(d);
       } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {

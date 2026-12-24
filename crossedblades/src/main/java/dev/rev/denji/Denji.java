@@ -29,7 +29,7 @@ import net.minecraftforge.registries.RegistryObject;
 public final class Denji {
    private static final DeferredRegister<SoundEvent> AUDIO = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, "denji");
    private static final Map<String, RegistryObject<SoundEvent>> SOUNDS = new HashMap<>();
-   static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(id("combat"), () -> "20", "20"::equals, "20"::equals);
+   static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(id("combat"), () -> "21", "21"::equals, "21"::equals);
 
    static ResourceLocation id(String var0) {
       return new ResourceLocation("denji", var0);

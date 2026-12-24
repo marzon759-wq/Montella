@@ -1,0 +1,40 @@
+Crossed Blades • Monkey D. Luffy
+Japonca sesler ve dövüş efektleri
+
+Kayıtların tümü mevcut seslerden kesildi ve karıştırıldı. Karakter kayıtlarının kaynağı topluluk arşivleridir. Seslendirenin kimliği ve yeniden dağıtım izinleri doğrulanmadı. Bazı alıntılarda ortam ve darbe sesleri de duyulabilir. Aşağıdaki Türkçe anlamlar ve Japonca okunuşlar yaklaşık verilmiştir.
+
+ANIMÉDIA • @anime_blur_official (TikTok / Instagram) • https://animeclipsraw.fr/monkey-d-luffy-voice/
+Myinstants, Voicemod Tuna • Kısa ses kayıtları. Alttaki serbest efekt lisansının dışında kalır.
+BigSoundBank • Joseph SARDIN • CC0
+OpenGameArt • Independent.nu / 37 hits & punches • CC0
+OpenGameArt • pyranostudios / Air Whoosh • CC0
+
+Kimlik — Okunuş veya efekt — Türkçe — Süre — Önerilen kullanım — Kaynak bağlantıları
+lf_v_intro — Ore wa Rufi. — Ben Luffy. — 1.193 s — Hasır şapkayı kuşanma — https://animeclipsraw.fr/wp-content/uploads/2022/12/orewa-luffy.mp3
+lf_v_king — Kaizokuō ni naru otoko da! — Korsanlar Kralı olacak adam benim! — 1.996 s — Bitirici açılışı — https://animeclipsraw.fr/wp-content/uploads/2022/12/orewa-luffy.mp3
+lf_v_hey — Yo! — Selam! — 0.470 s — İlk karşılaşma — https://animeclipsraw.fr/wp-content/uploads/2022/12/yo.mp3
+lf_v_parry — Nan da yo. — Ne var? — 1.151 s — Başarılı savuşturma — https://animeclipsraw.fr/wp-content/uploads/2022/12/nandayo.mp3
+lf_v_laugh — Ha ha ha! — Luffy gülüyor — 1.719 s — Sıyrılma ya da başarılı karşı saldırı — https://animeclipsraw.fr/wp-content/uploads/2022/12/luffy-laugh.mp3
+lf_v_joy — Nya ha ha ha! — Luffy kahkahaya boğuluyor — 2.228 s — Gear 5 bitiricisi — https://animeclipsraw.fr/wp-content/uploads/2022/12/luffy-laugh.mp3
+lf_v_second — Gia sekando! — İkinci Vites! — 1.562 s — Gear 2 dönüşümü — https://tuna.voicemod.net/sound/62fcf2e7-e816-4c75-b0d4-fef4af4d9daa
+lf_v_third — Gia sādo! — Üçüncü Vites! — 1.378 s — Gear 3 dönüşümü — https://tuna.voicemod.net/sound/cb377eec-211d-417a-9448-2b2f90ed79d6
+lf_v_fourth — Gia fōsu! — Dördüncü Vites! — 1.538 s — Gear 4 katmanlı dönüşüm, Tankman — https://animeclipsraw.fr/wp-content/uploads/2022/12/gear-4-snakeman.mp3
+lf_v_bound — Gia fōsu! Baundoman! — Dördüncü Vites! Boundman! — 6.068 s — Gear 4 Boundman dönüşümü — https://animeclipsraw.fr/wp-content/uploads/2022/12/gear-fourth-bound-man.mp3
+lf_v_boundname — Baundoman! — Boundman! — 2.543 s — Gear 4 Boundman adını bağırma — https://animeclipsraw.fr/wp-content/uploads/2022/12/gear-fourth-bound-man.mp3
+lf_v_snake — Gia fōsu! Sunēkuman! — Dördüncü Vites! Snakeman! — 3.090 s — Gear 4 Snakeman dönüşümü — https://animeclipsraw.fr/wp-content/uploads/2022/12/gear-4-snakeman.mp3
+lf_v_fifth — Gia fifusu! — Beşinci Vites! — 1.792 s — Gear 5 dönüşümü — https://tuna.voicemod.net/sound/207bb0a3-f85b-41e4-9278-64eabf2b9b07
+lf_v_gomu — Gomu Gomu no… — Lastik Lastik… — 1.628 s — Uzatmalı saldırı hazırlığı — https://www.myinstants.com/en/instant/gomu-gomu-no-54801/
+lf_v_pistol — Pisutoru! — Pistol! — 2.043 s — Pistol yumruğu — https://www.myinstants.com/en/instant/gomu-gomu-no-pistol/
+lf_v_rifle — Raifuru! — Rifle! — 1.136 s — Sarmal yumruk — https://tuna.voicemod.net/sound/013ef7a9-726e-45d3-b566-0f91dd098f2d
+lf_v_bazooka — Bazūka! — Bazooka! — 2.091 s — Çift avuç darbesi — https://tuna.voicemod.net/sound/3c7022ce-c82f-42e6-948d-2db37da8c0b5
+lf_v_culverin — Jetto Karuvarin! — Jet Culverin! — 2.062 s — Snakeman yön değiştiren yumruk — https://animeclipsraw.fr/wp-content/uploads/2022/12/jet-culverin-luffy.mp3
+lf_v_gatling — Gatoringu! — Gatling! — 2.161 s — Yumruk yağmuru, ilk vuruşta — https://www.myinstants.com/en/instant/luffy-gatling-82103/
+lf_rubber — Rubber stretches — Lastik geriliyor — 1.018 s — Kolu uzatma — https://www.myinstants.com/media/sounds/luffy-arm-stretch.mp3 | https://bigsoundbank.com/boomerang-or-stick-passage-s2032.html
+lf_bounce — Spring rebound — Lastik geri sekiyor — 1.205 s — Esneme sonrası sıçrama — https://bigsoundbank.com/boing-cartoon-2-s2278.html | https://opengameart.org/content/37-hitspunches
+lf_punch — Elastic punch — Yumruk isabet etti — 0.493 s — Hafif vuruş — https://opengameart.org/content/37-hitspunches
+lf_air — Air breaks — Hava yarılıyor — 0.718 s — Atılma ve şok dalgası — https://bigsoundbank.com/boomerang-or-stick-passage-s2032.html | https://opengameart.org/content/air-whoosh
+lf_steam — Steam release — Buhar püskürüyor — 2.383 s — Gear 2 buhar boşalması — https://bigsoundbank.com/air-leak-s1486.html | https://bigsoundbank.com/steam-engine-foley-1-s3310.html | https://opengameart.org/content/air-whoosh
+lf_hammer — Heavy impact — Ağır yumruk çarptı — 1.675 s — Dev yumruk ve yere çarpma — https://opengameart.org/content/37-hitspunches | https://opengameart.org/content/air-whoosh
+lf_barrage — Gatling barrage — Yumruk yağmuru — 1.415 s — Seri yumruklar — https://opengameart.org/content/37-hitspunches
+lf_inflate — Inflating — Kol şişiyor — 1.648 s — Gear 3 ve Gear 4 şişme — https://bigsoundbank.com/balloon-inflation-2-s1130.html | https://www.myinstants.com/media/sounds/luffy-arm-stretch.mp3
+lf_spring — Elastic recoil — Yay gibi fırlıyor — 1.658 s — Gear 5 lastik zemin — https://bigsoundbank.com/boing-cartoon-5-s2281.html | https://bigsoundbank.com/planted-cartoon-6-s1955.html

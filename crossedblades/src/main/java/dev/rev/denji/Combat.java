@@ -59,87 +59,87 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.network.PacketDistributor;
 
 public final class Combat {
-   private static final Map<ServerPlayer, Combat> players = new WeakHashMap<>();
-   private Denji.Move move = Denji.Move.IDLE;
-   private int form;
-   private int age;
-   private int blood;
-   private int chain;
-   private int nextReset;
-   private int safeUntil;
-   private int target = -1;
-   private int lastInput = -1;
-   private boolean queued;
-   private int drive;
-   private int finisherReady;
-   private int lastDrive = -10;
-   private int clashUntil;
-   private int parriedUntil;
-   private int guardUntil;
-   private int parryReady;
-   private int energy = 100;
-   private int nextForm;
-   private int savedForm = 12;
-   private int lastDuel = -300;
-   private int lastReward = -20;
-   private int masterySeen = -1;
-   private int airSteps;
-   private int airReady;
-   private int blutReady;
-   private Vec3 shotOrigin;
-   private Vec3 shotAim;
-   private double rangeLimit;
-   private Signature art;
-   private int styleReady;
-   private int bound;
-   private int prismForm = 31;
-   private int orbitForm = 41;
-   private int wardUntil = -1;
-   private final Map<UUID, Integer> hypnotized = new HashMap<>();
-   private float absorbedPressure;
-   private boolean parryUsed;
-   private int guardAt;
-   private int counterUntil = -1;
-   private int lastInputWasGuard = -1;
-   private static final AttributeModifier SPRINT = new AttributeModifier(
+   static final Map<ServerPlayer, Combat> players = new WeakHashMap<>();
+   Denji.Move move = Denji.Move.IDLE;
+   int form;
+   int age;
+   int blood;
+   int chain;
+   int nextReset;
+   int safeUntil;
+   int target = -1;
+   int lastInput = -1;
+   boolean queued;
+   int drive;
+   int finisherReady;
+   int lastDrive = -10;
+   int clashUntil;
+   int parriedUntil;
+   int guardUntil;
+   int parryReady;
+   int energy = 100;
+   int nextForm;
+   int savedForm = 12;
+   int lastDuel = -300;
+   int lastReward = -20;
+   int masterySeen = -1;
+   int airSteps;
+   int airReady;
+   int blutReady;
+   Vec3 shotOrigin;
+   Vec3 shotAim;
+   double rangeLimit;
+   Signature art;
+   int styleReady;
+   int bound;
+   int prismForm = 31;
+   int orbitForm = 41;
+   int wardUntil = -1;
+   final Map<UUID, Integer> hypnotized = new HashMap<>();
+   float absorbedPressure;
+   boolean parryUsed;
+   int guardAt;
+   int counterUntil = -1;
+   int lastInputWasGuard = -1;
+   static final AttributeModifier SPRINT = new AttributeModifier(
       UUID.fromString("12ae4b50-63c0-4dd4-b40a-f2d267052a92"), "Denji sprint", 0.445, Operation.MULTIPLY_TOTAL
    );
-   private static final Denji.Move[] COMBO = new Denji.Move[]{Denji.Move.SLASH1, Denji.Move.SLASH2, Denji.Move.SLASH3, Denji.Move.SLASH4, Denji.Move.SLASH5};
-   private final int[] readyAt = new int[CombatBar.SIZE];
-   private final Set<Integer> struck = new HashSet<>();
-   private Vec3 facing = Vec3.ZERO;
-   private static final String LINKS = "CrossedBladesLinks";
-   private static final String SELECTED = "CrossedBladesSelected";
-   private int lastSwitch = -20;
-   private int lockId = -1;
-   private int obscured;
-   private UUID lockUUID;
-   private UUID finishId;
-   private int lastImpact = -100;
-   private UUID pursued = new UUID(0L, 0L);
-   private int pursuitFrom;
-   private int pursuitUntil = -1;
-   private int pursuitReady;
-   private int pursuits;
+   static final Denji.Move[] COMBO = new Denji.Move[]{Denji.Move.SLASH1, Denji.Move.SLASH2, Denji.Move.SLASH3, Denji.Move.SLASH4, Denji.Move.SLASH5};
+   final int[] readyAt = new int[CombatBar.SIZE];
+   final Set<Integer> struck = new HashSet<>();
+   Vec3 facing = Vec3.ZERO;
+   static final String LINKS = "CrossedBladesLinks";
+   static final String SELECTED = "CrossedBladesSelected";
+   int lastSwitch = -20;
+   int lockId = -1;
+   int obscured;
+   UUID lockUUID;
+   UUID finishId;
+   int lastImpact = -100;
+   UUID pursued = new UUID(0L, 0L);
+   int pursuitFrom;
+   int pursuitUntil = -1;
+   int pursuitReady;
+   int pursuits;
    /** thrown through the air since; -1 = on his feet */
-   private int thrownAt = -1;
-   private int techUntil = -1;
-   private int groundedUntil = -1;
-   private int techBuffer = -100;
-   private Denji.Key techKey = Denji.Key.DODGE_BACK;
-   private int untouchable = -1;
-   private boolean held;
-   private int lastGuard = -100;
-   private int streak;
-   private int streakAt = -100;
-   private static final AttributeModifier STRIDE = new AttributeModifier(UUID.fromString("5a1f6d0e-2c57-4b8c-9d1b-7a7f0b6f2c11"), "Denji stride", 0.55, Operation.ADDITION);
+   int thrownAt = -1;
+   int techUntil = -1;
+   int groundedUntil = -1;
+   int techBuffer = -100;
+   Denji.Key techKey = Denji.Key.DODGE_BACK;
+   int untouchable = -1;
+   boolean held;
+   int lastGuard = -100;
+   int streak;
+   int streakAt = -100;
+   static final AttributeModifier STRIDE = new AttributeModifier(UUID.fromString("5a1f6d0e-2c57-4b8c-9d1b-7a7f0b6f2c11"), "Denji stride", 0.55, Operation.ADDITION);
 
    static int current(ServerPlayer var0) {
       Combat var1 = players.get(var0);
       return var1 != null && var1.bound != 0 ? var1.form : 0;
    }
 
-   private void gain(ServerPlayer var1, int var2) {
+   void gain(ServerPlayer var1, int var2) {
       if (this.move != Denji.Move.EXECUTION
          && this.move != Denji.Move.AWAKEN
          && this.move != Denji.Move.OVERDRIVE
@@ -151,11 +151,12 @@ public final class Combat {
       }
    }
 
-   private boolean orbit() {
+   boolean orbit() {
       return Nine.is(this.form);
    }
 
-   private void focus(ServerPlayer var1, int var2) {
+   void focus(ServerPlayer var1, int var2) {
+      if (Luffy.is(this.form)) { Luffy.earn(var1, var2); return; }
       if (this.orbit()) {
          Nine.reward(var1, var2);
       } else {
@@ -163,19 +164,20 @@ public final class Combat {
       }
    }
 
-   private boolean mirror() {
-      return Mirror.is(this.form);
+   boolean mirror() {
+      return Luffy.is(this.form) || Mirror.is(this.form);
    }
 
-   private boolean ichi() {
+   boolean ichi() {
       return Ichigo.is(this.form);
    }
 
-   private int mastery(ServerPlayer var1) {
+   int mastery(ServerPlayer var1) {
+      if (Luffy.is(this.form)) return Luffy.xp(var1);
       return this.orbit() ? Nine.mastery(var1) : (this.mirror() ? Mirror.mastery(var1) : (this.ichi() ? Ichigo.mastery(var1) : 0));
    }
 
-   private void sprint(ServerPlayer var1) {
+   void sprint(ServerPlayer var1) {
       // broken ground is no obstacle to these legs
       AttributeInstance step = var1.getAttribute(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get());
       if (step != null) {
@@ -209,7 +211,7 @@ public final class Combat {
       }
    }
 
-   private Denji.State state(ServerPlayer var1) {
+   Denji.State state(ServerPlayer var1) {
       int[] var2 = new int[CombatBar.SIZE];
 
       for (int var3 = 0; var3 < var2.length; var3++) {
@@ -232,7 +234,7 @@ public final class Combat {
       );
    }
 
-   private void sync(ServerPlayer var1) {
+   void sync(ServerPlayer var1) {
       Denji.NET.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> var1), this.state(var1));
    }
 
@@ -389,7 +391,7 @@ public final class Combat {
       var0.getDispatcher().register(var8);
    }
 
-   private static int summon(ServerPlayer var0, int var1) {
+   static int summon(ServerPlayer var0, int var1) {
       Combat var2 = players.computeIfAbsent(var0, var0x -> new Combat());
       if (!var0.isAlive() || var0.isSpectator() || var0.tickCount - var2.lastDuel < 40) {
          return 0;
@@ -402,11 +404,11 @@ public final class Combat {
       }
    }
 
-   private static void hint(ServerPlayer var0) {
+   static void hint(ServerPlayer var0) {
       var0.displayClientMessage(Component.translatable("relic.hint"), true);
    }
 
-   private void clearAction() {
+   void clearAction() {
       this.hypnotized.clear();
       this.move = Denji.Move.IDLE;
       this.age = 0;
@@ -428,8 +430,8 @@ public final class Combat {
       this.facing = Vec3.ZERO;
    }
 
-   private static boolean knows(ServerPlayer var0, int var1) {
-      return var1 >= 1 && var1 <= 4 && (Ichigo.progress(var0).getInt("CrossedBladesLinks") & 1 << var1) != 0;
+   static boolean knows(ServerPlayer var0, int var1) {
+      return var1 >= 1 && var1 <= 5 && (Ichigo.progress(var0).getInt("CrossedBladesLinks") & 1 << var1) != 0;
    }
 
    static boolean useRelic(ServerPlayer var0, ItemStack var1) {
@@ -457,7 +459,7 @@ public final class Combat {
       }
    }
 
-   private void deactivate(ServerPlayer var1) {
+   void deactivate(ServerPlayer var1) {
       this.clearAction();
       this.bound = 0;
       this.form = 0;
@@ -466,13 +468,14 @@ public final class Combat {
       this.sync(var1);
    }
 
-   private void align(ServerPlayer var1) {
+   void align(ServerPlayer var1) {
       if (this.bound != 0 && (var1.isSpectator() || !var1.isAlive() || !knows(var1, this.bound))) {
          this.deactivate(var1);
       }
    }
 
-   private void activate(ServerPlayer var1, int var2) {
+   void activate(ServerPlayer var1, int var2) {
+      if (var2 == 5) { Luffy.activate(this, var1); return; }
       if (knows(var1, var2) && !var1.isPassenger() && !var1.isFallFlying()) {
          this.clearAction();
          this.bound = var2;
@@ -499,7 +502,7 @@ public final class Combat {
       }
    }
 
-   private void choose(ServerPlayer var1, int var2) {
+   void choose(ServerPlayer var1, int var2) {
       this.form = var2;
       this.chain = 0;
       this.counterUntil = -1;
@@ -515,7 +518,7 @@ public final class Combat {
       this.sync(var1);
    }
 
-   private void change(ServerPlayer var1, int var2) {
+   void change(ServerPlayer var1, int var2) {
       if (this.ichi() && Ichigo.is(var2) && var2 != this.form && this.move == Denji.Move.IDLE && !var1.isPassenger() && !var1.isFallFlying()) {
          int var3 = this.mastery(var1);
          if (var3 < Ichigo.required(var2)) {
@@ -530,6 +533,7 @@ public final class Combat {
    }
 
    static void input(ServerPlayer var0, Denji.Key var1) {
+      if (Luffy.change(var0, var1)) return;
       if (Saga.busy(var0)) {
          Combat held = players.get(var0);
          if (held != null && held.bound != 0) {
@@ -550,8 +554,8 @@ public final class Combat {
             if (var2.move == Denji.Move.IDLE && var0.tickCount - var2.lastSwitch >= 12 && !var0.isPassenger() && !var0.isFallFlying()) {
                int var6 = Ichigo.progress(var0).getInt("CrossedBladesSelected");
 
-               for (int var4 = 1; var4 <= 4; var4++) {
-                  int var5 = 1 + Math.floorMod(var6 - 1 + var4, 4);
+               for (int var4 = 1; var4 <= 5; var4++) {
+                  int var5 = 1 + Math.floorMod(var6 - 1 + var4, 5);
                   if (knows(var0, var5)) {
                      if (var5 == var2.bound) {
                         return;
@@ -614,7 +618,7 @@ public final class Combat {
       }
    }
 
-   private void handle(ServerPlayer var1, Denji.Key var2) {
+   void handle(ServerPlayer var1, Denji.Key var2) {
       boolean fresh = true;
       if (var2 == Denji.Key.GUARD) {
          fresh = !this.held || var1.tickCount - this.lastGuard > 12;
@@ -944,7 +948,7 @@ public final class Combat {
       }
    }
 
-   private boolean spend(ServerPlayer var1, int var2) {
+   boolean spend(ServerPlayer var1, int var2) {
       if (var1.isCreative()) {
          return true;
       } else if (this.drive < var2) {
@@ -982,7 +986,7 @@ public final class Combat {
       }
    }
 
-   private void down(ServerPlayer p, LivingEntity by, int ticks) {
+   void down(ServerPlayer p, LivingEntity by, int ticks) {
       this.thrownAt = -1;
       this.techUntil = p.tickCount + ticks;
       // nobody is kept on the floor: the next heavy blow only pushes him
@@ -999,7 +1003,7 @@ public final class Combat {
    }
 
    /** off the ground sideways the moment he touches it, and the blade is already on its way back */
-   private boolean tech(ServerPlayer p) {
+   boolean tech(ServerPlayer p) {
       if (p.isPassenger() || p.isInWaterOrBubble() || !Ichigo.armed(this.form)) {
          return false;
       }
@@ -1094,12 +1098,12 @@ public final class Combat {
       return c != null && contactTime(c.move) < 0;
    }
 
-   private static boolean faces(LivingEntity who, LivingEntity at) {
+   static boolean faces(LivingEntity who, LivingEntity at) {
       return at.position().subtract(who.position()).multiply(1.0, 0.0, 1.0).normalize().dot(Vec3.directionFromRotation(0.0F, who.getYRot())) > 0.3;
    }
 
    /** his blade is out at this very moment */
-   private boolean mid(int slack) {
+   boolean mid(int slack) {
       return Math.abs(this.age - contactTime(this.move)) <= slack;
    }
 
@@ -1109,7 +1113,7 @@ public final class Combat {
       return c != null && Ichigo.armed(c.form) && c.mid(2) && faces(p, r) && p.tickCount >= c.clashUntil && r.distanceToSqr(p) < 25.0 && c.cross(p, r);
    }
 
-   private boolean cross(ServerPlayer p, Rival r) {
+   boolean cross(ServerPlayer p, Rival r) {
       boolean speak = p.tickCount >= this.clashUntil + 40;
       this.clashUntil = p.tickCount + 14;
       Vec3 way = r.position().subtract(p.position()).multiply(1.0, 0.0, 1.0).normalize();
@@ -1147,13 +1151,13 @@ public final class Combat {
       return true;
    }
 
-   private record Bolt(ServerPlayer by, Combat of, Vec3 a, Vec3 b, double wide, long until) {
+   record Bolt(ServerPlayer by, Combat of, Vec3 a, Vec3 b, double wide, long until) {
    }
 
-   private static final List<Bolt> BOLTS = new java.util.ArrayList<>();
+   static final List<Bolt> BOLTS = new java.util.ArrayList<>();
 
    /** two waves in the same air: they tear each other to pieces */
-   private boolean met(ServerPlayer p, Vec3 a, Vec3 b, double wide, boolean beam) {
+   boolean met(ServerPlayer p, Vec3 a, Vec3 b, double wide, boolean beam) {
       long now = p.level().getGameTime();
       BOLTS.removeIf(x -> now > x.until || x.by.level() != p.level() || x.by.isRemoved());
       for (Bolt x : BOLTS) {
@@ -1189,11 +1193,11 @@ public final class Combat {
    }
 
    /** take hold of him: a live scene between two people which either of them can still turn */
-   private boolean seize(ServerPlayer p, LivingEntity v, int variant) {
+   boolean seize(ServerPlayer p, LivingEntity v, int variant) {
       return v != null && v.isAlive() && this.valid(p, v) && this.film(p, v, Script.CLINCH, variant);
    }
 
-   private LivingEntity ahead(ServerPlayer p, double reach) {
+   LivingEntity ahead(ServerPlayer p, double reach) {
       Vec3 look = Vec3.directionFromRotation(0.0F, p.getYRot());
       LivingEntity best = null;
       double least = Double.MAX_VALUE;
@@ -1209,7 +1213,7 @@ public final class Combat {
       return best;
    }
 
-   private static int contactTime(Denji.Move var0) {
+   static int contactTime(Denji.Move var0) {
       return switch (var0) {
          case SLASH1, SLASH2 -> 4;
          case SLASH3, COUNTER -> 7;
@@ -1221,11 +1225,11 @@ public final class Combat {
       };
    }
 
-   private int moveDuration() {
+   int moveDuration() {
       return this.move == Denji.Move.SHIFT ? Release.length(this.target) : this.move.length;
    }
 
-   private void begin(ServerPlayer var1, Denji.Move var2) {
+   void begin(ServerPlayer var1, Denji.Move var2) {
       this.move = var2;
       this.age = 0;
       this.shotOrigin = null;
@@ -1297,14 +1301,16 @@ public final class Combat {
       }
 
       this.sync(var1);
+      Luffy.began(this, var1, var2);
    }
 
-   private void launch(ServerPlayer var1, double var2, double var4) {
+   void launch(ServerPlayer var1, double var2, double var4) {
       var1.setDeltaMovement(this.facing.scale(var2).add(0.0, var4, 0.0));
       var1.hurtMarked = true;
    }
 
-   private static void play(ServerPlayer var0, String var1, float var2) {
+   static void play(ServerPlayer var0, String var1, float var2) {
+      if (Luffy.sound(var0, var1, var2)) return;
       Combat var3 = players.get(var0);
       if (var3 != null && var3.orbit()) {
          int var7 = var1.equals("shift") && Nine.is(var3.nextForm) ? var3.nextForm : var3.form;
@@ -1376,7 +1382,7 @@ public final class Combat {
       }
    }
 
-   private static boolean frontal(ServerPlayer var0, LivingEntity var1) {
+   static boolean frontal(ServerPlayer var0, LivingEntity var1) {
       Vec3 var2 = Vec3.directionFromRotation(0.0F, var0.getYRot());
       Vec3 var3 = var1.position().subtract(var0.position()).multiply(1.0, 0.0, 1.0).normalize();
       return var1 != var0 && var1.distanceToSqr(var0) <= 25.0 && var3.dot(var2) > 0.12;
@@ -1430,7 +1436,7 @@ public final class Combat {
                return;
             }
 
-            if (var8.mirror()
+            if (Luffy.specialParry(var8)
                && (!var8.orbit() || var8.form == 41)
                && var8.move == Denji.Move.SIGNATURE
                && var8.age <= 14
@@ -1544,6 +1550,7 @@ public final class Combat {
 
    @SubscribeEvent
    public static void defend(LivingHurtEvent var0) {
+      Luffy.armor(var0);
       if (var0.getAmount() > 0.0F && var0.getSource().getDirectEntity() instanceof ServerPlayer var1) {
          Combat var6 = players.get(var1);
          if (var6 != null && var6.bound != 0 && var6.form == 1 && var6.move != Denji.Move.EXECUTION && var6.valid(var1, var0.getEntity())) {
@@ -1661,7 +1668,7 @@ public final class Combat {
    }
 
    /** play a cinematic with this fighter in the lead; false = it cannot be staged here and the ordinary move has to do */
-   private boolean film(ServerPlayer p, LivingEntity v, int kind, int variant) {
+   boolean film(ServerPlayer p, LivingEntity v, int kind, int variant) {
       if (defending(v, p) || v instanceof Rival r && r.changing() || v instanceof ServerPlayer q && slipping(q)) {
          return false;
       }
@@ -1752,7 +1759,7 @@ public final class Combat {
       return true;
    }
 
-   private boolean evading() {
+   boolean evading() {
       return this.move.dodge() && this.age < 6;
    }
 
@@ -1761,7 +1768,7 @@ public final class Combat {
    }
 
    /** he is still in the air from the last blow: go and get him */
-   private boolean pursue(ServerPlayer p) {
+   boolean pursue(ServerPlayer p) {
       if (p.tickCount >= this.pursuitUntil || p.tickCount < this.pursuitFrom || p.tickCount < this.pursuitReady || !Ichigo.armed(this.form) || p.isPassenger() || p.isFallFlying()) {
          return false;
       }
@@ -1787,7 +1794,7 @@ public final class Combat {
       return true;
    }
 
-   private void update(ServerPlayer var1) {
+   void update(ServerPlayer var1) {
       if (Saga.busy(var1)) {
          return;
       }
@@ -2193,7 +2200,7 @@ public final class Combat {
       }
    }
 
-   private LivingEntity finishTarget(ServerPlayer var1) {
+   LivingEntity finishTarget(ServerPlayer var1) {
       double var2 = Finale.get(this.form).reach();
       int var4 = this.acquire(var1);
       if (this.lockId >= 0 && var4 != this.lockId) {
@@ -2240,7 +2247,7 @@ public final class Combat {
       }
    }
 
-   private void execute(ServerPlayer var1, int var2) {
+   void execute(ServerPlayer var1, int var2) {
       if (this.target == -2) {
          this.move = Denji.Move.IDLE;
          this.age = 0;
@@ -2570,13 +2577,13 @@ public final class Combat {
       }
    }
 
-   private Vec3 prismEnd(ServerPlayer var1, Vec3 var2, Vec3 var3, double var4) {
+   Vec3 prismEnd(ServerPlayer var1, Vec3 var2, Vec3 var3, double var4) {
       Vec3 var6 = var2.add(var3.scale(var4));
       BlockHitResult var7 = var1.level().clip(new ClipContext(var2, var6, Block.COLLIDER, Fluid.NONE, var1));
       return var7.getType() == Type.MISS ? var6 : var7.getLocation();
    }
 
-   private void prismShot(ServerPlayer var1, boolean var2) {
+   void prismShot(ServerPlayer var1, boolean var2) {
       Vec3 var3 = var2 ? Vec3.directionFromRotation(0.0F, var1.getYRot()) : var1.getLookAngle();
       Vec3 var4 = var1.getEyePosition().add(0.0, var2 ? -0.5 : -0.21, 0.0);
       double var5 = var2 ? 14.0 : 22.0;
@@ -2612,7 +2619,8 @@ public final class Combat {
       }
    }
 
-   private boolean prismMove(ServerPlayer var1, int var2) {
+   boolean prismMove(ServerPlayer var1, int var2) {
+      if (Luffy.is(this.form)) return Luffy.step(this, var1, var2);
       switch (this.move) {
          case SIGNATURE:
             if (var2 == 15) {
@@ -2763,7 +2771,7 @@ public final class Combat {
       return true;
    }
 
-   private boolean orbitMove(ServerPlayer var1, int var2) {
+   boolean orbitMove(ServerPlayer var1, int var2) {
       AizenCues.beat(var1, this.form, this.move, this.target, var2);
       switch (this.move) {
          case SIGNATURE:
@@ -2887,18 +2895,18 @@ public final class Combat {
       return true;
    }
 
-   private static void slow(ServerPlayer var0, LivingEntity var1, int var2, int var3) {
+   static void slow(ServerPlayer var0, LivingEntity var1, int var2, int var3) {
       var1.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, var2, var3, false, true), var0);
    }
 
-   private static void lift(LivingEntity var0, double var1) {
+   static void lift(LivingEntity var0, double var1) {
       if (!var0.isPassenger()) {
          var0.push(0.0, var1 * (1.0 - var0.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0.0);
          var0.hurtMarked = true;
       }
    }
 
-   private static void drawIn(LivingEntity var0, Vec3 var1, double var2, double var4) {
+   static void drawIn(LivingEntity var0, Vec3 var1, double var2, double var4) {
       if (!var0.isPassenger()) {
          double var6 = 1.0 - Math.min(1.0, var0.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
          if (!(var6 <= 0.0)) {
@@ -2910,7 +2918,7 @@ public final class Combat {
       }
    }
 
-   private void losePursuit(ServerPlayer var1, double var2) {
+   void losePursuit(ServerPlayer var1, double var2) {
       for (LivingEntity var5 : this.nearby(var1, var2)) {
          if (var5 instanceof Mob) {
             Mob var6 = (Mob)var5;
@@ -2921,22 +2929,22 @@ public final class Combat {
       }
    }
 
-   private void restore(ServerPlayer var1, int var2) {
+   void restore(ServerPlayer var1, int var2) {
       this.energy = Math.min(100, this.energy + var2);
       Denji.NET.send(PacketDistributor.PLAYER.with(() -> var1), this.state(var1));
    }
 
-   private static void bindRods(ServerPlayer var0, LivingEntity var1, int var2) {
+   static void bindRods(ServerPlayer var0, LivingEntity var1, int var2) {
       drawIn(var1, var1.position(), 0.0, -0.05);
       slow(var0, var1, var2, 6);
       var1.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, var2, 0, false, true), var0);
    }
 
-   private static void darken(ServerPlayer var0, LivingEntity var1, int var2) {
+   static void darken(ServerPlayer var0, LivingEntity var1, int var2) {
       var1.addEffect(new MobEffectInstance(MobEffects.DARKNESS, var2, 0, false, false), var0);
    }
 
-   private void mislead(ServerPlayer var1, LivingEntity var2, int var3) {
+   void mislead(ServerPlayer var1, LivingEntity var2, int var3) {
       if (var2.isAlive() && !defending(var2, var1)) {
          this.hypnotized.merge(var2.getUUID(), var1.tickCount + var3, Math::max);
          if (var2 instanceof Mob var4 && var4.getTarget() == var1) {
@@ -2946,7 +2954,7 @@ public final class Combat {
       }
    }
 
-   private void deceiveObserver(ServerPlayer var1, double var2, int var4) {
+   void deceiveObserver(ServerPlayer var1, double var2, int var4) {
       if (this.target >= 0 && var1.level().getEntity(this.target) instanceof LivingEntity var5) {
          double var8 = var1.distanceToSqr(var5);
          if (var8 > var2 * var2 && var8 <= 196.0 && this.valid(var1, var5) && var5.hasLineOfSight(var1)) {
@@ -2955,7 +2963,7 @@ public final class Combat {
       }
    }
 
-   private void fragor(ServerPlayer var1, LivingEntity var2) {
+   void fragor(ServerPlayer var1, LivingEntity var2) {
       ServerLevel var3 = var1.serverLevel();
       var3.sendParticles(ParticleTypes.DRAGON_BREATH, var2.getX(), var2.getY(0.5), var2.getZ(), 25, 0.42, 0.52, 0.42, 0.085);
       List<LivingEntity> var4 = var3.getEntitiesOfClass(
@@ -2977,7 +2985,7 @@ public final class Combat {
       }
    }
 
-   private void orbitRay(ServerPlayer var1, boolean var2) {
+   void orbitRay(ServerPlayer var1, boolean var2) {
       boolean var3 = var2 && (this.form == 41 || this.form == 42 || this.form == 45 || this.form == 47);
       Vec3 var4 = var2 ? Vec3.directionFromRotation(0.0F, var1.getYRot()) : var1.getLookAngle();
       Vec3 var5 = var1.getEyePosition().add(0.0, var2 ? -0.5 : -0.21, 0.0);
@@ -3089,7 +3097,7 @@ public final class Combat {
       }
    }
 
-   private void orbitPulse(ServerPlayer var1, int var2) {
+   void orbitPulse(ServerPlayer var1, int var2) {
       double var3 = Nine.radius(this.form);
       boolean var5 = var2 == 19;
       if (this.form == 42 && !var5) {
@@ -3178,7 +3186,7 @@ public final class Combat {
       }
    }
 
-   private void orbitArt(ServerPlayer var1, int var2) {
+   void orbitArt(ServerPlayer var1, int var2) {
       if (this.form == 42 && var2 >= 10 && var2 <= 13 && !var1.horizontalCollision) {
          if (var2 == 10) {
             this.losePursuit(var1, 8.0);
@@ -3295,7 +3303,7 @@ public final class Combat {
       }
    }
 
-   private void chainArc(ServerPlayer var1) {
+   void chainArc(ServerPlayer var1) {
       if (var1.level().getEntity(this.target) instanceof LivingEntity var2 && !(var1.distanceToSqr(var2) > 225.0) && this.valid(var1, var2)) {
          List<LivingEntity> var13 = this.nearby(var1, 22.0);
          LivingEntity var4 = var2;
@@ -3330,7 +3338,7 @@ public final class Combat {
       }
    }
 
-   private void orbitFinal(ServerPlayer var1, int var2) {
+   void orbitFinal(ServerPlayer var1, int var2) {
       if (Nine.finalBeat(this.form, var2) && this.shotOrigin != null) {
          label218:
          if (var2 <= 26 && this.target >= 0) {
@@ -3492,7 +3500,7 @@ public final class Combat {
       }
    }
 
-   private void pressure(ServerPlayer var1, int var2) {
+   void pressure(ServerPlayer var1, int var2) {
       Pressure.Pulse var3 = Pressure.pulse(this.form, var2);
       if (var3 != null) {
          int var4 = 0;
@@ -3527,7 +3535,7 @@ public final class Combat {
       }
    }
 
-   private void special(ServerPlayer var1, int var2) {
+   void special(ServerPlayer var1, int var2) {
       if (this.art != null && this.form == this.art.form && !var1.isPassenger() && !var1.isFallFlying()) {
          this.art.step(var1, var2);
          Signature.Beat var3 = this.art.beat(var2);
@@ -3556,7 +3564,7 @@ public final class Combat {
       }
    }
 
-   private void sawShot(ServerPlayer var1, int var2) {
+   void sawShot(ServerPlayer var1, int var2) {
       if (var2 >= 5 && var2 <= 14) {
          if (var2 == 5) {
             this.shotOrigin = var1.getEyePosition().add(0.0, -0.27, 0.0);
@@ -3612,7 +3620,7 @@ public final class Combat {
       }
    }
 
-   private void ranged(ServerPlayer var1, int var2) {
+   void ranged(ServerPlayer var1, int var2) {
       int var3 = switch (this.move) {
          case WAVE -> 8;
          case CROSS -> 11;
@@ -3685,7 +3693,7 @@ public final class Combat {
       }
    }
 
-   private boolean valid(ServerPlayer var1, LivingEntity var2) {
+   boolean valid(ServerPlayer var1, LivingEntity var2) {
       if (var2 != var1 && var2.isAlive() && !var2.isSpectator() && !(var2 instanceof Ally) && !(var2 instanceof ArmorStand) && !var1.isAlliedTo(var2)) {
          if (var2 instanceof TamableAnimal var3 && (var3.isOwnedBy(var1) || var3.isTame())) {
             return false;
@@ -3701,11 +3709,11 @@ public final class Combat {
       }
    }
 
-   private List<LivingEntity> nearby(ServerPlayer var1, double var2) {
+   List<LivingEntity> nearby(ServerPlayer var1, double var2) {
       return var1.level().getEntitiesOfClass(LivingEntity.class, var1.getBoundingBox().inflate(var2), var4 -> var4.distanceToSqr(var1) <= var2 * var2 && this.valid(var1, var4));
    }
 
-   private void unlock(ServerPlayer var1) {
+   void unlock(ServerPlayer var1) {
       if (this.lockId >= 0) {
          Denji.NET.send(PacketDistributor.PLAYER.with(() -> var1), new Denji.Marked(-1));
       }
@@ -3737,7 +3745,7 @@ public final class Combat {
       }
    }
 
-   private void checkLock(ServerPlayer var1) {
+   void checkLock(ServerPlayer var1) {
       if (this.form != 0
          && var1.level().getEntity(this.lockId) instanceof LivingEntity var2
          && var2.isAlive()
@@ -3754,7 +3762,7 @@ public final class Combat {
       }
    }
 
-   private int acquire(ServerPlayer var1) {
+   int acquire(ServerPlayer var1) {
       if (this.lockId >= 0
          && var1.level().getEntity(this.lockId) instanceof LivingEntity var2
          && var2.getUUID().equals(this.lockUUID)
@@ -3786,7 +3794,7 @@ public final class Combat {
       }
    }
 
-   private void cut(ServerPlayer var1, double var2, double var4, float var6, double var7, boolean var9) {
+   void cut(ServerPlayer var1, double var2, double var4, float var6, double var7, boolean var9) {
       Vec3 var10 = Vec3.directionFromRotation(0.0F, var1.getYRot());
       int var11 = 0;
 
@@ -3804,7 +3812,8 @@ public final class Combat {
       }
    }
 
-   private void impact(ServerPlayer var1, LivingEntity var2, int var3) {
+   void impact(ServerPlayer var1, LivingEntity var2, int var3) {
+      if (Luffy.is(this.form)) { Luffy.impact(this, var1, var2, var3); return; }
       if (this.lastImpact != var1.tickCount && !defending(var2, var1)) {
          this.lastImpact = var1.tickCount;
          boolean var4 = var3 == 3;
@@ -3841,7 +3850,7 @@ public final class Combat {
       }
    }
 
-   private boolean hit(ServerPlayer var1, LivingEntity var2, float var3, double var4) {
+   boolean hit(ServerPlayer var1, LivingEntity var2, float var3, double var4) {
       if (var2 instanceof ServerPlayer var6 && this.clash(var1, var6)) {
          return false;
       }
@@ -4001,7 +4010,7 @@ public final class Combat {
       }
    }
 
-   private boolean clash(ServerPlayer var1, ServerPlayer var2) {
+   boolean clash(ServerPlayer var1, ServerPlayer var2) {
       Combat var3 = players.get(var2);
       if (var3 != null
          && Ichigo.armed(var3.form)
@@ -4044,11 +4053,11 @@ public final class Combat {
       }
    }
 
-   private void cloud(ServerPlayer var1, SimpleParticleType var2, int var3) {
+   void cloud(ServerPlayer var1, SimpleParticleType var2, int var3) {
       var1.serverLevel().sendParticles(var2, var1.getX(), var1.getY() + 0.46, var1.getZ(), var3, 0.45, 0.38, 0.45, 0.13);
    }
 
-   private void ring(ServerPlayer var1, double var2) {
+   void ring(ServerPlayer var1, double var2) {
       for (int var4 = 0; var4 < 10; var4++) {
          double var5 = (double)var4 * Math.PI / 5.0;
          var1.serverLevel()

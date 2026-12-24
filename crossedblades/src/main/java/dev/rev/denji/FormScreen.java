@@ -12,27 +12,29 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 final class FormScreen extends Screen {
-   private final Denji.State initial;
-   private final boolean blade;
-   private final boolean prism;
-   private final boolean orbit;
-   private int selected;
-   private Rig preview;
-   private static final int W = 478;
-   private static final int H = 244;
-   private float scale;
-   private float left;
-   private float top;
+   final Denji.State initial;
+   final boolean blade;
+   final boolean prism;
+   final boolean orbit;
+   int selected;
+   Rig preview;
+   static final int W = 478;
+   static final int H = 244;
+   float scale;
+   float left;
+   float top;
 
-   private static String tr(String var0, Object... var1) {
+   static String tr(String var0, Object... var1) {
       return Component.translatable("ichi." + var0, var1).getString();
    }
 
-   private static String title(int var0) {
+   static String title(int var0) {
+      if (Luffy.is(var0)) return Luffy.name(var0);
       return Mirror.is(var0) ? Mirror.title(var0) : (Ichigo.is(var0) ? Ichigo.name(var0) : tr("denji." + var0));
    }
 
-   private static String label(int var0, Denji.Move var1) {
+   static String label(int var0, Denji.Move var1) {
+      if (Luffy.is(var0)) return Luffy.label(var0, var1);
       if (Nine.is(var0)) {
          String var2 = var1.dodge() ? "dodge" : var1.clip;
 
@@ -69,7 +71,7 @@ final class FormScreen extends Screen {
       }
    }
 
-   private static void text(GuiGraphics var0, Font var1, String var2, int var3, int var4, int var5, int var6) {
+   static void text(GuiGraphics var0, Font var1, String var2, int var3, int var4, int var5, int var6) {
       float var7 = Math.min(1.0F, (float)var6 / (float)Math.max(1, var1.width(var2)));
       PoseStack var8 = var0.pose();
       var8.pushPose();
@@ -102,7 +104,8 @@ final class FormScreen extends Screen {
       this.top = ((float)this.height - 244.0F * this.scale) * 0.5F;
    }
 
-   private int hit(double var1, double var3) {
+   int hit(double var1, double var3) {
+      if (Luffy.is(this.selected)) return LuffyView.hit(this, var1, var3);
       double var5 = (var1 - (double)this.left) / (double)this.scale - 9.0;
       double var7 = (var3 - (double)this.top) / (double)this.scale - 37.0;
       if (this.orbit) {
@@ -116,7 +119,7 @@ final class FormScreen extends Screen {
       }
    }
 
-   private boolean ready(int var1) {
+   boolean ready(int var1) {
       if (this.prism) {
          return this.initial.mastery() >= Mirror.required(var1);
       } else {
@@ -126,7 +129,8 @@ final class FormScreen extends Screen {
       }
    }
 
-   private void select(int var1) {
+   void select(int var1) {
+      if (Luffy.is(this.selected)) { LuffyView.select(this, var1); return; }
       if (this.ready(var1)) {
          if (var1 != this.initial.form()) {
             Denji.Key var2 = this.orbit
@@ -155,6 +159,7 @@ final class FormScreen extends Screen {
    }
 
    public boolean keyPressed(int var1, int var2, int var3) {
+      if (LuffyView.arrow(this, var1)) return true;
       if (var1 == 257 || var1 == 335) {
          this.select(this.selected);
          return true;
@@ -181,6 +186,7 @@ final class FormScreen extends Screen {
    }
 
    public void render(GuiGraphics var1, int var2, int var3, float var4) {
+      if (Luffy.is(this.selected)) { LuffyView.menu(this, var1, var4); return; }
       if (this.minecraft != null && this.minecraft.player != null) {
          int var5 = this.selected == 3 ? 16725581 : Ichigo.color(this.selected);
          int var6 = 0xFF000000 | var5;
@@ -355,7 +361,7 @@ final class FormScreen extends Screen {
       Font var5 = Minecraft.getInstance().font;
       int var6 = var1.form();
       int var7 = 0xFF000000 | (var6 == 3 ? 16725581 : Ichigo.color(var6));
-      boolean var8 = Ichigo.is(var6) || Mirror.is(var6);
+      boolean var8 = Ichigo.is(var6) || Luffy.exclude(var6);
       int var9 = var8 ? var1.energy() : var1.blood();
       PoseStack var10 = var0.pose();
       var10.pushPose();

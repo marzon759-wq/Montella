@@ -121,13 +121,13 @@ public final class Stage {
    }
 
    private static void become(ServerPlayer p, int form) {
-      Ichigo.progress(p).putInt("CrossedBladesLinks", 30);
+      Ichigo.progress(p).putInt("CrossedBladesLinks", 62);
       Combat c = combat(p);
       call(c, "clearAction", new Class[0]);
-      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : 4);
+      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : 5);
       set(c, "finisherReady", 0);
       set(c, "pursuitReady", 0);
-      call(c, "choose", new Class[]{ServerPlayer.class, int.class}, p, form);
+      if (Luffy.is(form)) Luffy.shift(c, p, form); else call(c, "choose", new Class[]{ServerPlayer.class, int.class}, p, form);
    }
 
    private static LivingEntity foe(ServerPlayer p, String kind, double far) {
@@ -431,7 +431,7 @@ public final class Stage {
                      if (p != null && p.t == q.opening() + 4) Denji.NET.sendToServer(new Denji.Input(how.equals("byguard") ? Denji.Key.GUARD : how.equals("byleft") ? Denji.Key.DODGE_LEFT : Denji.Key.DODGE_RIGHT));
                   });
                }
-            } else if (a[0].equals("moves")) {
+            } else if (a[0].equals("moves") || a[0].equals("eyes")) {
                // moves.<form>.<foe>.<place>[.<move+move>]: every ordinary move once, seen from the side
                int f = Integer.parseInt(a[1]);
                String list = a.length > 4 ? a[4] : f == 1 ? "punch+punch+punch+saw_throw+plunge" : f <= 3 ? "slash1+slash2+slash3+slash4+slash5+counter+smash+hook+cyclone+dive+rip+dash+saw_throw+rev_rush+plunge+overdrive"
@@ -454,7 +454,7 @@ public final class Stage {
                   eye.absMoveTo(e.x, e.y, e.z, yaw, pitch); eye.setYHeadRot(yaw); eye.yHeadRotO = yaw; eye.yBodyRot = yaw;
                   MC.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
                   MC.options.hideGui = true;
-                  MC.setCameraEntity(eye);
+                  if (a[0].equals("moves")) MC.setCameraEntity(eye); else MC.options.hideGui = false;
                   StageReel.start(String.format("%02d_%d", id, f));
                });
                for (String m : mv) {
@@ -464,7 +464,7 @@ public final class Stage {
                      call(c, "clearAction", new Class[0]);
                      p.connection.teleport(home[0].x, home[0].y, home[0].z, 0, 0);
                      p.setDeltaMovement(Vec3.ZERO);
-                     if (p.serverLevel().getEntity(victim) instanceof LivingEntity v) { v.teleportTo(home[1].x, home[1].y, home[1].z + (m.equals("wave") || m.equals("cero") || m.equals("ultimate") ? 5 : 0)); v.setDeltaMovement(Vec3.ZERO); v.setHealth(1000); v.removeAllEffects(); }
+                     if (p.serverLevel().getEntity(victim) instanceof LivingEntity v) { v.teleportTo(home[1].x, home[1].y, home[1].z + (m.equals("wave") || m.equals("cero") || m.equals("ultimate") || f >= 50 && (m.equals("lunge") || m.equals("grip")) ? 5 : 0)); v.setDeltaMovement(Vec3.ZERO); v.setHealth(1000); v.removeAllEffects(); }
                   }));
                   cue(3, () -> { log("move " + f + " " + m + " @" + StageReel.at()); server(p -> { Combat c = combat(p); set(c, "energy", 100); set(c, "blood", 100); set(c, "target", victim); call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, move); }); });
                   cue(move.length + 3, () -> {});

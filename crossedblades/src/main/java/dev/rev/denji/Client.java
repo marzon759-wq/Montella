@@ -47,20 +47,20 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 )
 public final class Client {
    static final Map<Integer, Client.View> VIEWS = new HashMap<>();
-   private static final Map<LivingEntity, Rig> RIGS = new WeakHashMap<>();
-   private static int clock;
-   private static int lastSwing = -100;
-   private static boolean jumpHeld;
-   private static int airborne;
-   private static int lastHit = -50;
-   private static int lastPower;
-   private static boolean guarding;
+   static final Map<LivingEntity, Rig> RIGS = new WeakHashMap<>();
+   static int clock;
+   static int lastSwing = -100;
+   static boolean jumpHeld;
+   static int airborne;
+   static int lastHit = -50;
+   static int lastPower;
+   static boolean guarding;
    static boolean spatter = true;
-   private static KeyMapping toggleBlood;
-   private static final Map<Integer, Client.Debris> INK = new HashMap<>();
-   private static final Map<Integer, Integer> FREEZE = new HashMap<>();
-   private static final LinkedHashMap<Denji.Key, KeyMapping> KEYS = new LinkedHashMap<>();
-   private static final Minecraft MC = Minecraft.getInstance();
+   static KeyMapping toggleBlood;
+   static final Map<Integer, Client.Debris> INK = new HashMap<>();
+   static final Map<Integer, Integer> FREEZE = new HashMap<>();
+   static final LinkedHashMap<Denji.Key, KeyMapping> KEYS = new LinkedHashMap<>();
+   static final Minecraft MC = Minecraft.getInstance();
 
    static int stain(int var0) {
       Client.Debris var1 = INK.get(var0);
@@ -123,7 +123,7 @@ public final class Client {
       return !(var3 < 0.0F) && !(var3 > 3.0F) && !(var1 < var3) ? var1 - (var3 < 1.04F ? var3 * 0.85F : (3.0F - var3) * 0.451F) : var1;
    }
 
-   private static void upkeep() {
+   static void upkeep() {
       Blood.tick();
       if (clock % 6 == 0) {
          for (Entry var1 : VIEWS.entrySet()) {
@@ -194,7 +194,7 @@ public final class Client {
       return var1 != null && Relics.required(var0) == Relics.required(var1.form());
    }
 
-   private static Client.View local() {
+   static Client.View local() {
       return MC.player == null ? null : VIEWS.get(MC.player.getId());
    }
 
@@ -221,7 +221,7 @@ public final class Client {
       lastHit = -50;
    }
 
-   private static Denji.Key dodge() {
+   static Denji.Key dodge() {
       boolean var0 = MC.options.keyLeft.isDown();
       boolean var1 = MC.options.keyRight.isDown();
       if (var0 != var1) {
@@ -231,12 +231,12 @@ public final class Client {
       }
    }
 
-   private static boolean canCounter() {
+   static boolean canCounter() {
       Client.View var0 = local();
       return var0 != null && var0.packet.counterTicks() > var0.elapsed();
    }
 
-   private static boolean dodgeHeld;
+   static boolean dodgeHeld;
 
    @SubscribeEvent
    public static void tick(ClientTickEvent var0) {
@@ -334,7 +334,7 @@ public final class Client {
    }
 
    /** every fighter in sight is painted by the same hand, from the tick the server gave him */
-   private static void strikes() {
+   static void strikes() {
       for (Entry<Integer, Client.View> e : VIEWS.entrySet()) {
          if (MC.level.getEntity(e.getKey()) instanceof LivingEntity l) {
             Denji.State p = e.getValue().packet();
@@ -349,7 +349,7 @@ public final class Client {
       }
    }
 
-   private static boolean canSlash() {
+   static boolean canSlash() {
       Client.View var0 = local();
       return var0 != null
          && Ichigo.armed(var0.form())
@@ -359,7 +359,7 @@ public final class Client {
          && (MC.hitResult == null || MC.hitResult.getType() != Type.BLOCK);
    }
 
-   private static void slash() {
+   static void slash() {
       if ((!guarding || canCounter()) && lastSwing != clock) {
          Denji.NET.sendToServer(new Denji.Input(Denji.Key.SLASH));
          lastSwing = clock;
@@ -421,7 +421,7 @@ public final class Client {
       }
    }
 
-   private static Rig rig(LivingEntity var0, int var1) {
+   static Rig rig(LivingEntity var0, int var1) {
       int var2 = Rig.styleFor(var1);
       Rig var3 = RIGS.get(var0);
       if (var3 == null || var3.style != var2) {
@@ -473,6 +473,7 @@ public final class Client {
    }
 
    static void drawModel(LivingEntity var0, int var1, String var2, float var3, float var4, PoseStack var5, MultiBufferSource var6, int var7) {
+      if (Luffy.is(var1)) { LuffyView.draw(var0, var1, var2, var3, var4, var5, var6, var7); return; }
       float var8 = Cinema.stars(var0) || !var2.equals("signature")
             && !var2.equals("execution")
             && !var2.equals("flurry")
@@ -555,7 +556,7 @@ public final class Client {
       }
    }
 
-   private static float shake(float var0, float var1) {
+   static float shake(float var0, float var1) {
       return var0 < var1 ? 0.0F : Math.max(0.0F, 1.0F - (var0 - var1) / 4.0F);
    }
 
@@ -695,7 +696,7 @@ public final class Client {
       }
    }
 
-   private static void driveHud(GuiGraphics var0, Client.View var1, int var2, int var3) {
+   static void driveHud(GuiGraphics var0, Client.View var1, int var2, int var3) {
       int var4 = var1.form();
       int var5 = var1.packet.drive();
       int var6 = Math.max(0, var1.packet.lockout() - var1.elapsed());
@@ -761,7 +762,7 @@ public final class Client {
          float var5 = var0.getPartialTick();
          float var6 = var1.age(var5);
          String var7 = var1.move(var5);
-         if (Mirror.is(var1.form())) {
+         if (Luffy.exclude(var1.form())) {
             if (var7.equals("execution") && MC.screen == null && (Double)MC.options.screenEffectScale().get() > 0.01) {
                CombatFX.overlay(var2, var1.form(), var7, var6, var3, var4, MC.options.getCameraType().isFirstPerson());
             }
@@ -797,7 +798,7 @@ public final class Client {
       }
    }
 
-   private static final class Debris {
+   static final class Debris {
       int drops;
       int expires;
 
@@ -813,7 +814,7 @@ public final class Client {
       bus = Bus.MOD
    )
    public static final class Registration {
-      private static void bind(RegisterKeyMappingsEvent var0, Denji.Key var1, int var2) {
+      static void bind(RegisterKeyMappingsEvent var0, Denji.Key var1, int var2) {
          KeyMapping var3 = new KeyMapping("key.denji." + var1.name().toLowerCase(Locale.ROOT), var2, "key.categories.denji");
          Client.KEYS.put(var1, var3);
          var0.register(var3);
@@ -852,7 +853,7 @@ public final class Client {
       }
    }
 
-   private static record View(Denji.State packet, int since) {
+   static record View(Denji.State packet, int since) {
       int elapsed() {
          return Math.max(0, Client.clock - this.since);
       }

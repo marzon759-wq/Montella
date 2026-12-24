@@ -46,23 +46,23 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 /** The client's half of a cinematic: both fighters on the script's rails, the film camera, and everything painted over the picture. */
 @EventBusSubscriber(modid = "denji", value = Dist.CLIENT)
 public final class Cinema {
-   private static final Minecraft MC = Minecraft.getInstance();
-   private static final List<Play> PLAYS = new ArrayList<>();
+   static final Minecraft MC = Minecraft.getInstance();
+   static final List<Play> PLAYS = new ArrayList<>();
    static KeyMapping toggle;
    static boolean film = true;
-   private static final Field DETACHED = ObfuscationReflectionHelper.findField(Camera.class, "f_90560_");
-   private static final Method MOVE = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90581_", Vec3.class);
-   private static final Method TURN = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90572_", float.class, float.class);
+   static final Field DETACHED = ObfuscationReflectionHelper.findField(Camera.class, "f_90560_");
+   static final Method MOVE = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90581_", Vec3.class);
+   static final Method TURN = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90572_", float.class, float.class);
 
-   private static float bars, shake, shakeDecay = 0.86F;
-   private static int invert, invertLen, title = -1;
-   private static float white;
-   private static Component name = Component.empty();
-   private static int tint = 0xFFFFFF;
-   private static Shot last;
-   private static Play lastPlay;
+   static float bars, shake, shakeDecay = 0.86F;
+   static int invert, invertLen, title = -1;
+   static float white;
+   static Component name = Component.empty();
+   static int tint = 0xFFFFFF;
+   static Shot last;
+   static Play lastPlay;
 
-   private Cinema() {}
+   Cinema() {}
 
    static final class Play {
       final Saga.Scene scene;
@@ -102,9 +102,9 @@ public final class Cinema {
       }
    }
 
-   private record Shot(Vec3 at, float yaw, float pitch, float roll, float fov) {}
+   record Shot(Vec3 at, float yaw, float pitch, float roll, float fov) {}
 
-   private static LivingEntity entity(int id) {
+   static LivingEntity entity(int id) {
       return MC.level != null && MC.level.getEntity(id) instanceof LivingEntity e ? e : null;
    }
 
@@ -125,14 +125,14 @@ public final class Cinema {
    }
 
    // ------------------------------------------------------------------ transformations
-   private static final class Rite {
+   static final class Rite {
       int who, form, reveal, length, t = -1;
       boolean film;
       float yaw;
    }
 
-   private static Rite rite;
-   private static int lastRite = -1000, clock;
+   static Rite rite;
+   static int lastRite = -1000, clock;
 
    static boolean riting() { return rite != null && rite.film; }
 
@@ -145,7 +145,7 @@ public final class Cinema {
       r.who = s.entity();
       r.form = s.move() == Denji.Move.SHIFT ? s.target() : s.move() == Denji.Move.AWAKEN ? 3 : 2;
       r.reveal = s.move() == Denji.Move.SHIFT ? Release.reveal(s.target()) : s.move() == Denji.Move.AWAKEN ? 17 : 30;
-      r.length = (s.move() == Denji.Move.SHIFT ? Release.length(s.target()) : s.move().length) + 30;
+      r.length = LuffyView.duration((s.move() == Denji.Move.SHIFT ? Release.length(s.target()) : s.move().length) + 30, r.form);
       r.yaw = e.yBodyRot;
       boolean me = e == MC.player;
       // the whole ceremony now and then, not at every change in the middle of a fight
@@ -161,9 +161,9 @@ public final class Cinema {
       rite = r;
    }
 
-   private static final List<Rite> others = new ArrayList<>();
+   static final List<Rite> others = new ArrayList<>();
 
-   private static boolean turn(Rite r) {
+   static boolean turn(Rite r) {
       LivingEntity e = entity(r.who);
       if (e == null || !e.isAlive() || stars(e) || ++r.t >= r.length) return false;
       if (r.t == r.reveal) {
@@ -181,7 +181,8 @@ public final class Cinema {
       return true;
    }
 
-   private static Shot shoot(Rite r, float partial) {
+   static Shot shoot(Rite r, float partial) {
+      if (Luffy.is(r.form)) return LuffyView.scene(r, partial);
       LivingEntity e = entity(r.who);
       if (e == null) return null;
       float t = r.t - 1 + partial, a, d, h, look, fov;
@@ -212,7 +213,7 @@ public final class Cinema {
 
    static float strength() { return MC.options.screenEffectScale().get().floatValue(); }
 
-   private static boolean flashes() { return strength() > 0.01F && !MC.options.hideLightningFlash().get(); }
+   static boolean flashes() { return strength() > 0.01F && !MC.options.hideLightningFlash().get(); }
 
    // ------------------------------------------------------------------ life of a scene
    static void receive(Saga.Scene s) {
@@ -284,7 +285,7 @@ public final class Cinema {
       CineFX.tick();
    }
 
-   private static void step(Play p) {
+   static void step(Play p) {
       LivingEntity a = p.actor(), v = p.victim();
       Script.Cut c = p.cut();
       Vec3 a1 = p.actorAt(p.t), a0 = p.actorAt(p.t - 1), v1 = p.victimAt(p.t), v0 = p.victimAt(p.t - 1);
@@ -303,7 +304,7 @@ public final class Cinema {
       CineFX.accompany(p, c, a1, v0, v1);
    }
 
-   private static void ride(LivingEntity e, Vec3 from, Vec3 to, float yaw, boolean cutHere) {
+   static void ride(LivingEntity e, Vec3 from, Vec3 to, float yaw, boolean cutHere) {
       e.setPos(to.x, to.y, to.z);
       e.xo = e.xOld = from.x;
       e.yo = e.yOld = from.y;
@@ -321,7 +322,7 @@ public final class Cinema {
       e.xRotO = 0;
    }
 
-   private static void screen(Play p, Script.Ev e) {
+   static void screen(Play p, Script.Ev e) {
       boolean in = p == mine();
       // people standing close feel it too, but nobody takes their camera
       float near = in ? 1 : MC.player == null ? 0 : (float)Mth.clamp(1 - MC.player.position().distanceTo(p.victimAt(p.t)) / 40, 0, 1) * 0.5F;
@@ -392,7 +393,7 @@ public final class Cinema {
       return p != null && p.scene.actor() == e.getId() && p.cut().hidden;
    }
 
-   private static float bend(Script.Cut c, float t) {
+   static float bend(Script.Cut c, float t) {
       float k = (float)Script.phase(c, t);
       return switch (c.pose) {
          case STAND -> 0;
@@ -451,7 +452,7 @@ public final class Cinema {
       s.translate(0, -h, 0);
    }
 
-   private static boolean lit;
+   static boolean lit;
 
    /** a lamp for the actors: deep in a cave they still have to be seen */
    static int light(LivingEntity e, int packed) {
@@ -490,26 +491,26 @@ public final class Cinema {
    }
 
    // ------------------------------------------------------------------ the camera
-   private static Vec3 around(Play p, Vec3 focus, float deg, float dist, float high) {
+   static Vec3 around(Play p, Vec3 focus, float deg, float dist, float high) {
       Vec3 d = p.ground.dir();
       double r = Math.toRadians(deg), f = Math.cos(r) * dist, s = Math.sin(r) * dist;
       return focus.add(d.x * f - d.z * s, high, d.z * f + d.x * s);
    }
 
-   private static double clear(Vec3 from, Vec3 to) {
+   static double clear(Vec3 from, Vec3 to) {
       double len = from.distanceTo(to);
       if (len < 0.05) return 1;
       var hit = MC.level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, MC.player));
       return hit.getType() == HitResult.Type.MISS ? 1 : from.distanceTo(hit.getLocation()) / len;
    }
 
-   private static Vec3 focus(Play p, Script.Cut c, double k) {
+   static Vec3 focus(Play p, Script.Cut c, double k) {
       Vec3 a = p.ground.along(c.actor, k), v = p.ground.along(c.victim, k);
       return a.lerp(v, c.cam.mix).add(0, c.cam.look, 0);
    }
 
    /** the side of the action with the most room for this cut: degrees to add, and whether to mirror */
-   private static float[] view(Play p, Script.Cut c) {
+   static float[] view(Play p, Script.Cut c) {
       return p.views.computeIfAbsent(c, x -> {
          float[] best = {0, 1};
          double most = -1;
@@ -534,7 +535,7 @@ public final class Cinema {
    }
 
    /** a lens inside somebody, or behind his back, shows nothing */
-   private static double crowded(Play p, Script.Cut c, double k, Vec3 focus, Vec3 eye) {
+   static double crowded(Play p, Script.Cut c, double k, Vec3 focus, Vec3 eye) {
       double bad = 0;
       // grass right in front of the lens
       Vec3 in = focus.subtract(eye).normalize();
@@ -563,7 +564,7 @@ public final class Cinema {
    }
 
    /** step back from a giant */
-   private static float bulk(Play p, Script.Cut c) {
+   static float bulk(Play p, Script.Cut c) {
       LivingEntity v = p.victim();
       int f = p.script.form;
       float wide = f == 3 || f == 47 ? 1.2F : f == 48 ? 1.4F : 1;
@@ -573,7 +574,7 @@ public final class Cinema {
    }
 
    /** out of the rock, upwards */
-   private static Vec3 open(Vec3 at) {
+   static Vec3 open(Vec3 at) {
       for (int i = 0; i < 14; i++) {
          net.minecraft.core.BlockPos q = net.minecraft.core.BlockPos.containing(at);
          if (!MC.level.getBlockState(q).isViewBlocking(MC.level, q)) return at;
@@ -582,7 +583,7 @@ public final class Cinema {
       return at;
    }
 
-   private static Shot shoot(Play p, float partial) {
+   static Shot shoot(Play p, float partial) {
       Script.Cut c = p.cut();
       Script.Cam cam = c.cam;
       float t = Math.max(p.t - 1 + partial, c.start);
@@ -606,7 +607,7 @@ public final class Cinema {
       return new Shot(at, yaw, pitch, Mth.lerp(e, cam.r0, cam.r1) * o[1], 68 * Mth.lerp(e, cam.fov0, cam.fov1));
    }
 
-   private static Shot current;
+   static Shot current;
 
    @SubscribeEvent(priority = EventPriority.LOWEST)
    public static void camera(ViewportEvent.ComputeCameraAngles e) {
@@ -630,6 +631,7 @@ public final class Cinema {
          last = null;
          lastPlay = null;
          shoulder(e, partial);
+         LuffyView.follow(e, partial);
          float s = shake * strength();
          if (s > 0 && MC.player != null) {
             float n = MC.player.tickCount + partial;
@@ -656,23 +658,23 @@ public final class Cinema {
 
    // ------------------------------------------------------------------ over the shoulder
    /** 0: the game's own camera, 1: beside the fighter, with the other one in the picture */
-   private static float beside, sideNow = 1, roomNow = 1;
-   private static double heading = Double.NaN;
-   private static int sideWish = 1, sideAge;
-   private static long lastFrame;
-   private static float lift, climb;
-   private static Vec3 pivot;
+   static float beside, sideNow = 1, roomNow = 1;
+   static double heading = Double.NaN;
+   static int sideWish = 1, sideAge;
+   static long lastFrame;
+   static float lift, climb;
+   static Vec3 pivot;
    static float markX = 0.5F, markY = 0.5F;
    static boolean marked;
 
    static boolean shouldering() { return beside > 0.3F; }
 
-   private static double sight(Vec3 eye, Vec3 foe, double yaw, double side, double back, double high) {
+   static double sight(Vec3 eye, Vec3 foe, double yaw, double side, double back, double high) {
       Vec3 q = eye.add(-Math.cos(yaw) * side - -Math.sin(yaw) * back, high, -Math.sin(yaw) * side - Math.cos(yaw) * back);
       return clear(eye, q) + 0.6 * clear(q, foe);
    }
 
-   private static void shoulder(ViewportEvent.ComputeCameraAngles e, float partial) {
+   static void shoulder(ViewportEvent.ComputeCameraAngles e, float partial) {
       long now = net.minecraft.Util.getNanos();
       float dt = Mth.clamp((now - lastFrame) / 1.0E9F, 0.001F, 0.1F);
       lastFrame = now;
@@ -794,7 +796,7 @@ public final class Cinema {
       marked = markX > 0 && markX < 1 && markY > 0 && markY < 1;
    }
 
-   private static void aim(ViewportEvent.ComputeCameraAngles e, Shot s, float n) {
+   static void aim(ViewportEvent.ComputeCameraAngles e, Shot s, float n) {
       float q = shake * strength();
       Vec3 at = s.at.add(0.11 * q * noise(n * 1.5F, 4), 0.12 * q * noise(n * 1.7F, 5), 0.11 * q * noise(n * 1.6F, 6));
       current = s;
@@ -811,7 +813,7 @@ public final class Cinema {
       e.setRoll(s.roll + 1.6F * q * noise(n * 1.3F, 1));
    }
 
-   private static float noise(float x, int seed) {
+   static float noise(float x, int seed) {
       int i = Mth.floor(x);
       float f = x - i;
       f = f * f * (3 - 2 * f);
@@ -859,7 +861,7 @@ public final class Cinema {
       }
    }
 
-   private static void fill(int color, float alpha, int w, int h) {
+   static void fill(int color, float alpha, int w, int h) {
       RenderSystem.setShader(GameRenderer::getPositionColorShader);
       BufferBuilder b = Tesselator.getInstance().getBuilder();
       b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
@@ -872,7 +874,7 @@ public final class Cinema {
    }
 
    /** wedges from the edge of the frame towards the middle */
-   private static void rays(int w, int h, int seed, int count, float reach, float width, int color, float alpha) {
+   static void rays(int w, int h, int seed, int count, float reach, float width, int color, float alpha) {
       RenderSystem.setShader(GameRenderer::getPositionColorShader);
       BufferBuilder b = Tesselator.getInstance().getBuilder();
       b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
@@ -931,7 +933,7 @@ public final class Cinema {
       RenderSystem.disableBlend();
    }
 
-   private static void title(GuiGraphics g, int w, int h, float t) {
+   static void title(GuiGraphics g, int w, int h, float t) {
       Font f = MC.font;
       String s = name.getString().toUpperCase(java.util.Locale.forLanguageTag(MC.getLanguageManager().getSelected().replace('_', '-')));
       float in = IchigoFX.ease(t / 9F), out = Mth.clamp((62 - t) / 12F, 0, 1);

@@ -41,15 +41,23 @@ final class Ichigo {
    }
 
    static boolean armed(int var0) {
-      return var0 == 2 || var0 == 3 || is(var0) || Mirror.is(var0);
+      return Luffy.is(var0) ? true : var0 == 2 || var0 == 3 || is(var0) || Mirror.is(var0);
    }
 
    static int color(int var0) {
-      return Mirror.is(var0) ? Mirror.color(var0) : (is(var0) ? RGB[var0 - 11] : 16740900);
+      if (Luffy.is(var0)) {
+         return Luffy.color(var0);
+      } else {
+         return Mirror.is(var0) ? Mirror.color(var0) : (is(var0) ? RGB[var0 - 11] : 16740900);
+      }
    }
 
    static String name(int var0) {
-      return Mirror.is(var0) ? Mirror.title(var0) : (is(var0) ? NAME[var0 - 11] : "Denji");
+      if (Luffy.is(var0)) {
+         return Luffy.name(var0);
+      } else {
+         return Mirror.is(var0) ? Mirror.title(var0) : (is(var0) ? NAME[var0 - 11] : "Denji");
+      }
    }
 
    static boolean hollow(int var0) {
@@ -57,11 +65,19 @@ final class Ichigo {
    }
 
    static float multiplier(int var0) {
-      return Mirror.is(var0) ? Mirror.power(var0) : (is(var0) ? POWER[var0 - 11] : (var0 == 3 ? 1.23F : 1.0F));
+      if (Luffy.is(var0)) {
+         return Luffy.power(var0);
+      } else {
+         return Mirror.is(var0) ? Mirror.power(var0) : (is(var0) ? POWER[var0 - 11] : (var0 == 3 ? 1.23F : 1.0F));
+      }
    }
 
    static double speed(int var0) {
-      return Mirror.is(var0) ? Mirror.speed(var0) : (is(var0) ? SPEED[var0 - 11] : (var0 == 3 ? 0.795 : 0.445));
+      if (Luffy.is(var0)) {
+         return Luffy.speed(var0);
+      } else {
+         return Mirror.is(var0) ? Mirror.speed(var0) : (is(var0) ? SPEED[var0 - 11] : (var0 == 3 ? 0.795 : 0.445));
+      }
    }
 
    static AttributeModifier speedModifier(int var0) {
@@ -159,7 +175,9 @@ final class Ichigo {
    }
 
    static SoundEvent sound(int var0, String var1) {
-      if (var1.equals("signature")) {
+      if (Luffy.is(var0)) {
+         return Luffy.effect(var1);
+      } else if (var1.equals("signature")) {
          return Denji.sound("art_" + var0);
       } else {
          String var2 = var1;

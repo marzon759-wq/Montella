@@ -388,51 +388,55 @@ public final class CombatFX {
    }
 
    public static void world(RenderLevelStageEvent var0, LivingEntity var1, int var2, String var3, float var4) {
-      world(var0, var1, var2, var3, var4, -1);
+      if (!Luffy.is(var2)) {
+         world(var0, var1, var2, var3, var4, -1);
+      }
    }
 
    public static void world(RenderLevelStageEvent var0, LivingEntity var1, int var2, String var3, float var4, int var5) {
-      if (var0.getStage() == Stage.AFTER_PARTICLES && var1 != null && ready()) {
-         styles.put(var1, var2);
-         if (var3 != null && !var3.isEmpty() && !(var4 < 0.0F) && !var1.isInvisible() && !var1.isSpectator()) {
-            boolean var6 = var3.equals("execution");
-            boolean var7 = var3.equals("awaken");
-            boolean var8 = var2 == 3 && var3.startsWith("slash");
-            if (var6 || var7 || var8) {
-               if (var6) {
-                  FinaleFX.draw(var0, var1, var2, var4, var5, style(var2));
-               } else {
-                  float var9 = var0.getPartialTick();
-                  Vec3 var10 = var1.getPosition(var9);
-                  if (!(var0.getCamera().getPosition().distanceToSqr(var10) > 5184.0)) {
-                     float var11 = Mth.rotLerp(var9, var1.yBodyRotO, var1.yBodyRot);
-                     Matrix4f var12 = relative(var0, var10).rotateY((float) Math.PI - var11 * (float) (Math.PI / 180.0));
-                     boolean var13 = var1 == var0.getCamera().getEntity() && !var0.getCamera().isDetached();
-                     VertexConsumer var14 = IchigoFX.Paint.WORLD.getBuffer(IchigoFX.Paint.PEN);
-                     if (var2 == 3 && !var13) {
-                        float var15 = Client.apexGrowth(var3, var4);
-                        var12.scale(1.0F + 0.24F * var15, 1.0F + 0.37F * var15, 1.0F + 0.24F * var15);
-                     }
+      if (!Luffy.is(var2)) {
+         if (var0.getStage() == Stage.AFTER_PARTICLES && var1 != null && ready()) {
+            styles.put(var1, var2);
+            if (var3 != null && !var3.isEmpty() && !(var4 < 0.0F) && !var1.isInvisible() && !var1.isSpectator()) {
+               boolean var6 = var3.equals("execution");
+               boolean var7 = var3.equals("awaken");
+               boolean var8 = var2 == 3 && var3.startsWith("slash");
+               if (var6 || var7 || var8) {
+                  if (var6) {
+                     FinaleFX.draw(var0, var1, var2, var4, var5, style(var2));
+                  } else {
+                     float var9 = var0.getPartialTick();
+                     Vec3 var10 = var1.getPosition(var9);
+                     if (!(var0.getCamera().getPosition().distanceToSqr(var10) > 5184.0)) {
+                        float var11 = Mth.rotLerp(var9, var1.yBodyRotO, var1.yBodyRot);
+                        Matrix4f var12 = relative(var0, var10).rotateY((float) Math.PI - var11 * (float) (Math.PI / 180.0));
+                        boolean var13 = var1 == var0.getCamera().getEntity() && !var0.getCamera().isDetached();
+                        VertexConsumer var14 = IchigoFX.Paint.WORLD.getBuffer(IchigoFX.Paint.PEN);
+                        if (var2 == 3 && !var13) {
+                           float var15 = Client.apexGrowth(var3, var4);
+                           var12.scale(1.0F + 0.24F * var15, 1.0F + 0.37F * var15, 1.0F + 0.24F * var15);
+                        }
 
-                     if (var7) {
-                        awaken(var14, var12, var4, var13);
-                     } else if (!var13) {
-                        int var18 = var3.charAt(var3.length() - 1) - '0';
-                        float var16 = var4 - (float)(var18 <= 2 ? 4 : (var18 == 3 ? 7 : (var18 == 4 ? 5 : 9)));
-                        int var17 = var18 == 2 ? -1 : 1;
-                        IchigoFX.swing(
-                           var14,
-                           new Matrix4f(var12).translate(0.11F * (float)var17, -0.51F, 0.0F),
-                           DEVIL,
-                           (var16 - 0.86F) * 1.13F,
-                           var18 == 4 ? -1.27F : 0.21F * (float)var17,
-                           var17,
-                           1.84F,
-                           0.23F
-                        );
-                     }
+                        if (var7) {
+                           awaken(var14, var12, var4, var13);
+                        } else if (!var13) {
+                           int var18 = var3.charAt(var3.length() - 1) - '0';
+                           float var16 = var4 - (float)(var18 <= 2 ? 4 : (var18 == 3 ? 7 : (var18 == 4 ? 5 : 9)));
+                           int var17 = var18 == 2 ? -1 : 1;
+                           IchigoFX.swing(
+                              var14,
+                              new Matrix4f(var12).translate(0.11F * (float)var17, -0.51F, 0.0F),
+                              DEVIL,
+                              (var16 - 0.86F) * 1.13F,
+                              var18 == 4 ? -1.27F : 0.21F * (float)var17,
+                              var17,
+                              1.84F,
+                              0.23F
+                           );
+                        }
 
-                     IchigoFX.Paint.WORLD.endBatch(IchigoFX.Paint.PEN);
+                        IchigoFX.Paint.WORLD.endBatch(IchigoFX.Paint.PEN);
+                     }
                   }
                }
             }
