@@ -2,7 +2,7 @@ package dev.rev.denji;
 
 final class Finale {
    static final int LENGTH = 44;
-   private static final Finale.Pattern[] MAP = new Finale.Pattern[60];
+   private static final Finale.Pattern[] MAP = new Finale.Pattern[63];
 
    private Finale() {
    }
@@ -170,6 +170,7 @@ final class Finale {
       put(48, 16731314, 9.3, 4.4, 41, 1.81, Finale.Shape.RING, "LPLPLPX", "aizen_pressure", "aizen_fragor", "aizen_collapse", 8, 12, 16, 20, 24, 28, 36);
       put(49, 10837247, 9.6, 4.6, 41, 1.73, Finale.Shape.STAR, "ULPLPD", "aizen_pressure", "aizen_dragons", "aizen_collapse", 10, 14, 18, 22, 26, 37);
       Luffy.patterns(MAP);
+      Jin.patterns(MAP);
    }
 
    static record Pattern(

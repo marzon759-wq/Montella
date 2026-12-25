@@ -273,7 +273,7 @@ final class Trails {
       if (!var5
          || !var2.getCubes().isEmpty()
             && this.form >= 11
-            && (this.form <= 24 || Mirror.is(this.form))
+            && (this.form <= 24 || Jin.canTrail(this.form))
             && this.form != 18
             && this.form != 48
             && this.form != 49
@@ -287,7 +287,7 @@ final class Trails {
             Vector3f var8 = new Vector3f(var2.getPivotX() / 16.0F, var2.getPivotY() / 16.0F, var2.getPivotZ() / 16.0F);
             Vector3f var9 = new Vector3f(var8);
             if (var5) {
-               float var10 = (float)(Mirror.is(this.form) ? 23 : (var4 == 0 ? MAIN[this.form - 11] : 13)) / 16.0F;
+               float var10 = (float)(Jin.canTrail(this.form) ? 23 : (var4 == 0 ? MAIN[this.form - 11] : 13)) / 16.0F;
                var8.z -= var10;
                float var10002;
                if (var4 == 1) {

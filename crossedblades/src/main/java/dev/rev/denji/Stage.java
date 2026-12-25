@@ -121,7 +121,7 @@ public final class Stage {
    }
 
    private static void become(ServerPlayer p, int form) {
-      Ichigo.progress(p).putInt("CrossedBladesLinks", 62);
+      Ichigo.progress(p).putInt("CrossedBladesLinks", 126);
       Combat c = combat(p);
       call(c, "clearAction", new Class[0]);
       set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : 5);
@@ -277,7 +277,7 @@ public final class Stage {
                         if (end) set(combat(p), "pursuitReady", p.tickCount + 100);
                         if (end && tt >= war) {
                            if (!filmed[0] && tt >= war + 8 && p.serverLevel().getEntity(victim) instanceof LivingEntity v && !Saga.busy(p)
-                              && p.distanceTo(v) < 5 && p.onGround() && v.onGround() && !Combat.defending(v, p) && !(v instanceof Rival r && r.changing())) {
+                              && p.distanceTo(v) < 5 && p.onGround() && v.onGround()) {
                               v.setHealth(30);
                               call(combat(p), "clearAction", new Class[0]);
                               set(combat(p), "drive", 100);
@@ -285,7 +285,7 @@ public final class Stage {
                               v.setHealth(300);
                               Combat.input(p, Denji.Key.EXECUTION);
                               filmed[0] = combat(p).move == Denji.Move.EXECUTION;
-                              log("finisher " + f + " " + filmed[0]);
+                              log("finisher " + f + " " + filmed[0] + " film=" + Saga.busy(p) + " his=" + (v instanceof Rival rr ? rr.move() : ""));
                            }
                            return;
                         }

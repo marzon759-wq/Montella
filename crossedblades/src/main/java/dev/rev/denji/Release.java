@@ -23,6 +23,7 @@ public final class Release {
    }
 
    public static int length(int var0) {
+      if (Jin.is(var0)) return 36;
       if (Luffy.is(var0)) {
          return 52;
       } else {
@@ -31,6 +32,7 @@ public final class Release {
    }
 
    public static int reveal(int var0) {
+      if (Jin.is(var0)) return 22;
       if (Luffy.is(var0)) {
          return 32;
       } else {

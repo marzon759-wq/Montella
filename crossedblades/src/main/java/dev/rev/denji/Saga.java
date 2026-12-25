@@ -197,6 +197,8 @@ public final class Saga {
       }
    }
 
+   private double sink;
+
    private boolean step() {
       if (!actor.isAlive() || actor.isRemoved() || actor.level() != level || !fallen && (victim.isRemoved() || victim.level() != level || !victim.isAlive())
          || actor instanceof ServerPlayer p && p.hasDisconnected() || victim instanceof ServerPlayer q && q.hasDisconnected()) {
@@ -206,6 +208,8 @@ public final class Saga {
       Script.Cut c = script.at(t);
       double k = Script.phase(c, t);
       Vec3 a = ground.along(c.actor, k), v = ground.along(c.victim, k);
+      sink = Script.sink(level, c, script.form, a, sink);
+      a = a.add(0, -sink, 0);
       if (c.drill && ground.dig()) {
          Vec3 from = script.at(t - 1) == c ? ground.along(c.victim, Script.phase(c, t - 1)) : v;
          double len = from.distanceTo(v);

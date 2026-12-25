@@ -17,6 +17,7 @@ final class Flow {
    // ------------------------------------------------------------------ one thing runs into the next
    /** the tick from which the body is free again although the clip still swings out; huge = it is not to be interrupted */
    static int free(Combat c) {
+      if (Jin.canLink(c)) return 26;
       return switch (c.move) {
          case SHIFT, TRANSFORM, REVERT, AWAKEN -> 1000;
          case SLASH1, SLASH2, PUNCH -> 7;
@@ -335,8 +336,8 @@ final class Flow {
       put(59, "nnnna", "u.k.d");
    }
 
-   static char step(int form, int i) { String s = form < 60 ? STEP[form] : null; return s == null || i < 0 || i >= s.length() ? 'n' : s.charAt(i); }
-   static char give(int form, int i) { String s = form < 60 ? GIVE[form] : null; return s == null || i < 0 || i >= s.length() ? '.' : s.charAt(i); }
+   static char step(int form, int i) { if (Jin.is(form)) return Jin.stepCode(form, i); String s = form < 60 ? STEP[form] : null; return s == null || i < 0 || i >= s.length() ? 'n' : s.charAt(i); }
+   static char give(int form, int i) { if (Jin.is(form)) return Jin.giveCode(form, i); String s = form < 60 ? GIVE[form] : null; return s == null || i < 0 || i >= s.length() ? '.' : s.charAt(i); }
 
    /** the velocity that brings him to the place of blow i in so many ticks, round the other and never through him */
    static Vec3 run(LivingEntity a, LivingEntity v, int form, int i, int left) { return run(a, a.position(), v, form, i, left); }

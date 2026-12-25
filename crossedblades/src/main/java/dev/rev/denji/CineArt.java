@@ -22,6 +22,7 @@ final class CineArt {
    private static Vec3 round(double a, double d, double y) { return new Vec3(Math.cos(a) * d, y, Math.sin(a) * d); }
 
    static void play(Cinema.Play p, Script.Ev e, Vec3 actor, Vec3 body, Vec3 at, IchigoFX.Ink ink) {
+      if (e.cue().startsWith("jin_")) { JinFX.art(p, e, actor, body, at); return; }
       int life = Math.max(1, e.arg());
       float w = e.power();
       Vec3 way = p.ground.dir(), side = new Vec3(-way.z, 0, way.x);

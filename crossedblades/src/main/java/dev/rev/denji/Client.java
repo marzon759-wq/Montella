@@ -472,6 +472,7 @@ public final class Client {
    }
 
    static void drawModel(LivingEntity var0, int var1, String var2, float var3, float var4, PoseStack var5, MultiBufferSource var6, int var7) {
+      if (Jin.is(var1)) { JinView.draw(var0, var1, var2, var3, var4, var5, var6, var7); return; }
       if (Luffy.is(var1)) { LuffyView.draw(var0, var1, var2, var3, var4, var5, var6, var7); return; }
       float var8 = Cinema.stars(var0) || !var2.equals("signature")
             && !var2.equals("execution")

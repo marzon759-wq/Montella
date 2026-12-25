@@ -22,6 +22,7 @@ final class Hit {
 
    /** the colour along the edge; the light itself is always white, the body of it always ink */
    static int rim(int f) {
+      if (Jin.is(f)) return Jin.color(f);
       return switch (f) {
          case 1 -> 0xC9D2DA;
          case 2, 3 -> 0xD0140C;
@@ -155,6 +156,7 @@ final class Hit {
    // ------------------------------------------------------------------ who it was
    /** power: 1 light, 2 middle, 3 heavy, 5 iron on iron */
    static void blow(Vec3 at, Vec3 dir, int power, int f) {
+      if (Jin.is(f)) { JinFX.blow(at, dir, power, f); return; }
       if (Cinema.mine() != null || power == 4) return;
       Vec3 way = dir.lengthSqr() < 0.001 ? new Vec3(0, 1, 0) : dir.normalize();
       Vec3 flat = way.multiply(1, 0, 1);

@@ -4,9 +4,9 @@ license="Fan project. Original implementation under MIT. Character rights remain
 [[mods]]
 modId="denji"
 version="${mod_version}"
-displayName="Crossed Blades • Monkey D. Luffy"
+displayName="Crossed Blades • Jin Mu-Won"
 authors="Emrullah & Codex"
-description="Use a relic once to bind a fighter. I returns to your skin. R transforms, O selects a form, V locks a target. Shared combat controls for Denji, Ichigo, Aizen, Mirror Guardian and Luffy."
+description="Use a relic once to bind a fighter. I returns to your skin. R transforms, O selects a form, V locks a target. Shared combat controls for Denji, Ichigo, Aizen, Mirror Guardian, Luffy and Jin Mu-Won."
 [[dependencies.denji]]
 modId="forge"
 mandatory=true

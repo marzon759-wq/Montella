@@ -67,6 +67,7 @@ public final class IchigoFX {
    }
 
    static IchigoFX.Ink ink(int var0) {
+      if (Jin.is(var0)) return JinView.ink(var0);
       if (Luffy.is(var0)) {
          return LuffyView.ink(var0);
       } else {

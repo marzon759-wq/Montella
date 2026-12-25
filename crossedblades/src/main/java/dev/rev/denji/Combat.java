@@ -166,6 +166,7 @@ public final class Combat {
    }
 
    void focus(ServerPlayer var1, int var2) {
+      if (Jin.is(this.form)) { Jin.earn(var1, var2); return; }
       if (Luffy.is(this.form)) { Luffy.earn(var1, var2); return; }
       if (this.orbit()) {
          Nine.reward(var1, var2);
@@ -175,6 +176,7 @@ public final class Combat {
    }
 
    boolean mirror() {
+      if (Jin.is(this.form)) return true;
       return Luffy.is(this.form) || Mirror.is(this.form);
    }
 
@@ -183,6 +185,7 @@ public final class Combat {
    }
 
    int mastery(ServerPlayer var1) {
+      if (Jin.is(this.form)) return Jin.xp(var1);
       if (Luffy.is(this.form)) return Luffy.xp(var1);
       return this.orbit() ? Nine.mastery(var1) : (this.mirror() ? Mirror.mastery(var1) : (this.ichi() ? Ichigo.mastery(var1) : 0));
    }
@@ -444,7 +447,7 @@ public final class Combat {
    }
 
    static boolean knows(ServerPlayer var0, int var1) {
-      return var1 >= 1 && var1 <= 5 && (Ichigo.progress(var0).getInt("CrossedBladesLinks") & 1 << var1) != 0;
+      return var1 >= 1 && var1 <= 6 && (Ichigo.progress(var0).getInt("CrossedBladesLinks") & 1 << var1) != 0;
    }
 
    static boolean useRelic(ServerPlayer var0, ItemStack var1) {
@@ -488,6 +491,7 @@ public final class Combat {
    }
 
    void activate(ServerPlayer var1, int var2) {
+      if (Jin.isLink(var2)) { Jin.activate(this, var1); return; }
       if (var2 == 5) { Luffy.activate(this, var1); return; }
       if (knows(var1, var2) && !var1.isPassenger() && !var1.isFallFlying()) {
          this.clearAction();
@@ -546,6 +550,7 @@ public final class Combat {
    }
 
    static void input(ServerPlayer var0, Denji.Key var1) {
+      if (Jin.change(var0, var1)) return;
       if (Luffy.change(var0, var1)) return;
       if (Saga.busy(var0)) {
          Combat held = players.get(var0);
@@ -567,8 +572,8 @@ public final class Combat {
             if (var2.move == Denji.Move.IDLE && var0.tickCount - var2.lastSwitch >= 12 && !var0.isPassenger() && !var0.isFallFlying()) {
                int var6 = Ichigo.progress(var0).getInt("CrossedBladesSelected");
 
-               for (int var4 = 1; var4 <= 5; var4++) {
-                  int var5 = 1 + Math.floorMod(var6 - 1 + var4, 5);
+               for (int var4 = 1; var4 <= 6; var4++) {
+                  int var5 = 1 + Math.floorMod(var6 - 1 + var4, 6);
                   if (knows(var0, var5)) {
                      if (var5 == var2.bound) {
                         return;
@@ -763,7 +768,7 @@ public final class Combat {
                      return;
                   }
 
-                  if (var2 != Denji.Key.SLASH && var2 != Denji.Key.START && var2 != Denji.Key.OFF && var2 != Denji.Key.SKIN && var2 != Denji.Key.SMASH) {
+                  if (var2 != Denji.Key.SLASH && var2 != Denji.Key.START && var2 != Denji.Key.OFF && var2 != Denji.Key.SKIN && var2 != Denji.Key.SMASH && var2 != Denji.Key.EXECUTION) {
                      return;
                   }
 
@@ -773,6 +778,7 @@ public final class Combat {
                }
 
                if (this.move != Denji.Move.IDLE) {
+                  if (var2 == Denji.Key.EXECUTION && this.move != Denji.Move.EXECUTION && this.wish < var1.tickCount) this.wish = var1.tickCount + 24;
                   if (var2 == Denji.Key.SLASH && this.age >= this.moveDuration() - 6 && Ichigo.armed(this.form) && this.move != Denji.Move.REVERT) {
                      this.queued = true;
                   }
@@ -836,14 +842,19 @@ public final class Combat {
                                     LivingEntity var13 = this.finishTarget(var1);
                                     if (var13 == null) {
                                        var1.displayClientMessage(Component.translatable("finale.denji.aim", new Object[]{Finale.get(this.form).reach()}), true);
+                                    } else if (elusive(var13)) {
+                                       // nothing is spent and nothing half done is shown: it begins the moment he stands
+                                       if (this.wish < var1.tickCount) this.wish = var1.tickCount + 60;
                                     } else if (this.spend(var1, 70)) {
+                                       this.wish = -1;
                                        this.target = var13.getId();
                                        this.finishId = var13.getUUID();
                                        this.chain = 0;
                                        this.counterUntil = -1;
                                        this.finisherReady = var1.tickCount + Denji.Move.EXECUTION.cooldown;
                                        this.lostSight = 0;
-                                       this.begin(var1, Denji.Move.EXECUTION);
+                                       // the whole fight, in front of his own eyes; the short one only where there is no room for it
+                                       if (!this.film(var1, var13, Script.FINISHER, var1.getRandom().nextInt(4))) this.begin(var1, Denji.Move.EXECUTION);
                                     }
                                  }
                               } else if (var2 == Denji.Key.GUARD) {
@@ -1325,6 +1336,7 @@ public final class Combat {
 
       this.sync(var1);
       Luffy.began(this, var1, var2);
+      Jin.began(this, var1, var2);
    }
 
    void launch(ServerPlayer var1, double var2, double var4) {
@@ -1333,6 +1345,7 @@ public final class Combat {
    }
 
    static void play(ServerPlayer var0, String var1, float var2) {
+      if (Jin.sound(var0, var1, var2)) return;
       if (Luffy.sound(var0, var1, var2)) return;
       Combat var3 = players.get(var0);
       if (var3 != null && var3.orbit()) {
@@ -1413,6 +1426,7 @@ public final class Combat {
 
    @SubscribeEvent
    public static void avoid(LivingAttackEvent var0) {
+      if (Jin.wall(var0)) return;
       if (var0.getEntity() instanceof ServerPlayer var1 && !(var0.getAmount() <= 0.0F) && !var0.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
          Combat var8 = players.get(var1);
          if (var8 != null && Ichigo.armed(var8.form) && var8.bound != 0) {
@@ -1686,13 +1700,19 @@ public final class Combat {
             if (var3.form != 0) {
                var3.update(var1);
             }
+
+            if (var3.wish >= var1.tickCount && var1.tickCount % 2 == 0) {
+               if (Saga.busy(var1)) var3.wish = -1;
+               else input(var1, Denji.Key.EXECUTION);
+            }
          }
       }
    }
 
    /** play a cinematic with this fighter in the lead; false = it cannot be staged here and the ordinary move has to do */
    boolean film(ServerPlayer p, LivingEntity v, int kind, int variant) {
-      if (defending(v, p) || v instanceof Rival r && r.changing() || v instanceof ServerPlayer q && slipping(q)) {
+      // the grand finisher breaks a raised guard with its first blow; everything else is stopped by it
+      if (kind != Script.FINISHER && defending(v, p) || elusive(v)) {
          return false;
       }
 
@@ -1700,10 +1720,6 @@ public final class Combat {
       Finale.Pattern pattern = Finale.get(form);
       float total = kind == Script.PURSUIT ? 17.0F : kind == Script.CLINCH ? (variant == 1 ? 21.0F : 18.0F) : (float)(pattern.damage() * 1.35);
       float[] spent = {0.0F};
-      if (v instanceof Rival r && r.slipping()) {
-         return false;
-      }
-
       boolean rolling = Saga.start(kind, form, variant, p, v, new Saga.Host() {
          @Override
          public void strike(LivingEntity victim, float share, boolean last) {
@@ -1785,6 +1801,14 @@ public final class Combat {
    boolean evading() {
       return this.move.dodge() && this.age < 6;
    }
+
+   /** in the middle of a change of form, or of stepping out of the way */
+   static boolean elusive(LivingEntity e) {
+      return e instanceof Rival r && (r.changing() || r.slipping()) || slipping(e);
+   }
+
+   /** the finisher was asked for while he could not be caught: until when it still waits for him */
+   int wish = -1;
 
    static boolean slipping(LivingEntity e) {
       return e instanceof ServerPlayer p && players.get(p) != null && (players.get(p).evading() || p.tickCount < players.get(p).untouchable);
@@ -2625,6 +2649,7 @@ public final class Combat {
    }
 
    boolean prismMove(ServerPlayer var1, int var2) {
+      if (Jin.is(this.form)) return Jin.step(this, var1, var2);
       if (Luffy.is(this.form)) return Luffy.step(this, var1, var2);
       switch (this.move) {
          case SIGNATURE:
@@ -3818,6 +3843,7 @@ public final class Combat {
    }
 
    void impact(ServerPlayer var1, LivingEntity var2, int var3) {
+      if (Jin.is(this.form)) { Jin.impact(this, var1, var2, var3); return; }
       if (Luffy.is(this.form)) { Luffy.impact(this, var1, var2, var3); return; }
       if (this.lastImpact != var1.tickCount && !defending(var2, var1)) {
          this.lastImpact = var1.tickCount;

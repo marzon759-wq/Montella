@@ -84,6 +84,8 @@ public final class Cinema {
       LivingEntity victim() { return entity(scene.victim()); }
       Script.Cut cut() { return script.at(Math.max(t, 0)); }
 
+      double sink;
+
       Vec3 actorAt(float tt) {
          Script.Cut c = cut();
          return ground.along(c.actor, Script.phase(c, Math.max(tt, c.start)));
@@ -117,10 +119,10 @@ public final class Cinema {
    /** the scene the person at this screen is in */
    static Play mine() { return PLAYS.isEmpty() || MC.player == null ? null : playing(MC.player); }
 
-   /** only a finisher takes the camera and the screen; everything else happens in front of the fighter's own eyes */
+   /** only a transformation takes the camera and the screen; every fight happens in front of the fighter's own eyes */
    static boolean filming() {
       Play p = mine();
-      return film && (p != null && p.script.kind == Script.FINISHER || rite != null && rite.film);
+      return film && p == null && rite != null && rite.film;
    }
 
    // ------------------------------------------------------------------ transformations
@@ -137,6 +139,7 @@ public final class Cinema {
 
    /** somebody starts to change: gather, burst, and look at what stands there now */
    static void rite(Denji.State s) {
+      if (Jin.is(s.form())) return;
       if (s.age() != 0 || MC.level == null || MC.player == null || s.move() != Denji.Move.SHIFT && s.move() != Denji.Move.TRANSFORM && s.move() != Denji.Move.AWAKEN) return;
       LivingEntity e = entity(s.entity());
       if (e == null || stars(e)) return;
@@ -292,7 +295,9 @@ public final class Cinema {
    static void step(Play p) {
       LivingEntity a = p.actor(), v = p.victim();
       Script.Cut c = p.cut();
-      Vec3 a1 = p.actorAt(p.t), a0 = p.actorAt(p.t - 1), v1 = p.victimAt(p.t), v0 = p.victimAt(p.t - 1);
+      double sank = p.sink;
+      p.sink = Script.sink(MC.level, p.cut(), p.script.form, p.actorAt(p.t), sank);
+      Vec3 a1 = p.actorAt(p.t).add(0, -p.sink, 0), a0 = p.actorAt(p.t - 1).add(0, -sank, 0), v1 = p.victimAt(p.t), v0 = p.victimAt(p.t - 1);
       if (a != null) ride(a, a0, a1, p.yaw(a1, v1, c.turn), p.t == c.start);
       if (v != null) {
          ride(v, v0, v1, p.yaw(v1, a1, 0), p.t == c.start);
@@ -333,10 +338,10 @@ public final class Cinema {
       switch (e.kind()) {
          case RUMBLE -> quake(e.power() * near, e.arg());
          case INVERT -> {
-            if (in && flashes()) invert = invertLen = p.script.kind == Script.FINISHER ? e.arg() : Math.min(2, e.arg());
+            if (in && flashes()) invert = invertLen = Math.min(p.t >= p.script.fatal() - 1 ? 3 : 2, e.arg());
          }
          case WHITE -> {
-            if (in && flashes()) white = Math.max(white, e.power() * 0.8F);
+            if (in && flashes()) white = Math.max(white, e.power() * (p.script.kind == Script.FINISHER ? 0.34F : 0.8F));
          }
          case TITLE -> {
             if (in && p.scene.kind() == Script.FINISHER && Finale.has(p.scene.form())) {

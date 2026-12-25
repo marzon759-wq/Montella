@@ -18,6 +18,7 @@ final class Scenes extends Script {
       if (kind == PURSUIT) chase();
       else if (kind == CLINCH) clinch();
       else film();
+      if (kind == FINISHER) live();
       if (emptyHanded(form)) for (Cut c : cuts) c.bare = true;
       events.sort(Comparator.comparingInt(Ev::t));
       for (Cut c : cuts) if (c.len < 1) throw new IllegalStateException("empty cut in " + form);
@@ -54,6 +55,9 @@ final class Scenes extends Script {
          case 47 -> wings();
          case 48 -> monster();
          case 49 -> muken();
+         case 60 -> horizon();
+         case 61 -> mountain();
+         case 62 -> shadows();
          default -> street();
       }
       VoiceMix.score(this);
@@ -1656,11 +1660,338 @@ final class Scenes extends Script {
       cue(16, "aizen_seal", 0.6);
    }
 
+   // ================================================================== JIN MU-WON
+   /** a stroke and what it does: the clip meets him at tick t */
+   private void cutHim(int t, char kind, double size, double share, double power, double pitch) {
+      art(Math.max(0, t - 1), "jin_cut_" + kind, size, null, 9);
+      hit(t, share);
+      ev(t, Kind.SPARKS, power * 0.8);
+      rumble(t, 0.4 + power * 0.4, 5);
+      cue(Math.max(0, t - 1), "jin_cut", pitch);
+   }
+
+   /** 60, the silent horizon: in and out of his reach, up, down, and then one draw. Nothing happens. Then everything does */
+   private void horizon() {
+      cut(11).clip("j_iai", 0, 11).pose(Pose.STAND).cam(c(0.2, 40, 20, 4, 3, 0, 0.2, 1, 0.9));
+      title();
+      art(0, "jin_sigil", 2.4, pt(P), 18);
+      art(1, "jin_storm", 3, null, 12);
+      cue(0, "jin_wind", 1.1);
+      cut(6).a(pt(P), v(-2.6), IN, 0).clip("j_dash", 0, 6).pose(Pose.STAND).lines(0.7);
+      art(0, "jin_wake", 1, null, 9);
+      cut(3).a(v(-2.6), v(-1.7), OUT, 0).clip("j_draw", 0, 3);
+      cue(0, "jin_draw", 1.15);
+      cut(6).a(v(-1.7), v(-1.2, 0, 1.6), OUT, 0).clip("j_draw", 3, 9).pose(Pose.HURT);
+      art(0, "jin_cut_C", 1.25, null, 9);
+      slam(0, 0.08, 1.1);
+      art(0, "jin_petals", 1.3, null, 24);
+      // round him, never standing where the answer goes
+      double[][] at = {{-1.2, 1.6}, {0.6, 1.9}, {1.8, 0.4}, {1.1, -1.6}, {-0.8, -1.8}, {-1.8, 0}};
+      String[] clip = {"slash1", "slash2", "slash4", "slash1", "slash3"};
+      int[] on = {4, 4, 5, 4, 7};
+      char[] kind = {'H', 'A', 'T', 'H', 'S'};
+      for (int i = 0; i < 5; i++) {
+         cut(8).a(v(at[i][0], 0, at[i][1]), v(at[i + 1][0], 0, at[i + 1][1]), IO, 0).v(v(0.12 * i, 0, 0), v(0.12 * (i + 1), 0, 0), L, 0).clip(clip[i], on[i] - 4, on[i] + 4).pose(i % 2 == 0 ? Pose.HURT : Pose.SLUMP).lines(0.3);
+         cutHim(4, kind[i], 1.05, 0.04, 0.9, 1.0 + 0.06 * i);
+         art(0, "jin_wake", 1, null, 7);
+         if (i % 2 == 1) art(4, "jin_petals", 0.8, null, 18);
+      }
+      cut(3).clip("j_rise", 0, 3).pose(Pose.SLUMP);
+      cue(0, "jin_whirl", 1.25);
+      go(9, v(0, 5.4, 0), OUT, 0).v(v(0.6), v(1.5, 6.2, 0), OUT, 0).clip("j_rise", 3, 12).pose(Pose.RISE).lines(0.6);
+      art(0, "jin_cut_U", 1.4, null, 9);
+      slam(0, 0.08, 1.2);
+      art(0, "jin_gale", 2.4, v(0.6), 11);
+      // in the air: three, before either of them starts to fall
+      double[][] sky = {{0, 5.4, 0}, {1.4, 6.6, 1.7}, {3.1, 6.2, 0}, {1.5, 7.6, -1.5}};
+      for (int i = 0; i < 3; i++) {
+         cut(7).a(v(sky[i][0], sky[i][1], sky[i][2]), v(sky[i + 1][0], sky[i + 1][1], sky[i + 1][2]), IO, 0).v(v(1.5, 6.2 + 0.15 * i, 0), v(1.5, 6.35 + 0.15 * i, 0), L, 0).clip(i == 1 ? "slash2" : "slash1", 1, 8).pose(Pose.HURT).lines(0.5);
+         cutHim(3, i == 1 ? 'A' : i == 0 ? 'H' : 'R', 1.1, 0.04, 1, 1.15 + 0.07 * i);
+         art(3, "jin_petals", 0.9, null, 22);
+         art(0, "jin_wake", 1, null, 6);
+      }
+      cut(7).a(v(1.5, 7.6, -1.5), v(0.4, 8.6, 0), OUT, 0).v(v(1.5, 6.6, 0), v(1.6, 6.3, 0), L, 0).clip("j_fall", 2, 9).pose(Pose.FALL);
+      cue(0, "jin_wind", 0.9);
+      cut(6).a(v(0.4, 8.6, 0), v(1.1), IN, 0).v(v(1.6, 6.3, 0), v(3), IN, 0).clip("j_fall", 10, 14).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, "jin_cut_O", 1.5, null, 9);
+      slam(0, 0.12, 1.7);
+      cut(9).v(v(3), v(3.3, -0.3, 0), OUT, 0).clip("j_fall", 14, 18).pose(Pose.LIE);
+      boom(0, 3.2, v(3));
+      art(0, "jin_star", 1, v(3), 11);
+      art(0, "jin_petals", 2.2, v(3, 0.6, 0), 30);
+      ev(0, Kind.SHOCK, 6, v(3, 0.2, 0), 0, null);
+      rumble(0, 1.6, 14);
+      cue(0, "jin_crash", 0.95);
+      // he steps away; the sword goes home first
+      go(9, v(-3.2), OUT, 0.4).clip("j_iai", 0, 9).pose(Pose.RISE);
+      cue(0, "jin_hilt", 1.2);
+      cut(11).clip("j_iai", 9, 20).pose(Pose.SLUMP);
+      art(0, "jin_storm", 5, null, 12);
+      art(0, "jin_sigil", 3.2, v(-3.2), 14);
+      cue(0, "jin_snow", 0.8);
+      cut(3).a(v(-3.2), v(1.4), IN, 0).clip("j_draw", 0, 3).lines(1);
+      cue(0, "jin_draw", 0.95);
+      cut(8).a(v(1.4), v(6.6, 0, 0.6), SNAP, 0).clip("j_after", 0, 7).pose(Pose.STAND).away();
+      art(0, "jin_horizon", 11, null, 26);
+      art(0, "jin_cut_C", 1.9, null, 10);
+      flip(0, 1);
+      hit(0, 0.12);
+      cut(14).clip("j_after", 15, 29).pose(Pose.SLUMP).away();
+      ev(0, Kind.END, 1);
+      art(0, "jin_lines", 5, null, 15);
+      art(0, "jin_petals", 3.2, null, 44);
+      ev(0, Kind.SHOCK, 7, null, 0, null);
+      rumble(0, 1.8, 14);
+      cue(0, "jin_hilt", 0.95);
+      cue(1, "jin_crash", 1.1);
+   }
+
+   /** 61, the sword that splits the mountain: he does not step back once */
+   private void mountain() {
+      cut(5).clip("j_wall", 0, 3).v(v(0), pt(P, 2.2, 0, 0), IN, 0).pose(Pose.STAND);
+      title();
+      cue(0, "jin_wind", 0.8);
+      cut(8).v(pt(P, 2.2, 0, 0), pt(P, 3.6, 0, 0), OUT, 0.2).clip("j_wall", 3, 11).pose(Pose.HURT);
+      art(0, "jin_wall", 3, null, 13);
+      slam(0, 0.05, 1.3);
+      ev(0, Kind.SHOCK, 3.4, null, 2, null);
+      cue(0, "jin_wall", 1.0);
+      double x = 3.6;
+      String[] clip = {"slash4", "slash1", "slash2", "slash3"};
+      int[] on = {5, 4, 4, 7};
+      char[] kind = {'U', 'R', 'L', 'O'};
+      for (int i = 0; i < 4; i++) {
+         cut(10).a(pt(P, i == 0 ? 0 : x - 1.9, 0, 0), pt(P, x - 1.6 + 0.0, 0, 0), IO, 0).v(pt(P, x, 0, 0), pt(P, x + 1.2, 0, 0), IN, 0).clip(clip[i], Math.max(0, on[i] - 5), on[i] + 5).pose(i % 2 == 0 ? Pose.HURT : Pose.SLUMP);
+         x += 1.2;
+         cutHim(5, kind[i], 1.2, 0.05, 1.3, 0.92 - 0.03 * i);
+         art(5, "jin_petals", 0.8, null, 14);
+         ev(5, Kind.SHOCK, 2.4, null, 2, null);
+         if (i == 3) { boom(5, 1.8, pt(P, x, 0, 0)); art(5, "jin_thorns", 2, null, 12); cue(5, "jin_hilt", 0.8); }
+      }
+      go(4, pt(P, x - 1.15, 0, 0), OUT, 0).clip("j_palm", 0, 4).pose(Pose.SLUMP);
+      cut(15).v(pt(P, x, 0, 0), w(0), OUT, 1.4).clip("j_palm", 4, 14).pose(Pose.TUMBLE, 1.5).drill().lines(1);
+      slam(0, 0.12, 2);
+      ev(0, Kind.SHOCK, 4.5, null, 2, null);
+      art(0, "jin_ice", 8, null, 18);
+      cue(0, "jin_hilt", 0.75);
+      cue(1, "jin_crash", 1.15);
+      cut(11).a(pt(P, x - 1.15, 0, 0), w(-5), IO, 0).clip("j_dash", 0, 15).v(w(0), w(0.5, -0.3), OUT, 0).pose(Pose.LIE).lines(0.7);
+      boom(0, 2.8, w(0));
+      art(0, "jin_wake", 1, null, 11);
+      rumble(0, 1.1, 9);
+      cut(9).a(w(-5), w(-1.7, 1.8), L, 2.6).clip("j_fall", 1.5, 10.5).pose(Pose.RISE);
+      cue(0, "jin_wind", 0.75);
+      cut(8).a(w(-1.7, 1.8), w(-1.7), OUT, 0).clip("j_fall", 10.5, 17).pose(Pose.LIE);
+      slam(0, 0.12, 2);
+      art(0, "jin_cut_O", 1.5, null, 9);
+      art(0, "jin_thorns", 3.4, w(0), 14);
+      boom(0, 3.4, w(0));
+      cue(0, "jin_wall", 0.8);
+      // the ground itself lifts him
+      cut(4).clip("j_rise", 0, 3).pose(Pose.SLUMP);
+      cut(12).v(w(0), w(0.8, 7.4), OUT, 0).clip("j_rise", 3, 7).a(w(-1.7)).pose(Pose.RISE).lines(0.6);
+      slam(0, 0.08, 1.6);
+      art(0, "jin_cut_U", 1.7, null, 9);
+      art(0, "jin_ice", 6, null, 24);
+      art(0, "jin_gale", 3, w(0), 14);
+      cue(0, "jin_whirl", 0.75);
+      cut(9).a(w(-1.7), w(-0.9, 9.6), OUT, 0).v(w(0.8, 7.4), w(0.8, 7.9), OUT, 0).clip("j_fall", 0, 8).pose(Pose.HURT);
+      art(0, "jin_wake", 1, null, 9);
+      cue(0, "jin_wind", 0.65);
+      cut(9).a(w(-0.9, 9.6)).clip("j_fall", 7, 10).pose(Pose.HURT);
+      art(0, "jin_storm", 4.6, null, 10);
+      art(0, "jin_sigil", 5, w(0), 22);
+      cue(0, "jin_snow", 0.65);
+      cut(5).a(w(-0.9, 9.6), w(-1.8), IN, 0).v(w(0.8, 7.9), w(0), IN, 0).clip("j_fall", 10.3, 12).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, "jin_cut_O", 2.1, null, 10);
+      slam(0, 0.12, 2);
+      cut(14).v(w(0), w(0, -0.9), OUT, 0).clip("j_fall", 12, 18).pose(Pose.LIE);
+      ev(0, Kind.FINAL, 6.5, w(0), 0, null);
+      flip(0, 1);
+      art(0, "jin_thorns", 6.5, w(0), 26);
+      art(0, "jin_ice", 11, null, 30);
+      art(0, "jin_petals", 3.4, w(0, 1), 34);
+      ev(1, Kind.SHOCK, 13, pt(W, 0, 0.4, 0), 0, null);
+      rumble(0, 2.5, 26);
+      cue(0, "jin_crash", 0.72);
+      cue(1, "jin_wall", 0.65);
+   }
+
+   /** 62, the storm of shadows: the sword goes into the ground, and from then on there is nowhere that is not him */
+   private void shadows() {
+      cut(9).clip("j_seal", 8, 17).pose(Pose.STAND);
+      title();
+      art(0, "jin_sigil", 5.5, pt(P), 26);
+      cue(0, "jin_snow", 0.7);
+      cut(9).clip("j_seal", 18, 27).pose(Pose.HURT);
+      art(0, "jin_pool", 7, null, 40);
+      art(0, "jin_spirit", 2.8, null, 42);
+      art(2, "jin_bind", 1, null, 26);
+      hit(3, 0.05);
+      ev(0, Kind.SHOCK, 7, pt(P, 0, 0.1, 0), 0, null);
+      rumble(0, 1.1, 10);
+      cue(0, "jin_shadow", 0.9);
+      cut(6).a(pt(P), v(-2), IN, 0).clip("j_dash", 0, 6).pose(Pose.HELD).lines(0.6);
+      art(0, "jin_wake", 1, null, 34);
+      double turn = 0;
+      String[] clip = {"slash1", "slash2", "slash3", "slash4"};
+      int[] on = {4, 4, 7, 5};
+      char[] kind = {'A', 'R', 'S', 'L'};
+      double[][] at = {{-2, 0}, {0.4, 2}, {2, -0.5}, {-0.5, -2}, {-1.9, 0.4}};
+      for (int i = 0; i < 4; i++) {
+         cut(9).a(v(at[i][0], 0, at[i][1]), v(at[i + 1][0], 0, at[i + 1][1]), IO, 0).clip(clip[i], on[i] - 4, on[i] + 5).pose(Pose.HELD).lines(0.4);
+         cutHim(4, kind[i], 1.1, 0.04, 1, 1.1 - 0.05 * i);
+         art(5, "jin_echo", 2 + i, null, 8 + i % 2);
+         hit(7, 0.025);
+         ev(7, Kind.SPARKS, 0.8);
+         if (i % 2 == 0) cue(6, "jin_cut", 0.8);
+         else cue(4, "jin_shadow", 1.35);
+      }
+      // the whirl: he turns, and what turns with him is not only cloth
+      go(6, v(-1.5, 0, 0.2), OUT, 0).clip("burst", 0, 6).pose(Pose.SLUMP);
+      art(3, "jin_gale", 4.2, v(0), 22);
+      cut(6).clip("burst", 6, 12).v(v(0), v(0.2, 1.6, 0), OUT, 0).pose(Pose.RISE);
+      cut(9).clip("burst", 12, 20).v(v(0.2, 1.6, 0), v(0.4, 4.2, 0), OUT, 0).pose(Pose.RISE, 0.5);
+      for (int i = 0; i < 3; i++) { int t = -6 + i * 6; hit(t, 0.05); art(t, "jin_cut_G", 1.35, null, 8); ev(t, Kind.SHOCK, 3 + i, null, 0, null); cue(t, "jin_whirl", 1.05 - 0.08 * i); rumble(t, 0.8, 5); }
+      art(0, "jin_thorns", 3.4, v(0), 13);
+      // up after him, from three sides at once
+      double[][] sky = {{-1.5, 0, 0.2}, {-0.9, 4.4, 1.3}, {1.9, 5.2, 0.6}, {0.2, 5.6, -1.6}};
+      for (int i = 0; i < 3; i++) {
+         cut(8).a(v(sky[i][0], sky[i][1], sky[i][2]), v(sky[i + 1][0], sky[i + 1][1], sky[i + 1][2]), IO, 0).v(v(0.4, 4.2 + 0.2 * i, 0), v(0.4, 4.4 + 0.2 * i, 0), L, 0).clip(i == 1 ? "slash3" : i == 0 ? "slash1" : "slash4", i == 1 ? 3 : 0, i == 1 ? 11 : 8).pose(Pose.HURT).lines(0.5);
+         cutHim(4, i == 1 ? 'S' : i == 0 ? 'A' : 'L', 1.15, 0.04, 1.1, 1.2);
+         art(4, "jin_petals", 1.2, null, 20);
+         art(0, "jin_wake", 1, null, 8);
+      }
+      cut(5).a(v(0.2, 5.6, -1.6), v(-0.9, 6.4, 0), OUT, 0).clip("smash", 6, 12).pose(Pose.HURT);
+      cue(0, "jin_wind", 0.85);
+      cut(8).a(v(-0.9, 6.4, 0), v(-1.4), IN, 0).v(v(0.4, 4.8, 0), v(2), IN, 0).clip("smash", 13, 17).pose(Pose.FALL, 1.5).drill().lines(1);
+      art(0, "jin_cut_O", 1.6, null, 9);
+      slam(0, 0.1, 1.8);
+      cue(0, "jin_shadow", 1.2);
+      cut(6).v(v(2), v(2.2, -0.2, 0), OUT, 0).clip("ultimate", 8, 14).pose(Pose.LIE);
+      boom(0, 3, v(2));
+      art(0, "jin_pool", 9, v(2), 40);
+      rumble(0, 1.4, 12);
+      cue(0, "jin_crash", 1.0);
+      cut(9).clip("ultimate", 14, 23).pose(Pose.HELD).v(v(2, -0.2, 0), v(2, 1.3, 0), IO, 0);
+      art(0, "jin_spirit", 3.4, null, 24);
+      art(0, "jin_bind", 1, null, 17);
+      art(0, "jin_sigil", 7, v(2), 26);
+      cue(0, "jin_shadow", 0.65);
+      cut(5).clip("ultimate", 23, 28).a(v(-1.4), v(0.3), IO, 0).pose(Pose.HELD);
+      hit(0, 0.1);
+      art(0, "jin_cut_G", 1.8, null, 9);
+      art(0, "jin_echo", 6, null, 8);
+      cue(0, "jin_whirl", 0.8);
+      cut(14).clip("ultimate", 28, 38).v(v(2, 1.3, 0), v(2), IN, 0).pose(Pose.LIE);
+      ev(0, Kind.FINAL, 5.5, v(2), 0, null);
+      flip(0, 1);
+      art(0, "jin_cut_G", 2.4, null, 10);
+      art(0, "jin_thorns", 7.5, v(2), 24);
+      art(0, "jin_lines", 5, null, 14);
+      art(0, "jin_gale", 8, v(2), 16);
+      art(0, "jin_petals", 4, v(2, 0.6, 0), 40);
+      ev(1, Kind.SHOCK, 12, v(2, 0.4, 0), 0, null);
+      rumble(0, 2.3, 24);
+      cue(0, "jin_crash", 0.78);
+      cue(1, "jin_shadow", 0.7);
+   }
+
+   /** held: 60 calls him with two fingers and is already behind the draw; 61 hooks him with the hilt; 62 does not have to use his hands */
+   private void snowGrip() {
+      double near = form == 61 ? 1.35 : 1.8;
+      if (form == 62) {
+         cut(6).clip("j_seal", 13, 18).pose(Pose.STAND);
+         cue(0, "jin_shadow", 1.15);
+         cut(12).clip("j_seal", 18, 27).v(v(0), v(0, 0.7, 0), IO, 0).pose(Pose.HELD);
+         art(-3, "jin_pool", 3, v(0), 24);
+         art(0, "jin_bind", 1, null, 20);
+         hit(2, 0.08);
+         hit(8, 0.06);
+         rumble(2, 0.5, 8);
+         cut(7).a(pt(P), v(-1.7), IN, 0).clip("signature", 7, 11).pose(Pose.HELD);
+         art(0, "jin_wake", 1, null, 7);
+         cut(6).clip("signature", 12, 18).pose(Pose.HURT);
+         hit(0, 0.12);
+         art(0, "jin_cut_S", 1.2, null, 8);
+         art(0, "jin_echo", 4, null, 8);
+         cue(0, "jin_whirl", 1.15);
+         sent(10, 8, 0.8, 0.6, 1.8);
+         art(-4, "jin_cut_G", 1.4, null, 8);
+         cue(-4, "jin_crash", 1.2);
+         return;
+      }
+      cut(6).clip("grip", 0, 6).pose(Pose.STAND);
+      cue(1, "jin_snow", form == 60 ? 1.15 : 0.85);
+      cut(5).clip("grip", 6, form == 61 ? 9 : 9.6).v(v(0), pt(P, near, 0.15, 0), IN, 0.4).pose(Pose.FLY).lines(0.4);
+      hit(0, 0.06);
+      art(0, "jin_wake", 1, null, 3);
+      if (form == 61) {
+         // shoulder into his chest, palm against his ribs, and the edge last
+         cut(6).clip("j_palm", 0, 4).pose(Pose.HURT);
+         slam(0, 0.12, 1.2);
+         cue(0, "jin_hilt", 0.85);
+         cut(4).clip("j_palm", 4, 8).v(pt(P, near, 0.15, 0), pt(P, near + 0.7, 0.3, 0), OUT, 0).pose(Pose.HURT);
+         slam(0, 0.14, 1.6);
+         ev(0, Kind.SHOCK, 3, null, 2, null);
+         cue(0, "jin_wall", 1.15);
+         cut(6).clip("slash1", 0, 4).a(pt(P), pt(P, 0.6, 0, 0), IO, 0).pose(Pose.SLUMP);
+         sent(10, 9, 1.0, 0.6, 2.1);
+         art(-4, "jin_cut_R", 1.4, null, 8);
+         art(-4, "jin_ice", 6, null, 14);
+      } else {
+         cut(2).clip("grip", 9.6, 11).pose(Pose.HURT);
+         cut(6).clip("grip", 11, 14).a(pt(P), v(-0.4, 0, 1.2), SNAP, 0).pose(Pose.HURT);
+         art(0, "jin_cut_C", 1.2, null, 8);
+         slam(0, 0.14, 1.2);
+         cue(0, "jin_draw", 1.15);
+         cut(5).clip("slash3", 2, 7).a(v(-0.4, 0, 1.2), pt(P, 0.2, 0, 0), IO, 0).pose(Pose.SLUMP);
+         sent(10, 8.5, 0.9, 0.6, 1.7);
+         art(-4, "jin_cut_S", 1.3, null, 8);
+         art(-4, "jin_lines", 2.2, null, 12);
+         art(-4, "jin_petals", 1.8, null, 26);
+      }
+      cue(-4, "jin_crash", form == 61 ? 1.05 : 1.3);
+   }
+
+   /** a pursuit on foot: nobody disappears, he is only faster than what he has thrown */
+   private void snowTrail() {
+      fly(7, v(3.4, 1.0, 0), 0.7).a(pt(P), v(0.6), IN, 0).clip("j_dash", 0, 7).lines(0.6);
+      art(0, "jin_wake", 1, null, 14);
+      cue(0, "jin_wind", 1.15);
+      if (form == 61 || variant == 1) {
+         cut(7).a(v(0.6), v(2.6, 3.4, 0), OUT, 0.4).v(v(3.4, 1, 0), v(4.2, 1.7, 0), OUT, 0).clip("j_fall", 3, 10).pose(Pose.RISE);
+         cut(6).a(v(2.6, 3.4, 0), v(4.6), IN, 0).v(v(4.2, 1.7, 0), v(6.6), IN, 0).clip("j_fall", 10.5, 14).pose(Pose.FALL, 1).drill().lines(1);
+         art(0, "jin_cut_O", 1.5, null, 8);
+         strike(0, 1.2);
+         cue(0, "jin_cut", 0.8);
+         cut(13).v(v(6.6), v(6.8, -0.6, 0), SNAP, 0).clip("j_fall", 14, 18).pose(Pose.LIE);
+         crash(v(6.6), form == 61 ? 3.6 : 2.6);
+         art(0, "jin_thorns", 2.8, v(6.6), 14);
+         cue(0, "jin_crash", 0.95);
+         return;
+      }
+      for (int i = 0; i < 2; i++) {
+         cut(7).a(v(i == 0 ? 0.6 : 2.4, 0, i == 0 ? 0 : 1.6), v(i == 0 ? 2.4 : 5.6, 0, i == 0 ? 1.6 : 1.2), IO, 0).v(v(3.4 + i * 0.8, 1 + 0.4 * i, 0), v(4.2 + i * 0.8, 1.4 + 0.2 * i, 0), OUT, 0).clip(i == 0 ? "slash1" : "slash2", 0, 7).pose(Pose.HURT).lines(0.5);
+         cutHim(4, i == 0 ? 'H' : 'A', 1.1, 0.08, 1, 1.1 + 0.1 * i);
+         if (form == 62) art(5, "jin_echo", 3, null, 8);
+      }
+      cut(5).a(v(5.6, 0, 1.2), v(3.3), IO, 0).clip("slash3", 2, 7).pose(Pose.HURT);
+      cut(11).v(v(5, 1.6, 0), w(0), L, 0.5).clip("slash3", 7, 14).pose(Pose.TUMBLE, 1.5).drill().lines(1);
+      art(0, "jin_cut_S", 1.4, null, 8);
+      strike(0, 1.2);
+      cut(12).v(w(0), w(0.8, -0.6), OUT, 0).pose(Pose.LIE);
+      crash(w(0), 2.8);
+      art(0, "jin_petals", 1.8, w(0, 0.5), 24);
+      cue(0, "jin_crash", 1.05);
+   }
+
    // ================================================================== inside an ordinary fight
 
    // ================================================================== LIVE GRIPS: nobody's camera is taken, and the held one can still answer
    private void clinch() {
       if (Luffy.is(form)) { GrandLine.score(this); return; }
+      if (Jin.is(form)) { snowGrip(); return; }
       if (variant == 1) {
          switch (form) {
             case 41 -> oneStroke();
@@ -2057,6 +2388,7 @@ final class Scenes extends Script {
 
    private void chase() {
       if (Luffy.is(form)) { GrandLine.score(this); return; }
+      if (Jin.is(form)) { snowTrail(); return; }
       if (form <= 3) { if (variant == 1) headlong(); else if (variant == 2) towed(); else hooked(); }
       else if (form <= 13) { if (variant == 1) runUp(); else shoulder(); }
       else if (form == 15 || form == 16) { if (variant == 1) maul(); else ground(); }

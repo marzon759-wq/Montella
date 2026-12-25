@@ -50,11 +50,13 @@ final class Relics {
             var0x.accept(MIRROR);
             var0x.accept(KYOKA);
             Luffy.tab(var0x);
+            Jin.tab(var0x);
          }
       });
    }
 
    static int held(Player var0) {
+      if (Jin.holding(var0)) return 6;
       if (Luffy.holding(var0)) {
          return 5;
       } else if (var0 != null && var0.isAlive() && !var0.isSpectator() && !var0.isRemoved()) {
@@ -74,6 +76,7 @@ final class Relics {
    }
 
    static int required(int var0) {
+      if (Jin.is(var0)) return 6;
       if (Luffy.is(var0)) {
          return 5;
       } else {
@@ -83,6 +86,7 @@ final class Relics {
 
    static {
       Luffy.register();
+      Jin.register();
    }
 
    static final class Relic extends Item {

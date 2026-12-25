@@ -29,11 +29,13 @@ final class FormScreen extends Screen {
    }
 
    static String title(int var0) {
+      if (Jin.is(var0)) return Jin.name(var0);
       if (Luffy.is(var0)) return Luffy.name(var0);
       return Mirror.is(var0) ? Mirror.title(var0) : (Ichigo.is(var0) ? Ichigo.name(var0) : tr("denji." + var0));
    }
 
    static String label(int var0, Denji.Move var1) {
+      if (Jin.is(var0)) return Jin.label(var0, var1);
       if (Luffy.is(var0)) return Luffy.label(var0, var1);
       if (Nine.is(var0)) {
          String var2 = var1.dodge() ? "dodge" : var1.clip;
@@ -105,6 +107,7 @@ final class FormScreen extends Screen {
    }
 
    int hit(double var1, double var3) {
+      if (Jin.is(this.selected)) return JinView.hit(this, var1, var3);
       if (Luffy.is(this.selected)) return LuffyView.hit(this, var1, var3);
       double var5 = (var1 - (double)this.left) / (double)this.scale - 9.0;
       double var7 = (var3 - (double)this.top) / (double)this.scale - 37.0;
@@ -130,6 +133,7 @@ final class FormScreen extends Screen {
    }
 
    void select(int var1) {
+      if (Jin.is(this.selected)) { JinView.select(this, var1); return; }
       if (Luffy.is(this.selected)) { LuffyView.select(this, var1); return; }
       if (this.ready(var1)) {
          if (var1 != this.initial.form()) {
@@ -159,6 +163,7 @@ final class FormScreen extends Screen {
    }
 
    public boolean keyPressed(int var1, int var2, int var3) {
+      if (JinView.arrow(this, var1)) return true;
       if (LuffyView.arrow(this, var1)) return true;
       if (var1 == 257 || var1 == 335) {
          this.select(this.selected);
@@ -186,6 +191,7 @@ final class FormScreen extends Screen {
    }
 
    public void render(GuiGraphics var1, int var2, int var3, float var4) {
+      if (Jin.is(this.selected)) { JinView.menu(this, var1, var4); return; }
       if (Luffy.is(this.selected)) { LuffyView.menu(this, var1, var4); return; }
       if (this.minecraft != null && this.minecraft.player != null) {
          int var5 = this.selected == 3 ? 16725581 : Ichigo.color(this.selected);

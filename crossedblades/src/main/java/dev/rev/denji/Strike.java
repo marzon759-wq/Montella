@@ -93,7 +93,7 @@ final class Strike {
       };
    }
 
-   static boolean paints(int form) { return form >= 1 && form <= 3 || form >= 11 && form <= 24 || Nine.is(form) || Luffy.is(form); }
+   static boolean paints(int form) { return Jin.is(form) || form >= 1 && form <= 3 || form >= 11 && form <= 24 || Nine.is(form) || Luffy.is(form); }
 
    static void watch(LivingEntity e, int form, String move, float age, int target) {
       if (e == null || !paints(form) || e.isInvisible() || Cinema.stars(e) || MC.player == null || e.distanceToSqr(MC.player) > 6400) return;
@@ -146,6 +146,7 @@ final class Strike {
    }
 
    private static void at(S s, String m, int t) {
+      if (Jin.is(s.f)) { JinFX.at(s, m, t); return; }
       if (m.equals("execution")) { rush(s, t); return; }
       if (Luffy.is(s.f)) { LuffyFX.at(s, m, t); return; }
       force(s, m, t);

@@ -62,7 +62,7 @@ final class CineFX {
    static int color(int form) { return ink(form).glow(); }
 
    // ------------------------------------------------------------------ paints
-   private static final class Paints extends RenderType {
+   static final class Paints extends RenderType {
       private Paints() { super("denji_cine", DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 256, false, false, () -> {}, () -> {}); }
 
       static RenderType of(String tex, boolean add) {
@@ -934,7 +934,8 @@ final class CineFX {
             if (!p.ground.dig() && e.arg() == 0) pretend(at, e.power());
          }
          case FINAL -> {
-            explode(at, e.power(), ink);
+            // Jin's last blow is a cut: the light must not swallow it
+            explode(at, Jin.is(p.scene.form()) ? e.power() * 0.45F : e.power(), ink);
             if (!p.ground.dig()) pretend(at, e.power());
          }
          case SHOCK -> {
@@ -1013,7 +1014,7 @@ final class CineFX {
                flame(q, m.scale(0.05), 0.55F, 0.02F, 10 + R.nextInt(6), ink.flame(), ink.dark(), 0.75F);
                spark(q, m.scale(0.1), 0.06F, 8, 7, ink.edge(), 0);
             }
-            ghost(a, null, 7, ink.glow(), 0.42F);
+            if (!Jin.is(p.scene.form())) ghost(a, null, 7, ink.glow(), 0.42F); // his own wake is drawn in JinFX
          }
       }
       if (c.pose == Script.Pose.LIE && c.tilt != 0 && p.t % 2 == 0) sparks(v1.add(0, 0.4, 0), 0.6F, ink);
@@ -1034,10 +1035,10 @@ final class CineFX {
       breathe();
       darkO = dark;
       if (darkTicks > 0) darkTicks--;
-      else if (Cinema.mine() != null && Cinema.mine().script.kind == Script.FINISHER && Cinema.mine().t < Cinema.mine().script.length - 58) {
+      else if (Cinema.mine() != null && Cinema.mine().script.kind == Script.FINISHER && Cinema.mine().t < Cinema.mine().script.fatal()) {
          // light needs something to shine against
          BlockPos here = MC.player.blockPosition();
-         darkGoal = 0.36F * Mth.clamp((MC.level.getMaxLocalRawBrightness(here) - 4) / 8F, 0, 1);
+         darkGoal = 0.2F * Mth.clamp((MC.level.getMaxLocalRawBrightness(here) - 4) / 8F, 0, 1);
          darkTicks = 2;
          darkTint = IchigoFX.mix(0x000000, ink(Cinema.mine().script.form).dark(), 0.22F);
       }

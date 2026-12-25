@@ -74,6 +74,7 @@ final class Rig implements GeoAnimatable {
    boolean held;
 
    static int styleFor(int var0) {
+      if (Jin.is(var0)) return var0;
       if (Luffy.is(var0)) {
          return var0;
       } else {
@@ -84,20 +85,20 @@ final class Rig implements GeoAnimatable {
    Rig(int var1) {
       this.style = styleFor(var1);
 
-      this.mesh = Luffy.is(var1) ? LuffyView.resource(var1, "mesh") : switch (this.style) {
+      this.mesh = Jin.rigged(var1) ? JinView.resource(var1, "mesh") : switch (this.style) {
          case 0 -> MESH;
          case 3 -> APEX_MESH;
          default -> Denji.id((Mirror.is(this.style) ? "geo/mirror_" : "geo/ichigo_") + this.style + ".geo.json");
       };
-      this.weaponSkin = Luffy.is(var1) ? LuffyView.resource(var1, "weaponSkin") : Mirror.is(this.style) ? Denji.id("textures/entity/mirror_" + this.style + ".png") : BLADE_SKIN;
-      this.animations = Luffy.is(var1) ? LuffyView.resource(var1, "animations") : Nine.is(this.style)
+      this.weaponSkin = Jin.rigged(var1) ? JinView.resource(var1, "weaponSkin") : Mirror.is(this.style) ? Denji.id("textures/entity/mirror_" + this.style + ".png") : BLADE_SKIN;
+      this.animations = Jin.rigged(var1) ? JinView.resource(var1, "animations") : Nine.is(this.style)
          ? Denji.id("animations/mirror_" + this.style + ".animation.json")
          : (
             Mirror.is(this.style)
                ? Denji.id("animations/mirror.animation.json")
                : (this.style == 0 ? ANIMS : (this.style == 3 ? APEX_ANIMS : Denji.id("animations/ichigo_" + this.style + ".animation.json")))
          );
-      this.prefix = Luffy.is(var1) ? "animation.luffy." : Mirror.is(this.style)
+      this.prefix = Jin.rigged(var1) ? Jin.prefix("animation.luffy.", var1) : Mirror.is(this.style)
          ? "animation.mirror."
          : (this.style == 0 ? "animation.denji." : (this.style == 3 ? "animation.apex." : "animation.ichigo."));
       this.renderer = RENDERERS.computeIfAbsent(this.style, var0 -> new Rig.Renderer());
@@ -281,6 +282,7 @@ final class Rig implements GeoAnimatable {
    }
 
    void hands(PoseStack var1, MultiBufferSource var2, int var3, float var4, String var5, float var6, float var7) {
+      if (Jin.is(this.style)) { JinView.hands(this, var1, var2, var3, var4, var5, var6, var7); return; }
       if (Luffy.is(this.style)) {
          this.time = var7;
          LuffyHands.hands(this, var1, var2, var3, var4, var5, var6, var7);

@@ -197,6 +197,18 @@ class Script {
       }
    }
 
+   /** a fighter with feet stands in the crater, not on the memory of the ground that was there: how far below the script he is */
+   static double sink(net.minecraft.world.level.Level l, Cut c, int form, Vec3 at, double was) {
+      double want = 0;
+      if ((Scenes.grounded(form) || Jin.is(form) || Luffy.is(form)) && c.actor.a.u <= 0.6 && c.actor.b.u <= 0.6 && c.actor.arc == 0) {
+         net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+         int y = Mth.floor(at.y + 0.05), n = 1;
+         while (n <= 6 && l.getBlockState(p.set(Mth.floor(at.x), y - n, Mth.floor(at.z))).getCollisionShape(l, p).isEmpty()) n++;
+         if (n > 1 && n <= 6) want = at.y - (y - n + l.getBlockState(p).getCollisionShape(l, p).max(net.minecraft.core.Direction.Axis.Y));
+      }
+      return was + Mth.clamp(want - was, -0.7, 0.7);
+   }
+
    static double phase(Cut c, float t) { return c.len <= 0 ? 1 : Mth.clamp((t - c.start) / c.len, 0, 1); }
 
    static float age(Cut c, float t) {
@@ -206,7 +218,7 @@ class Script {
    }
 
    /** clips that run on: their lengths in ticks */
-   private static final java.util.Map<String, Integer> STRIDES = java.util.Map.of("c_1_run", 20, "c_2_sawrun", 20, "c_3_gallop", 20, "c_12_run", 20, "c_13_drag", 20, "c_14_blur", 10, "c_15_faceplant", 20, "c_22_carry", 20);
+   private static final java.util.Map<String, Integer> STRIDES = java.util.Map.of("j_dash", 12, "c_1_run", 20, "c_2_sawrun", 20, "c_3_gallop", 20, "c_12_run", 20, "c_13_drag", 20, "c_14_blur", 10, "c_15_faceplant", 20, "c_22_carry", 20);
 
    // ------------------------------------------------------------------ the scripts
    private static Script[] cache = new Script[0];
@@ -218,6 +230,94 @@ class Script {
          cache[key] = new Scenes(kind, form, variant & 3);
       }
       return cache[key];
+   }
+
+   /**
+    * The grand finisher is fought in front of the player's own eyes. Every blow, throw and crater stays; what goes is the waiting:
+    * poses before the first blow, pauses in which nobody moves, and the last look over the shoulder. Nothing is played faster.
+    */
+   void live() {
+      int end = fatal(), old = length;
+      int n = cuts.size();
+      int[] from = new int[n], keep = new int[n], skip = new int[n], at = new int[n];
+      int t = 0, after = 0;
+      for (int i = 0; i < n; i++) {
+         Cut c = cuts.get(i);
+         int first = 999, lastBlow = -1;
+         for (Ev e : events) if (e.t >= c.start && e.t < c.start + c.len && (e.kind == Kind.HIT || e.kind == Kind.END || e.kind == Kind.FINAL || e.kind == Kind.BOOM || e.kind == Kind.SLASH || e.kind == Kind.VANISH)) {
+            first = Math.min(first, e.t - c.start);
+            lastBlow = Math.max(lastBlow, e.t - c.start);
+         }
+         boolean moves = moving(c.actor) || moving(c.victim);
+         int head = 0, len = c.len;
+         if (c.start > end) {
+            // it is over: one breath, and on with the fight
+            len = Math.min(len, Math.max(0, 14 - after));
+            after += len;
+         } else {
+            int lead = moves ? 15 : 7, rest = c.start + c.len > end ? 12 : moves ? 13 : 7;
+            if (lastBlow < 0) head = Math.max(0, len - lead);
+            else {
+               head = Math.max(0, first - lead);
+               len = Math.min(len, lastBlow + rest);
+               if (c.start + c.len > end) after = Math.max(0, len - (end - c.start));
+            }
+         }
+         from[i] = c.start;
+         skip[i] = head;
+         keep[i] = Math.max(0, len - head);
+         at[i] = t;
+         t += keep[i];
+      }
+      int total = t;
+      java.util.function.IntUnaryOperator now = x -> {
+         if (x >= old) return total + x - old;
+         int i = n - 1;
+         while (i > 0 && from[i] > x) i--;
+         return at[i] + Mth.clamp(x - from[i] - skip[i], 0, Math.max(0, keep[i] - 1));
+      };
+      List<Ev> all = new ArrayList<>();
+      java.util.Set<String> seen = new java.util.HashSet<>();
+      int quiet = -1;
+      events.sort(java.util.Comparator.comparingInt(Ev::t));
+      for (Ev e : events) {
+         int i = n - 1;
+         while (i > 0 && from[i] > e.t) i--;
+         if (keep[i] == 0) continue;
+         int q = now.applyAsInt(e.t), life = e.arg;
+         boolean voice = e.kind == Kind.SOUND && VoiceMix.voice(e.cue);
+         if (voice) {
+            q = Math.max(q, quiet);
+            if (q >= total) continue;
+            quiet = q + VoiceMix.length(e.cue);
+         }
+         // what fell together in one moment is heard once
+         if (!voice && (e.kind == Kind.SOUND || e.kind == Kind.RUMBLE || e.kind == Kind.SHOCK && e.at == null) && !seen.add(q + "/" + e.kind + "/" + e.cue)) continue;
+         if ((e.kind == Kind.ART && !"throwblade".equals(e.cue) || e.kind == Kind.DOME) && e.t < end - 2 && life > 12) life = Math.max(10, Math.min(life, now.applyAsInt(e.t + life) - q));
+         all.add(new Ev(q, e.kind, e.power, e.at, life, e.cue));
+      }
+      events.clear();
+      events.addAll(all);
+      events.sort(java.util.Comparator.comparingInt(Ev::t));
+      List<Cut> left = new ArrayList<>();
+      for (int i = 0; i < n; i++) {
+         Cut c = cuts.get(i);
+         if (keep[i] == 0) continue;
+         float rate = (c.to - c.from) / c.len;
+         c.from += rate * skip[i];
+         c.to = c.from + rate * keep[i];
+         c.start = at[i];
+         c.len = keep[i];
+         left.add(c);
+      }
+      cuts.clear();
+      cuts.addAll(left);
+      length = total;
+      fatal = -1;
+   }
+
+   private static boolean moving(Path p) {
+      return p.orbit > 0 || p.a.at != p.b.at || Math.abs(p.a.f - p.b.f) + Math.abs(p.a.u - p.b.u) + Math.abs(p.a.s - p.b.s) > 1.4;
    }
 
    private List<Pt> marks;

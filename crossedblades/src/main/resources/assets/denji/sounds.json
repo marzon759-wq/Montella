@@ -1430,5 +1430,59 @@
    "denji:lf_spring"
   ],
   "subtitle": "subtitles.denji.lf_spring"
+ },
+ "jin_cut": {
+  "sounds": [
+   "denji:jin_cut"
+  ],
+  "subtitle": "subtitles.denji.jin_cut"
+ },
+ "jin_draw": {
+  "sounds": [
+   "denji:jin_draw"
+  ],
+  "subtitle": "subtitles.denji.jin_draw"
+ },
+ "jin_hilt": {
+  "sounds": [
+   "denji:jin_hilt"
+  ],
+  "subtitle": "subtitles.denji.jin_hilt"
+ },
+ "jin_wall": {
+  "sounds": [
+   "denji:jin_wall"
+  ],
+  "subtitle": "subtitles.denji.jin_wall"
+ },
+ "jin_whirl": {
+  "sounds": [
+   "denji:jin_whirl"
+  ],
+  "subtitle": "subtitles.denji.jin_whirl"
+ },
+ "jin_shadow": {
+  "sounds": [
+   "denji:jin_shadow"
+  ],
+  "subtitle": "subtitles.denji.jin_shadow"
+ },
+ "jin_snow": {
+  "sounds": [
+   "denji:jin_snow"
+  ],
+  "subtitle": "subtitles.denji.jin_snow"
+ },
+ "jin_crash": {
+  "sounds": [
+   "denji:jin_crash"
+  ],
+  "subtitle": "subtitles.denji.jin_crash"
+ },
+ "jin_wind": {
+  "sounds": [
+   "denji:jin_wind"
+  ],
+  "subtitle": "subtitles.denji.jin_wind"
  }
 }
