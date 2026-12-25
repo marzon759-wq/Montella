@@ -2217,10 +2217,9 @@ public final class Combat {
 
    LivingEntity finishTarget(ServerPlayer var1) {
       double var2 = Finale.get(this.form).reach();
+      if (this.lockId >= 0) return this.around(var1, this.lockId, this.lockUUID, var2);
       int var4 = this.acquire(var1);
-      if (this.lockId >= 0 && var4 != this.lockId) {
-         return null;
-      } else if (var4 >= 0 && var1.level().getEntity(var4) instanceof LivingEntity var15) {
+      if (var4 >= 0 && var1.level().getEntity(var4) instanceof LivingEntity var15) {
          return this.valid(var1, var15) && !var15.isInvisibleTo(var1) && var1.distanceToSqr(var15) <= var2 * var2 ? var15 : null;
       } else {
          LivingEntity var5 = null;
@@ -2238,8 +2237,17 @@ public final class Combat {
             }
          }
 
+         // nobody in view: the one you are fighting may have slipped behind you, and there is no time to look round
+         if (var5 == null && var1.getLastHurtByMob() != null && var1.tickCount - var1.getLastHurtByMobTimestamp() < 100) var5 = this.around(var1, var1.getLastHurtByMob().getId(), null, var2);
+         if (var5 == null && var1.getLastHurtMob() != null && var1.tickCount - var1.getLastHurtMobTimestamp() < 100) var5 = this.around(var1, var1.getLastHurtMob().getId(), null, var2);
+         if (var5 == null) var5 = this.nearby(var1, var2).stream().filter(e -> e instanceof net.minecraft.world.entity.Mob m && m.getTarget() == var1).map(e -> this.around(var1, e.getId(), null, var2)).filter(java.util.Objects::nonNull).min(java.util.Comparator.comparingDouble(var1::distanceToSqr)).orElse(null);
          return var5;
       }
+   }
+
+   private LivingEntity around(ServerPlayer p, int id, java.util.UUID who, double reach) {
+      return p.level().getEntity(id) instanceof LivingEntity e && (who == null || e.getUUID().equals(who)) && this.valid(p, e) && !e.isInvisibleTo(p)
+         && p.distanceToSqr(e) <= reach * reach && p.hasLineOfSight(e) ? e : null;
    }
 
    static void finishCue(LivingEntity var0, int var1, int var2) {

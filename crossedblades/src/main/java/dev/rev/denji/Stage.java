@@ -262,6 +262,7 @@ public final class Stage {
                for (int t = 0; t < fight; t += 2) {
                   int tt = t;
                   cue(2, () -> {
+                     StageReel.chase = Boolean.getBoolean("denji.blind") ? -1 : victim; // the server may name him late
                      if (Cinema.mine() != null) StageReel.chased = true;
                      if (StageReel.chased) { MC.options.keyUp.setDown(false); return; }
                      var foe = MC.level.getEntity(victim);
