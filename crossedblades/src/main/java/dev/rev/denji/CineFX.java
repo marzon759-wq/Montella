@@ -57,7 +57,7 @@ final class CineFX {
 
    static IchigoFX.Ink ink(int form) { return form <= 3 ? BLOOD : IchigoFX.ink(form); }
 
-   private static final IchigoFX.Ink BLOOD = new IchigoFX.Ink(0x3A0503, 0xA81208, 0xFF4A12, 0xFFF0C8, 0xFF7A22);
+   private static final IchigoFX.Ink BLOOD = new IchigoFX.Ink(0x2A0303, 0x9A0A08, 0xE01808, 0xFFE9E2, 0xF02814);
 
    static int color(int form) { return ink(form).glow(); }
 
@@ -306,6 +306,16 @@ final class CineFX {
       streaks.add(s);
    }
 
+   /** the floor below a point; the point itself when there is none near */
+   static Vec3 under(Vec3 at) {
+      BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+      for (int i = 0; i <= 12; i++) {
+         BlockState s = MC.level.getBlockState(q.set(Mth.floor(at.x), Mth.floor(at.y + 0.4) - i, Mth.floor(at.z)));
+         if (!s.isAir() && s.isCollisionShapeFullBlock(MC.level, q)) return new Vec3(at.x, Math.min(at.y, q.getY() + 1.02), at.z);
+      }
+      return at;
+   }
+
    static BlockState ground(Vec3 at) {
       BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
       for (int i = 0; i <= 7; i++) {
@@ -435,19 +445,23 @@ final class CineFX {
          add(full ? 80 : 60, (b, t) -> {
             float k = IchigoFX.ease(t / 4), out = Mth.clamp((full ? 80 - t : 60 - t) / 24, 0, 1);
             b.drape(CRACK, cells, flat, size * k, turn, 0.02F, 0x100B08, 0.9F * out);
-            if (t < 34) b.drape(EMBER, cells, flat, size * k, turn, 0.035F, ink.glow(), 0.95F * Mth.clamp(1 - t / 34, 0, 1));
+            if (t < 16) b.drape(EMBER, cells, flat, size * k, turn, 0.035F, ink.glow(), (huge ? 0.8F : 0.4F) * Mth.clamp(1 - t / 16, 0, 1));
          }, () -> {
             // the crater arrives a moment after the blow
             int now = ++age[0];
             if (now == 3 || now == 7 || now == 12) survey(cells, flat, size);
          });
       }
-      flash(at.add(0, 0.6, 0), power * (huge ? 2.6F : 1.7F), ink, huge ? 14 : 8);
-      shock(at.add(0, 0.35, 0), new Vec3(0, 1, 0), power * (huge ? 3.4F : 2.5F), huge ? 22 : 13, 0xFFF4E4, ink.glow());
+      if (huge) flash(at.add(0, 0.6, 0), power * 2.2F, ink, 12);
+      else {
+         Hit.star(at.add(0, 0.5, 0), new Vec3(0, 1, 0), 0.7F + 0.55F * power, 6, 17, ink.glow());
+         Hit.lines(at.add(0, 0.3, 0), new Vec3(0, 1, 0), 0.6F + 0.45F * power, 14, ink.glow());
+      }
+      shock(at.add(0, 0.35, 0), new Vec3(0, 1, 0), power * (huge ? 3.4F : 2.5F), huge ? 22 : 13, 0xFFFFFF, ink.glow());
       int n = amount(8 + power * 4);
       for (int i = 0; i < n; i++) {
          Vec3 d = ball();
-         spark(at.add(0, 0.5, 0), new Vec3(d.x, Math.abs(d.y) + 0.2, d.z).scale(0.45 + power * 0.07), 0.05F, 2.4F, 12 + R.nextInt(14), i % 3 == 0 ? 0xFFF7E8 : ink.glow(), 0.045F);
+         spark(at.add(0, 0.5, 0), new Vec3(d.x, Math.abs(d.y) + 0.2, d.z).scale(0.45 + power * 0.07), 0.05F, 2.4F, 12 + R.nextInt(14), i % 3 == 0 ? 0xFFFFFF : ink.glow(), 0.045F);
       }
    }
 
@@ -505,7 +519,7 @@ final class CineFX {
 
    static void sparks(Vec3 at, float power, IchigoFX.Ink ink) {
       int n = amount(14 * power);
-      for (int i = 0; i < n; i++) spark(at.add(ball().scale(0.15)), ball().scale(0.35 + 0.35 * R.nextDouble()).add(0, 0.12, 0), 0.035F, 1.6F, 8 + R.nextInt(10), i % 2 == 0 ? 0xFFF3CF : ink.glow(), 0.035F);
+      for (int i = 0; i < n; i++) spark(at.add(ball().scale(0.15)), ball().scale(0.35 + 0.35 * R.nextDouble()).add(0, 0.12, 0), 0.035F, 1.6F, 8 + R.nextInt(10), i % 2 == 0 ? 0xFFFFFF : ink.glow(), 0.035F);
    }
 
    /** straight cuts hanging in the air, one after another */
@@ -618,30 +632,6 @@ final class CineFX {
       darkGoal = how;
       darkTicks = ticks;
       darkTint = IchigoFX.mix(0x000000, ink(form).dark(), 0.22F);
-   }
-
-   /** an ordinary hit, in the ordinary fight */
-   static void blow(Vec3 at, Vec3 way, int power, int form) {
-      IchigoFX.Ink ink = ink(form);
-      if (Cinema.mine() != null) return;
-      if (Luffy.is(form) && power < 5) { // his fists already paint their own blow
-         sparks(at, 0.3F + 0.3F * power, ink);
-         if (power == 3) Cinema.quake(MC.player != null && MC.player.position().distanceToSqr(at) < 144 ? 0.6F : 0, 8);
-         return;
-      }
-      if (power == 3) {
-         Vec3 d = way.lengthSqr() < 0.01 ? new Vec3(0, 1, 0) : way;
-         flash(at, 1.9F, ink, 6);
-         shock(at, d, 2.7F, 10, 0xFFFFFF, ink.glow());
-         cone(at, d, 1.9F, ink);
-         sparks(at, 1.6F, ink);
-         Cinema.quake(MC.player != null && MC.player.position().distanceToSqr(at) < 144 ? 0.75F : 0, 9);
-         int c = dust(ground(at), at);
-         for (int i = 0; i < amount(9); i++) puff(at.add(ball().scale(0.4)), d.normalize().scale(0.16 + R.nextDouble() * 0.2).add(ball().scale(0.06)), 0.5F, 0.06F, 18 + R.nextInt(10), c, 0.5F);
-      } else if (power < 3) {
-         flash(at, 0.55F + 0.3F * power, ink, 4);
-         sparks(at, 0.4F + 0.25F * power, ink);
-      }
    }
 
    static void aura(java.util.function.Supplier<LivingEntity> who, float power, int life, IchigoFX.Ink ink) {

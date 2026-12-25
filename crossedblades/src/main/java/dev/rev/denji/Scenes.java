@@ -2034,7 +2034,7 @@ final class Scenes extends Script {
       if (form != 11 && form != 12 && form != 19) ev(0, Kind.SLASH, 3.6, form == 21 ? 2 : 1);
       ev(0, Kind.INVERT, 0.9, 2);
       ev(0, Kind.SHOCK, 3.2, null, 2, null);
-      cue(0, form == 11 ? "ichi_hit" : "ichi_slash", 0.9);
+      cue(0, form == 11 ? "ichi_hit" : "ichi_slash2", 0.9);
       cue(0, "impact_heavy", 1.0);
       cut(3).pose(Pose.LIE);
    }

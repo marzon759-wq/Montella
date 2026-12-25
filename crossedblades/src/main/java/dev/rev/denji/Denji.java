@@ -36,7 +36,9 @@ public final class Denji {
    }
 
    public static SoundEvent sound(String var0) {
-      return SOUNDS.get(var0).get();
+      RegistryObject<SoundEvent> known = SOUNDS.get(var0);
+      // a name nobody knows stays silent; it must never stop the world
+      return known == null ? net.minecraft.sounds.SoundEvents.EMPTY : known.get();
    }
 
    public Denji() {

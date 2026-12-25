@@ -86,6 +86,16 @@ public final class Combat {
    int airSteps;
    int airReady;
    int blutReady;
+   Denji.Key next;
+   int nextAt;
+   UUID chase;
+   int chaseUntil;
+   int finish;
+   int mark = -1;
+   int hunted = -1;
+   int lostSight;
+   /** where the finisher has steered him to, ahead of what his client has told us */
+   Vec3 path, pushed = Vec3.ZERO;
    Vec3 shotOrigin;
    Vec3 shotAim;
    double rangeLimit;
@@ -423,6 +433,9 @@ public final class Combat {
       this.safeUntil = -1;
       this.parryUsed = true;
       this.lastInput = -1;
+      this.next = null;
+      this.chase = null;
+      this.finish = 0;
       this.shotOrigin = null;
       this.shotAim = null;
       this.art = null;
@@ -632,6 +645,10 @@ public final class Combat {
             return;
          }
 
+         if (Flow.escape(this, var1)) {
+            return;
+         }
+
          if (this.thrownAt >= 0) {
             // pressed a moment before the ground: he rolls the instant he touches it
             this.techBuffer = var1.tickCount;
@@ -650,6 +667,10 @@ public final class Combat {
          this.move = Denji.Move.IDLE;
          this.age = 0;
          this.queued = false;
+      }
+
+      if (Flow.hold(this, var1, var2)) {
+         return;
       }
 
       if (var2 == Denji.Key.AIR) {
@@ -701,7 +722,7 @@ public final class Combat {
                && !var1.isFallFlying()
                && !var1.isInWaterOrBubble()
                && var1.tickCount >= this.readyAt[var14]
-               && (var1.onGround() || var1.getAbilities().flying)) {
+               && (var1.onGround() || var1.getAbilities().flying || Flow.aloft(this, var1))) {
                if (this.move == Denji.Move.IDLE
                   || this.move == Denji.Move.GUARD
                   || this.move.clip.startsWith("slash") && this.age >= contactTime(this.move) + 1) {
@@ -821,9 +842,8 @@ public final class Combat {
                                        this.chain = 0;
                                        this.counterUntil = -1;
                                        this.finisherReady = var1.tickCount + Denji.Move.EXECUTION.cooldown;
-                                       if (!this.film(var1, var13, Script.FINISHER, var1.getRandom().nextInt(4))) {
-                                          this.begin(var1, Denji.Move.EXECUTION);
-                                       }
+                                       this.lostSight = 0;
+                                       this.begin(var1, Denji.Move.EXECUTION);
                                     }
                                  }
                               } else if (var2 == Denji.Key.GUARD) {
@@ -1226,11 +1246,14 @@ public final class Combat {
    }
 
    int moveDuration() {
-      return this.move == Denji.Move.SHIFT ? Release.length(this.target) : this.move.length;
+      return this.move == Denji.Move.SHIFT ? Release.length(this.target) : this.move == Denji.Move.EXECUTION ? Math.min(44, Finale.end(this.form) + 9) : this.move.length;
    }
 
    void begin(ServerPlayer var1, Denji.Move var2) {
       this.move = var2;
+      this.chase = null;
+      this.finish = 0;
+      this.mark = -1;
       this.age = 0;
       this.shotOrigin = null;
       this.queued = false;
@@ -1778,18 +1801,10 @@ public final class Combat {
          return false;
       }
 
-      boolean low = Saga.floor(p.serverLevel(), v.getX(), v.getY(), v.getZ(), v.getY() - 9.0) > v.getY() - 1.6;
-      int variant = this.pursuits % 3;
-      if (variant == 2 && !low) {
-         variant = 0;
-      }
-
-      if (!this.film(p, v, Script.PURSUIT, variant)) {
+      if (!Flow.chase(this, p, v)) {
          return false;
       }
 
-      this.pursuits++;
-      this.pursuitReady = p.tickCount + 200;
       this.chain = 0;
       return true;
    }
@@ -1839,9 +1854,19 @@ public final class Combat {
          Denji.NET.send(PacketDistributor.PLAYER.with(() -> var1), this.state(var1));
       }
 
+      if (Flow.release(this, var1)) {
+         return;
+      }
+
       if (this.move != Denji.Move.IDLE) {
          int var9 = ++this.age;
-         if (this.move == Denji.Move.GUARD) {
+         if (this.move.clip.startsWith("slash") && this.chase == null) {
+            Flow.close(this, var1, var9, contactTime(this.move));
+         }
+
+         if (this.chase != null && Flow.hunt(this, var1)) {
+            // the hunt has its own feet and its own blow
+         } else if (this.move == Denji.Move.GUARD) {
             if (var1.tickCount > this.guardUntil || var1.isPassenger() || var1.isFallFlying()) {
                this.move = Denji.Move.IDLE;
                this.age = 0;
@@ -1859,16 +1884,6 @@ public final class Combat {
                   case SLASH4:
                   case SLASH5:
                      int var14 = contactTime(this.move);
-                     if (var9 == var14 - 2 && var1.onGround() && !var1.isCrouching() && !var1.horizontalCollision) {
-                        for (LivingEntity var22 : this.nearby(var1, 4.4)) {
-                           Vec3 var25 = var22.position().subtract(var1.position()).multiply(1.0, 0.0, 1.0);
-                           if (var25.lengthSqr() > 4.0 && var25.normalize().dot(this.facing) > 0.65) {
-                              this.launch(var1, Math.min(0.36, (var25.length() - 1.9) * 0.19), 0.0);
-                              break;
-                           }
-                        }
-                     }
-
                      if (var9 == var14) {
                         switch (this.move) {
                            case SLASH1:
@@ -2121,7 +2136,7 @@ public final class Combat {
 
                         if (var9 <= 10) {
                            this.cut(var1, 2.15, -1.0, 10.0F, 0.62, true);
-                           this.cloud(var1, ParticleTypes.CRIT, 4);
+                           this.cloud(var1, ParticleTypes.CLOUD, 4);
                         }
                      }
                      break;
@@ -2258,6 +2273,13 @@ public final class Combat {
          int var3 = Finale.start(this.form);
          int var4 = Finale.end(this.form);
          if (var2 <= var4) {
+            if (++this.lostSight > 9) {
+               // he is dead, gone or behind a wall: nobody goes on beating the air
+               this.clearAction();
+               this.sync(var1);
+               return;
+            }
+
             finishCue(var1, this.form, var2);
             if (var1.level().getEntity(this.target) instanceof LivingEntity var5 && var5.getUUID().equals(this.finishId) && this.valid(var1, var5)) {
                Finale.Pattern var21 = Finale.get(this.form);
@@ -2265,40 +2287,25 @@ public final class Combat {
                Vec3 var8 = var7.lengthSqr() < 0.001 ? this.facing : var7.normalize();
                double var9 = var7.length();
                double var11 = var21.reach();
-               if (!(var1.distanceToSqr(var5) > var11 * var11) && !(var8.dot(this.facing) < -0.24)) {
+               if (!(var7.lengthSqr() > (var11 + 2.0) * (var11 + 2.0))) {
+                  this.lostSight = 0;
                   int var13 = Finale.index(this.form, var2);
                   boolean var14 = Finale.cast(this.form);
                   boolean var15 = var2 == var4;
-                  if (!var1.isPassenger() && !var1.isFallFlying() && !var1.getAbilities().flying && !var1.horizontalCollision) {
-                     boolean var16 = this.form == 14 || this.form == 20 || this.form == 32 || this.form == 42;
-                     int var17 = Finale.index(this.form, var2 + 2);
-                     if (!var14 && (var2 < var3 || var17 > 0) && (var9 > 2.55 || var16 && var17 >= 0)) {
-                        double var18 = Math.min(var16 ? 0.96 : 0.81, Math.max(0.0, (var9 - 1.87) * 0.42));
-                        Vec3 var20 = var8.scale(var18);
-                        if (var16 && var17 >= 0) {
-                           var20 = var20.add(new Vec3(var8.z, 0.0, -var8.x).scale(var17 % 2 == 0 ? 0.36 : -0.36));
-                        }
-
-                        var1.setDeltaMovement(var20.add(0.0, var1.getDeltaMovement().y, 0.0));
-                        var1.hurtMarked = true;
-                     }
-
-                     if (this.form == 3 || this.form == 11 || this.form == 24 || this.form == 47) {
-                        if (var2 == var4 - 10 && var1.onGround()) {
-                           this.launch(var1, 0.035, this.form == 11 ? 0.41 : 0.53);
-                        }
-
-                        if (var2 == var4 - 3 && !var1.onGround()) {
-                           this.launch(var1, 0.04, -0.8);
-                        }
-                     }
+                  Flow.rush(this, var1, var5, var2);
+                  if (var2 == var4 - 4 && var5 instanceof Rival gap && var1.getRandom().nextFloat() < gap.reads(Script.FINISHER) * 0.7F) {
+                     // he saw the hole before the last blow
+                     gap.answered(var1, var1.getRandom().nextBoolean() ? 1 : -1);
+                     this.finisherReady = var1.tickCount + 120;
+                     countered(var1, 10);
+                     return;
                   }
 
                   if (var13 < 0) {
                      return;
                   }
 
-                  if (var14 || !(var9 > Math.min(var11, this.form != 1 && this.form != 11 ? 4.85 : 3.55)) || var15 && this.form != 1 && this.form != 11) {
+                  if (var14 || !(var9 > Math.min(var11, this.form != 1 && this.form != 11 ? 5.4 : 4.0)) || var15 && this.form != 1 && this.form != 11) {
                      if (!this.hit(var1, var5, Finale.damage(this.form, var13), var15 ? var21.force() : 0.0)) {
                         if (var5 instanceof Rival var25 && var25.move().equals("parry")) {
                            this.target = -2;
@@ -2311,17 +2318,6 @@ public final class Combat {
                         if (!var15 && var5.isAlive()) {
                            if (var5 instanceof Rival var22) {
                               var22.stagger(Math.min(7, Finale.beats(this.form)[var13 + 1] - var2 + 1));
-                           }
-
-                           if (!(var5 instanceof Player)) {
-                              if (var13 == 0) {
-                                 this.shotOrigin = var5.position();
-                              }
-
-                              Vec3 var23 = var14
-                                 ? (this.shotOrigin == null ? var5.position() : this.shotOrigin)
-                                 : var1.position().add(var8.scale(2.12));
-                              drawIn(var5, var23, 0.32, 0.055);
                            }
 
                            switch (this.form) {
@@ -2494,6 +2490,10 @@ public final class Combat {
                            }
                         }
 
+                        if (var5.isAlive()) {
+                           Flow.dealt(var1, var5, this.form, var13, var15);
+                        }
+
                         if (!var15) {
                            return;
                         }
@@ -2506,10 +2506,7 @@ public final class Combat {
                            this.restore(var1, 10);
                         }
 
-                        if (this.form == 20 && var5.isAlive()) {
-                           lift(var5, 0.27);
-                        }
-
+                        
                         if (this.form == 41 || this.form == 42) {
                            this.mislead(var1, var5, 30);
                         }
@@ -3909,7 +3906,7 @@ public final class Combat {
 
          if (heavy && var2.isAlive() && !defending(var2, var1)) {
             this.pursued = var2.getUUID();
-            this.pursuitFrom = var1.tickCount + 5;
+            this.pursuitFrom = var1.tickCount + 3;
             this.pursuitUntil = var1.tickCount + 34;
          }
 
@@ -3924,6 +3921,10 @@ public final class Combat {
 
          if (var7 == null || var7.move != Denji.Move.GUARD || !frontal((ServerPlayer)var2, var1)) {
             Flight.strike(var1, var2, this.move, var4, var3);
+            if (this.move != Denji.Move.EXECUTION) {
+               Flow.hang(this, var1, var2, var4);
+            }
+
             if (var4 >= 0.8 && var2 instanceof ServerPlayer flying && var2.isAlive()) {
                thrown(flying, var1);
             }

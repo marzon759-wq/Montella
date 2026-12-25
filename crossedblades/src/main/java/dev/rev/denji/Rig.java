@@ -331,7 +331,7 @@ final class Rig implements GeoAnimatable {
                            ? RawAnimation.begin().thenPlayAndHold(var1xx)
                            : RawAnimation.begin().thenLoop(var1xx)
                   );
-               var0.getController().transitionLength(var1x.active ? 0 : 2);
+               var0.getController().transitionLength(var1x.active ? 1 : 2);
                return var0.setAndContinue(var3);
             }
          );

@@ -19,7 +19,7 @@ final class ReleaseFX {
    private static final IchigoFX.Ink VASTO = new IchigoFX.Ink(3736092, 10223639, 15602723, 16772304, 16738099);
    private static final IchigoFX.Ink FINAL = new IchigoFX.Ink(657177, 591380, 2167607, 14797311, 8345274);
    private static final IchigoFX.Ink HORN = new IchigoFX.Ink(3278106, 656912, 3609120, 16774621, 16720688);
-   private static final IchigoFX.Ink TRUE = new IchigoFX.Ink(2563110, 1381661, 4469549, 16777202, 16767877);
+   private static final IchigoFX.Ink TRUE = new IchigoFX.Ink(2563110, 1381661, 4469549, 0xFFFFFF, 0x9CD2FF);
    private static final IchigoFX.Ink DUAL = new IchigoFX.Ink(1057860, 1655668, 167628, 16055039, 5825791);
    private static final IchigoFX.Ink CLOTH = new IchigoFX.Ink(2566971, 8552330, 13092554, 16776433, 15721938);
 

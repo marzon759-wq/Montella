@@ -40,18 +40,18 @@ final class Strike {
    private static final Paint BLUE = new Paint(0x2E8BFF, 0x4FA8FF, 0xBDE6FF, 0xFFFFFF, false);
    private static final Paint PALE = new Paint(0x8FB8FF, 0xBFD8FF, 0xEAF4FF, 0xFFFFFF, false);
    private static final Paint BLACK = new Paint(0xFF1626, 0x050204, 0x050204, 0xFF3A40, true);
-   private static final Paint HOLLOW = new Paint(0xFF2A10, 0x120204, 0x3A0408, 0xFFD27A, true);
+   private static final Paint HOLLOW = new Paint(0xFF2A10, 0x120204, 0x3A0408, 0xFFDEDA, true);
    private static final Paint CRIMSON = new Paint(0xFF1020, 0xD00A1A, 0xFF7A70, 0xFFFFFF, false);
    private static final Paint HORIZON = new Paint(0xB8D8FF, 0xE6F2FF, 0xFFFFFF, 0xFFFFFF, false);
    private static final Paint VOID = new Paint(0x3A2C5C, 0x000000, 0x000000, 0x000000, true);
    private static final Paint BAR = new Paint(0xE8142C, 0x060304, 0x060304, 0xE8142C, true);
-   private static final Paint GOLD = new Paint(0xFFB21E, 0xFFC94A, 0xFFF0B4, 0xFFFFFF, false);
+   private static final Paint GOLD = new Paint(0x7FC4FF, 0xBFE2FF, 0xEAF6FF, 0xFFFFFF, false);
    private static final Paint INKBLUE = new Paint(0x2F7BFF, 0x04060C, 0x04060C, 0x7FC0FF, true);
    private static final Paint BONE = new Paint(0xFF3324, 0xFFF1E6, 0xFFFFFF, 0xFFFFFF, false);
    private static final Paint MOON = new Paint(0xFFFFFF, 0x000000, 0x000000, 0xFFFFFF, true);
    private static final Paint VIOLET = new Paint(0x8A3BFF, 0xA765FF, 0xE3CCFF, 0xFFFFFF, false);
    private static final Paint WIND = new Paint(0xBFC8D0, 0xE8EEF2, 0xFFFFFF, 0xFFFFFF, false);
-   private static final Paint GORE = new Paint(0xFF5A14, 0x8E0A08, 0xE02A12, 0xFFD890, false);
+   private static final Paint GORE = new Paint(0xE01808, 0x8E0A08, 0xC4140C, 0xFFE9E2, false);
    static final IchigoFX.Ink GRANREY = new IchigoFX.Ink(0x1A0430, 0x5A14A8, 0xA02CFF, 0xF0DCFF, 0x9A3CFF);
    private static final IchigoFX.Ink ASH = new IchigoFX.Ink(0x24202A, 0x5A5262, 0xB9AFC4, 0xFFFFFF, 0xD8C8F0);
 
@@ -146,10 +146,11 @@ final class Strike {
    }
 
    private static void at(S s, String m, int t) {
+      if (m.equals("execution")) { rush(s, t); return; }
       if (Luffy.is(s.f)) { LuffyFX.at(s, m, t); return; }
       force(s, m, t);
       switch (m) {
-         case "idle", "guard", "parry", "transform", "revert", "shift", "execution", "awaken" -> { return; }
+         case "idle", "guard", "parry", "transform", "revert", "shift", "awaken" -> { return; }
          case "dash", "dodge_left", "dodge_right", "dodge_forward", "dodge_back" -> { step(s, m, t); return; }
          case "wave" -> { if (Nine.is(s.f)) orbitWave(s, t); else wave(s, t); return; }
          case "cross" -> { if (Nine.is(s.f)) orbitCross(s, t); else cross(s, t); return; }
@@ -171,6 +172,114 @@ final class Strike {
       String k = Blows.of(s.f, m, t);
       if (k != null) blow(s, k, m.equals("smash") ? 3 : m.equals("slash5") || m.equals("slash3") || m.equals("counter") ? 2 : 1, m, t);
       if (m.equals("smash") && t == 13) crater(s);
+   }
+
+   // ------------------------------------------------------------------ the finisher, live
+   private static Vec3 heart(LivingEntity l) { return l.position().add(0, l.getBbHeight() * 0.58, 0); }
+
+   /** nobody films this: every blow of it is painted where it happens, while both of them are still moving */
+   private static void rush(S s, int t) {
+      int f = s.f;
+      int[] beats = Finale.beats(f);
+      int i = 0;
+      while (i < beats.length && beats[i] < t) i++;
+      if (i >= beats.length) return;
+      LivingEntity v = s.prey(16);
+      Vec3 mid = v == null ? s.p(2.2, 1.1, 0) : heart(v), to = mid.subtract(s.at).multiply(1, 0, 1);
+      if (to.lengthSqr() > 0.05) {
+         s.way = to.normalize();
+         s.side = new Vec3(-s.way.z, 0, s.way.x);
+         s.look = mid.subtract(s.eye()).normalize();
+      }
+      char step = Flow.step(f, i);
+      int left = beats[i] - t;
+      boolean last = i == beats.length - 1, flash = f >= 14 && !Luffy.is(f) || f == 51 || f == 52 || f == 57 || f >= 58, grand = f == 3 || f >= 14;
+      if (t == 1) {
+         dust(s.at, grand ? 12 : 7, 1.1F);
+         CineFX.shock(s.at.add(0, 0.08, 0), UP, grand ? 3.0F : 1.8F, 9, 0xFFFFFF, Hit.rim(f));
+      }
+      if (left > 0) {
+         // the way to the next one
+         if (step == 'f' && left == 4) CineFX.vanish(s.p(0, 1, 0), 0.8F, s.ink);
+         if (flash && step != 'c' && !s.own && left % 2 == 1) CineFX.ghost(s.e, null, step == 'f' ? 7 : 5, IchigoFX.mix(Hit.rim(f), 0x140A20, 0.25F), f >= 41 && f < 50 ? 0.12F : 0.24F);
+         if (f <= 3 && s.e.onGround()) { dust(s.at, 2, 0.8F); if (f > 1) grind(s, 0.9F); }
+         else if (!flash && s.e.onGround() && t % 2 == 0) dust(s.at, 3, 0.8F);
+         if (step == 'a' && left == Math.min(7, i == 0 ? 7 : beats[i] - beats[i - 1] - 1)) { CineFX.shock(s.at.add(0, 0.1, 0), UP, 2.4F, 8, 0xFFFFFF, Hit.rim(f)); Hit.lines(s.p(0, 0.6, 0), UP, 1.2F, 12, Hit.rim(f)); }
+         if (last && left == 6 && grand) { if (near(s, 20)) CineFX.darken(0.42F, 8, f); if (!s.own) inward(s.p(0.2, 1.2, 0), 2.6F, 6, s.ink); }
+         return;
+      }
+      if (Luffy.is(f)) LuffyFX.rush(s, v, mid, i, last);
+      else {
+         char hand = Finale.get(f).hands().charAt(i);
+         boolean far = step == 'c';
+         if (!last) {
+            if (far) reach(s, mid, i);
+            else blow(s, switch (hand) { case 'L' -> f == 1 || f == 11 ? "KS" : "L"; case 'U' -> "U"; case 'D' -> "O"; case 'B' -> f == 19 ? "KB" : "SP"; case 'W', 'X' -> "X"; case 'P' -> f == 15 || f == 48 ? "CL" : "T"; default -> f == 1 || f == 11 ? "P" : "R"; }, 1 + i % 2, "execution", t);
+         } else finish(s, v, mid, far);
+      }
+      if (last) {
+         Cinema.frame(mid);
+         quake(s, grand ? 1.5F : 1.0F);
+      } else quake(s, 0.3F);
+   }
+
+   /** a blow that is not made with the hand: it crosses the space between them */
+   private static void reach(S s, Vec3 mid, int i) {
+      Vec3 h = s.eye().add(s.look.scale(0.7));
+      double lean = i % 2 == 0 ? 0.5 : -0.5;
+      switch (s.f) {
+         case 16, 22 -> { ray(h, mid, 0.26F, 7, s.ink, false); Hit.star(mid, s.look, 1.1F, 5, 14, Hit.rim(s.f)); }
+         case 14, 24 -> moon(s, h, mid, 1.9F, lean, BLACK, 5, false);
+         case 13, 21, 23 -> moon(s, h, mid, 2.1F, lean, BLUE, 5, false);
+         case 17 -> cutline(mid, 9, s, i, HORIZON, 10);
+         case 18 -> { shadow(mid.add(0, -1, 0), 2.4F, 14); cutline(mid, 6, s, i, VOID, 9); }
+         case 31, 33 -> { lanceAt(mid.add(round(i * 1.9).scale(2.4)).add(0, 1.6, 0), round(i * 1.9).scale(-1).add(0, -0.66, 0).normalize(), 3.2F, s.f == 31 ? PALE : CRIMSON); Hit.star(mid, s.look, 0.8F, 5, 12, Hit.rim(s.f)); }
+         case 41, 42 -> { glass(mid, 0.9F); cutline(mid, 6, s, i, VIOLET, 9); }
+         case 43 -> { press(mid.add(0, -1, 0), 1.8, 12); spears(mid, 4 + i, 8); }
+         case 44 -> { lanceAt(h, s.look, (float)h.distanceTo(mid) + 1, VIOLET); shock(mid, s.look, 1.8F, 8, 0xFFFFFF, 0xA765FF); }
+         case 45 -> { cutline(mid, 6, s, i, HORIZON, 9); shock(mid, UP, 3, 9, 0xFFFFFF, 0xCFC0FF); }
+         case 46 -> { shock(h, s.look, 1.6F, 7, 0xFFFFFF, 0x8A3BFF); Hit.star(mid, s.look, 1.2F, 6, 15, 0x9A55FF); CineFX.flash(mid, 0.8F, s.ink, 5); }
+         case 47 -> { shards(mid, 1.3F, 14); claw(s, VIOLET, i % 2 == 0 ? 1 : -1, 2.2F); }
+         case 48 -> { if (i % 2 == 0) jaws(mid, 1.5F, 10); else ray(mid.add(round(i * 1.05).scale(4)).add(0, 1.4, 0), mid, 0.2F, 6, s.ink, false); }
+         default -> { ray(mid.add(round(i * 1.4).scale(4.5)).add(0, 3.2, 0), mid, 0.24F, 7, s.ink, true); shock(mid, UP, 2.6F, 9, 0xFFFFFF, 0x7A4CFF); }
+      }
+   }
+
+   /** what the last one looks like, and it looks like nobody else's */
+   private static void finish(S s, LivingEntity v, Vec3 mid, boolean far) {
+      Vec3 foot = CineFX.under(new Vec3(mid.x, v == null ? s.at.y : v.getY(), mid.z)), h = s.eye().add(s.look.scale(0.7));
+      int f = s.f, rim = Hit.rim(f);
+      Vec3 past = mid.add(s.way.scale(7));
+      Hit.star(mid, s.way.add(0, 0.2, 0), f >= 14 || f == 3 ? 2.5F : 1.8F, 7, 20, rim);
+      Hit.lines(mid, s.way.add(0, 0.15, 0), 1.9F, 26, rim);
+      switch (f) {
+         case 1 -> { fist(s, mid, 1.5F); dust(foot, 12, 1.3F); }
+         case 2 -> { for (int i = -2; i <= 2; i++) Hit.cut(mid.add(0, i * 0.24, 0), s.side.add(0, i * 0.12 + 0.5, 0), 5.4F, 0.12F, 0xC4100A, i % 2 != 0, i * 0.3F + 0.6F); ring(s, GORE, 0.6, 2.6F, 0.3F); Hit.drops(mid, s.way, 1.8F, 46, 0xB00C08, 0x5A0504); gouge(foot, s.way, 5, 0.7F); }
+         case 3 -> { for (int i = 0; i < 6; i++) Hit.cut(mid.add(CineFX.ball().scale(0.4)), s.side.scale(Math.cos(i * 1.05)).add(0, Math.sin(i * 1.05), 0), 6.5F, 0.14F, 0xC4100A, i % 2 == 0, i * 0.3F); Hit.drops(mid, UP, 2.0F, 60, 0xB00C08, 0x5A0504); CineFX.boom(foot, 2.4F, s.ink, true, false); chain(s, h, mid, 9); }
+         case 11 -> { fist(s, mid, 1.7F); CineFX.boom(foot, 1.3F, s.ink, false, false); }
+         case 12 -> { moon(s, h, mid.add(s.way.scale(2)), 2.8F, 1.3, PALE, 6, false); gouge(foot, s.way, 7, 1.2F); wall(foot, 1.4F, PALE, 12); CineFX.boom(foot, 1.9F, s.ink, false, false); }
+         case 13 -> { moon(s, h, past, 3.6F, 1.35, BLUE, 8, true); flames(foot, 3, BLUE); CineFX.boom(foot, 2.0F, s.ink, true, false); }
+         case 14 -> { for (int i = 0; i < 7; i++) Hit.cut(mid.add(CineFX.ball().scale(0.5)), CineFX.ball(), 6.5F, 0.08F, rim, true, i * 0.35F); moon(s, h, past, 3.2F, 0.7, BLACK, 7, true); coil(mid, past, 0xFF1626, 12); }
+         case 15 -> { claw(s, HOLLOW, 1, 3.0F); claw(s, HOLLOW, -1, 3.0F); flames(foot, 2.8F, HOLLOW); smoke(s, 14, 0x100205, 0xB01208); shock(mid, s.way, 5, 12, 0xFFFFFF, rim); }
+         case 16 -> { ray(h, past, 1.0F, 12, s.ink, false); CineFX.boom(foot, 2.6F, s.ink, true, false); shock(mid, s.look, 5, 14, 0xFFFFFF, rim); }
+         case 17 -> { for (int i = 0; i < 3; i++) Hit.cut(mid.add(0, 0.5 * (i - 1), 0), s.side, 16 - 3 * i, 0.10F, rim, false, i * 1.4F); shock(mid, UP, 9, 16, 0xFFFFFF, rim); gouge(foot, s.way, 9, 1.0F); }
+         case 18 -> { shadow(foot, 5, 26); CineArt.mugetsu(foot, s.way, s.side, 5, 18); Hit.cut(mid, s.side.add(0, 0.7, 0), 12, 0.22F, 0x55437E, true, 0); }
+         case 19 -> { bars(s, 5); for (int i = 0; i < 4; i++) Hit.cut(mid, s.side.scale(Math.cos(i * 0.785)).add(0, Math.sin(i * 0.785), 0), 6, 0.15F, rim, true, i * 0.4F); fist(s, mid, 1.4F); }
+         case 20 -> { spiral(foot, 3.2F, 16, 0x2F7BFF, 0xFFFFFF); for (int i = 0; i < 5; i++) Hit.cut(mid, CineFX.ball(), 6, 0.10F, rim, true, i * 0.4F); flames(foot, 2.6F, INKBLUE); }
+         case 21 -> { moon(s, h, past, 3.0F, 0.785, BLUE, 7, true); moon(s, h, past, 3.0F, -0.785, PALE, 7, true); shock(mid, s.look, 5, 12, 0xFFFFFF, rim); }
+         case 22 -> { ray(h, past, 0.7F, 10, s.ink, false); moon(s, h, past, 3.2F, 0.8, BONE, 7, true); CineFX.boom(foot, 2.3F, s.ink, true, false); }
+         case 23 -> { moon(s, h, past, 4.6F, 1.4, BLUE, 8, true); gouge(foot, s.way, 12, 1.6F); wall(foot, 2.2F, BLUE, 16); shock(mid, UP, 8, 15, 0xFFFFFF, rim); CineFX.boom(foot, 2.6F, s.ink, true, false); }
+         case 24 -> { many(s, 7, 3.0, 0xFF1626, 8); moon(s, h, past, 4.2F, 1.2, MOON, 8, true); flames(foot, 3.4F, BLACK); CineFX.boom(foot, 2.8F, s.ink, true, false); }
+         case 41 -> { glass(mid, 2.4F); Hit.cut(mid, s.side.add(0, 0.25, 0), 13, 0.06F, rim, false, 0); Hit.cut(mid, s.side.add(0, -0.5, 0), 9, 0.05F, rim, true, 1.6F); }
+         case 42 -> { around(s.e, foot, 6, 2.6, 0x5E38B4, 9); for (int i = 0; i < 6; i++) Hit.cut(mid, round(i * 1.047).add(0, 0.25, 0), 7, 0.05F, rim, i % 2 == 0, i * 0.3F); glass(mid, 1.8F); }
+         case 43 -> { CineFX.coffin(foot, 12, 1.0, 3.2); press(foot, 3.4, 20); spears(mid, 14, 10); CineFX.boom(foot, 2.2F, s.ink, true, false); }
+         case 44 -> { ray(h, past, 0.55F, 9, s.ink, false); for (int i = 0; i < 5; i++) lanceAt(mid.add(round(i * 1.257).scale(2.6)).add(0, 1.2, 0), round(i * 1.257).scale(-1).add(0, -0.45, 0).normalize(), 3.4F, VIOLET); shock(mid, UP, 5, 12, 0xFFFFFF, rim); }
+         case 45 -> { fist(s, mid, 1.8F); for (int i = 0; i < 3; i++) shock(mid.add(s.way.scale(1.6 * i)), s.way, 3.4F + i, 10 + 2 * i, 0xFFFFFF, 0xE3ECFF); eggshell(s.e, 14, true); }
+         case 46 -> { fragor(s, h, mid); if (v != null) dissolve(v, 24, 1.3F); }
+         case 47 -> { shards(mid, 3.2F, 24); wall(foot, 2.4F, VIOLET, 16); press(foot, 3.2, 18); CineFX.boom(foot, 2.8F, s.ink, true, false); }
+         case 48 -> { for (int i = 0; i < 6; i++) ray(mid.add(round(i * 1.047).scale(5)).add(0, 1.8, 0), mid, 0.3F, 8, s.ink, false); jaws(mid, 3.2F, 14); CineFX.boom(foot, 3.2F, s.ink, true, false); }
+         default -> { CineFX.pillar(foot, 0.7F, 18, s.ink); press(foot, 4, 20); if (v != null) dissolve(v, 26, 1.2F); shock(mid, UP, 9, 16, 0xFFFFFF, rim); CineFX.boom(foot, 3.0F, s.ink, true, false); }
+      }
    }
 
    // ------------------------------------------------------------------ one blow
@@ -234,11 +343,11 @@ final class Strike {
       boolean leg = k.startsWith("K");
       switch (s.f) {
          case 2, 3 -> {
-            for (int i = 0; i < CineFX.amount(9 + 4 * power); i++) CineFX.spark(s.p(1.3, 1.1 + CineFX.r() * 0.4, CineFX.r() * 0.5), s.way.scale(0.2 + CineFX.R.nextDouble() * 0.3).add(CineFX.ball().scale(0.22)), 0.035F, 1.8F, 8 + CineFX.R.nextInt(7), i % 3 == 0 ? 0xFFFFFF : 0xFFB84A, 0.03F);
+            for (int i = 0; i < CineFX.amount(9 + 4 * power); i++) CineFX.spark(s.p(1.3, 1.1 + CineFX.r() * 0.4, CineFX.r() * 0.5), s.way.scale(0.2 + CineFX.R.nextDouble() * 0.3).add(CineFX.ball().scale(0.22)), 0.035F, 1.8F, 8 + CineFX.R.nextInt(7), i % 3 == 0 ? 0xFFFFFF : 0xFF8A3C, 0.03F);
             if (k.equals("KB") || k.equals("KU")) ring(s, GORE, k.equals("KB") ? 0.1 : 1.5, 1.9F, 0.2F);
             LivingEntity l = power > 1 ? s.prey(3.6) : null;
             if (l != null) CineArt.blood(l.position().add(0, l.getBbHeight() * 0.6, 0), 0.8F, s.ink);
-            if (s.f == 3 && power > 1) CineFX.ghost(s.e, List.of(s.p(-0.7, 0, 0.8), s.p(-0.7, 0, -0.8)), 6, 0xFF3010, 0.35F);
+            if (s.f == 3 && power > 1) CineFX.ghost(s.e, List.of(s.p(-0.7, 0, 0.8), s.p(-0.7, 0, -0.8)), 6, 0x8A0C06, 0.3F);
          }
          case 12 -> { if (!leg) gouge(s.p(1.2, 0, 0), s.way, 2.2 + power, 0.5F + 0.15F * power); }
          case 13 -> { if (leg) return; embers(s, 5 + 3 * power, 0x57B4FF); if (power > 1) ribbon(s, 0xF4F1E8, 12); }
@@ -254,7 +363,7 @@ final class Strike {
          case 20 -> { embers(s, 4 + 2 * power, 0x3F8CFF); if (power > 1) shock(s.p(1.4, 1.1, 0), s.way, 2.6F, 10, 0xFFFFFF, 0x2F7BFF); }
          case 21 -> embers(s, 4 + 2 * power, 0x7FD0FF);
          case 22 -> smoke(s, 3 + 2 * power, 0x3A0608, 0xFF4030);
-         case 23 -> embers(s, 6 + 4 * power, 0xFFC24A);
+         case 23 -> embers(s, 6 + 4 * power, 0x9CD2FF);
          case 24 -> {
             prints(s);
             if (power > 1) chain(s, s.p(-0.4, 1.4, 0.4 * (t % 2 == 0 ? 1 : -1)), s.there(5, 4).add(0, 1, 0), 9);
@@ -290,7 +399,7 @@ final class Strike {
       Vec3 mid = s.at.add(0, 1, 0);
       if (s.f <= 3) {
          // feet, not magic: he runs, and what he drags throws sparks
-         if (dash && t >= 1 && t <= 9) { dust(s.at, s.f == 3 ? 4 : 2, 0.7F); if (s.f > 1) grind(s, 0.9F); if (s.f == 3) CineFX.ghost(s.e, null, 5, 0xFF3010, 0.4F); }
+         if (dash && t >= 1 && t <= 9) { dust(s.at, s.f == 3 ? 4 : 2, 0.7F); if (s.f > 1) grind(s, 0.9F); if (s.f == 3) CineFX.ghost(s.e, null, 5, 0x8A0C06, 0.3F); }
          return;
       }
       if (s.f == 11 || s.f == 12) { if (t >= 1 && t <= 7 && t % 2 == 1) dust(s.at, 4, 0.8F); return; }
@@ -491,7 +600,7 @@ final class Strike {
          case 23 -> {
             if (t == 3) fuse(e, 14);
             if (t == 15) CineFX.pillar(foot, 0.80F, 16, s.ink);
-            if (t == 23) { Vec3 to = s.end(31); moon(s, h, to, 7.5F, 0.12, GOLD, 13, true); gouge(s.p(2, 0, 0), s.way, reach(s, 26), 2.0F); flames(s.p(1.5, 0, 0), 5, GOLD); shock(h, s.look, 9, 18, 0xFFFFFF, 0xFFB21E); }
+            if (t == 23) { Vec3 to = s.end(31); moon(s, h, to, 7.5F, 0.12, GOLD, 13, true); gouge(s.p(2, 0, 0), s.way, reach(s, 26), 2.0F); flames(s.p(1.5, 0, 0), 5, GOLD); shock(h, s.look, 9, 18, 0xFFFFFF, 0x7FC4FF); }
             if (t == 34) CineFX.boom(s.end(31), 4.5F, s.ink, true, true);
          }
          case 24 -> {
@@ -513,7 +622,7 @@ final class Strike {
       if (t != 9) return;
       switch (s.f) {
          case 41 -> { moon(s, h, to, 1.7F, 1.45, VIOLET, 7, false); cutline(s.p(2, 1.4, 0), 7, s, 0, VIOLET, 9); }
-         case 42 -> { glass(s.p(1.1, 1.2, 0), 1.6F); CineFX.ghost(s.e, List.of(s.p(1.6, 0, 1.4), s.p(1.6, 0, -1.4)), 14, 0xBCA5FF, 0.6F); moon(s, h, to, 1.6F, 0.7, VIOLET, 6, false); }
+         case 42 -> { glass(s.p(1.1, 1.2, 0), 1.6F); CineFX.ghost(s.e, List.of(s.p(1.6, 0, 1.4), s.p(1.6, 0, -1.4)), 14, 0x5E38B4, 0.4F); moon(s, h, to, 1.6F, 0.7, VIOLET, 6, false); }
          case 43 -> { for (int i = 0; i < 4; i++) shock(h.add(s.look.scale(1 + 2.4 * i)), s.look, 1.6F + 0.7F * i, 12 + 2 * i, 0xFFFFFF, 0x8A3BFF); ray(h, to, 0.35F, 7, s.ink, false); quake(s, 0.5F); }
          case 44 -> { lance(s, VIOLET, 5.5F, 0.2); moon(s, h, to, 1.5F, 0.2, VIOLET, 7, false); }
          case 45 -> { ray(h, to, 0.75F, 8, s.ink, false); CineArt.shatter(h, 1.2F, 16, s.ink); CineFX.boom(to, 1.5F, s.ink, true, false); }
@@ -533,7 +642,7 @@ final class Strike {
       LivingEntity l = s.prey(6);
       switch (s.f) {
          case 41 -> { for (int i = 0; i < 2; i++) cutline(s.p(2.4, 1.2, 0), 9, s, i, VIOLET, 14); if (l != null) CineArt.blood(l.position().add(0, 1, 0), 1.6F, s.ink); }
-         case 42 -> { if (l != null) { CineArt.blood(l.position().add(0, 1, 0), 1.2F, s.ink); CineFX.ghost(s.e, List.of(l.position().add(s.way.scale(1.4))), 9, 0xBCA5FF, 0.6F); } }
+         case 42 -> { if (l != null) { CineArt.blood(l.position().add(0, 1, 0), 1.2F, s.ink); CineFX.ghost(s.e, List.of(l.position().add(s.way.scale(1.4))), 9, 0x5E38B4, 0.4F); } }
          case 43, 49 -> { Vec3 at = s.there(14, 5); press(at, 3, 16); CineFX.boom(at, 2.0F, s.ink, true, false); quake(s, 0.8F); }
          case 44 -> { moon(s, h, h.add(s.way.scale(reach(s, 14))), 2.0F, 0.785, VIOLET, 7, false); moon(s, h, h.add(s.way.scale(reach(s, 14))), 2.0F, -0.785, VIOLET, 7, false); }
          case 45 -> { for (int i = 0; i < 6; i++) cutline(s.p(2.2, 1.2, 0).add(CineFX.ball().scale(1.2)), 6, s, i, VIOLET, 9); many(s, 5, 2.6, 0xEFE9FF, 7); }
@@ -551,7 +660,7 @@ final class Strike {
       if (t == 1 && s.f != 41 && s.f != 42 && s.f != 44) CineFX.aura(() -> e.isRemoved() ? null : e, 1.1F, 22, s.ink);
       switch (s.f) {
          case 41, 44 -> { if (t == 9) danku(s, 16); if (t == 12) { shock(s.p(1.7, 1.3, 0), s.way, 4, 12, 0xFFFFFF, 0xA765FF); quake(s, 0.4F); } }
-         case 42 -> { if (t == 4) { glass(mid, 1.8F); many(s, 7, 3.6, 0xBCA5FF, 16); } if (t == 12 || t == 19) { many(s, 7, t == 12 ? 2.6 : 4.6, 0xBCA5FF, 10); for (int i = 0; i < 6; i++) cutline(mid.add(CineFX.ball().scale(2.4)), 4, s, i, VIOLET, 8); } }
+         case 42 -> { if (t == 4) { glass(mid, 1.8F); many(s, 7, 3.6, 0x5E38B4, 16); } if (t == 12 || t == 19) { many(s, 7, t == 12 ? 2.6 : 4.6, 0x5E38B4, 10); for (int i = 0; i < 6; i++) cutline(mid.add(CineFX.ball().scale(2.4)), 4, s, i, VIOLET, 8); } }
          case 43 -> { if (t == 4) floating(foot, r, 26); if (t >= 3 && t <= 11 && t % 2 == 1) inward(mid, r, 7, s.ink); if (t == 12) { press(foot, r, 22); quake(s, 1); } }
          case 45 -> { if (t == 6) eggshell(e, 6, false); if (t == 12) { eggshell(e, 26, true); CineFX.pillar(foot, 0.45F, 18, s.ink); CineFX.boom(foot, 2.2F, s.ink, true, false); shock(mid, UP, 9, 15, 0xFFFFFF, 0xE3ECFF); quake(s, 1.2F); } }
          case 46 -> { if (t == 2) floating(foot, r, 34); if (t == 12) { shock(mid, UP, r + 2, 16, 0xFFFFFF, 0x8A3BFF); for (LivingEntity l : s.around(r)) dissolve(l, 22, 1); } if (t == 19) { CineFX.boom(foot, 3.2F, s.ink, true, false); quake(s, 1.2F); } }
@@ -565,7 +674,7 @@ final class Strike {
       if (t != 6 && t != 8) return;
       LivingEntity l = s.prey(7);
       Vec3 at = l == null ? s.p(2, 0, 0) : l.position(), mid = at.add(0, 1, 0), palm = s.p(1.0, 1.4, -0.25);
-      if (t == 6) { if (s.f == 42 || s.f == 44) { CineFX.vanish(s.at.add(0, 1, 0), 0.8F, s.ink); CineFX.ghost(s.e, List.of(at.add(s.way.scale(1.3))), 14, 0xBCA5FF, 0.75F); } else if (s.f == 47) shards(mid, 1.6F, 16); return; }
+      if (t == 6) { if (s.f == 42 || s.f == 44) { CineFX.vanish(s.at.add(0, 1, 0), 0.8F, s.ink); CineFX.ghost(s.e, List.of(at.add(s.way.scale(1.3))), 14, 0x5E38B4, 0.4F); } else if (s.f == 47) shards(mid, 1.6F, 16); return; }
       switch (s.f) {
          case 41 -> { CineFX.flash(palm, 0.6F, s.ink, 5); shock(palm, s.way, 2.2F, 12, 0xFFFFFF, 0xA765FF); shock(palm, s.way, 5.0F, 18, 0xFFFFFF, 0xCFC0FF); gouge(s.p(-0.8, 0, 0.6), s.way.scale(-1), 3, 0.5F); gouge(s.p(-0.8, 0, -0.6), s.way.scale(-1), 3, 0.5F); }
          case 42, 44 -> { if (l != null) CineArt.blood(mid, 1.0F, s.ink); lanceAt(at.add(s.way.scale(1.2)).add(0, 1.2, 0), s.way.scale(-1), 2.6F, VIOLET); if (s.f == 42) glass(mid, 1.2F); }
@@ -586,9 +695,9 @@ final class Strike {
             if (t == 4) ripple(foot, 9, 34);
             if (t == 14) { glass(s.p(1.2, 1.3, 0), 2.6F); for (LivingEntity x : s.around(10)) { glass(x.position().add(0, 1.2, 0), 1.3F); CineArt.butterflies(b -> x.isRemoved() ? null : x.getPosition(b.partial).add(0, 1, 0), 1.6F, 46, s.ink); } }
          }
-         case 42 -> { if (t >= 10 && t <= 13) CineFX.ghost(e, null, 14, 0xBCA5FF, 0.6F); if (t == 14) for (int i = 0; i < 5; i++) cutline(foot.add(s.way.scale(-1.0 * i)).add(0, 1.2, 0), 3.6, s, i, VIOLET, 11); }
+         case 42 -> { if (t >= 10 && t <= 13) CineFX.ghost(e, null, 14, 0x5E38B4, 0.4F); if (t == 14) for (int i = 0; i < 5; i++) cutline(foot.add(s.way.scale(-1.0 * i)).add(0, 1.2, 0), 3.6, s, i, VIOLET, 11); }
          case 43 -> { if (t == 3) floating(foot, 6, 34); if (t == 14) { CineFX.pillar(foot, 0.55F, 24, s.ink); for (LivingEntity x : s.around(7)) press(x.position(), 1.8, 22); shock(mid, UP, 9, 18, 0xFFFFFF, 0x8A3BFF); quake(s, 1.2F); } }
-         case 44 -> { if (t == 6) ripple(foot, 6, 24); if (t == 14 && l != null) { glass(l.position().add(0, 1.2, 0), 2.0F); CineFX.ghost(e, List.of(l.position().add(s.way.scale(1.4))), 18, 0xBCA5FF, 0.8F); } }
+         case 44 -> { if (t == 6) ripple(foot, 6, 24); if (t == 14 && l != null) { glass(l.position().add(0, 1.2, 0), 2.0F); CineFX.ghost(e, List.of(l.position().add(s.way.scale(1.4))), 18, 0x5E38B4, 0.4F); } }
          case 45 -> { if (t == 4) eggshell(e, 60, false); if (t == 14) { CineFX.aura(() -> e.isRemoved() ? null : e, 1.0F, 50, s.ink); shock(mid, UP, 5, 14, 0xFFFFFF, 0xE3ECFF); } }
          case 46 -> { if (t == 14 && l != null) { dissolve(l, 40, 1.5F); for (LivingEntity x : s.around(16)) if (x != l && x.distanceToSqr(l) < 30) dissolve(x, 30, 1.0F); shock(l.position().add(0, 1, 0), UP, 5, 14, 0xFFFFFF, 0x8A3BFF); } }
          case 47 -> { if (t == 14) { shards(mid, 3.4F, 30); wall(foot, 2.4F, VIOLET, 20); shock(foot.add(0, 0.3, 0), UP, 8, 16, 0xFFFFFF, 0xC27BFF); for (int i = 0; i < CineFX.amount(26); i++) CineFX.puff(mid.add(CineFX.ball().scale(2)), CineFX.ball().scale(0.06).add(0, 0.05, 0), 0.14F, 0.0F, 34, 0xF4ECFF, 0.8F); } }
@@ -607,12 +716,12 @@ final class Strike {
       switch (s.f) {
          case 41 -> {
             if (t == 6) ripple(at, 9, 34);
-            if (t == 14) around(e, at, 8, 4.2, 0xBCA5FF, 14);
+            if (t == 14) around(e, at, 8, 4.2, 0x5E38B4, 14);
             if (beat) { for (int i = 0; i < 3; i++) cutline(mid, 12, s, i * 3 + t, VIOLET, 12); CineArt.blood(mid, 1.6F, s.ink); if (t == 26) glass(mid, 3.4F); }
          }
-         case 42 -> { if (t == 14) around(e, at, 5, 3.4, 0xBCA5FF, 14); if (t == 18) glass(mid, 2.2F); if (t == 26) { lanceAt(mid.add(0, 0.3, 0).subtract(s.way.scale(1.8)), s.way, 5.5F, VIOLET); glass(mid, 3.0F); CineArt.blood(mid, 2.2F, s.ink); shock(mid, s.way, 5, 13, 0xFFFFFF, 0xA765FF); } }
+         case 42 -> { if (t == 14) around(e, at, 5, 3.4, 0x5E38B4, 14); if (t == 18) glass(mid, 2.2F); if (t == 26) { lanceAt(mid.add(0, 0.3, 0).subtract(s.way.scale(1.8)), s.way, 5.5F, VIOLET); glass(mid, 3.0F); CineArt.blood(mid, 2.2F, s.ink); shock(mid, s.way, 5, 13, 0xFFFFFF, 0xA765FF); } }
          case 43 -> { if (t == 6) CineFX.coffin(at, 21, 1.5, 4.6); if (beat) spears(mid, t == 26 ? 16 : 8, 12); if (t == 26) { CineArt.shatter(mid.add(0, 1, 0), 4, 30, s.ink); CineFX.boom(at, 3.4F, s.ink, true, false); CineArt.blood(mid, 2, s.ink); } }
-         case 44 -> { if (t == 14) { glass(mid, 2); around(e, at, 4, 2.6, 0xBCA5FF, 18); } if (beat) { double a = t * 1.3; lanceAt(mid.add(round(a).scale(2)), round(a).scale(-1), 4, VIOLET); CineArt.blood(mid, 1.1F, s.ink); } if (t == 29) glass(mid, 2.6F); }
+         case 44 -> { if (t == 14) { glass(mid, 2); around(e, at, 4, 2.6, 0x5E38B4, 18); } if (beat) { double a = t * 1.3; lanceAt(mid.add(round(a).scale(2)), round(a).scale(-1), 4, VIOLET); CineArt.blood(mid, 1.1F, s.ink); } if (t == 29) glass(mid, 2.6F); }
          case 45 -> { if (t == 12 || t == 19 || t == 26) { around(e, at, 6, t == 26 ? 1.8 : 3.4, 0xEFE9FF, 7); for (int i = 0; i < 7; i++) cutline(mid.add(CineFX.ball()), 8, s, i + t, VIOLET, 9); } if (t == 26) { CineFX.boom(at, 3.6F, s.ink, true, false); shock(mid, UP, 10, 18, 0xFFFFFF, 0xE3ECFF); CineArt.shatter(mid, 3, 26, s.ink); } }
          case 46 -> {
             // what is thrown at him goes off in his hand, and he is still there
@@ -659,7 +768,7 @@ final class Strike {
    }
 
    private static void grind(S s, float w) {
-      for (int i = 0; i < CineFX.amount(5 * w); i++) CineFX.spark(s.at.add(s.side.scale(i % 2 == 0 ? 0.6 : -0.6)).add(0, 0.12, 0), s.way.scale(-0.2 - CineFX.R.nextDouble() * 0.3).add(CineFX.r() * 0.12, 0.1 + CineFX.R.nextDouble() * 0.2, CineFX.r() * 0.12), 0.035F, 1.7F, 8 + CineFX.R.nextInt(7), i % 3 == 0 ? 0xFFFFFF : 0xFFC15A, 0.03F);
+      for (int i = 0; i < CineFX.amount(5 * w); i++) CineFX.spark(s.at.add(s.side.scale(i % 2 == 0 ? 0.6 : -0.6)).add(0, 0.12, 0), s.way.scale(-0.2 - CineFX.R.nextDouble() * 0.3).add(CineFX.r() * 0.12, 0.1 + CineFX.R.nextDouble() * 0.2, CineFX.r() * 0.12), 0.035F, 1.7F, 8 + CineFX.R.nextInt(7), i % 3 == 0 ? 0xFFFFFF : 0xFF8A3C, 0.03F);
    }
 
    // ------------------------------------------------------------------ brushes
@@ -690,9 +799,9 @@ final class Strike {
 
    /** knuckles meeting something: a hard white star and the air it pushes */
    private static void fist(S s, Vec3 at, float p) {
+      Hit.star(at, s.way, 0.5F * p, 5, 11, Hit.rim(s.f));
       CineFX.add(6, (b, t) -> {
          float a = 1 - t / 6;
-         b.board(CineFX.FLARE, at, p * (0.7F + 0.25F * t), 0.4F, 0xFFFFFF, a);
          for (int i = 0; i < 9; i++) {
             double an = i * 0.698 + 0.2 * IchigoFX.hash(i);
             Vec3 d = s.side.scale(Math.cos(an)).add(0, Math.sin(an), 0).add(s.way.scale(0.35));
@@ -728,6 +837,17 @@ final class Strike {
                b.ribbon(CineFX.STREAK, lp, p, wide * 2.6F, wide * 2.6F, c.glow, fade * 0.55F, fade * 0.55F);
                if (c.dark) { b.solid(lo, o, in, li, c.body, fade); b.ribbon(CineFX.STREAK, lo, o, wide * 0.34F, wide * 0.34F, c.core == 0 ? c.glow : c.core, fade, fade); b.ribbon(CineFX.STREAK, li, in, wide * 0.26F, wide * 0.26F, c.glow, fade, fade); }
                else { b.solid(lo, o, in, li, c.body, fade * 0.55F); b.ribbon(CineFX.STREAK, lo, o, wide * 0.6F, wide * 0.6F, c.inner, fade, fade); b.ribbon(CineFX.STREAK, lo, o, wide * 0.28F, wide * 0.28F, c.core, fade, fade); }
+            }
+            if (lp != null) {
+               // the brush was not quite full: ink along the inside, and hairs of it that run on after the stroke
+               Vec3 e0 = li.subtract(mid).normalize(), e1 = in.subtract(mid).normalize();
+               float edge = (float)(0.10 * thin + 0.008);
+               b.solid(li, in, in.subtract(e1.scale(edge)), li.subtract(e0.scale(edge)), 0x07060A, fade * 0.9F);
+               for (int j = 0; j < 3; j++) {
+                  if (IchigoFX.hash(i / 3 * 7 + j * 31) < 0.4F) continue;
+                  double r = thin * (0.45 + 0.42 * j) + 0.05, w = 0.014 + 0.012 * wide;
+                  b.solid(li.subtract(e0.scale(r)), in.subtract(e1.scale(r)), in.subtract(e1.scale(r + w)), li.subtract(e0.scale(r + w)), j == 1 ? 0xFFFFFF : c.dark ? 0x07060A : c.glow, fade * (0.85F - 0.2F * j));
+               }
             }
             lp = p; lo = o; li = in;
          }
@@ -1062,8 +1182,8 @@ final class Strike {
          float k = IchigoFX.ease(t / (life * 0.75F)), a = Math.min(1, t / 3);
          Vec3 c = e.getPosition(b.partial).add(0, e.getBbHeight() * 0.7, 0), w = Vec3.directionFromRotation(0, e.yBodyRot), s = new Vec3(-w.z, 0, w.x);
          c = c.add(w.scale(1.0));
-         for (int i = -1; i <= 1; i += 2) { Vec3 q = c.add(s.scale(i * 1.1 * (1 - k))); b.ribbon(CineFX.STREAK, q.add(0, -0.6, 0), q.add(0, 1.8, 0), 0.4F, 0.1F, i < 0 ? 0x9FC8FF : 0xFFB21E, a, a); b.ribbon(CineFX.STREAK, q.add(0, -0.6, 0), q.add(0, 1.8, 0), 0.14F, 0.03F, 0xFFFFFF, a, a); }
-         b.board(CineFX.FLARE, c.add(0, 0.6, 0), 2.6F * k * k, 0.4F, 0xFFE9B0, k * k);
+         for (int i = -1; i <= 1; i += 2) { Vec3 q = c.add(s.scale(i * 1.1 * (1 - k))); b.ribbon(CineFX.STREAK, q.add(0, -0.6, 0), q.add(0, 1.8, 0), 0.4F, 0.1F, i < 0 ? 0x9FC8FF : 0x7FC4FF, a, a); b.ribbon(CineFX.STREAK, q.add(0, -0.6, 0), q.add(0, 1.8, 0), 0.14F, 0.03F, 0xFFFFFF, a, a); }
+         b.board(CineFX.FLARE, c.add(0, 0.6, 0), 2.6F * k * k, 0.4F, 0xEAF6FF, k * k);
       });
    }
 
@@ -1073,7 +1193,7 @@ final class Strike {
       List<Vec3> l = new ArrayList<>();
       double o = CineFX.R.nextDouble() * 6.28;
       for (int i = 0; i < n; i++) l.add(at.add(round(o + i * Math.PI * 2 / n).scale(r)));
-      CineFX.ghost(e, l, life, color, 0.6F);
+      CineFX.ghost(e, l, life, color, 0.4F);
    }
 
    private static void ray(Vec3 from, Vec3 to, float w, int life, IchigoFX.Ink ink, boolean bent) {
@@ -1270,7 +1390,7 @@ final class Strike {
             Vec3 from = l.position().add(p.ground.dir().scale(1.4)).add(0, 1.5, 0);
             CineFX.add(life, (b, t) -> { Vec3 q = from.lerp(at, Math.pow(t / life, 1.6)), n = at.subtract(from).normalize(); for (int i = 0; i < 9; i++) { Vec3 z = q.subtract(n.scale(i * 0.9)); float a = 1 - i / 9F; b.board(CineFX.GLOW, z, w * (1.1F - i * 0.08F), i, 0xFF7A20, a); b.board(CineFX.FIRE, z, w * (0.8F - i * 0.05F), t * 0.4F + i, 0xFFB050, a); } b.board(CineFX.FLARE, q, w * 1.7F, t * 0.2F, 0xFFFFFF, 1); b.disc(CineFX.RING, q, n, w * 1.3F, t * 0.3F, 0xFFE0A0, 1); });
          }
-         case "blast" -> { IchigoFX.Ink v = new IchigoFX.Ink(0x3A1004, 0xD04A10, 0xFF9A30, 0xFFF4D0, 0xFFA040); CineFX.explode(at, w, v); CineFX.pillar(at, w * 0.5F, life, v); }
+         case "blast" -> { IchigoFX.Ink v = new IchigoFX.Ink(0x2A0604, 0xA81A0C, 0xFF4A24, 0xFFFFFF, 0xFF5A34); CineFX.explode(at, w, v); CineFX.pillar(at, w * 0.5F, life, v); }
          case "cutlines" -> { for (int i = 1; i < 10; i++) cutline(body.add(CineFX.ball().scale(1.4)), w, s, i, VIOLET, life); }
          case "shardstep" -> shards(at.add(0, 1, 0), w, life);
          case "sixballs" -> CineFX.add(life, (b, t) -> {

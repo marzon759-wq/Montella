@@ -29,8 +29,8 @@ import org.joml.Matrix4f;
    modid = "denji"
 )
 public final class CombatFX {
-   private static final IchigoFX.Ink SAW = new IchigoFX.Ink(2296086, 11867159, 16729622, 16774849, 16751398);
-   private static final IchigoFX.Ink DEVIL = new IchigoFX.Ink(4260887, 919572, 4722711, 16766363, 16719145);
+   private static final IchigoFX.Ink SAW = new IchigoFX.Ink(2296086, 11867159, 16729622, 16774849, 16726558);
+   private static final IchigoFX.Ink DEVIL = new IchigoFX.Ink(4260887, 919572, 4722711, 0xFFDCD8, 16719145);
    private static final int WHITE = 16776950;
    private static final int DARK = 723220;
    private static final WeakHashMap<Entity, Integer> styles = new WeakHashMap<>();
@@ -58,9 +58,9 @@ public final class CombatFX {
             int var6 = switch (var5) {
                case 1575189, 2559256 -> 3539990;
                case 8390422, 14031638 -> 592143;
-               case 16732436 -> 7407124;
-               case 16759362 -> 16722233;
-               case 16774873 -> 16756322;
+               case 15740952 -> 7407124;
+               case 16730676 -> 16722233;
+               case 16774386 -> 0xFF9A90;
                default -> var5;
             };
             this.parent.color(var6 >> 16 & 0xFF, var6 >> 8 & 0xFF, var6 & 0xFF, var4);
@@ -398,7 +398,7 @@ public final class CombatFX {
          if (var0.getStage() == Stage.AFTER_PARTICLES && var1 != null && ready()) {
             styles.put(var1, var2);
             if (var3 != null && !var3.isEmpty() && !(var4 < 0.0F) && !var1.isInvisible() && !var1.isSpectator()) {
-               boolean var6 = var3.equals("execution");
+               boolean var6 = var3.equals("execution") && !dev.rev.denji.Strike.paints(var2);
                boolean var7 = var3.equals("awaken");
                boolean var8 = var2 == 3 && var3.startsWith("slash");
                if (var6 || var7 || var8) {
@@ -445,7 +445,7 @@ public final class CombatFX {
    }
 
    public static void overlay(GuiGraphics var0, int var1, String var2, float var3, int var4, int var5, boolean var6) {
-      if (var2 != null && (var2.equals("awaken") || var2.equals("execution")) && !(var3 < 0.0F)) {
+      if (var2 != null && (var2.equals("awaken") || var2.equals("execution") && !dev.rev.denji.Strike.paints(var1)) && !(var3 < 0.0F)) {
          float var7 = ((Double)Minecraft.getInstance().options.screenEffectScale().get()).floatValue();
          if (!(var7 <= 0.01F)) {
             boolean var8 = var2.equals("execution");

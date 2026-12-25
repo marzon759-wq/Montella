@@ -206,16 +206,16 @@ final class LuffyFX {
    record Tone(int air, int glow, int core, int arm, int fist, boolean haki, boolean cloud, boolean steam) {}
    private static final int SKIN = 0xE3AE82, IRON = 0x17131C;
    private static final Tone[] TONES = {
-      new Tone(0xEEF4F8, 0xFFC27A, 0xFFF6E0, SKIN, SKIN, false, false, false),
+      new Tone(0xEEF4F8, 0xBFDCF2, 0xFFFFFF, SKIN, SKIN, false, false, false),
       new Tone(0xE8E2E6, 0xFF3A28, 0xFFD9C8, SKIN, IRON, true, false, false),
       new Tone(0xFFD8D0, 0xFF7C86, 0xFFFFFF, 0xEFA08A, 0xF2A894, false, false, true),
-      new Tone(0xF6EBDC, 0xFFA24A, 0xFFF3DC, SKIN, SKIN, false, false, false),
+      new Tone(0xF4ECE6, 0xFFB7A0, 0xFFFFFF, SKIN, SKIN, false, false, false),
       new Tone(0xB9CBF2, 0x4A7CFF, 0xDCE8FF, 0x5B6FA8, 0x4C5F9A, false, false, false),
       new Tone(0xFFD0C2, 0xFF4326, 0xFFE9D6, 0x7E1F1C, IRON, true, false, true),
       new Tone(0xF5CFC0, 0xF2643C, 0xFFE4D2, 0x8A2A20, IRON, true, false, true),
       new Tone(0xFFC4DA, 0xFF2F6E, 0xFFE6F0, 0x7A1A2E, IRON, true, false, true),
-      new Tone(0xFFFFFF, 0xBCEBFF, 0xFFFFFF, 0xF4F1F6, 0xFFFFFF, false, true, false),
-      new Tone(0xFFFFFF, 0xFFD988, 0xFFFFFF, 0xF4F1F6, IRON, true, true, false)
+      new Tone(0xFFFFFF, 0x6FDCFF, 0xFFFFFF, 0xF4F1F6, 0xFFFFFF, false, true, false),
+      new Tone(0xFFFFFF, 0xDB7BFF, 0xFFFFFF, 0xF4F1F6, IRON, true, true, false)
    };
    static Tone tone(int form) { return TONES[Mth.clamp(form - 50, 0, 9)]; }
 
@@ -389,7 +389,7 @@ final class LuffyFX {
    }
 
    private static void flames(Vec3 at, Vec3 way, int n, float size, double push) {
-      for (int i = 0; i < CineFX.amount(n); i++) CineFX.flame(at.add(CineFX.ball().scale(size * 0.5)), way.scale(push * CineFX.R.nextDouble()).add(CineFX.ball().scale(push * 0.45)).add(0, 0.04, 0), size * (0.45F + 0.4F * CineFX.R.nextFloat()), 0.02F, 9 + CineFX.R.nextInt(9), i % 3 == 0 ? 0xFFE9A0 : 0xFF9A2E, 0xD8200A, 0.9F);
+      for (int i = 0; i < CineFX.amount(n); i++) CineFX.flame(at.add(CineFX.ball().scale(size * 0.5)), way.scale(push * CineFX.R.nextDouble()).add(CineFX.ball().scale(push * 0.45)).add(0, 0.04, 0), size * (0.45F + 0.4F * CineFX.R.nextFloat()), 0.02F, 9 + CineFX.R.nextInt(9), i % 3 == 0 ? 0xFF9A78 : 0xFF3E18, 0x7E0806, 0.9F);
    }
 
    /** a box in the game's own manner: only the sides that face the eye, each with its own shade */
@@ -457,7 +457,6 @@ final class LuffyFX {
          b.disc(CineFX.GLOW, at, n, s * (0.8F + 0.5F * k), 0, c.glow, a * a * 0.8F);
          b.disc(CineFX.RING, at.add(n.scale(-0.1)), n, s * (0.4F + 1.05F * k), turn, 0xFFFFFF, a * a * 0.75F);
          b.disc(CineFX.RING, at.add(n.scale(0.35 * s * k)), n, s * (0.3F + 0.75F * k), turn + 1, c.glow, a * 0.8F);
-         b.board(CineFX.FLARE, at, s * (1.3F + 0.5F * k), turn, c.core, a * a);
          int m = power >= 2 ? 18 : 11;
          for (int i = 0; i < m; i++) {
             double an = turn + i * Math.PI * 2 / m + 0.22 * IchigoFX.hash(i);
@@ -466,7 +465,7 @@ final class LuffyFX {
             b.ribbon(CineFX.STREAK, at.add(d.scale(r0)), at.add(d.scale(r1)), 0.075F * s * a + 0.01F, 0, i % 3 == 0 ? c.glow : c.air, a, 0);
          }
       });
-      if (power >= 1) CineFX.sparks(at, 0.35F * power, LuffyView.ink(form));
+      Hit.star(at, n, (0.5F + 0.4F * power) * (form == 59 ? 1.5F : 1), power >= 2 ? 6 : 4, power >= 2 ? 18 : 12, c.glow);
       if (c.steam && power >= 1) steam(at, (int)(3 + 3 * power), 0.22F * s + 0.1F, c);
       if (c.haki && power >= 1.5F) crackle(at, 0.8F * s + 0.4F, 3 + (int)power, 6 + (int)power, c);
       if (c.cloud && power >= 1) { clouds(at, (int)(5 + 4 * power), 0.32F * s, 0.07 + 0.02 * power); if (power >= 2) stars(at, n, 5 + (int)power, s); }
@@ -497,7 +496,7 @@ final class LuffyFX {
             double r = 0.13 * s + 0.05, sp = t * 0.22 + i;
             for (int k = 0; k < 5; k++) {
                double u = sp + k * Math.PI * 0.4, v = u + Math.PI * 0.2, w = u - Math.PI * 0.2;
-               b.solid(q, q.add(x.scale(Math.cos(v) * r * 0.45)).add(y.scale(Math.sin(v) * r * 0.45)), q.add(x.scale(Math.cos(u) * r)).add(y.scale(Math.sin(u) * r)), q.add(x.scale(Math.cos(w) * r * 0.45)).add(y.scale(Math.sin(w) * r * 0.45)), k % 2 == 0 ? 0xFFD94A : 0xFFE98A, a);
+               b.solid(q, q.add(x.scale(Math.cos(v) * r * 0.45)).add(y.scale(Math.sin(v) * r * 0.45)), q.add(x.scale(Math.cos(u) * r)).add(y.scale(Math.sin(u) * r)), q.add(x.scale(Math.cos(w) * r * 0.45)).add(y.scale(Math.sin(w) * r * 0.45)), k % 2 == 0 ? 0xFFFFFF : 0xFFC4E6, a);
             }
          }
       });
@@ -721,6 +720,45 @@ final class LuffyFX {
       }
    }
 
+   /** the finisher, live: rubber goes to him from wherever its owner happens to be */
+   static void rush(Strike.S s, LivingEntity v, Vec3 mid, int i, boolean last) {
+      int f = s.f, limb = i % 2;
+      Tone c = tone(f);
+      Track k = track(s.e);
+      float big = f == 59 ? 2.0F : f == 53 || f == 55 || f == 56 ? 1.35F : 1;
+      k.prey = v == null ? -1 : v.getId();
+      k.aim = mid;
+      k.range = 9;
+      Vec3 from = !s.own && k.fresh() && k.root[limb] != null ? k.root[limb] : s.eye().add(s.side.scale(limb == 0 ? 0.35 : -0.35)), way = mid.subtract(from), foot = CineFX.under(new Vec3(mid.x, v == null ? s.at.y : v.getY(), mid.z));
+      if (f == 57) snakes(s, k, last ? 3 : 1, 5, c);
+      throwArm(b -> from, new Vec3[]{from, from.lerp(mid, 0.5).add(0, 0.1 * (limb == 0 ? 1 : -1), 0), mid}, 0.11F * big, 0.24F * big, 1.2F, 1.2F, 3.4F, c, s.own ? 0.8F : 0.95F);
+      hit(mid, way, (last ? 3.4F : 1.2F + 0.2F * i) * (big > 1 ? 1.2F : 1), f);
+      if (!last) {
+         lane(from, mid, 0.34F * big, 7, c, false);
+         flavour(s, mid, way, 1.2F, 0, c);
+         return;
+      }
+      lane(from, mid, 0.9F * big, 13, c, f == 51 || f == 52 || f == 55);
+      Hit.lines(mid, way, 2.2F * (big > 1 ? 1.4F : 1), 28, c.glow);
+      gust(mid, way, 4.2F * big, 13, 0xFFFFFF, c.glow);
+      flavour(s, mid, way, 3, 0, c);
+      switch (f) {
+         case 50 -> { corkscrew(from, mid, 0.5F, 10, c); dust(foot, 14, 1.4F, 0.2); }
+         case 51, 52 -> { burn(s, k, mid, 1.4F); if (f == 51) crackle(mid, 2.4F, 9, 11, c); else steam(mid, 14, 0.7F, c); }
+         case 53 -> { CineFX.boom(foot, 2.6F, LuffyView.ink(f), false, false); dust(foot, 20, 1.8F, 0.3); }
+         case 54 -> { for (int j = 0; j < 5; j++) Hit.cut(mid.add(CineFX.ball().scale(0.4)), CineFX.ball(), 5, 0.08F, c.glow, j % 2 == 0, j * 0.4F); CineFX.boom(foot, 1.8F, LuffyView.ink(f), false, false); }
+         case 55, 56 -> { CineFX.boom(foot, 3.0F, LuffyView.ink(f), false, false); crackle(mid, 3.2F, 12, 12, c); steam(mid, 14, 0.9F, c); }
+         case 57 -> crackle(mid, 3, 12, 12, c);
+         default -> { ripple(foot, 5.5F * big, 24, c); clouds(mid, 22, 0.9F * big, 0.24); stars(mid, UP, 10, 1.5F * big); bolts(mid, 4.0F * big, c); if (f == 59) CineFX.boom(foot, 3.2F, LuffyView.ink(f), false, true); }
+      }
+   }
+
+   /** white hair, black sky: the lightning he can hold in his hand */
+   private static void bolts(Vec3 at, float size, Tone c) {
+      crackle(at, size, 10, 14, c);
+      for (int i = 0; i < 2; i++) CineFX.bolt(at.add(CineFX.r() * size, -0.8, CineFX.r() * size), LuffyView.ink(58), 8);
+   }
+
    private static void stance(Strike.S s, Tone c, float p) {
       if (!s.e.onGround()) return;
       gust(s.at.add(0, 0.07, 0), UP, 2.1F * p * (s.f == 59 ? 1.8F : 1), 10, 0xFFFFFF, c.glow);
@@ -744,15 +782,15 @@ final class LuffyFX {
          case 50 -> { // the wobble that runs back up a loose arm
             for (int i = 0; i < 3; i++) { int j = i; CineFX.add(8 + 2 * i, (b, u) -> b.disc(CineFX.RING, at.subtract(n.scale(0.5 + (u + j * 1.6) * 0.42)), n, 0.42F + 0.1F * j, 0, 0xFFFFFF, 0.6F * (1 - u / (8 + 2 * j)))); }
          }
-         case 51 -> { if (p > 1.3F) CineFX.ghost(s.e, List.of(s.p(-0.35, 0, 0)), 6, 0xFF2418, 0.15F); }
-         case 52 -> { CineFX.ghost(s.e, List.of(s.p(-0.5, 0, 0.35), s.p(-0.9, 0, -0.3)), 6, 0xFF8088, 0.13F); }
+         case 51 -> { if (p > 1.3F) Hit.lines(s.p(-0.4, 1.0, 0), n, 0.9F, 7, c.glow); }
+         case 52 -> { Hit.lines(s.p(-0.7, 1.0, 0), n, 1.1F, 10, c.glow); steam(s.p(-0.4, 0.9, 0), 4, 0.35F, c); }
          case 53 -> { gust(at, n, 1.7F + p, 12, 0xFFFFFF, c.glow); dust(s.p(0.6, 0.05, 0), 8, 1.3F, 0.16); }
          case 54 -> { CineFX.ghost(s.e, List.of(s.p(-0.4, 0, 0.7), s.p(-0.4, 0, -0.7)), 8, 0x3E6BFF, 0.17F); for (int i = 0; i < CineFX.amount(7); i++) CineFX.puff(at.add(CineFX.ball().scale(0.4)), n.scale(0.05).add(0, 0.04, 0), 0.3F, 0.03F, 14, 0x0A1030, 0.75F); }
          case 55 -> { // he is a ball: the blow throws rings both ways
             gust(at.subtract(n.scale(0.9)), n, 1.5F + 0.5F * p, 9, 0xFFFFFF, c.glow);
-            gust(at.add(n.scale(1.2)), n, 1.9F + 0.6F * p, 12, 0xFFD0B0, c.glow);
+            gust(at.add(n.scale(1.2)), n, 1.9F + 0.6F * p, 12, 0xFFFFFF, c.glow);
          }
-         case 56 -> { gust(s.at.add(0, 0.08, 0), UP, 2.4F + p, 13, 0xFFF0E0, c.glow); dust(s.at, 9, 1.4F, 0.18); }
+         case 56 -> { gust(s.at.add(0, 0.08, 0), UP, 2.4F + p, 13, 0xFFFFFF, c.glow); dust(s.at, 9, 1.4F, 0.18); }
          case 57 -> { for (int i = 0; i < 3; i++) CineFX.spark(at, n.scale(-0.4).add(CineFX.ball().scale(0.35)), 0.06F, 4, 9, c.glow, 0); }
          case 58, 59 -> { if (p > 1.3F && s.e.onGround()) ripple(new Vec3(at.x, s.at.y, at.z), 1.8F + p, 16, c); }
          default -> {}
@@ -821,9 +859,9 @@ final class LuffyFX {
       flames(at.add(n.scale(1.2)), n, 14, 0.6F * big, 0.5);
       CineFX.add(12, (b, t) -> {
          float a = 1 - t / 12, r = big * (0.8F + 1.8F * IchigoFX.ease(t / 8));
-         b.board(CineFX.GLOW, at, r * 1.6F, 0, 0xFF6A1A, a);
-         b.board(CineFX.GLOW, at, r * 0.8F, 0, 0xFFE6A0, a * a);
-         b.disc(CineFX.RING, at.add(n.scale(0.12 * t)), n, r * 1.5F, t * 0.2F, 0xFF7A20, a);
+         b.board(CineFX.GLOW, at, r * 1.5F, 0, 0xF02A10, a * 0.7F);
+         b.board(CineFX.GLOW, at, r * 0.5F, 0, 0xFFFFFF, a * a * a);
+         b.disc(CineFX.RING, at.add(n.scale(0.12 * t)), n, r * 1.5F, t * 0.2F, 0xFF3A16, a);
       });
       if (s.e.onGround()) CineFX.boom(new Vec3(at.x, s.at.y, at.z), 1.1F * big, LuffyView.ink(51), false, false);
    }

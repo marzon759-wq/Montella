@@ -93,12 +93,10 @@ public final class Client {
          int var2 = var0.actor();
          Client.View var3 = VIEWS.get(var2);
          if (var3 != null && Mirror.is(var3.form())) {
-            MirrorFX.hit(var0, var3.form(), MC.level.getGameTime());
-            CineFX.blow(var0.position(), var0.direction(), var1, var3.form());
+            Hit.blow(var0.position(), var0.direction(), var1, var3.form());
             FREEZE.put(var2, clock);
          } else {
-            CombatFX.contact(var2, var0.position(), var0.direction(), var1, var0.seed());
-            CineFX.blow(var0.position(), var0.direction(), var1, var3 == null ? 1 : var3.form());
+            Hit.blow(var0.position(), var0.direction(), var1, var3 != null ? var3.form() : MC.level.getEntity(var2) instanceof Rival r ? r.form() : 1);
             if (spatter || var1 == 5) {
                Blood.burst(var0.position(), var0.direction(), var1, var0.seed());
             }
@@ -244,6 +242,7 @@ public final class Client {
          clock++;
          upkeep();
          TargetLock.tick(local() != null);
+         TargetLock.follow(local());
          strikes();
          boolean var1 = MC.screen == null && MC.options.keyJump.isDown();
          if (var1 && !jumpHeld && airborne >= 2 && local() != null && local().form() >= 12 && !MC.player.getAbilities().flying && !MC.player.isInWaterOrBubble()) {

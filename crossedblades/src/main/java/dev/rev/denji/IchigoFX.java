@@ -32,7 +32,7 @@ public final class IchigoFX {
    private static final int WHITE = 16448767;
    private static final IchigoFX.Ink VOID = new IchigoFX.Ink(65797, 328969, 1447971, 16580351, 10069192);
    private static final IchigoFX.Ink CERO = new IchigoFX.Ink(3539220, 11206685, 16717366, 16774111, 16722002);
-   static final IchigoFX.Ink GOLD = new IchigoFX.Ink(4792326, 15161602, 16762131, 16775651, 16768582);
+   static final IchigoFX.Ink GOLD = new IchigoFX.Ink(0x0A0C14, 0x39465A, 0xC2D2E6, 0xFFFFFF, 0xDCE8FF);
    private static final IchigoFX.Ink[] PALETTE = new IchigoFX.Ink[]{
       new IchigoFX.Ink(2824460, 8606518, 14060625, 16773848, 16761463),
       new IchigoFX.Ink(1320769, 3630745, 6728657, 16187391, 9693951),
@@ -46,8 +46,8 @@ public final class IchigoFX {
       new IchigoFX.Ink(0x04102A, 0x05070E, 0x123A8C, 0xE8F4FF, 0x3F8CFF),
       new IchigoFX.Ink(136000, 932209, 2190761, 15859711, 7597311),
       new IchigoFX.Ink(6489113, 1181206, 5441305, 16775625, 16729655),
-      new IchigoFX.Ink(7029274, 1447206, 4666420, 16777190, 16767099),
-      new IchigoFX.Ink(6489117, 1116184, 6425115, 16768659, 16720438)
+      new IchigoFX.Ink(0x10284A, 1447206, 4666420, 0xFFFFFF, 0x9CD2FF),
+      new IchigoFX.Ink(6489117, 1116184, 6425115, 0xFFE4E6, 16720438)
    };
    private static final IchigoFX.Ink SHORT = new IchigoFX.Ink(1056825, 4747933, 9881855, 16448767, 12974847);
    private static final WeakHashMap<LivingEntity, IchigoFX.Shot> shots = new WeakHashMap<>();
@@ -1381,9 +1381,9 @@ public final class IchigoFX {
          int var6 = switch (var5) {
             case 1575189, 2559256 -> this.c.dark;
             case 8390422, 14031638 -> this.c.body;
-            case 16732436 -> this.c.flame;
-            case 16759362 -> this.c.glow;
-            case 16774873, 16775077 -> this.c.edge;
+            case 15740952 -> this.c.flame;
+            case 16730676 -> this.c.glow;
+            case 16774386, 16645631 -> this.c.edge;
             default -> var5;
          };
          this.parent.color(var6 >> 16 & 0xFF, var6 >> 8 & 0xFF, var6 & 0xFF, var4);

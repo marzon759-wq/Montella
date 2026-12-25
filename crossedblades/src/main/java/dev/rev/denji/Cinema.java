@@ -1,6 +1,5 @@
 package dev.rev.denji;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -212,6 +211,11 @@ public final class Cinema {
    }
 
    static float strength() { return MC.options.screenEffectScale().get().floatValue(); }
+
+   /** one drawn frame of negative: only for the last blow of a finisher, and only for those who are there */
+   static void frame(Vec3 at) {
+      if (flashes() && MC.player != null && MC.player.position().distanceToSqr(at) < 196) invert = invertLen = 2;
+   }
 
    static boolean flashes() { return strength() > 0.01F && !MC.options.hideLightningFlash().get(); }
 
@@ -681,7 +685,7 @@ public final class Cinema {
       LocalPlayer me = MC.player;
       if (me == null || MC.level == null) { beside = 0; return; }
       Play p = mine();
-      LivingEntity foe = p == null ? TargetLock.get() : p.scene.actor() == me.getId() ? p.victim() : p.actor();
+      LivingEntity foe = p == null ? TargetLock.watched() : p.scene.actor() == me.getId() ? p.victim() : p.actor();
       var view = MC.options.getCameraType();
       boolean own = view == net.minecraft.client.CameraType.THIRD_PERSON_BACK;
       // a grip moves both bodies: nobody wants to see that through his own eyes
@@ -910,14 +914,14 @@ public final class Cinema {
             rays(w, h, p.t / 2 * 97, 84, 0.42F + 0.2F * power, 1.5F, 0xFFFFFF, 0.5F * power);
             rays(w, h, p.t / 2 * 97 + 41, 46, 0.36F + 0.2F * power, 1.1F, 0x05060A, 0.55F * power);
          }
-         if (invert > 0) {
-            // the impact frame: negative, with ink rushing at the point of contact
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ZERO, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-            if (invert * 2 > invertLen || invert % 2 == 1) fill(0xFFFFFF, 1, w, h);
-            RenderSystem.defaultBlendFunc();
-            rays(w, h, p.t * 53, 70, 0.72F, 2.6F, invert * 2 > invertLen ? 0x000000 : 0xFFFFFF, 0.95F);
-         }
       }
+         if (invert > 0 && strength() > 0.01F) {
+            // the impact frame: one sheet of ink, one of paper, and the strokes that rush at the point of contact
+            boolean ink = invert * 2 > invertLen;
+            RenderSystem.defaultBlendFunc();
+            fill(ink ? 0x050409 : 0xFFFFFF, ink ? 0.62F : 0.5F, w, h);
+            rays(w, h, (p == null ? clock : p.t) * 53, 70, 0.72F, 2.6F, ink ? 0xFFFFFF : 0x050409, 0.9F);
+         }
       RenderSystem.defaultBlendFunc();
       if (white > 0.01F) fill(0xFFFFFF, Math.max(0, white - 0.16F * partial), w, h);
       RenderSystem.enableCull();

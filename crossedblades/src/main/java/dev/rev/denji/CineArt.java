@@ -38,7 +38,7 @@ final class CineArt {
             LivingEntity a = p.actor();
             if (a == null) return;
             Vec3 v = new Vec3(a.getX() - a.xo, 0, a.getZ() - a.zo);
-            for (int i = 0; i < CineFX.amount(7 * w); i++) CineFX.spark(a.position().add(side.scale(i % 2 == 0 ? 0.6 : -0.6)).add(0, 0.12, 0), v.scale(-0.5 - CineFX.R.nextDouble() * 0.5).add(r() * 0.12, 0.12 + CineFX.R.nextDouble() * 0.22, r() * 0.12), 0.035F, 1.8F, 9 + CineFX.R.nextInt(8), i % 3 == 0 ? 0xFFFFFF : 0xFFC15A, 0.03F);
+            for (int i = 0; i < CineFX.amount(7 * w); i++) CineFX.spark(a.position().add(side.scale(i % 2 == 0 ? 0.6 : -0.6)).add(0, 0.12, 0), v.scale(-0.5 - CineFX.R.nextDouble() * 0.5).add(r() * 0.12, 0.12 + CineFX.R.nextDouble() * 0.22, r() * 0.12), 0.035F, 1.8F, 9 + CineFX.R.nextInt(8), i % 3 == 0 ? 0xFFFFFF : 0xFF8A3C, 0.03F);
          });
          case "smoke" -> CineFX.add(life, (b, t) -> {}, () -> {
             LivingEntity a = p.actor();

@@ -44,7 +44,7 @@ public final class Blood {
    private static final int SCARLET = 14689832;
    private static final int SHINE = 16747634;
    private static final int INK = 1904672;
-   private static final int GOLD = 16759346;
+   private static final int GOLD = 16747128;
    private static final int WHITE = 16775384;
    private static final int ORANGE = 16734233;
    private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
@@ -260,8 +260,8 @@ public final class Blood {
          Vec3 var13 = var3.subtract(var7.scale(var11));
          Vec3 var14 = var3.add(var7.scale(var9));
          if (var1.spark) {
-            var0.knife(var13, var14, var8.scale(var9 * 1.7), 0.76, 16734233, 16759346, var5 * 0.8);
-            var0.knife(var13.lerp(var14, 0.16), var14, var8.scale(var9 * 0.63), 0.81, 16759346, 16775384, var5);
+            var0.knife(var13, var14, var8.scale(var9 * 1.7), 0.76, 16734233, 16747128, var5 * 0.8);
+            var0.knife(var13.lerp(var14, 0.16), var14, var8.scale(var9 * 0.63), 0.81, 16747128, 16775384, var5);
          } else {
             Vec3 var15 = var3.subtract(var7.scale(var9 * 0.65));
             Vec3 var16 = var8.scale(var9);

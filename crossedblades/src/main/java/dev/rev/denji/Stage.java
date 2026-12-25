@@ -279,7 +279,11 @@ public final class Stage {
                               && p.distanceTo(v) < 5 && p.onGround() && v.onGround() && !Combat.defending(v, p) && !(v instanceof Rival r && r.changing())) {
                               v.setHealth(30);
                               call(combat(p), "clearAction", new Class[0]);
-                              filmed[0] = (boolean)call(combat(p), "film", new Class[]{ServerPlayer.class, LivingEntity.class, int.class, int.class}, p, v, Script.FINISHER, 0);
+                              set(combat(p), "drive", 100);
+                              set(combat(p), "finisherReady", 0);
+                              v.setHealth(300);
+                              Combat.input(p, Denji.Key.EXECUTION);
+                              filmed[0] = combat(p).move == Denji.Move.EXECUTION;
                               log("finisher " + f + " " + filmed[0]);
                            }
                            return;
@@ -466,7 +470,9 @@ public final class Stage {
                      p.setDeltaMovement(Vec3.ZERO);
                      if (p.serverLevel().getEntity(victim) instanceof LivingEntity v) { v.teleportTo(home[1].x, home[1].y, home[1].z + (m.equals("wave") || m.equals("cero") || m.equals("ultimate") || f >= 50 && (m.equals("lunge") || m.equals("grip")) ? 5 : 0)); v.setDeltaMovement(Vec3.ZERO); v.setHealth(1000); v.removeAllEffects(); }
                   }));
-                  cue(3, () -> { log("move " + f + " " + m + " @" + StageReel.at()); server(p -> { Combat c = combat(p); set(c, "energy", 100); set(c, "blood", 100); set(c, "target", victim); call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, move); }); });
+                  cue(3, () -> { log("move " + f + " " + m + " @" + StageReel.at()); server(p -> { Combat c = combat(p); set(c, "energy", 100); set(c, "blood", 100); set(c, "target", victim);
+                     if (move == Denji.Move.EXECUTION && p.serverLevel().getEntity(victim) instanceof Mob v) { v.setNoAi(false); v.goalSelector.removeAllGoals(g -> true); v.targetSelector.removeAllGoals(g -> true); set(c, "finishId", v.getUUID()); set(c, "lostSight", 0); }
+                     call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, move); }); });
                   cue(move.length + 3, () -> {});
                }
                cue(8, () -> { StageReel.stop(); MC.setCameraEntity(MC.player); MC.options.hideGui = false; });

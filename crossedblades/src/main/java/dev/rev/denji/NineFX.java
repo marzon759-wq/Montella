@@ -9,7 +9,7 @@ import org.joml.Matrix4f;
 final class NineFX {
    private static final int WHITE = 16777212;
    private static final IchigoFX.Ink LIGHTNING = new IchigoFX.Ink(203338, 1202122, 1875967, 16777214, 8583679);
-   private static final IchigoFX.Ink SCARLET = new IchigoFX.Ink(3998475, 10226952, 16525074, 16775094, 16746806);
+   private static final IchigoFX.Ink SCARLET = new IchigoFX.Ink(3998475, 10226952, 16525074, 0xFFFFFF, 0xFF5A3C);
    private static final IchigoFX.Ink INK = new IchigoFX.Ink(65800, 721678, 3539282, 14993919, 11166447);
    private static final IchigoFX.Ink SILK = new IchigoFX.Ink(1581106, 5461877, 9612482, 16777215, 15727871);
    private static final IchigoFX.Ink VIOLET = new IchigoFX.Ink(591385, 2688874, 9898723, 16775679, 15631865);

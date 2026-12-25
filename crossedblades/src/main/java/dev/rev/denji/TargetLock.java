@@ -131,6 +131,42 @@ final class TargetLock {
       }
    }
 
+   private static void face(LocalPlayer var1, LivingEntity var2) {
+      Vec3 var3 = center(var2).subtract(var1.getEyePosition());
+      double var4 = var3.horizontalDistance();
+      if (!(var4 < 0.18)) {
+         float var6 = (float)Math.toDegrees(Math.atan2(-var3.x, var3.z));
+         float var7 = (float)(-Math.toDegrees(Math.atan2(var3.y, Math.max(0.91, var4))));
+         float var8 = Mth.wrapDegrees(var6 - var1.getYRot());
+         float var9 = var1.getYRot() + Mth.clamp(var8 * (Math.abs(var8) < 1.2F ? 1.0F : 0.63F), -32.0F, 32.0F);
+         var1.setYRot(var9);
+         var1.setYHeadRot(var9);
+         var1.setXRot(Mth.clamp(var1.getXRot() + Mth.clamp((var7 - var1.getXRot()) * 0.56F, -18.0F, 18.0F), -78.0F, 77.0F));
+      }
+   }
+
+   /** the one the shoulder camera has to leave room for */
+   static LivingEntity watched() {
+      LivingEntity e = get();
+      if (e != null || MC.level == null) return e;
+      Client.View v = Client.local();
+      return v != null && v.packet().move() == Denji.Move.EXECUTION && v.raw(0) < Finale.end(v.packet().form()) + 6 && v.packet().target() >= 0
+         && MC.level.getEntity(v.packet().target()) instanceof LivingEntity f && f != MC.player && f.isAlive() ? f : null;
+   }
+
+   /** in the finisher and in the hunt the eyes stay on the one it is meant for, lock or no lock */
+   static void follow(Client.View v) {
+      LocalPlayer p = MC.player;
+      if (v == null || p == null || id >= 0 || MC.screen != null || Cinema.mine() != null || MC.getCameraEntity() != p) return;
+      Denji.State s = v.packet();
+      boolean now = s.target() >= 0 && switch (s.move()) {
+         case EXECUTION -> v.raw(0) < Finale.end(s.form()) + 1;
+         case DASH, SLASH3, SLASH4, COUNTER -> v.raw(0) < 9;
+         default -> false;
+      };
+      if (now && MC.level.getEntity(s.target()) instanceof LivingEntity e && e != p && e.isAlive()) face(p, e);
+   }
+
    static void tick(boolean var0) {
       LocalPlayer var1 = MC.player;
       if (var1 != null && var1.isAlive() && !var1.isSpectator() && var0) {
@@ -151,17 +187,7 @@ final class TargetLock {
             } else {
                lost = 0;
                if (MC.screen == null && Cinema.mine() == null && !var1.isSleeping() && MC.getCameraEntity() == var1) {
-                  Vec3 var3 = center(var2).subtract(var1.getEyePosition());
-                  double var4 = var3.horizontalDistance();
-                  if (!(var4 < 0.18)) {
-                     float var6 = (float)Math.toDegrees(Math.atan2(-var3.x, var3.z));
-                     float var7 = (float)(-Math.toDegrees(Math.atan2(var3.y, Math.max(0.91, var4))));
-                     float var8 = Mth.wrapDegrees(var6 - var1.getYRot());
-                     float var9 = var1.getYRot() + Mth.clamp(var8 * (Math.abs(var8) < 1.2F ? 1.0F : 0.63F), -32.0F, 32.0F);
-                     var1.setYRot(var9);
-                     var1.setYHeadRot(var9);
-                     var1.setXRot(Mth.clamp(var1.getXRot() + Mth.clamp((var7 - var1.getXRot()) * 0.56F, -18.0F, 18.0F), -78.0F, 77.0F));
-                  }
+                  face(var1, var2);
                }
             }
          }

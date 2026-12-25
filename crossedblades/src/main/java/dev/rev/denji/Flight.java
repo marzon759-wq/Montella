@@ -58,6 +58,13 @@ public final class Flight {
       }
    }
 
+   /** he was sent on his way by hand: what he meets there gives way as after any other blow */
+   static void follow(ServerPlayer p, LivingEntity v, Vec3 way, double power) {
+      if (v instanceof Player) return;
+      ACTIVE.computeIfAbsent(p.serverLevel(), x -> new LinkedHashMap<>())
+         .put(v.getUUID(), new Flight.Throw(p.getUUID(), v.getUUID(), v.position(), way, power, p.serverLevel().getGameTime()));
+   }
+
    static void forget(LivingEntity e) {
       if (e.level() instanceof ServerLevel l && ACTIVE.get(l) != null) {
          ACTIVE.get(l).remove(e.getUUID());
@@ -107,7 +114,7 @@ public final class Flight {
                      if (!var9.isRemoved() && !var9.isInWaterOrBubble() && !var9.isPassenger() && !(var9.distanceToSqr(var5.start) > 1600.0)) {
                         if (!var9.horizontalCollision && (var6 < 3L || !var9.onGround())) {
                            if (var6 < 10L && (var6 & 1L) == 1L) {
-                              var1.sendParticles(ParticleTypes.CLOUD, var9.getX(), var9.getY(0.52), var9.getZ(), 3, 0.14, 0.2, 0.14, 0.026);
+                              var1.sendParticles(ParticleTypes.SMOKE, var9.getX(), var9.getY(0.52), var9.getZ(), 2, 0.14, 0.2, 0.14, 0.026);
                            }
                         } else {
                            var3.remove();

@@ -17,13 +17,13 @@ import org.joml.Quaternionf;
 public final class Effects {
    private static final int INK = 1575189;
    private static final int SCARLET = 14031638;
-   private static final int VERMILION = 16732436;
-   private static final int AMBER = 16759362;
-   private static final int WHITE = 16774873;
+   private static final int VERMILION = 15740952;
+   private static final int AMBER = 16730676;
+   private static final int WHITE = 16774386;
    private static final float PI = (float) Math.PI;
    private static final float TAU = (float) (Math.PI * 2);
-   private static final int GOLD = 16765737;
-   private static final int LEMON = 16775077;
+   private static final int GOLD = 14477044;
+   private static final int LEMON = 16645631;
    private static final float[] LINK_X = new float[]{0.0F, 0.71F, 1.0F, 1.0F, 0.71F, 0.0F, -0.71F, -1.0F, -1.0F, -0.71F, 0.0F};
    private static final float[] LINK_Y = new float[]{1.0F, 0.87F, 0.58F, -0.58F, -0.87F, -1.0F, -0.87F, -0.58F, 0.58F, 0.87F, 1.0F};
    private static final float[] BEVEL = new float[]{1.0F, 0.17F, -1.0F, 0.17F, 1.0F};
@@ -120,25 +120,25 @@ public final class Effects {
    private static void cutBase(VertexConsumer var0, Matrix4f var1, float var2, float var3, float var4, float var5, float var6) {
       float var7 = var3 - var2;
       if (!(Math.abs(var7) < 0.02F) && !(var6 < 0.01F)) {
-         ribbon(var0, var1, var2, var3, var4 + var5 * 0.23F, var5 * 1.62F, 0.71F, 16732436, var6 * 0.18F, false);
+         ribbon(var0, var1, var2, var3, var4 + var5 * 0.23F, var5 * 1.62F, 0.71F, 15740952, var6 * 0.18F, false);
          ribbon(var0, var1, var2 - 0.18F * var7, var3, var4 + var5 * 0.052F, var5 * 1.03F, 0.67F, 1575189, var6, true);
          ribbon(var0, var1, var2 - 0.02F * var7, var3, var4, var5 * 0.93F, 0.65F, 8390422, var6, false);
          ribbon(var0, var1, var2, var3, var4, var5 * 0.82F, 0.64F, 14031638, var6, true);
-         ribbon(var0, var1, var2 + 0.03F * var7, var3, var4, var5 * 0.53F, 0.63F, 16732436, var6, false);
-         ribbon(var0, var1, var2 + 0.08F * var7, var3, var4, var5 * 0.375F, 0.65F, 16759362, var6, false);
-         ribbon(var0, var1, var2 + 0.12F * var7, var3, var4, var5 * 0.181F, 0.69F, 16774873, var6, false);
+         ribbon(var0, var1, var2 + 0.03F * var7, var3, var4, var5 * 0.53F, 0.63F, 15740952, var6, false);
+         ribbon(var0, var1, var2 + 0.08F * var7, var3, var4, var5 * 0.375F, 0.65F, 16730676, var6, false);
+         ribbon(var0, var1, var2 + 0.12F * var7, var3, var4, var5 * 0.181F, 0.69F, 16774386, var6, false);
          ribbon(var0, var1, var2 + 0.2F * var7, var3, var4 + 0.006F, var5 * 0.076F, 0.68F, 16777215, var6, false);
-         ribbon(var0, var1, var2 - 0.23F * var7, var3, var4 + 0.48F * var5, var5 * 0.039F, -0.74F, 16759362, var6 * 0.94F, false);
-         ribbon(var0, var1, var2 - 0.06F * var7, var3 - 0.12F * var7, var4 + 0.58F * var5, var5 * 0.026F, -0.61F, 16774873, var6 * 0.83F, false);
+         ribbon(var0, var1, var2 - 0.23F * var7, var3, var4 + 0.48F * var5, var5 * 0.039F, -0.74F, 16730676, var6 * 0.94F, false);
+         ribbon(var0, var1, var2 - 0.06F * var7, var3 - 0.12F * var7, var4 + 0.58F * var5, var5 * 0.026F, -0.61F, 16774386, var6 * 0.83F, false);
          ribbon(var0, var1, var2 - 0.27F * var7, var3 - 0.13F * var7, var4 + var5 * 0.26F, var5 * 0.084F, 0.8F, 1575189, 0.95F * var6, false);
-         ribbon(var0, var1, var2 - 0.18F * var7, var3 - 0.05F * var7, var4 + var5 * 0.25F, var5 * 0.048F, 0.85F, 16774873, var6, false);
+         ribbon(var0, var1, var2 - 0.18F * var7, var3 - 0.05F * var7, var4 + var5 * 0.25F, var5 * 0.048F, 0.85F, 16774386, var6, false);
          ribbon(var0, var1, var2 - 0.1F * var7, var3 - 0.17F * var7, var4 - var5 * 0.94F, var5 * 0.11F, 0.37F, 14031638, 0.92F * var6, true);
 
          for (int var8 = 0; var8 < 10; var8++) {
             float var9 = hash(var8 + 861) * 0.87F - 0.25F;
             float var10 = 0.13F + 0.26F * hash(var8 + 778);
             float var11 = var4 + var5 * (var8 % 3 == 0 ? 0.33F + 0.35F * hash(var8 + 331) : -0.36F - hash(var8 + 668) * 0.75F);
-            int var12 = var8 % 4 == 0 ? 16774873 : (var8 % 4 == 1 ? 1575189 : (var8 % 4 == 2 ? 14031638 : 16759362));
+            int var12 = var8 % 4 == 0 ? 16774386 : (var8 % 4 == 1 ? 1575189 : (var8 % 4 == 2 ? 14031638 : 16730676));
             ribbon(
                var0,
                var1,
@@ -167,13 +167,13 @@ public final class Effects {
          float var15 = (1.52F - 3.04F * var10) * (float)var4;
          Matrix4f var16 = new Matrix4f(var12).rotateX(0.127F * (float)var4);
          ribbon(var0, var16, var15 + 0.44F * (float)var4, var14, var13 + 0.29F, 0.047F, 0.9F, 1575189, var11 * 0.92F, false);
-         ribbon(var0, var16, var15 + 0.14F * (float)var4, var14, var13 + 0.28F, 0.036F, 0.9F, 16732436, var11, false);
-         ribbon(var0, var16, var15 + 0.34F * (float)var4, var14 + 0.05F * (float)var4, var13 + 0.25F, 0.022F, 0.9F, 16774873, var11, false);
+         ribbon(var0, var16, var15 + 0.14F * (float)var4, var14, var13 + 0.28F, 0.036F, 0.9F, 15740952, var11, false);
+         ribbon(var0, var16, var15 + 0.34F * (float)var4, var14 + 0.05F * (float)var4, var13 + 0.25F, 0.022F, 0.9F, 16774386, var11, false);
          float var17 = var14 - var15;
          ribbon(var0, var12, var15 - 0.14F * var17, var14, var13, var7 * 0.55F, -0.77F, 1575189, var11 * 0.97F, true);
          ribbon(var0, var12, var15, var14, var13, var7 * 0.46F, -0.72F, 14031638, var11, false);
-         ribbon(var0, var12, var15 + 0.08F * var17, var14, var13, var7 * 0.26F, -0.69F, 16732436, var11, false);
-         ribbon(var0, var12, var15 + 0.17F * var17, var14, var13, var7 * 0.13F, -0.61F, 16759362, var11, false);
+         ribbon(var0, var12, var15 + 0.08F * var17, var14, var13, var7 * 0.26F, -0.69F, 15740952, var11, false);
+         ribbon(var0, var12, var15 + 0.17F * var17, var14, var13, var7 * 0.13F, -0.61F, 16730676, var11, false);
          cut(var0, var12, var15, var14, var13, var7, var11);
 
          for (int var18 = 0; var18 < 14; var18++) {
@@ -217,7 +217,7 @@ public final class Effects {
             float var21 = (var18 == 0 ? 0.0F : var14 / var17) * var8;
             point(var0, var1, var11, var12, var13, var9, 0.0F);
             point(var0, var1, var2 - var5 * 0.19F + var19, var3 - var6 * 0.19F + var20, var4 - var7 * 0.19F + var21, var9, var10);
-            point(var0, var1, var2, var3, var4, 16774873, var10);
+            point(var0, var1, var2, var3, var4, 16774386, var10);
             point(var0, var1, var2 - var5 * 0.19F - var19, var3 - var6 * 0.19F - var20, var4 - var7 * 0.19F - var21, var9, var10);
          }
       }
@@ -226,9 +226,9 @@ public final class Effects {
    private static void cinder(
       VertexConsumer var0, Matrix4f var1, float var2, float var3, float var4, float var5, float var6, float var7, float var8, float var9
    ) {
-      streak(var0, var1, var2, var3, var4, var5 * 1.3F, var6 * 1.3F, var7 * 1.3F, var8 * 2.8F, 16732436, var9 * 0.29F);
+      streak(var0, var1, var2, var3, var4, var5 * 1.3F, var6 * 1.3F, var7 * 1.3F, var8 * 2.8F, 15740952, var9 * 0.29F);
       streak(var0, var1, var2, var3, var4, var5, var6, var7, var8 * 1.36F, 14031638, var9);
-      streak(var0, var1, var2, var3, var4, var5 * 0.76F, var6 * 0.76F, var7 * 0.76F, var8 * 0.76F, 16759362, var9);
+      streak(var0, var1, var2, var3, var4, var5 * 0.76F, var6 * 0.76F, var7 * 0.76F, var8 * 0.76F, 16730676, var9);
    }
 
    private static void steam(VertexConsumer var0, Matrix4f var1, float var2, float var3, int var4) {
@@ -386,8 +386,8 @@ public final class Effects {
                   float var22 = (float) (Math.PI * 2) * (float)var18 / 3.0F + var20 * 3.65F;
                   float var23 = 0.76F + out(var20) * 1.08F;
                   ribbon(var0, var21, var22, var22 + 2.26F, var23, 0.12F, 0.9F, 1575189, 0.71F * sin(var20 * (float) Math.PI), true);
-                  ribbon(var0, var21, var22, var22 + 2.38F, var23, 0.076F, 0.9F, 16732436, sin(var20 * (float) Math.PI), false);
-                  ribbon(var0, var21, var22 + 0.28F, var22 + 2.38F, var23, 0.036F, 0.77F, 16774873, sin(var20 * (float) Math.PI), false);
+                  ribbon(var0, var21, var22, var22 + 2.38F, var23, 0.076F, 0.9F, 15740952, sin(var20 * (float) Math.PI), false);
+                  ribbon(var0, var21, var22 + 0.28F, var22 + 2.38F, var23, 0.036F, 0.77F, 16774386, sin(var20 * (float) Math.PI), false);
                }
             }
          }
@@ -408,7 +408,7 @@ public final class Effects {
                float var17 = 0.08F + 0.92F * out(var11);
                float var18 = Math.min(var17, (1.0F - var11) * (0.21F + 0.29F * hash(var10 + 5)));
                float var19 = unit((1.0F - var11) * 2.0F);
-               int var20 = var9 % 5 == 0 ? 14031638 : (var9 % 3 == 0 ? 16759362 : 16732436);
+               int var20 = var9 % 5 == 0 ? 14031638 : (var9 % 3 == 0 ? 16730676 : 15740952);
                streak(
                   var0,
                   var1,
@@ -437,9 +437,9 @@ public final class Effects {
          for (int var9 = 0; var9 < 3; var9++) {
             float var10 = (float)var9 * (float) (Math.PI * 2) / 3.0F + var5 * 0.8F;
             ribbon(var0, var1, var10 - 0.18F, var10 + 2.15F, var6 + var8 * 0.08F, var8 * 1.18F, 0.87F, 1575189, 0.86F * var7, true);
-            ribbon(var0, var1, var10, var10 + 2.05F, var6, var8, 0.8F, 16732436, 0.82F * var7, true);
-            ribbon(var0, var1, var10, var10 + 2.05F, var6, var8 * 0.25F, 0.6F, 16774873, var7, false);
-            ribbon(var0, var1, var10 + 0.32F, var10 + 1.8F, var6 + 0.11F, var8 * 0.13F, 0.23F, 16759362, 0.88F * var7, false);
+            ribbon(var0, var1, var10, var10 + 2.05F, var6, var8, 0.8F, 15740952, 0.82F * var7, true);
+            ribbon(var0, var1, var10, var10 + 2.05F, var6, var8 * 0.25F, 0.6F, 16774386, var7, false);
+            ribbon(var0, var1, var10 + 0.32F, var10 + 1.8F, var6 + 0.11F, var8 * 0.13F, 0.23F, 16730676, 0.88F * var7, false);
          }
       }
    }
@@ -457,7 +457,7 @@ public final class Effects {
                float var11 = (var9 % 2 == 0 ? 0.73F : 0.29F) * var5 * var8;
                float var12 = cos(var10) * var11;
                float var13 = sin(var10) * var11;
-               streak(var0, var1, var12, var3 + var13, var4, var12 * 1.2F, var13 * 1.2F, 0.0F, 0.056F * var5 * var8, 16759362, var8);
+               streak(var0, var1, var12, var3 + var13, var4, var12 * 1.2F, var13 * 1.2F, 0.0F, 0.056F * var5 * var8, 16730676, var8);
             }
          }
       }
@@ -482,7 +482,7 @@ public final class Effects {
             -0.12F * var11,
             -var12,
             0.009F + 0.022F * hash(var6 + 6),
-            var5 % 3 == 0 ? 16774873 : 16732436,
+            var5 % 3 == 0 ? 16774386 : 15740952,
             var3 * sin(var9 * (float) Math.PI) * 0.89F
          );
       }
@@ -527,8 +527,8 @@ public final class Effects {
             float var15 = 0.11F + 0.23F * (float)var12;
             float var16 = 0.48F + var13 * 0.88F;
             streak(var0, var1, var14, 0.061F + 0.04F * (float)var12, var15, -0.073F, 0.023F, -var16, 0.032F, 1575189, 0.71F * var13);
-            streak(var0, var1, var14, 0.066F + 0.04F * (float)var12, var15, -0.073F, 0.023F, -var16 * 0.91F, 0.021F, 16732436, 0.99F * var13);
-            streak(var0, var1, var14, 0.069F + 0.04F * (float)var12, var15, -0.073F, 0.023F, -var16 * 0.78F, 0.011F, 16775077, 0.91F * var13);
+            streak(var0, var1, var14, 0.066F + 0.04F * (float)var12, var15, -0.073F, 0.023F, -var16 * 0.91F, 0.021F, 15740952, 0.99F * var13);
+            streak(var0, var1, var14, 0.069F + 0.04F * (float)var12, var15, -0.073F, 0.023F, -var16 * 0.78F, 0.011F, 16645631, 0.91F * var13);
          }
       }
    }
@@ -562,7 +562,7 @@ public final class Effects {
             float var17 = var19 * (0.42F + 0.58F * hash(var10 + 245));
             float var18 = (var8 ? 0.14F : -0.19F) * var14 * (0.71F + 0.26F * var11);
             streak(var0, var5, var12, var13, var15, -0.32F * var12, var18, -var14, var16 * 1.31F, 1575189, var17);
-            streak(var0, var5, var12, var13, var15, -0.32F * var12, var18, -var14 * 0.97F, var16 * 0.81F, var10 % 3 == 0 ? 14031638 : 16774873, var17);
+            streak(var0, var5, var12, var13, var15, -0.32F * var12, var18, -var14 * 0.97F, var16 * 0.81F, var10 % 3 == 0 ? 14031638 : 16774386, var17);
          }
 
          if (var3 < 7.0F) {
@@ -572,7 +572,7 @@ public final class Effects {
             for (int var24 = 0; var24 < 3; var24++) {
                float var26 = (float) (Math.PI * 2) * (float)var24 / 3.0F + var3 * 0.21F;
                ribbon(var0, var20, var26, var26 + 1.75F, var22, 0.097F, 0.63F, 1575189, 0.8F * var19, true);
-               ribbon(var0, var20, var26, var26 + 1.92F, var22, 0.058F, 0.64F, 16774873, 0.88F * var19, false);
+               ribbon(var0, var20, var26, var26 + 1.92F, var22, 0.058F, 0.64F, 16774386, 0.88F * var19, false);
                ribbon(var0, var20, var26 + 0.41F, var26 + 1.56F, var22 + 0.094F, 0.026F, 0.78F, 14031638, var19, false);
             }
          }
@@ -608,9 +608,9 @@ public final class Effects {
             float var7 = (var5 % 3 == 0 ? (var5 % 2 == 0 ? 1.29F : 0.85F) : 0.26F + hash(var5 + 811) * 0.36F) * var4;
             float var8 = cos(var6) * var7;
             float var9 = sin(var6) * var7;
-            streak(var0, var1, 0.0F, 0.0F, 0.0F, -var8, -var9, 0.0F, 0.12F * var4, 16765737, var3 * 0.49F * var4);
-            streak(var0, var1, 0.0F, 0.0F, 0.0F, -var8, -var9, 0.0F, 0.053F * var4, 16765737, var3 * var4);
-            streak(var0, var1, 0.0F, 0.0F, 0.0F, -var8 * 0.87F, -var9 * 0.87F, 0.0F, 0.027F * var4, 16774873, var3 * var4);
+            streak(var0, var1, 0.0F, 0.0F, 0.0F, -var8, -var9, 0.0F, 0.12F * var4, 14477044, var3 * 0.49F * var4);
+            streak(var0, var1, 0.0F, 0.0F, 0.0F, -var8, -var9, 0.0F, 0.053F * var4, 14477044, var3 * var4);
+            streak(var0, var1, 0.0F, 0.0F, 0.0F, -var8 * 0.87F, -var9 * 0.87F, 0.0F, 0.027F * var4, 16774386, var3 * var4);
          }
 
          for (int var12 = 0; var12 < 2; var12++) {
@@ -623,8 +623,8 @@ public final class Effects {
                   float var10 = (float)var16 * (float) Math.PI / 2.0F + var13 * (var12 == 0 ? 0.83F : -1.31F);
                   float var11 = var3 * (1.0F - var13);
                   ribbon(var0, var14, var10, var10 + 1.46F, var15 + 0.011F, 0.106F, 0.4F, 10830086, var11, true);
-                  ribbon(var0, var14, var10, var10 + 1.56F, var15, 0.074F, 0.4F, 16765737, var11, false);
-                  ribbon(var0, var14, var10 + 0.12F, var10 + 1.56F, var15, 0.039F, 0.4F, 16774873, var11, false);
+                  ribbon(var0, var14, var10, var10 + 1.56F, var15, 0.074F, 0.4F, 14477044, var11, false);
+                  ribbon(var0, var14, var10 + 0.12F, var10 + 1.56F, var15, 0.039F, 0.4F, 16774386, var11, false);
                }
             }
          }
@@ -644,8 +644,8 @@ public final class Effects {
             float var10 = out(var7) * sin(var6) * var8 - 0.38F * var7 * var7;
             float var11 = (hash(var5 + 151) - 0.81F) * out(var7);
             float var12 = unit((1.0F - var7) * 2.2F);
-            streak(var0, var4, var9, var10, var11, var9 * 0.48F, (var10 - 0.48F * var7) * 0.48F, var11 * 0.48F, 0.029F, 16759362, var12);
-            streak(var0, var4, var9, var10, var11, var9 * 0.35F, (var10 - 0.48F * var7) * 0.35F, var11 * 0.35F, 0.014F, 16775077, var12);
+            streak(var0, var4, var9, var10, var11, var9 * 0.48F, (var10 - 0.48F * var7) * 0.48F, var11 * 0.48F, 0.029F, 16730676, var12);
+            streak(var0, var4, var9, var10, var11, var9 * 0.35F, (var10 - 0.48F * var7) * 0.35F, var11 * 0.35F, 0.014F, 16645631, var12);
          }
       }
    }
@@ -661,13 +661,13 @@ public final class Effects {
          float var9 = unit((6.5F - var3) / 3.35F);
          float var10 = 1.59F + 0.79F * var5;
          ribbon(var0, var4, var7 + 0.14F, var8, var10 + 0.06F, 0.39F, -0.81F, 1575189, var9, true);
-         ribbon(var0, var4, var7, var8, var10, 0.29F, -0.81F, 15229193, var9, false);
-         ribbon(var0, var4, var7, var8, var10, 0.18F, -0.77F, 16765737, var9, false);
+         ribbon(var0, var4, var7, var8, var10, 0.29F, -0.81F, 10098704, var9, false);
+         ribbon(var0, var4, var7, var8, var10, 0.18F, -0.77F, 14477044, var9, false);
          ribbon(var0, var4, var7, var8, var10, 0.44F, 0.83F, 1575189, var9, true);
-         ribbon(var0, var4, var7, var8, var10, 0.31F, 0.82F, 16679949, var9, false);
-         ribbon(var0, var4, var7, var8, var10, 0.19F, 0.81F, 16765737, var9, false);
-         ribbon(var0, var4, var7, var8, var10, 0.096F, 0.73F, 16774873, var9, false);
-         ribbon(var0, var4, var7 + 0.51F, var8, var10 + 0.22F, 0.061F, 0.9F, 16765737, var9, false);
+         ribbon(var0, var4, var7, var8, var10, 0.31F, 0.82F, 15219232, var9, false);
+         ribbon(var0, var4, var7, var8, var10, 0.19F, 0.81F, 14477044, var9, false);
+         ribbon(var0, var4, var7, var8, var10, 0.096F, 0.73F, 16774386, var9, false);
+         ribbon(var0, var4, var7 + 0.51F, var8, var10 + 0.22F, 0.061F, 0.9F, 14477044, var9, false);
          if (!(var3 < -0.95F) && !(var3 >= 8.0F)) {
             Matrix4f var11 = new Matrix4f(var4).translate(0.0F, 0.0F, -1.74F);
 
@@ -677,7 +677,7 @@ public final class Effects {
                float var15 = (hash(var12 + 422) - 0.5F) * 0.98F;
                float var16 = (0.54F - out(var13)) * (3.75F + 1.57F * hash(var12 + 576));
                streak(
-                  var0, var11, var16, var14, var15, -2.45F, 0.02F, 0.14F, 0.022F, var12 % 2 == 0 ? 16765737 : 16774873, 0.98F * sin(var13 * (float) Math.PI)
+                  var0, var11, var16, var14, var15, -2.45F, 0.02F, 0.14F, 0.022F, var12 % 2 == 0 ? 14477044 : 16774386, 0.98F * sin(var13 * (float) Math.PI)
                );
             }
 
@@ -707,7 +707,7 @@ public final class Effects {
             float var11 = unit((5.0F - var3) / 4.0F);
             cut(var0, var5, var9, var8, var10, 0.33F, var11);
             ribbon(var0, var5, var9 + 0.07F, var8, var10, 0.24F, -0.79F, 14031638, var11, true);
-            ribbon(var0, var5, var9, var8, var10, 0.13F, -0.73F, 16759362, var11, false);
+            ribbon(var0, var5, var9, var8, var10, 0.13F, -0.73F, 16730676, var11, false);
             if (var3 < 0.0F) {
                for (int var12 = 0; var12 < 16; var12++) {
                   float var13 = unit((var3 + 9.0F - hash(var12 + 142) * 4.0F) / 5.0F);
@@ -746,8 +746,8 @@ public final class Effects {
                float var25 = (0.42F + hash(var17 + 114) * 2.18F) * sin((float) Math.PI * (0.15F + 0.85F * var18));
                float var26 = (0.014F + hash(var17 + 114) * 0.067F) * var19;
                streak(var0, var16, var23, var25, var24, 0.74F * var23, var25, 0.74F * var24, var26 * 1.77F, 1575189, var19);
-               streak(var0, var16, var23, var25, var24, 0.74F * var23, var25, 0.74F * var24, var26, 16732436, var19);
-               streak(var0, var16, var23, var25, var24, 0.74F * var23, var25, 0.74F * var24, var26 * 0.49F, 16759362, var19);
+               streak(var0, var16, var23, var25, var24, 0.74F * var23, var25, 0.74F * var24, var26, 15740952, var19);
+               streak(var0, var16, var23, var25, var24, 0.74F * var23, var25, 0.74F * var24, var26 * 0.49F, 16730676, var19);
             }
          }
       }
@@ -860,7 +860,7 @@ public final class Effects {
                      Matrix4f var51 = new Matrix4f(var7).translate(0.0F, 1.07F, -0.1F).rotateZ((float)(-var39) * 0.4F);
                      float var62 = out(var27 / 5.0F);
                      ribbon(var8, var51, (float)(-var39) * 1.21F, (float)var39 * 1.33F, 2.07F + 0.61F * var62, 0.093F, 0.7F, 1575189, 1.0F - var62, false);
-                     ribbon(var8, var51, (float)(-var39) * 1.21F, (float)var39 * 1.33F, 2.05F + 0.61F * var62, 0.054F, 0.7F, 16774873, 1.0F - var62, false);
+                     ribbon(var8, var51, (float)(-var39) * 1.21F, (float)var39 * 1.33F, 2.05F + 0.61F * var62, 0.054F, 0.7F, 16774386, 1.0F - var62, false);
                   }
                }
 
@@ -922,8 +922,8 @@ public final class Effects {
 
                for (int var46 = -1; var46 <= 1; var46 += 2) {
                   float var57 = (float)var46 * 0.34F;
-                  streak(var8, var35, var57, 0.21F, -1.51F, -var57 * 0.42F, 0.34F, -3.7F * var23, 0.056F, 16732436, var23);
-                  streak(var8, var35, var57, 0.21F, -1.51F, -var57 * 0.42F, 0.34F, -2.6F * var23, 0.018F, 16774873, var23);
+                  streak(var8, var35, var57, 0.21F, -1.51F, -var57 * 0.42F, 0.34F, -3.7F * var23, 0.056F, 15740952, var23);
+                  streak(var8, var35, var57, 0.21F, -1.51F, -var57 * 0.42F, 0.34F, -2.6F * var23, 0.018F, 16774386, var23);
                }
 
                Matrix4f var47 = new Matrix4f(var7).translate(0.0F, 0.08F, 0.18F);
@@ -953,7 +953,7 @@ public final class Effects {
                      float var84 = hash(var74 + 43) - 0.47F;
                      float var87 = -1.66F + hash(var74 + 847);
                      streak(var8, var67, var80, var84, var87, -var80 * 0.28F, 0.21F, -3.27F * var23, 0.026F, 1575189, 0.85F * var23);
-                     streak(var8, var67, var80, var84, var87, -var80 * 0.28F, 0.21F, -3.21F * var23, 0.013F, 16759362, var23);
+                     streak(var8, var67, var80, var84, var87, -var80 * 0.28F, 0.21F, -3.21F * var23, 0.013F, 16730676, var23);
                   }
                }
 
@@ -986,8 +986,8 @@ public final class Effects {
                      .rotateX(0.24F * cos(var4 * 0.49F) * (float)var34);
                   float var65 = 1.74F + 0.73F * var22 + 0.11F * (float)var34;
                   ribbon(var8, var56, var45 + 3.78F, var45, var65, 0.084F, 0.79F, 1575189, var22 * 0.92F, false);
-                  ribbon(var8, var56, var45 + 3.45F, var45, var65, 0.053F, 0.72F, 16732436, var22, false);
-                  ribbon(var8, var56, var45 + 3.12F, var45, var65, 0.026F, 0.79F, 16774873, var22, false);
+                  ribbon(var8, var56, var45 + 3.45F, var45, var65, 0.053F, 0.72F, 15740952, var22, false);
+                  ribbon(var8, var56, var45 + 3.12F, var45, var65, 0.026F, 0.79F, 16774386, var22, false);
 
                   for (int var72 = 0; var72 < 14; var72++) {
                      float var78 = (var4 * 0.084F + hash(var72 + 369)) % 1.0F;
@@ -1036,8 +1036,8 @@ public final class Effects {
                   float var18 = (0.084F + 0.52F * hash(var42 + 903)) * pulse(var21, 7.0F);
                   float var19 = unit((7.0F - var21) / 4.0F);
                   streak(var8, var32, var16, var18, var17, var16 * 0.71F, var18, var17 * 0.71F, 0.13F * var19, 1575189, var19);
-                  streak(var8, var32, var16, var18, var17, var16 * 0.63F, var18, var17 * 0.63F, 0.086F * var19, 16732436, var19);
-                  streak(var8, var32, var16, var18, var17, var16 * 0.52F, var18, var17 * 0.52F, 0.031F * var19, 16774873, var19);
+                  streak(var8, var32, var16, var18, var17, var16 * 0.63F, var18, var17 * 0.63F, 0.086F * var19, 15740952, var19);
+                  streak(var8, var32, var16, var18, var17, var16 * 0.52F, var18, var17 * 0.52F, 0.031F * var19, 16774386, var19);
                }
 
                for (int var43 = 0; var43 < 29; var43++) {
@@ -1046,7 +1046,7 @@ public final class Effects {
                   float var71 = (0.65F + 1.24F * hash(var43 + 45)) * pulse(var21, 7.0F);
                   float var77 = cos(var54) * var64;
                   float var82 = sin(var54) * var64;
-                  streak(var8, var32, var77, var71, var82, var77 * 0.53F, var71, var82 * 0.53F, 0.07F, var43 % 2 == 0 ? 16759362 : 14031638, pulse(var21, 7.0F));
+                  streak(var8, var32, var77, var71, var82, var77 * 0.53F, var71, var82 * 0.53F, 0.07F, var43 % 2 == 0 ? 16730676 : 14031638, pulse(var21, 7.0F));
                }
                break;
             case "rip":
@@ -1141,7 +1141,7 @@ public final class Effects {
                   var26 += 0.07F * (float)var4 * var5;
                }
 
-               int var27 = var12 ? (var39 % 3 == 0 ? 16774873 : 16765737) : (var39 % 5 == 0 ? 16732436 : (var39 % 3 == 0 ? 16774873 : 1575189));
+               int var27 = var12 ? (var39 % 3 == 0 ? 16774386 : 14477044) : (var39 % 5 == 0 ? 15740952 : (var39 % 3 == 0 ? 16774386 : 1575189));
                float var28 = var5 * (1.0F - 0.77F * var21) * 0.78F;
                float var29 = var20 * var18;
                float var30 = var20 * var19;
@@ -1155,10 +1155,10 @@ public final class Effects {
                   float var33 = var22 * var19 + var26 + var18 * var31;
                   float var34 = var29 - var19 * var31;
                   float var35 = var30 + var18 * var31;
-                  point(var37, var38, var32, var33, 0.0F, 16774873, 0.0F);
-                  point(var37, var38, var34, var35, 0.0F, 16759362, var28 * 0.8F);
-                  point(var37, var38, var34 * 1.04F, var35 * 1.04F, 0.0F, 16774873, var28);
-                  point(var37, var38, var34 - var19 * var23 * 0.44F, var35 + var18 * var23 * 0.44F, 0.0F, 16774873, var28 * 0.98F);
+                  point(var37, var38, var32, var33, 0.0F, 16774386, 0.0F);
+                  point(var37, var38, var34, var35, 0.0F, 16730676, var28 * 0.8F);
+                  point(var37, var38, var34 * 1.04F, var35 * 1.04F, 0.0F, 16774386, var28);
+                  point(var37, var38, var34 - var19 * var23 * 0.44F, var35 + var18 * var23 * 0.44F, 0.0F, 16774386, var28 * 0.98F);
                }
             }
 
@@ -1169,8 +1169,8 @@ public final class Effects {
 
                   for (int var44 = -1; var44 <= 1; var44 += 2) {
                      float var45 = (float)var44 * var10 * (0.24F + 0.75F * var42);
-                     streak(var37, var38, 0.0F, 0.0F, 0.0F, var45, var45 * 0.042F, 0.0F, (float)var4 * 0.008F, 16765737, 0.81F * var42);
-                     streak(var37, var38, 0.0F, 0.0F, 0.0F, var45, var45 * 0.042F, 0.0F, (float)var4 * 0.0028F, 16774873, 0.95F * var42);
+                     streak(var37, var38, 0.0F, 0.0F, 0.0F, var45, var45 * 0.042F, 0.0F, (float)var4 * 0.008F, 14477044, 0.81F * var42);
+                     streak(var37, var38, 0.0F, 0.0F, 0.0F, var45, var45 * 0.042F, 0.0F, (float)var4 * 0.0028F, 16774386, 0.95F * var42);
                   }
                }
             }
@@ -1263,9 +1263,9 @@ public final class Effects {
                float var33 = 0.98F - var29 * 1.96F;
                float var34 = 0.98F - var27 * 1.96F;
                ribbon(var5, var32, var33, var34, 1.44F, 0.105F, 0.68F, 1575189, var31, true);
-               ribbon(var5, var32, var33, var34, 1.44F, 0.078F, 0.68F, 16765737, var31, false);
-               ribbon(var5, var32, var33, var34, 1.44F, 0.033F, 0.68F, 16774873, var31, false);
-               ribbon(var5, var32, var33 + 0.12F, var34, 1.51F, 0.016F, 0.68F, 16775077, var31, false);
+               ribbon(var5, var32, var33, var34, 1.44F, 0.078F, 0.68F, 14477044, var31, false);
+               ribbon(var5, var32, var33, var34, 1.44F, 0.033F, 0.68F, 16774386, var31, false);
+               ribbon(var5, var32, var33 + 0.12F, var34, 1.51F, 0.016F, 0.68F, 16645631, var31, false);
                break;
             case "smash":
                for (int var22 = -1; var22 <= 1; var22 += 2) {
@@ -1378,8 +1378,8 @@ public final class Effects {
                for (int var28 = 0; var28 < 4; var28++) {
                   for (int var29 = 0; var29 < 10; var29++) {
                      int var30 = var28 != 0 || var29 != 0 && var29 != 8
-                        ? (var27 && var28 == 0 ? 16759362 : (var27 && var28 == 1 ? 16732436 : (var28 == 3 && var29 > 5 ? 14031638 : STEEL[var28])))
-                        : 16774873;
+                        ? (var27 && var28 == 0 ? 16730676 : (var27 && var28 == 1 ? 15740952 : (var28 == 3 && var29 > 5 ? 14031638 : STEEL[var28])))
+                        : 16774386;
                      linkPoint(var11, var15, var29, var28, var30);
                      linkPoint(var11, var15, var29 + 1, var28, var30);
                      linkPoint(var11, var15, var29 + 1, var28 + 1, var30);
@@ -1390,7 +1390,7 @@ public final class Effects {
 
             spray(var11, var10, var3 - 4.0F, var6, var7, var8, 0.87F, 22, 917);
             if (var3 < 5.0F) {
-               streak(var11, var10, var6, var7, var8, var6 * 0.53F, var7 * 0.53F, var8 * 0.53F, 0.027F, 16759362, 0.87F);
+               streak(var11, var10, var6, var7, var8, var6 * 0.53F, var7 * 0.53F, var8 * 0.53F, 0.027F, 16730676, 0.87F);
             }
          }
       }

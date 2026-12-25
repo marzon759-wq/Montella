@@ -362,15 +362,15 @@ final class Trails {
          } else {
             VertexConsumer var4 = null;
             float var5 = this.evade ? 1.61F : 2.45F;
-            int var6 = this.deflect ? 13522697 : (this.evade ? 2561831 : (this.heavy ? 7407637 : 12129037));
+            int var6 = this.deflect ? 3753562 : (this.evade ? 2561831 : (this.heavy ? 7407637 : 12129037));
             if (!this.deflect && this.form >= 11) {
                var6 = fade(color(this.form), 0.32F);
             } else if (!this.deflect && this.form == 3) {
                var6 = 3344148;
             }
 
-            int var7 = this.deflect ? 16766010 : color(this.form);
-            int var8 = this.deflect ? 16776402 : (this.form >= 11 ? 15989759 : (this.form == 3 ? 16757593 : 16772018));
+            int var7 = this.deflect ? 14477567 : color(this.form);
+            int var8 = this.deflect ? 16777215 : (this.form >= 11 ? 15989759 : (this.form == 3 ? 16748680 : 16777215));
 
             for (int var9 = 0; var9 < this.blades.size(); var9++) {
                Trails.Edge var10 = null;
@@ -405,7 +405,7 @@ final class Trails {
                               var12,
                               0.43F,
                               0.466F,
-                              this.deflect ? 16772471 : (this.form >= 11 ? var7 : 16617777),
+                              this.deflect ? 15266047 : (this.form >= 11 ? var7 : 15219232),
                               var17 * 0.68F,
                               var18 * 0.68F,
                               0.75F

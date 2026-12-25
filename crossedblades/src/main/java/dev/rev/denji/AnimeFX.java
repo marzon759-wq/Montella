@@ -6,8 +6,8 @@ import org.joml.Matrix4f;
 final class AnimeFX {
    private static final int BLACK = 591632;
    private static final int WHITE = 16776953;
-   private static final IchigoFX.Ink ENGINE = new IchigoFX.Ink(1575189, 8390422, 16732436, 16774873, 16759362);
-   private static final IchigoFX.Ink ABYSS = new IchigoFX.Ink(3278103, 591633, 7471130, 16764066, 16717627);
+   private static final IchigoFX.Ink ENGINE = new IchigoFX.Ink(1575189, 8390422, 15740952, 16774386, 16730676);
+   private static final IchigoFX.Ink ABYSS = new IchigoFX.Ink(3278103, 591633, 7471130, 0xFFDCD8, 16717627);
    private static final IchigoFX.Ink RED = new IchigoFX.Ink(2884117, 9437217, 16716599, 16775911, 16721223);
    private static final IchigoFX.Ink NIGHT = new IchigoFX.Ink(526097, 1051935, 2234685, 16776953, 11311359);
 
@@ -100,7 +100,7 @@ final class AnimeFX {
    static void edge(VertexConsumer var0, Matrix4f var1, IchigoFX.Ink var2, float var3, float var4, float var5, float var6, float var7) {
       float var8 = var4 - var3;
       if (!(var6 < 0.12F) && !(Math.abs(var8) < 0.09F) && !(var7 < 0.02F)) {
-         if (var2.glow() != 16751398 && var2.glow() != 16719145) {
+         if (var2.glow() != 16726558 && var2.glow() != 16719145) {
             for (int var9 = 0; var9 < 2; var9++) {
                Matrix4f var10 = new Matrix4f(var1).rotateX((var9 == 0 ? -0.106F : 0.14F) * IchigoFX.sin(var8 * 0.72F));
                float var11 = var3 - var8 * (0.09F + (float)var9 * 0.11F);
@@ -135,7 +135,7 @@ final class AnimeFX {
                );
             }
          } else {
-            serrate(var0, var1, var3, var4, var5, var6, var7, var2.glow() == 16751398 ? ENGINE : ABYSS);
+            serrate(var0, var1, var3, var4, var5, var6, var7, var2.glow() == 16726558 ? ENGINE : ABYSS);
          }
       }
    }

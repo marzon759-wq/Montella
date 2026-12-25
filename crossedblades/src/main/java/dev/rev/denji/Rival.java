@@ -375,7 +375,7 @@ public final class Rival extends PathfinderMob {
    private void mist(int var1) {
       if (this.level() instanceof ServerLevel var2) {
          var2.sendParticles(
-            this.blade() ? ParticleTypes.END_ROD : ParticleTypes.CLOUD,
+            ParticleTypes.SMOKE,
             this.getX(),
             this.getY(0.48),
             this.getZ(),
@@ -797,57 +797,9 @@ public final class Rival extends PathfinderMob {
          && (this.form() == 3 || this.blade() && this.form() >= 14 || this.getHealth() < this.getMaxHealth() * 0.7F);
    }
 
-   private boolean film() {
-      LivingEntity v = this.getTarget();
-      if (v == null || Combat.defending(v, this) || Combat.slipping(v) || v instanceof Rival r && (r.changing() || r.slipping())) {
-         return false;
-      }
-
-      int form = this.form();
-      float scale = (float)Finale.get(form).damage() * 1.25F * 0.46F * (form == 3 ? 1.16F : Ichigo.multiplier(form)) * (v instanceof ServerPlayer ? 0.43F : 0.82F);
-      boolean rolling = Saga.start(Script.FINISHER, form, this.random.nextInt(4), this, v, new Saga.Host() {
-         private float spent;
-
-         @Override
-         public void strike(LivingEntity victim, float share, boolean last) {
-            float amount = last ? scale * Math.max(0.2F, 1.0F - this.spent) : scale * share;
-            if (!victim.isAlive() || !last && amount >= victim.getHealth() - 0.5F) {
-               return;
-            }
-
-            this.spent += share;
-            victim.invulnerableTime = 0;
-            victim.hurt(Rival.this.damageSources().mobAttack(Rival.this), amount);
-         }
-
-         @Override
-         public void done(boolean complete) {
-            Rival.this.finisherReady = Rival.this.tickCount + 520;
-            Rival.this.rest = Rival.this.tickCount + 24;
-            Rival.this.entityData.set(ACTION, "");
-         }
-      });
-      if (rolling) {
-         this.entityData.set(ACTION, "");
-         this.getNavigation().stop();
-         if (v instanceof Rival r) {
-            r.stagger(3);
-         }
-
-         Drama.start(this, form, "execution");
-         Combat.finishCue(this, form, 1);
-      }
-
-      return rolling;
-   }
-
    private void executeCombo() {
       this.charge(-58);
       this.finisherReady = this.tickCount + 175;
-      if (this.film()) {
-         return;
-      }
-
       this.begin("execution", 44, Finale.start(this.form()));
    }
 
@@ -907,12 +859,13 @@ public final class Rival extends PathfinderMob {
          if (var1 <= var5 || this.caught) {
             Finale.Pattern var7 = Finale.get(var4);
             if (this.hasLineOfSight(this.locked) && !(var2 > var7.reach())) {
-               if (!Finale.cast(var4) && var2 > 2.42 && this.onGround() && var1 < var6) {
-                  this.drive(this.toward(this.locked), var1 <= var5 ? 0.43 : 0.22, 0.025);
-               }
-
-               if ((var4 == 3 || var4 == 11 || var4 == 24) && var1 == var6 - 9 && this.onGround()) {
-                  this.drive(this.aim, 0.04, 0.46);
+               if (var1 < var6) {
+                  int[] beats = Finale.beats(var4);
+                  int turn = 0;
+                  while (beats[turn] <= var1) turn++;
+                  this.setDeltaMovement(Flow.run(this, this.locked, var4, turn, beats[turn] - var1));
+                  this.hasImpulse = true;
+                  this.fallDistance = 0;
                }
 
                int var8 = Finale.index(var4, var1);
@@ -926,17 +879,16 @@ public final class Rival extends PathfinderMob {
                         }
                      } else {
                         this.caught = true;
+                        if (var9.isAlive() && !Combat.defending(var9, this) && (var1 != var6 || !(var9 instanceof ServerPlayer))) {
+                           Flow.dealt(this, var9, var4, var8, var1 == var6);
+                        }
+
                         if (var1 == var6) {
                            this.mist(15);
                         }
 
                         if (var9 instanceof Rival var10 && !var10.changing() && !Combat.defending(var10, this)) {
                            var10.stagger(var1 == var6 ? 8 : 5);
-                           if (var1 != var6 && !Finale.cast(var4)) {
-                              double var11 = var7.hands().charAt(var8) == 'U' ? 0.37 : 0.09;
-                              var10.setDeltaMovement(this.aim.scale(Mth.clamp((2.05 - var2) * 0.12, -0.19, 0.13)).add(0.0, var11, 0.0));
-                              var10.hasImpulse = true;
-                           }
                         }
                      }
                   } else {
@@ -1294,8 +1246,10 @@ public final class Rival extends PathfinderMob {
                   } else if (Combat.helpless(var1) && ++this.watched >= 7) {
                      this.chaseAt = -1;
                      this.watched = 0;
-                     if (this.distanceToSqr(var1) < 400.0 && this.hasLineOfSight(var1) && this.live(Script.PURSUIT, this.random.nextInt(2), var1, 17.0F)) {
-                        this.charge(-20);
+                     if (this.distanceToSqr(var1) < 400.0 && this.hasLineOfSight(var1) && this.spend(12)) {
+                        // no scene of it: he comes, and there is still time to be somewhere else
+                        this.stunUntil = 0;
+                        this.dash(true);
                         return;
                      }
                   }
