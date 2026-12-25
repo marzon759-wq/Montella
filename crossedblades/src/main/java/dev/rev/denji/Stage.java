@@ -272,6 +272,7 @@ public final class Stage {
                      MC.options.keySprint.setDown(go);
                      int now = keys.length == 0 ? -1 : tt * (keys.length + 1) / war - 1, was = keys.length == 0 ? -1 : (tt - 2) * (keys.length + 1) / war - 1;
                      server(p -> {
+                        if (p.isAlive()) p.setHealth(p.getMaxHealth());
                         set(combat(p), "blood", 100);
                         set(combat(p), "energy", 100);
                         if (end) set(combat(p), "pursuitReady", p.tickCount + 100);
@@ -289,7 +290,19 @@ public final class Stage {
                            }
                            return;
                         }
-                        if (now >= 0 && now < keys.length && now != was) Combat.input(p, Denji.Key.valueOf(keys[now]));
+                        if (now >= 0 && now < keys.length && now != was) {
+                           // MOB and BURN are no keys: a blow and a hurt that come from outside the mod
+                           if (keys[now].equals("MOB") || keys[now].equals("BURN")) {
+                              boolean mob = keys[now].equals("MOB");
+                              var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(p.level());
+                              z.setPos(p.position());
+                              var how = mob ? p.damageSources().mobAttack(z) : p.damageSources().onFire();
+                              p.setInvulnerable(false);
+                              p.setHealth(p.getMaxHealth());
+                              p.invulnerableTime = 0;
+                              log(keys[now] + " frame " + StageReel.at() + " " + p.hurt(how, 2) + " " + (p.serverLevel().getEntity(victim) instanceof LivingEntity v && v.hurt(how, 2)));
+                           } else Combat.input(p, Denji.Key.valueOf(keys[now]));
+                        }
                         else if (tt > 10 && tt % 6 == 0) Combat.input(p, Denji.Key.SLASH);
                      });
                   });

@@ -234,6 +234,8 @@ final class Jin {
    static void impact(Combat var0, ServerPlayer var1, LivingEntity var2, int var3) {
       if (var0.lastImpact != var1.tickCount && !Combat.defending(var2, var1)) {
          var0.lastImpact = var1.tickCount;
+         // the blade biting, with the ring of his own sword under it
+         Luffy.at(var2, var3 >= 3 ? "ichi_impact_heavy" : "ichi_hit", var3 >= 3 ? 0.87F : 0.78F, 0.96F + 0.02F * (float)(var0.age % 5));
          Luffy.at(var2, var3 >= 3 ? "jin_crash" : "jin_hilt", var3 >= 3 ? 0.81F : 0.55F, 0.89F + 0.05F * (float)(var0.age % 5));
       }
    }
