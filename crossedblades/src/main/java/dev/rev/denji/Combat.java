@@ -1320,7 +1320,7 @@ public final class Combat {
             default -> this.facing;
          };
          this.launch(var1, 0.89, Math.min(0.0, var1.getDeltaMovement().y));
-         this.cloud(var1, ParticleTypes.CLOUD, 6);
+         this.cloud(var1, ParticleTypes.SMOKE, 6);
       }
 
       this.sync(var1);
@@ -1952,7 +1952,7 @@ public final class Combat {
                      }
 
                      if (var9 == 4) {
-                        this.cloud(var1, ParticleTypes.CLOUD, 4);
+                        this.cloud(var1, ParticleTypes.SMOKE, 4);
                      }
                      break;
                   case AWAKEN:
@@ -2113,7 +2113,7 @@ public final class Combat {
                      break;
                   case REVERT:
                      if (var9 == 12) {
-                        this.cloud(var1, ParticleTypes.POOF, 5);
+                        this.cloud(var1, ParticleTypes.SMOKE, 5);
                      }
                      break;
                   case DASH:
@@ -2127,7 +2127,7 @@ public final class Combat {
                         }
 
                         if (var9 % 2 == 0 && var9 < 9) {
-                           this.cloud(var1, ParticleTypes.CLOUD, 3);
+                           this.cloud(var1, ParticleTypes.SMOKE, 3);
                         }
                      } else {
                         if (var9 >= 2 && var9 <= 7 && !var1.horizontalCollision) {
@@ -2136,7 +2136,7 @@ public final class Combat {
 
                         if (var9 <= 10) {
                            this.cut(var1, 2.15, -1.0, 10.0F, 0.62, true);
-                           this.cloud(var1, ParticleTypes.CLOUD, 4);
+                           this.cloud(var1, ParticleTypes.SMOKE, 4);
                         }
                      }
                      break;
@@ -2159,7 +2159,7 @@ public final class Combat {
                         this.cut(var1, 5.0, -1.0, 17.0F, 1.2, false);
                         Destruction.impact(var1, var1.position(), new Vec3(0.0, -1.0, 0.0), 1.0);
                         this.ring(var1, 4.5);
-                        this.cloud(var1, ParticleTypes.POOF, 23);
+                        this.cloud(var1, ParticleTypes.SMOKE, 23);
                      }
                      break;
                   case RIP:
@@ -4063,7 +4063,7 @@ public final class Combat {
          double var5 = (double)var4 * Math.PI / 5.0;
          var1.serverLevel()
             .sendParticles(
-               ParticleTypes.CLOUD,
+               ParticleTypes.SMOKE,
                var1.getX() + var2 * Math.sin(var5),
                var1.getY() + 0.13,
                var1.getZ() + var2 * Math.cos(var5),

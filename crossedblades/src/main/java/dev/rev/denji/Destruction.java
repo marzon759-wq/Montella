@@ -232,7 +232,7 @@ public final class Destruction {
                );
             }
 
-            var5.sendParticles(ParticleTypes.POOF, var14.x, var14.y, var14.z, 3 + (int)(var6 * 3.0), 0.2, 0.14, 0.2, 0.12);
+            var5.sendParticles(ParticleTypes.SMOKE, var14.x, var14.y, var14.z, 3 + (int)(var6 * 3.0), 0.2, 0.14, 0.2, 0.12);
             var5.sendParticles(ParticleTypes.SMOKE, var14.x, var14.y, var14.z, 12, 0.23, 0.16, 0.23, 0.36);
             Vec3 var29 = Vec3.atLowerCornerOf(var13.getNormal());
             Vec3 var18 = var13.getAxis() == Axis.X ? new Vec3(0.0, 0.0, 1.0) : new Vec3(1.0, 0.0, 0.0);
@@ -246,7 +246,7 @@ public final class Destruction {
                Vec3 var27 = var14.add(var26.scale(0.23 + 0.41 * var6));
                Vec3 var28 = var26.scale(0.17 + 0.26 * var6).add(var29.scale(0.04 + var5.random.nextDouble() * 0.13));
                var5.sendParticles(
-                  var23 % 3 == 0 ? ParticleTypes.POOF : ParticleTypes.CLOUD,
+                  ParticleTypes.SMOKE,
                   var27.x,
                   var27.y,
                   var27.z,

@@ -309,7 +309,7 @@ final class CineArt {
             double k = i / (double)n, bow = 4 * k * (1 - k);
             Vec3 q = a.add(d.scale(k)).add(s.scale(Math.sin(k * 11 - t * 0.8) * slack * bow)).add(0, -slack * bow * 1.4, 0);
             if (links) link(b, last, q, i % 2 == 0 ? s : u, w, light, deep, fade);
-            else { b.solid(last.add(0, w, 0), q.add(0, w, 0), q.add(0, -w, 0), last.add(0, -w, 0), i % 2 == 0 ? light : IchigoFX.mix(light, deep, 0.4F), fade); }
+            else { strap(b, last, q, w, light, deep, fade, wrap); }
             last = q;
          }
          if (links) tri(b, end, w * 2.2F, 0, light, fade);
@@ -317,11 +317,21 @@ final class CineArt {
             Vec3 l = null;
             for (int i = 0; i <= 14; i++) {
                Vec3 q = z.add(round(i * Math.PI / 7 + c, 0.52, (c - 1) * 0.38 + 0.12 * Math.sin(i * 0.9 + c)));
-               if (l != null) { if (links) link(b, l, q, i % 2 == 0 ? UP : q.subtract(z).normalize(), w * 0.8F, light, deep, fade); else b.solid(l.add(0, w, 0), q.add(0, w, 0), q.add(0, -w, 0), l.add(0, -w, 0), i % 2 == 0 ? light : deep, fade); }
+               if (l != null) { if (links) link(b, l, q, i % 2 == 0 ? UP : q.subtract(z).normalize(), w * 0.8F, light, deep, fade); else strap(b, l, q, w, light, deep, fade, true); }
                l = q;
             }
          }
       });
+   }
+
+   /** cloth is plain cloth; what is made of spirit is a band of ink with light running along both edges */
+   private static void strap(CineFX.Brush b, Vec3 p, Vec3 q, float w, int light, int deep, float a, boolean spirit) {
+      Vec3 h = new Vec3(0, w, 0), e = new Vec3(0, w * 0.72, 0);
+      b.solid(p.add(h), q.add(h), q.subtract(h), p.subtract(h), spirit ? 0x0A080E : light, a);
+      if (!spirit) { b.solid(p.subtract(e), q.subtract(e), q.subtract(h), p.subtract(h), deep, a); return; }
+      b.ribbon(CineFX.STREAK, p.add(h), q.add(h), w * 0.7F, w * 0.7F, deep, a, a);
+      b.ribbon(CineFX.STREAK, p.subtract(h), q.subtract(h), w * 0.7F, w * 0.7F, deep, a, a);
+      b.ribbon(CineFX.STREAK, p.add(h), q.add(h), w * 0.22F, w * 0.22F, 0xFFFFFF, a, a);
    }
 
    /** one steel oval, seen as a frame of four bars */
