@@ -104,7 +104,9 @@ public final class AutoTest {
     }
 
     private AutoTest() {
-        if ("preview".equals(System.getProperty("libra.autotest"))) {
+        if ("fx".equals(System.getProperty("libra.autotest"))) {
+            this.fxScenario();
+        } else if ("preview".equals(System.getProperty("libra.autotest"))) {
             this.previewScenario();
         } else if ("dmark".equals(System.getProperty("libra.autotest"))) {
             this.markScenario();
@@ -1002,6 +1004,41 @@ public final class AutoTest {
         this.wait(14, "soar_mushroom_a");
         this.wait(20, "soar_mushroom_b");
         this.wait(10, "END");
+    }
+
+    /** Idle auras, a hard clash frame by frame, then the tornadoes. */
+    private void fxScenario() {
+        this.cmd(0, null, "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "time set 5000", "weather clear",
+            "gamemode spectator @a", "kill @e[type=!player]", "summon librabeyblade:stadium 0.5 -60 -14.5");
+        String[] kinds = {"ldrago", "leone", "pegasus", "lightning", "eagle", "libra", "tempo", "variares", "beffal"};
+        for (int i = 0; i < kinds.length; i += 3) {
+            this.cmd(26, "aura_" + i / 3, CLEAR, "tp @a 0.5 -58.55 -11.6 180 20",
+                "summon librabeyblade:" + kinds[i] + " -1.3 -59.5 -14.5 {Frozen:1b}",
+                "summon librabeyblade:" + kinds[i + 1] + " 0.5 -59.5 -14.5 {Frozen:1b}",
+                "summon librabeyblade:" + kinds[i + 2] + " 2.3 -59.5 -14.5 {Frozen:1b}");
+        }
+        this.cmd(1, null, CLEAR, "tp @a 0.5 -58.0 -10.4 180 24",
+            "summon librabeyblade:leone -4.5 -59 -14.5 {Motion:[0.95,0.0,0.0]}", "summon librabeyblade:ldrago 5.5 -59 -14.5 {Motion:[-0.95,0.0,0.0]}");
+        this.wait(2, null);
+        for (int k = 0; k < 12; k++) {
+            this.wait(1, "hit_" + (char)('a' + k));
+        }
+        this.steps.add(new AutoTest.Step(1, null, null, true));
+        this.server(12, "hud", s -> BeybladeEntity.launch(
+            (EntityType<? extends BeybladeEntity>)ModEntities.LDRAGO.get(), s.overworld(), s.getPlayerList().getPlayers().get(0),
+            new ItemStack((ItemLike)ModItems.LDRAGO.get()), new Vec3(0.5, -58.5, -14.5), Vec3.ZERO, 1.0F));
+        this.client(2, "hud_open", mc -> mc.options.keyPlayerList.setDown(true));
+        this.client(1, null, mc -> mc.options.keyPlayerList.setDown(false));
+        this.steps.add(new AutoTest.Step(1, null, null, false));
+        this.cmd(10, null, CLEAR, "tp @a 0.5 -53.0 6.0 180 -8", "summon librabeyblade:leone 0.5 -59 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 3.5 -59 -16.5 {Variant:5}");
+        this.force(5);
+        this.wait(35, "cage_a");
+        this.wait(25, "cage_b");
+        this.cmd(10, null, CLEAR, "tp @a 0.5 -50.0 34.0 180 -20", "summon librabeyblade:leone 0.5 -59 -14.5 {Tags:[\"a\"]}", "summon librabeyblade:common 3.5 -59 -16.5 {Variant:5}");
+        this.force(6);
+        this.wait(60, "giant_a");
+        this.wait(50, "giant_b");
+        this.wait(5, "END");
     }
 
     private void clashScenario() {

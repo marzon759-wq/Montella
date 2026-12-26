@@ -390,12 +390,18 @@ public class BeybladeEntity extends GeoBeyBase {
         return (Float)this.entityData.get(DATA_MAX_SPIN);
     }
 
+    /** Where the server last put this bey. On the client the drawn position trails behind it by a tick or two. */
+    private Vec3 serverPos() {
+        return this.lerpSteps > 0 ? new Vec3(this.lerpX, this.lerpY, this.lerpZ) : this.position();
+    }
+
     private void noteClash(boolean heavy) {
         BeybladeEntity other = null;
-        double best = 4.0;
+        Vec3 here = this.serverPos();
+        double best = 6.25;
 
-        for (BeybladeEntity b : this.level().getEntitiesOfClass(BeybladeEntity.class, this.getBoundingBox().inflate(2.0), bx -> bx != this)) {
-            double d = b.distanceToSqr(this);
+        for (BeybladeEntity b : this.level().getEntitiesOfClass(BeybladeEntity.class, this.getBoundingBox().inflate(7.0), bx -> bx != this)) {
+            double d = b.serverPos().distanceToSqr(here);
             if (d < best) {
                 best = d;
                 other = b;
@@ -403,18 +409,19 @@ public class BeybladeEntity extends GeoBeyBase {
         }
 
         if (other != null) {
-            Vec3 dir = flat(other.position().subtract(this.position()));
+            Vec3 there = other.serverPos();
+            Vec3 dir = flat(there.subtract(here));
             dir = dir.lengthSqr() < 1.0E-4 ? new Vec3(1.0, 0.0, 0.0) : dir.normalize();
             this.clashTime = this.tickCount;
             this.clashHeavy = heavy;
             this.clashOther = other.getId();
             this.clashNX = dir.x;
             this.clashNZ = dir.z;
-            this.clashX = this.getX() + dir.x * 0.45;
-            this.clashY = this.getY() + 0.38;
-            this.clashZ = this.getZ() + dir.z * 0.45;
+            this.clashX = (here.x + there.x) * 0.5;
+            this.clashY = (here.y + there.y) * 0.5 + 0.38;
+            this.clashZ = (here.z + there.z) * 0.5;
             if (this.getId() < other.getId()) {
-                ClientHooks.clash(this, heavy);
+                ClientHooks.clash(this, other, heavy);
             }
         }
     }
@@ -1467,9 +1474,34 @@ public class BeybladeEntity extends GeoBeyBase {
         this.setDeltaMovement(v);
     }
 
+    /** Fast beys would step through each other between two ticks: bring the pair to the moment they touch first. */
+    private void sweepTo(BeybladeEntity o) {
+        Vec3 va = this.getDeltaMovement();
+        Vec3 vb = o.getDeltaMovement();
+        double px = o.getX() - this.getX();
+        double pz = o.getZ() - this.getZ();
+        double wx = vb.x - va.x;
+        double wz = vb.z - va.z;
+        double a = wx * wx + wz * wz;
+        double b = px * wx + pz * wz;
+        double c = px * px + pz * pz - 0.88 * 0.88;
+        double disc = b * b - a * c;
+        // slower pairs cannot skip the contact distance, the plain overlap test catches them
+        if (a > 0.36 && b < 0.0 && c > 0.0 && disc > 0.0 && this.isEnemy(o)) {
+            double t = (-b - Math.sqrt(disc)) / a;
+            if (t < 1.0 && Math.abs(o.getY() - this.getY()) <= 0.66F) {
+                shift(this, va.x * t, va.z * t);
+                shift(o, vb.x * t, vb.z * t);
+            }
+        }
+    }
+
     private void collideBeyblades() {
-        for (BeybladeEntity o : this.level().getEntitiesOfClass(BeybladeEntity.class, this.getBoundingBox().inflate(0.5), b -> b != this && b.getState() != 2)) {
+        double reach = 0.5 + Math.min(4.0, this.getDeltaMovement().horizontalDistance());
+
+        for (BeybladeEntity o : this.level().getEntitiesOfClass(BeybladeEntity.class, this.getBoundingBox().inflate(reach, 0.5, reach), b -> b != this && b.getState() != 2)) {
             if (o.getId() >= this.getId() || o.getState() != 0) {
+                this.sweepTo(o);
                 this.resolve(o);
             }
         }
@@ -2822,7 +2854,7 @@ public class BeybladeEntity extends GeoBeyBase {
     }
 
     public AABB getBoundingBoxForCulling() {
-        if (this.clientAbility == 0 && this.getState() != 2) {
+        if (this.clientAbility == 0 && this.getState() != 2 && this.tickCount - this.clientAbilityStart > 300) {
             return this.isShielded() ? this.getBoundingBox().inflate(2.0) : this.getBoundingBox().inflate(1.5);
         } else {
             return this.getBoundingBox().inflate(30.0, 80.0, 30.0);
@@ -2903,20 +2935,7 @@ public class BeybladeEntity extends GeoBeyBase {
             case 62:
                 this.landTime = this.tickCount;
                 this.playAction("land");
-
-                for (int i = 0; i < 20; i++) {
-                    double a = (double)i / 20.0 * Math.PI * 2.0;
-                    Px.add(
-                        this.level(),
-                        ParticleTypes.CLOUD,
-                        this.getX() + Math.cos(a) * 0.4,
-                        this.getY() + 0.05,
-                        this.getZ() + Math.sin(a) * 0.4,
-                        Math.cos(a) * 0.12,
-                        0.01,
-                        Math.sin(a) * 0.12
-                    );
-                }
+                ClientHooks.burst(this, "land");
                 break;
             case 63:
             case 70:
@@ -2968,19 +2987,23 @@ public class BeybladeEntity extends GeoBeyBase {
             case 64:
                 this.hitTime = this.tickCount;
                 this.playAction("hit_wall");
+                ClientHooks.burst(this, "wall");
                 break;
             case 65:
                 this.impactTime = this.tickCount;
                 ClientHooks.impact(this, 1.0F);
                 this.clientScar(3.4F);
+                ClientHooks.blast(this, this.getX(), this.getY() + 0.2, this.getZ(), 1.0F);
                 break;
             case 66:
                 this.strikeTime = this.tickCount;
                 this.clientScar(1.8F);
+                ClientHooks.blast(this, this.getX(), this.getY() + 0.2, this.getZ(), 0.55F);
                 break;
             case 67:
                 this.grindTime = this.tickCount;
                 this.playAction("grind");
+                ClientHooks.burst(this, "grind");
                 break;
             case 68:
                 BeybladeEntity other = null;
@@ -3039,6 +3062,8 @@ public class BeybladeEntity extends GeoBeyBase {
                         StadiumEntity st = (StadiumEntity)dirIt.next();
                         st.addScar(this.boomX, this.boomZ, 3.2F);
                     }
+
+                    ClientHooks.blast(this, this.boomX, this.boomY, this.boomZ, 0.9F);
                 }
                 break;
             case 108:
@@ -3051,6 +3076,7 @@ public class BeybladeEntity extends GeoBeyBase {
                 break;
             case 118:
                 this.aerialTime = this.tickCount;
+                ClientHooks.blast(this, this.getX(), this.getY() + 0.2, this.getZ(), 0.5F);
                 break;
             case 119:
                 this.comboFxCount = this.tickCount - this.comboFxTime < 40 ? this.comboFxCount + 1 : 2;
@@ -3058,6 +3084,7 @@ public class BeybladeEntity extends GeoBeyBase {
                 break;
             case 122:
                 this.eqBurstTime = this.tickCount;
+                ClientHooks.blast(this, this.clashX, this.clashY, this.clashZ, 0.65F);
         }
     }
 
@@ -3552,15 +3579,18 @@ public class BeybladeEntity extends GeoBeyBase {
                         rel = -0.02;
                     }
 
-                    double e = fight ? 0.55 : 0.3;
+                    double e = fight ? 0.55 + 0.2 * Mth.clamp(-rel - 0.3, 0.0, 1.0) : 0.3;
                     double j = -(1.0 + e) * rel * 0.5;
                     double kick = fight ? (opposite ? 0.035 : 0.06) : 0.0;
                     double tx = -nz;
-                    double side = fight && !opposite ? 0.05 * (double)this.spinDir() : 0.0;
+                    // The rims rub at the contact point: equal spins slip hard and throw each other sideways, opposite spins mesh like gears.
+                    double slip = (double)((float)this.spinDir() * this.spinRatio() + (float)o.spinDir() * o.spinRatio());
+                    double side = fight ? -0.024 * slip * (0.8 + Math.min(1.0, -rel)) : 0.0;
+                    double pop = fight ? 0.02 + 0.10 * Mth.clamp(-rel - 0.42, 0.0, 1.0) : 0.0;
                     double ka = this.knockMul();
                     double kb = o.knockMul();
-                    va = va.add((-nx * (j + kick) + tx * side) * ka, fight ? 0.02 : 0.0, (-nz * (j + kick) + nx * side) * ka);
-                    vb = vb.add((nx * (j + kick) - tx * side) * kb, fight ? 0.02 : 0.0, (nz * (j + kick) - nx * side) * kb);
+                    va = va.add((-nx * (j + kick) + tx * side) * ka, pop, (-nz * (j + kick) + nx * side) * ka);
+                    vb = vb.add((nx * (j + kick) - tx * side) * kb, pop, (nz * (j + kick) - nx * side) * kb);
                     if (fight && this.getOrder() == 13) {
                         vb = vb.add(0.0, 0.34, 0.0);
                     }

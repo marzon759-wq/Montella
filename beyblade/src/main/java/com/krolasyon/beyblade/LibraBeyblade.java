@@ -31,7 +31,7 @@ public class LibraBeyblade {
         bus.addListener(this::commonSetup);
         WorldImpact.init();
         if (System.getProperty("libra.autotest", "false")
-                .matches("true|world|dragon|clash|soar|floor|update|parts|arena|spirits|preview|lightning|gauntlet|eagle|vspirit|dmark")
+                .matches("true|fx|world|dragon|clash|soar|floor|update|parts|arena|spirits|preview|lightning|gauntlet|eagle|vspirit|dmark")
             && FMLEnvironment.dist == Dist.CLIENT) {
             AutoTest.init();
         }

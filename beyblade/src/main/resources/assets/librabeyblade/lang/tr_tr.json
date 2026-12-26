@@ -663,5 +663,8 @@
  "item.librabeyblade.dragon_gauntlet.loaded": "Taşıdığı: %s",
  "item.librabeyblade.dragon_gauntlet.empty": "Boş - bey takmak için eğil + sağ tık",
  "item.librabeyblade.dragon_gauntlet.desc": "Sol elde (ikinci el) tak. Sağ tık basılı tutup bırak: bey kolundan fırlar. Ya da fırlatıcı kullan: beyi eldivenden alır",
- "item.librabeyblade.dragon_gauntlet.desc2": "Eğil + sağ tık: beyi tak / çıkar. Envanterde: beyi üstüne tıkla, çıkarmak için sağ tık. Geri çağrılan bey eldivene döner"
+ "item.librabeyblade.dragon_gauntlet.desc2": "Eğil + sağ tık: beyi tak / çıkar. Envanterde: beyi üstüne tıkla, çıkarmak için sağ tık. Geri çağrılan bey eldivene döner",
+ "itemGroup.librabeyblade.gear": "Beyblade: Fırlatıcılar ve Rakipler",
+ "itemGroup.librabeyblade.parts": "Beyblade: Parçalar",
+ "hud.librabeyblade.more": "ayrıntılar"
 }

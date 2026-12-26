@@ -663,5 +663,8 @@
  "item.librabeyblade.dragon_gauntlet.loaded": "Carrying: %s",
  "item.librabeyblade.dragon_gauntlet.empty": "Empty - sneak + right click to put a bey on it",
  "item.librabeyblade.dragon_gauntlet.desc": "Wear it in the off hand. Hold right click and release to launch the bey off your arm, or use a launcher: it takes the bey from the gauntlet",
- "item.librabeyblade.dragon_gauntlet.desc2": "Sneak + right click: put on / take off the bey. In the inventory: click a bey onto it, right click to take it out. A recalled bey comes back onto it"
+ "item.librabeyblade.dragon_gauntlet.desc2": "Sneak + right click: put on / take off the bey. In the inventory: click a bey onto it, right click to take it out. A recalled bey comes back onto it",
+ "itemGroup.librabeyblade.gear": "Beyblade: Launchers & Rivals",
+ "itemGroup.librabeyblade.parts": "Beyblade: Parts",
+ "hud.librabeyblade.more": "details"
 }

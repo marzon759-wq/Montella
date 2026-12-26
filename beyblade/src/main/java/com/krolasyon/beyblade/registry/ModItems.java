@@ -119,6 +119,8 @@ public final class ModItems {
     public static final RegistryObject<Item> STANDARD_LAUNCHER;
     public static final RegistryObject<Item> STADIUM;
     public static final RegistryObject<CreativeModeTab> TAB;
+    public static final RegistryObject<CreativeModeTab> GEAR_TAB;
+    public static final RegistryObject<CreativeModeTab> PARTS_TAB;
 
     private ModItems() {
     }
@@ -158,43 +160,62 @@ public final class ModItems {
                     .title(Component.translatable("itemGroup.librabeyblade"))
                     .icon(() -> new ItemStack((ItemLike)LIBRA.get()))
                     .displayItems((params, output) -> {
+                        output.accept((ItemLike)STADIUM.get());
+                        output.accept((ItemLike)WORKBENCH.get());
                         output.accept((ItemLike)STANDARD_LAUNCHER.get());
+                        output.accept((ItemLike)LIBRA.get());
+                        output.accept((ItemLike)LDRAGO.get());
+                        output.accept((ItemLike)LIGHTNING.get());
+                        output.accept((ItemLike)LEONE.get());
+                        output.accept((ItemLike)EAGLE.get());
+                        output.accept((ItemLike)PEGASUS.get());
+                        output.accept((ItemLike)TEMPO.get());
+                        output.accept((ItemLike)VARIARES.get());
+                        output.accept((ItemLike)BEFFAL.get());
 
                         for (RegistryObject<Item> c : COMMONS) {
                             output.accept((ItemLike)c.get());
                         }
-
-                        output.accept((ItemLike)LIBRA.get());
-                        output.accept((ItemLike)LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL.get());
-                        output.accept((ItemLike)LDRAGO.get());
-                        output.accept((ItemLike)LDRAGO_LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL_LDRAGO.get());
-                        output.accept((ItemLike)LIGHTNING.get());
-                        output.accept((ItemLike)LIGHTNING_LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL_LIGHTNING.get());
-                        output.accept((ItemLike)DRAGON_GAUNTLET.get());
-                        output.accept((ItemLike)LEONE.get());
-                        output.accept((ItemLike)LEONE_LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL_LEONE.get());
-                        output.accept((ItemLike)EAGLE.get());
-                        output.accept((ItemLike)EAGLE_LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL_EAGLE.get());
-                        output.accept((ItemLike)PEGASUS.get());
-                        output.accept((ItemLike)PEGASUS_LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL_PEGASUS.get());
-                        output.accept((ItemLike)TEMPO.get());
-                        output.accept((ItemLike)TEMPO_LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL_TEMPO.get());
-                        output.accept((ItemLike)VARIARES.get());
-                        output.accept((ItemLike)VARIARES_LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL_VARIARES.get());
-                        output.accept((ItemLike)BEFFAL.get());
-                        output.accept((ItemLike)BEFFAL_LAUNCHER.get());
-                        output.accept((ItemLike)RIVAL_BEFFAL.get());
+                    })
+                    .build()
+        );
+        GEAR_TAB = TABS.register(
+            "beyblade_gear",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.librabeyblade.gear"))
+                    .icon(() -> new ItemStack((ItemLike)LAUNCHER.get()))
+                    .displayItems((params, output) -> {
                         output.accept((ItemLike)STADIUM.get());
                         output.accept((ItemLike)WORKBENCH.get());
-
+                        output.accept((ItemLike)STANDARD_LAUNCHER.get());
+                        output.accept((ItemLike)LAUNCHER.get());
+                        output.accept((ItemLike)LDRAGO_LAUNCHER.get());
+                        output.accept((ItemLike)LIGHTNING_LAUNCHER.get());
+                        output.accept((ItemLike)LEONE_LAUNCHER.get());
+                        output.accept((ItemLike)EAGLE_LAUNCHER.get());
+                        output.accept((ItemLike)PEGASUS_LAUNCHER.get());
+                        output.accept((ItemLike)TEMPO_LAUNCHER.get());
+                        output.accept((ItemLike)VARIARES_LAUNCHER.get());
+                        output.accept((ItemLike)BEFFAL_LAUNCHER.get());
+                        output.accept((ItemLike)DRAGON_GAUNTLET.get());
+                        output.accept((ItemLike)RIVAL.get());
+                        output.accept((ItemLike)RIVAL_LDRAGO.get());
+                        output.accept((ItemLike)RIVAL_LIGHTNING.get());
+                        output.accept((ItemLike)RIVAL_LEONE.get());
+                        output.accept((ItemLike)RIVAL_EAGLE.get());
+                        output.accept((ItemLike)RIVAL_PEGASUS.get());
+                        output.accept((ItemLike)RIVAL_TEMPO.get());
+                        output.accept((ItemLike)RIVAL_VARIARES.get());
+                        output.accept((ItemLike)RIVAL_BEFFAL.get());
+                    })
+                    .build()
+        );
+        PARTS_TAB = TABS.register(
+            "beyblade_parts",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.librabeyblade.parts"))
+                    .icon(() -> new ItemStack((ItemLike)WORKBENCH.get()))
+                    .displayItems((params, output) -> {
                         for (RegistryObject<Item> px : PARTS.values()) {
                             output.accept((ItemLike)px.get());
                         }

@@ -1,5 +1,7 @@
 package com.krolasyon.beyblade.client;
 
+import com.krolasyon.beyblade.client.fx.FxParticles;
+import com.krolasyon.beyblade.client.fx.WindFunnel;
 import com.krolasyon.beyblade.compat.V;
 import com.krolasyon.beyblade.compat.VClient;
 import com.krolasyon.beyblade.entity.LeoneEntity;
@@ -335,7 +337,7 @@ public final class LeoneFx {
             }
 
             for (int i = 0; i < 4; i++) {
-                twister(pose, buf, pil[i], H * 1.2F, t, i, fade, 0.65F, 7.0F, 1.2F, 24, 2.0F);
+                WindFunnel.draw(pose, buf, cam, pil[i], H * 1.2F, 0.65F, 5.6F, 2.4F, t, i, e.spinDir(), fade, bright(e));
             }
 
             if (at >= 8.400001F) {
@@ -369,7 +371,7 @@ public final class LeoneFx {
             if (!(fade <= 0.0F)) {
                 float H = 86.0F * form * (0.5F + 0.5F * fade);
                 Vec3 base = new Vec3(e.cageX - ex, e.cageY - ey - 0.05, e.cageZ - ez);
-                twister(pose, buf, base, H, t, 0, fade, 3.8F, 28.0F, 4.6F, 48, 6.0F);
+                WindFunnel.draw(pose, buf, cam, base, H, 3.4F, 26.0F, 8.5F, t, 0, e.spinDir(), fade, bright(e));
                 if (ca >= 9.6F) {
                     Matrix4f m = pose.last().pose();
                     Vec3 c = base.add(0.0, 1.2, 0.0);
@@ -389,132 +391,8 @@ public final class LeoneFx {
         }
     }
 
-    private static void twister(
-        PoseStack pose, MultiBufferSource buf, Vec3 base, float H, float t, int seed, float fade, float baseR, float topR, float swayK, int SEG, float tile
-    ) {
-        if (!(H < 0.2F)) {
-            int SL = 40;
-            float[][] cx = new float[SL + 1][3];
-            float[] rad = new float[SL + 1];
-
-            for (int j = 0; j <= SL; j++) {
-                float f = (float)j / (float)SL;
-                float h = f * H;
-                float sway = Mth.sin(t * 0.07F + (float)seed * 1.9F) * 1.3F * f * f * swayK;
-                float swayZ = Mth.cos(t * 0.055F + (float)seed * 1.3F) * 0.9F * f * f * swayK;
-                float amp = swayK * (0.22F + 0.9F * (float)Math.pow((double)f, 1.25));
-                float ph = h * 0.34F / swayK - t * 0.21F + (float)seed;
-                float wig = Mth.cos(ph) * amp * 0.75F;
-                float wig2 = Mth.sin(ph * 0.92F + 0.6F) * amp * 0.6F;
-                float rip = Mth.sin(h * 0.9F / swayK - t * 0.45F + (float)seed * 2.3F) * 0.16F * swayK * f;
-                cx[j][0] = (float)base.x + sway + wig + rip;
-                cx[j][1] = (float)base.y + h;
-                cx[j][2] = (float)base.z + swayZ + wig2 - rip * 0.5F;
-                float bulge = 1.0F + 0.13F * Mth.sin(h * 0.42F / swayK - t * 0.36F + (float)seed) + 0.06F * Mth.sin(t * 0.7F + (float)j * 1.3F);
-                rad[j] = (baseR + (float)Math.pow((double)f, 1.6) * (topR - baseR)) * bulge * (0.6F + 0.4F * fade);
-            }
-
-            Matrix4f m = pose.last().pose();
-
-            for (int layer = 0; layer < 3; layer++) {
-                float rs = layer == 0 ? 1.0F : (layer == 1 ? 0.72F : 1.12F);
-                float a = (layer == 0 ? 0.85F : (layer == 1 ? 0.95F : 0.4F)) * fade;
-                float[] cb = layer == 1 ? new float[]{0.36F, 0.37F, 0.39F} : (layer == 0 ? new float[]{0.56F, 0.57F, 0.6F} : new float[]{0.75F, 0.76F, 0.78F});
-                float[] ct = layer == 1 ? new float[]{0.5F, 0.51F, 0.54F} : new float[]{0.7F, 0.71F, 0.74F};
-                VertexConsumer vc = Fx.bufT(buf, Fx.SMOKE, a);
-                float spin = (layer == 1 ? -1.1F : 0.75F) * t * 0.09F;
-
-                for (int j = 0; j < SL; j++) {
-                    float f0 = (float)j / (float)SL;
-                    float f1 = (float)(j + 1) / (float)SL;
-                    float[] c0 = Fx.lerp(f0, cb, ct);
-                    float[] c1 = Fx.lerp(f1, cb, ct);
-                    float tw0 = spin + f0 * 1.6F;
-                    float tw1 = spin + f1 * 1.6F;
-
-                    for (int i = 0; i < SEG; i++) {
-                        float a0 = (float)i * (float) (Math.PI * 2) / (float)SEG;
-                        float a1 = (float)(i + 1) * (float) (Math.PI * 2) / (float)SEG;
-                        float r0 = rad[j] * rs;
-                        float r1 = rad[j + 1] * rs;
-                        float[] p00 = new float[]{cx[j][0] + Mth.cos(a0) * r0, cx[j][1], cx[j][2] + Mth.sin(a0) * r0};
-                        float[] p01 = new float[]{cx[j + 1][0] + Mth.cos(a0) * r1, cx[j + 1][1], cx[j + 1][2] + Mth.sin(a0) * r1};
-                        float[] p11 = new float[]{cx[j + 1][0] + Mth.cos(a1) * r1, cx[j + 1][1], cx[j + 1][2] + Mth.sin(a1) * r1};
-                        float[] p10 = new float[]{cx[j][0] + Mth.cos(a1) * r0, cx[j][1], cx[j][2] + Mth.sin(a1) * r0};
-                        float u0 = (float)i / (float)SEG * tile;
-                        float u1 = (float)(i + 1) / (float)SEG * tile;
-                        Fx.v(vc, m, p00[0], p00[1], p00[2], c0[0], c0[1], c0[2], u0 + tw0, f0 * tile - t * 0.04F);
-                        Fx.v(vc, m, p01[0], p01[1], p01[2], c1[0], c1[1], c1[2], u0 + tw1, f1 * tile - t * 0.04F);
-                        Fx.v(vc, m, p11[0], p11[1], p11[2], c1[0], c1[1], c1[2], u1 + tw1, f1 * tile - t * 0.04F);
-                        Fx.v(vc, m, p10[0], p10[1], p10[2], c0[0], c0[1], c0[2], u1 + tw0, f0 * tile - t * 0.04F);
-                        Fx.v(vc, m, p10[0], p10[1], p10[2], c0[0], c0[1], c0[2], u1 + tw0, f0 * tile - t * 0.04F);
-                        Fx.v(vc, m, p11[0], p11[1], p11[2], c1[0], c1[1], c1[2], u1 + tw1, f1 * tile - t * 0.04F);
-                        Fx.v(vc, m, p01[0], p01[1], p01[2], c1[0], c1[1], c1[2], u0 + tw1, f1 * tile - t * 0.04F);
-                        Fx.v(vc, m, p00[0], p00[1], p00[2], c0[0], c0[1], c0[2], u0 + tw0, f0 * tile - t * 0.04F);
-                    }
-                }
-
-                Fx.alpha = 1.0F;
-            }
-
-            VertexConsumer vc = Fx.bufT(buf, Fx.SMOKE, 0.7F * fade);
-
-            for (int s = 0; s < 3; s++) {
-                float ph = t * 0.35F + (float)s * (float) (Math.PI * 2) / 3.0F + (float)seed;
-
-                for (int j = 0; j < SL; j++) {
-                    float f0 = (float)j / (float)SL;
-                    float f1 = (float)(j + 1) / (float)SL;
-                    float a0 = ph + f0 * 9.0F;
-                    float a1 = ph + f1 * 9.0F;
-                    float r0 = rad[j] * 1.05F;
-                    float r1 = rad[j + 1] * 1.05F;
-                    float w = (0.18F + f0 * 0.3F) * baseR * 0.6F;
-                    float x0 = cx[j][0] + Mth.cos(a0) * r0;
-                    float z0 = cx[j][2] + Mth.sin(a0) * r0;
-                    float x1 = cx[j + 1][0] + Mth.cos(a1) * r1;
-                    float z1 = cx[j + 1][2] + Mth.sin(a1) * r1;
-                    float[] dc = new float[]{0.3F, 0.29F, 0.28F};
-                    Fx.quad(
-                        vc,
-                        m,
-                        new float[]{x0, cx[j][1] - w, z0},
-                        new float[]{x0, cx[j][1] + w, z0},
-                        new float[]{x1, cx[j + 1][1] + w, z1},
-                        new float[]{x1, cx[j + 1][1] - w, z1},
-                        f0 * 3.0F,
-                        0.0F,
-                        f1 * 3.0F,
-                        1.0F,
-                        dc,
-                        dc
-                    );
-                }
-            }
-
-            Fx.alpha = 1.0F;
-            pose.pushPose();
-            pose.translate(cx[0][0], cx[0][1], cx[0][2]);
-            Matrix4f pm = pose.last().pose();
-            vc = Fx.bufT(buf, Fx.SMOKE, 0.5F * fade);
-            Fx.band(
-                vc,
-                pm,
-                baseR * 0.2F,
-                0.0F,
-                baseR * 1.4F,
-                baseR * 0.4F,
-                32,
-                new float[]{0.5F, 0.47F, 0.42F},
-                new float[]{0.62F, 0.6F, 0.56F},
-                2.0F,
-                -t * 0.12F,
-                1.0F,
-                0.0F
-            );
-            Fx.alpha = 1.0F;
-            pose.popPose();
-        }
+    private static float bright(LeoneEntity e) {
+        return FxParticles.lightAt(e.cageX, e.cageY + 1.0, e.cageZ);
     }
 
     private static void cageBlast(LeoneEntity e, float ba, float t, double ex, double ey, double ez, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {

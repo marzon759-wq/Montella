@@ -1,5 +1,6 @@
 package com.krolasyon.beyblade.entity;
 
+import com.krolasyon.beyblade.client.ClientHooks;
 import com.krolasyon.beyblade.registry.ModItems;
 import com.krolasyon.beyblade.registry.ModSounds;
 import java.util.HashMap;
@@ -688,6 +689,7 @@ public class LeoneEntity extends BeybladeEntity {
         switch (id) {
             case 80:
                 this.quakeTime = this.tickCount;
+                ClientHooks.blast(this, this.getX(), this.getY() + 0.2, this.getZ(), 0.9F);
                 this.clientScar(4.5F);
                 break;
             case 81:
@@ -698,6 +700,7 @@ public class LeoneEntity extends BeybladeEntity {
                 break;
             case 82:
                 this.cageBlastTime = this.tickCount;
+                ClientHooks.blast(this, this.getX(), this.getY() + 0.2, this.getZ(), 1.0F);
                 this.clientScar(4.0F);
                 this.cageX = this.getX();
                 this.cageY = this.getY();
@@ -714,6 +717,7 @@ public class LeoneEntity extends BeybladeEntity {
                 break;
             case 85:
                 this.cageBlastTime = this.tickCount;
+                ClientHooks.blast(this, this.getX(), this.getY() + 0.2, this.getZ(), 1.0F);
                 this.cageX = this.getX();
                 this.cageY = this.getY();
                 this.cageZ = this.getZ();

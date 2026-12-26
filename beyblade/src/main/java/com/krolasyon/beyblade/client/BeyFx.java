@@ -1,5 +1,6 @@
 package com.krolasyon.beyblade.client;
 
+import com.krolasyon.beyblade.client.fx.SpinAura;
 import com.krolasyon.beyblade.entity.BeffalEntity;
 import com.krolasyon.beyblade.entity.BeybladeEntity;
 import com.krolasyon.beyblade.entity.CommonBeybladeEntity;
@@ -46,11 +47,6 @@ public final class BeyFx {
         boolean tempo = e instanceof TempoEntity;
         boolean variares = e instanceof VariaresEntity;
         boolean beffal = e instanceof BeffalEntity;
-        float gr = t - (float)e.grindTime;
-        if (gr >= 0.0F && gr < 5.0F) {
-            renderSparks(e, gr, t, pose, buf);
-        }
-
         float ev = t - (float)e.evadeTime;
         if (ev >= 0.0F && ev < 10.0F) {
             float f = 1.0F - ev / 10.0F;
@@ -101,6 +97,7 @@ public final class BeyFx {
             renderSpirit(e, t, sa, pose, buf, glowCol);
         }
 
+        SpinAura.render(rig, pose, buf, cam);
         if (beffal) {
             BeffalFx.render((BeffalEntity)e, partial, t, ex, ey, ez, pose, buf, cam);
         } else if (variares) {
@@ -142,49 +139,6 @@ public final class BeyFx {
         XtremeFx.render(e, partial, t, ex, ey, ez, pose, buf, cam);
     }
 
-    private static void renderSparks(BeybladeEntity e, float age, float t, PoseStack pose, MultiBufferSource buf) {
-        BeybladeEntity other = null;
-        double best = 2.5;
-
-        for (BeybladeEntity b : e.level().getEntitiesOfClass(BeybladeEntity.class, e.getBoundingBox().inflate(1.6), bxx -> bxx != e)) {
-            double d = b.distanceToSqr(e);
-            if (d < best) {
-                best = d;
-                other = b;
-            }
-        }
-
-        if (other != null) {
-            Vec3 dir = new Vec3(other.getX() - e.getX(), 0.0, other.getZ() - e.getZ());
-            if (!(dir.lengthSqr() < 1.0E-4)) {
-                dir = dir.normalize();
-                Vec3 c = dir.scale(0.45F).add(0.0, 0.38, 0.0);
-                Vec3 side = new Vec3(-dir.z, 0.0, dir.x).scale((double)e.spinDir());
-                VertexConsumer vc = Fx.buf(buf, Fx.SOFT);
-                Matrix4f m = pose.last().pose();
-                float f = 1.0F - age / 5.0F;
-                int seed = (int)(t * 3.0F) + e.getId() * 31;
-
-                for (int i = 0; i < 14; i++) {
-                    float h1 = hash(seed + i * 17);
-                    float h2 = hash(seed + i * 29);
-                    float h3 = hash(seed + i * 43);
-                    Vec3 d = side.scale(0.6 + (double)h1).add(dir.scale((double)h2 - 0.5)).add(0.0, 0.2 + (double)h3 * 0.6, 0.0).normalize();
-                    float len = 0.25F + h2 * 0.6F;
-                    Vec3 a = c.add(d.scale((double)age * 0.12));
-                    Vec3 bx = a.add(d.scale((double)len)).add(0.0, (double)(-age * age) * 0.01, 0.0);
-                    float k = f * (0.6F + 0.4F * h3);
-                    Fx.beam(vc, m, a, bx, 0.07F, Fx.c(1.0F, 0.95F, 0.7F, 1.4F * k), Fx.c(1.0F, 0.45F, 0.1F, 0.6F * k), 1.0F, 0.0F);
-                }
-            }
-        }
-    }
-
-    private static float hash(int n) {
-        n = n << 13 ^ n;
-        return (float)(n * (n * n * 15731 + 789221) + 1376312589 & 2147483647) / 2.1474836E9F;
-    }
-
     private static void renderShock(BeybladeEntity e, float age, double ex, double ey, double ez, PoseStack pose, MultiBufferSource buf) {
         float f = 1.0F - age / 14.0F;
         float k = 1.0F - (1.0F - Math.min(1.0F, age / 11.0F)) * (1.0F - Math.min(1.0F, age / 11.0F)) * (1.0F - Math.min(1.0F, age / 11.0F));
@@ -195,7 +149,7 @@ public final class BeyFx {
         float cz = (float)(e.shockZ - ez);
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
-        int N = 18;
+        int N = 40;
         float span = 1.15F;
         float[] cIn = Fx.c(0.75F, 0.9F, 1.0F, 0.0F);
         float[] cOut = Fx.c(0.8F, 0.92F, 1.0F, 1.3F * f);
@@ -281,41 +235,7 @@ public final class BeyFx {
 
             VertexConsumer vc = Fx.buf(buf, Fx.SOFT);
             Matrix4f m = pose.last().pose();
-            float[] col = e instanceof CommonBeybladeEntity c
-                ? c.variant().rgb(true)
-                : (
-                    e instanceof TempoEntity
-                        ? new float[]{0.7F, 0.82F, 1.0F}
-                        : (
-                            e instanceof VariaresEntity
-                                ? new float[]{1.0F, 0.15F, 0.1F}
-                                : (
-                                    e instanceof BeffalEntity
-                                        ? new float[]{1.0F, 0.35F, 0.75F}
-                                        : (
-                                            e instanceof PegasusEntity
-                                                ? new float[]{0.4F, 0.75F, 1.0F}
-                                                : (
-                                                    e instanceof EagleEntity
-                                                        ? new float[]{0.7F, 0.45F, 1.0F}
-                                                        : (
-                                                            e instanceof LeoneEntity
-                                                                ? new float[]{0.4F, 1.0F, 0.5F}
-                                                                : (
-                                                                    e instanceof LDragoEntity
-                                                                        ? (
-                                                                            e instanceof LightningEntity
-                                                                                ? new float[]{0.6F, 0.2F, 1.0F}
-                                                                                : new float[]{1.0F, 0.15F, 0.25F}
-                                                                        )
-                                                                        : (e.isRival() ? new float[]{1.0F, 0.3F, 0.2F} : new float[]{0.5F, 1.0F, 0.5F})
-                                                                )
-                                                        )
-                                                )
-                                        )
-                                )
-                        )
-                );
+            float[] col = SpecialClashFx.color(e);
 
             for (int i = 0; i < n; i++) {
                 Vec3 a = new Vec3(e.trailX[i] - ex, e.trailY[i] - ey + 0.32, e.trailZ[i] - ez);

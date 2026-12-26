@@ -2,7 +2,6 @@ package com.krolasyon.beyblade.entity;
 
 import com.krolasyon.beyblade.registry.ModSounds;
 import com.krolasyon.beyblade.world.WorldImpact;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -23,22 +22,7 @@ public final class ClashWind {
             l.playSound(null, cx, cy, cz, (SoundEvent)ModSounds.CLASH_WIND.get(), SoundSource.NEUTRAL, heavy ? 2.0F : 0.9F, 0.85F + l.random.nextFloat() * 0.3F);
             Vec3 c = new Vec3(cx, cy, cz);
             Vec3 perp = new Vec3(-nz, 0.0, nx);
-            Vec3 axis = new Vec3(nx, 0.0, nz);
-            int n = heavy ? 8 : 3;
-
-            for (int i = 0; i < n; i++) {
-                double side = i % 2 == 0 ? 1.0 : -1.0;
-                Vec3 d = perp.scale(side * (0.7 + l.random.nextDouble() * 0.6)).add(axis.scale((l.random.nextDouble() - 0.5) * 0.7));
-                double sp = (0.35 + l.random.nextDouble() * 0.45) * power;
-                l.sendParticles(ParticleTypes.CLOUD, cx + d.x * 0.3, cy - 0.15 + l.random.nextDouble() * 0.3, cz + d.z * 0.3, 0, d.x, 0.02, d.z, sp);
-                if (heavy && i % 4 == 0) {
-                    l.sendParticles(ParticleTypes.SWEEP_ATTACK, cx + d.x * 1.2, cy, cz + d.z * 1.2, 1, 0.0, 0.0, 0.0, 0.0);
-                }
-            }
-
             if (heavy) {
-                l.sendParticles(ParticleTypes.EXPLOSION, cx, cy, cz, 1, 0.0, 0.0, 0.0, 0.0);
-                l.sendParticles(ParticleTypes.POOF, cx, cy - 0.3, cz, 5, 0.6, 0.05, 0.6, 0.12);
                 WorldImpact.flatten(l, c, 2.5 + impact * 1.5);
             }
 
