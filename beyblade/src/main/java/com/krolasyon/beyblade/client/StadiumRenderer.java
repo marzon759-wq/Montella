@@ -54,7 +54,7 @@ public class StadiumRenderer extends EntityRenderer<StadiumEntity> {
         this.renderScars(e, partial, pose, buf);
         ArenaFx.render(e, partial, pose, buf, light);
         if (GeoSpirit.preview) {
-            Quaternionf cam = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+            Quaternionf cam = VClient.camera();
             float t = (float)(Util.getMillis() % 3600000L) / 50.0F;
             GeoSpirit.pegasus(buf, pose, cam, -1.6, 1.6, 0.0, 3.0F, 1.0F, t, false);
             GeoSpirit.lion(buf, pose, cam, 1.8, 0.35, 0.0, 2.6F, 1.0F, t);

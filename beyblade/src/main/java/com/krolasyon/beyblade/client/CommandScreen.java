@@ -67,7 +67,7 @@ public class CommandScreen extends Screen {
     }
 
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        VClient.background(this, g, mouseX, mouseY, partial);
+        VClient.backdrop(this, g, mouseX, mouseY, partial);
         int cols = 3;
         int rows = (14 + cols - 1) / cols;
         int totalW = cols * 104 + (cols - 1) * 4;
@@ -97,7 +97,8 @@ public class CommandScreen extends Screen {
 
         int my = y0 + rows * 24 + 10;
         g.drawCenteredString(this.font, Component.translatable("screen.librabeyblade.modes"), this.width / 2, my, -6498049);
-        super.render(g, mouseX, mouseY, partial);
+        // not super.render: 1.21 blurs everything drawn before it
+        this.renderables.forEach(r -> r.render(g, mouseX, mouseY, partial));
     }
 
     public boolean keyPressed(int key, int scan, int mods) {

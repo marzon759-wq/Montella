@@ -235,11 +235,11 @@ public final class FxParticles {
         }
         float partial = VClient.partialTick();
         Vec3 cam = e.getCamera().getPosition();
-        Quaternionf q = e.getCamera().rotation();
+        Quaternionf q = VClient.camera();
         Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F).rotate(q);
         Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F).rotate(q);
         MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
-        Matrix4f m = new Matrix4f();
+        Matrix4f m = VClient.levelPose(e);
         List<P> dust = new ArrayList<>();
         VertexConsumer solid = buf.getBuffer(RenderType.entityCutoutNoCull(CHUNK));
         for (P p : LIVE) {

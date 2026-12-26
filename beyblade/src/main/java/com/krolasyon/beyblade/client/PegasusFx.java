@@ -367,7 +367,7 @@ public final class PegasusFx {
 
     private static final class Minecraft {
         static Quaternionf cam() {
-            return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
+            return com.krolasyon.beyblade.compat.VClient.camera();
         }
     }
 }

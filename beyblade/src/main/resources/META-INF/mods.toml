@@ -1,10 +1,10 @@
 modLoader="javafml"
-loaderVersion="[52,)"
+loaderVersion="${loader_range}"
 license="All Rights Reserved"
 
 [[mods]]
 modId="librabeyblade"
-version="2.15.1"
+version="${mod_version}"
 displayName="Beyblade Metal Fight"
 authors="krolasyon"
 description='''
@@ -16,20 +16,20 @@ Kaucuk uclar zemine tutunur, keskin uclar sabit durur, serbest donen uclar dayan
 [[dependencies.librabeyblade]]
     modId="forge"
     mandatory=true
-    versionRange="[52,)"
+    versionRange="${loader_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.librabeyblade]]
     modId="minecraft"
     mandatory=true
-    versionRange="[1.21.1]"
+    versionRange="${mc_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.librabeyblade]]
     modId="geckolib"
     mandatory=true
-    versionRange="[4.7,)"
+    versionRange="${gecko_range}"
     ordering="AFTER"
     side="BOTH"

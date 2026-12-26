@@ -2,6 +2,7 @@ package com.krolasyon.beyblade.compat;
 
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import java.util.function.Consumer;
@@ -15,8 +16,10 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.joml.Matrix3f;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
+import org.joml.Quaternionf;
+
 import org.joml.Vector3f;
 
 public final class VClient {
@@ -42,7 +45,7 @@ public final class VClient {
         float ny,
         float nz
     ) {
-        vc.addVertex(m, x, y, z).setColor(r, g, b, a).setUv(u, v).setOverlay(overlay).setLight(light);
+        vc.vertex(m, x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(overlay).uv2(light);
         if (n != null) {
             Vector3f t = n.transform(new Vector3f(nx, ny, nz));
             float l = t.length();
@@ -50,17 +53,34 @@ public final class VClient {
                 t.div(l);
             }
 
-            vc.setNormal(t.x, t.y, t.z);
+            vc.normal(t.x, t.y, t.z).endVertex();
         } else {
-            vc.setNormal(nx, ny, nz);
+            vc.normal(nx, ny, nz).endVertex();
         }
     }
 
-    public static float partialTick() {
-        return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+    /** Camera rotation with -Z pointing into the screen (the 1.21 convention). */
+    public static Quaternionf camera() {
+        return new Quaternionf(Minecraft.getInstance().gameRenderer.getMainCamera().rotation()).rotateY((float)Math.PI);
     }
 
+    /** Matrix for camera-relative vertices drawn from a RenderLevelStageEvent. */
+    public static Matrix4f levelPose(RenderLevelStageEvent e) {
+        return new Matrix4f(e.getPoseStack().last().pose());
+    }
+
+    public static float partialTick() {
+        return Minecraft.getInstance().getPartialTick();
+    }
+
+    /** Darkened backdrop for a screen that then draws its own widgets. */
+    public static void backdrop(Screen screen, GuiGraphics g, int mouseX, int mouseY, float partial) {
+        screen.renderBackground(g);
+    }
+
+    /** For container screens: 1.21 draws the backdrop itself, 1.20 has to be told. */
     public static void background(Screen screen, GuiGraphics g, int mouseX, int mouseY, float partial) {
+        screen.renderBackground(g);
     }
 
     public static void createTestWorld(Minecraft mc, String name, LevelSettings settings, WorldOptions options, boolean flat) {
@@ -69,8 +89,7 @@ public final class VClient {
                 name,
                 settings,
                 options,
-                reg -> ((WorldPreset)reg.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(flat ? WorldPresets.FLAT : WorldPresets.NORMAL).value()).createWorldDimensions(),
-                mc.screen
+                reg -> ((WorldPreset)reg.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(flat ? WorldPresets.FLAT : WorldPresets.NORMAL).value()).createWorldDimensions()
             );
     }
 
@@ -82,16 +101,16 @@ public final class VClient {
             .setOrtho(0.0F, (float)((double)w.getWidth() / w.getGuiScale()), (float)((double)w.getHeight() / w.getGuiScale()), 0.0F, 1000.0F, 21000.0F);
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(proj, VertexSorting.ORTHOGRAPHIC_Z);
-        Matrix4fStack mv = RenderSystem.getModelViewStack();
-        mv.pushMatrix();
-        mv.identity();
+        PoseStack mv = RenderSystem.getModelViewStack();
+        mv.pushPose();
+        mv.setIdentity();
         mv.translate(0.0F, 0.0F, -11000.0F);
         RenderSystem.applyModelViewMatrix();
         RenderSystem.clear(256, Minecraft.ON_OSX);
         GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
         draw.accept(g);
         g.flush();
-        mv.popMatrix();
+        mv.popPose();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.restoreProjectionMatrix();
     }

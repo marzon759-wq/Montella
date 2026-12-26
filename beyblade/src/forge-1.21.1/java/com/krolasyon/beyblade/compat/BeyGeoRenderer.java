@@ -33,7 +33,7 @@ public class BeyGeoRenderer extends GeoEntityRenderer<BeybladeEntity> {
         BeyRig rig = BeyRig.of(e, partial);
         BeyFx.before(rig, pose, buf, light);
         super.render(e, yaw, partial, pose, buf, light);
-        BeyFx.after(rig, pose, buf, light, this.entityRenderDispatcher.cameraOrientation());
+        BeyFx.after(rig, pose, buf, light, VClient.camera());
     }
 
     protected void applyRotations(BeybladeEntity e, PoseStack pose, float age, float yaw, float partial) {
