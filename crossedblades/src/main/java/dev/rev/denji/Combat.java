@@ -166,6 +166,7 @@ public final class Combat {
    }
 
    void focus(ServerPlayer var1, int var2) {
+      if (Sung.is(this.form)) { Sung.earn(var1, var2); return; }
       if (Jin.is(this.form)) { Jin.earn(var1, var2); return; }
       if (Luffy.is(this.form)) { Luffy.earn(var1, var2); return; }
       if (this.orbit()) {
@@ -176,6 +177,7 @@ public final class Combat {
    }
 
    boolean mirror() {
+      if (Sung.is(this.form)) return true;
       if (Jin.is(this.form)) return true;
       return Luffy.is(this.form) || Mirror.is(this.form);
    }
@@ -185,6 +187,7 @@ public final class Combat {
    }
 
    int mastery(ServerPlayer var1) {
+      if (Sung.is(this.form)) return Sung.xp(var1);
       if (Jin.is(this.form)) return Jin.xp(var1);
       if (Luffy.is(this.form)) return Luffy.xp(var1);
       return this.orbit() ? Nine.mastery(var1) : (this.mirror() ? Mirror.mastery(var1) : (this.ichi() ? Ichigo.mastery(var1) : 0));
@@ -447,7 +450,7 @@ public final class Combat {
    }
 
    static boolean knows(ServerPlayer var0, int var1) {
-      return var1 >= 1 && var1 <= 6 && (Ichigo.progress(var0).getInt("CrossedBladesLinks") & 1 << var1) != 0;
+      return var1 >= 1 && var1 <= 7 && (Ichigo.progress(var0).getInt("CrossedBladesLinks") & 1 << var1) != 0;
    }
 
    static boolean useRelic(ServerPlayer var0, ItemStack var1) {
@@ -476,6 +479,7 @@ public final class Combat {
    }
 
    void deactivate(ServerPlayer var1) {
+      Sung.off(this, var1);
       this.clearAction();
       this.bound = 0;
       this.form = 0;
@@ -491,6 +495,7 @@ public final class Combat {
    }
 
    void activate(ServerPlayer var1, int var2) {
+      if (Sung.link(var2)) { Sung.activate(this, var1); return; }
       if (Jin.isLink(var2)) { Jin.activate(this, var1); return; }
       if (var2 == 5) { Luffy.activate(this, var1); return; }
       if (knows(var1, var2) && !var1.isPassenger() && !var1.isFallFlying()) {
@@ -550,6 +555,7 @@ public final class Combat {
    }
 
    static void input(ServerPlayer var0, Denji.Key var1) {
+      if (Sung.change(var0, var1)) return;
       if (Jin.change(var0, var1)) return;
       if (Luffy.change(var0, var1)) return;
       if (Saga.busy(var0)) {
@@ -572,8 +578,8 @@ public final class Combat {
             if (var2.move == Denji.Move.IDLE && var0.tickCount - var2.lastSwitch >= 12 && !var0.isPassenger() && !var0.isFallFlying()) {
                int var6 = Ichigo.progress(var0).getInt("CrossedBladesSelected");
 
-               for (int var4 = 1; var4 <= 6; var4++) {
-                  int var5 = 1 + Math.floorMod(var6 - 1 + var4, 6);
+               for (int var4 = 1; var4 <= 7; var4++) {
+                  int var5 = 1 + Math.floorMod(var6 - 1 + var4, 7);
                   if (knows(var0, var5)) {
                      if (var5 == var2.bound) {
                         return;
@@ -637,6 +643,7 @@ public final class Combat {
    }
 
    void handle(ServerPlayer var1, Denji.Key var2) {
+      if (Sung.exchange(this, var1, var2)) return;
       boolean fresh = true;
       if (var2 == Denji.Key.GUARD) {
          fresh = !this.held || var1.tickCount - this.lastGuard > 12;
@@ -1337,6 +1344,7 @@ public final class Combat {
       this.sync(var1);
       Luffy.began(this, var1, var2);
       Jin.began(this, var1, var2);
+      Sung.began(this, var1, var2);
    }
 
    void launch(ServerPlayer var1, double var2, double var4) {
@@ -1345,6 +1353,7 @@ public final class Combat {
    }
 
    static void play(ServerPlayer var0, String var1, float var2) {
+      if (Sung.sound(var0, var1, var2)) return;
       if (Jin.sound(var0, var1, var2)) return;
       if (Luffy.sound(var0, var1, var2)) return;
       Combat var3 = players.get(var0);
@@ -2649,6 +2658,7 @@ public final class Combat {
    }
 
    boolean prismMove(ServerPlayer var1, int var2) {
+      if (Sung.is(this.form)) return Sung.step(this, var1, var2);
       if (Jin.is(this.form)) return Jin.step(this, var1, var2);
       if (Luffy.is(this.form)) return Luffy.step(this, var1, var2);
       switch (this.move) {
@@ -3724,6 +3734,7 @@ public final class Combat {
    }
 
    boolean valid(ServerPlayer var1, LivingEntity var2) {
+      if (Shade.friendly(var1, var2)) return false;
       if (var2 != var1 && var2.isAlive() && !var2.isSpectator() && !(var2 instanceof Ally) && !(var2 instanceof ArmorStand) && !var1.isAlliedTo(var2)) {
          if (var2 instanceof TamableAnimal var3 && (var3.isOwnedBy(var1) || var3.isTame())) {
             return false;
@@ -3843,6 +3854,7 @@ public final class Combat {
    }
 
    void impact(ServerPlayer var1, LivingEntity var2, int var3) {
+      if (Sung.is(this.form)) { Sung.impact(this, var1, var2, var3); return; }
       if (Jin.is(this.form)) { Jin.impact(this, var1, var2, var3); return; }
       if (Luffy.is(this.form)) { Luffy.impact(this, var1, var2, var3); return; }
       if (this.lastImpact != var1.tickCount && !defending(var2, var1)) {

@@ -41,11 +41,13 @@ final class Ichigo {
    }
 
    static boolean armed(int var0) {
+      if (Sung.rig(var0)) return true;
       if (Jin.is(var0)) return true;
       return Luffy.is(var0) ? true : var0 == 2 || var0 == 3 || is(var0) || Mirror.is(var0);
    }
 
    static int color(int var0) {
+      if (Sung.rig(var0)) return Sung.color(var0);
       if (Jin.is(var0)) return Jin.color(var0);
       if (Luffy.is(var0)) {
          return Luffy.color(var0);
@@ -55,6 +57,7 @@ final class Ichigo {
    }
 
    static String name(int var0) {
+      if (Sung.rig(var0)) return Sung.name(var0);
       if (Jin.is(var0)) return Jin.name(var0);
       if (Luffy.is(var0)) {
          return Luffy.name(var0);
@@ -68,6 +71,7 @@ final class Ichigo {
    }
 
    static float multiplier(int var0) {
+      if (Sung.is(var0)) return Sung.power(var0);
       if (Jin.is(var0)) return Jin.power(var0);
       if (Luffy.is(var0)) {
          return Luffy.power(var0);
@@ -77,6 +81,7 @@ final class Ichigo {
    }
 
    static double speed(int var0) {
+      if (Sung.is(var0)) return Sung.speed(var0);
       if (Jin.is(var0)) return Jin.speed(var0);
       if (Luffy.is(var0)) {
          return Luffy.speed(var0);
@@ -180,6 +185,7 @@ final class Ichigo {
    }
 
    static SoundEvent sound(int var0, String var1) {
+      if (Sung.rig(var0)) return Sung.effect(var1);
       if (Jin.is(var0)) return Jin.effect(var1);
       if (Luffy.is(var0)) {
          return Luffy.effect(var1);

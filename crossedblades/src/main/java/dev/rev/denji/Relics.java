@@ -35,6 +35,7 @@ final class Relics {
    static final RegistryObject<Item> KYOKA = ITEMS.register("kyoka_suigetsu", () -> new Relics.Relic("kyoka_suigetsu", ChatFormatting.AQUA));
 
    static void register(IEventBus var0) {
+      Shade.register(var0);
       ITEMS.register(var0);
       MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.registries.MissingMappingsEvent var0x) -> {
          for (Mapping var2 : var0x.getMappings(Keys.ITEMS, "denji")) {
@@ -51,11 +52,13 @@ final class Relics {
             var0x.accept(KYOKA);
             Luffy.tab(var0x);
             Jin.tab(var0x);
+            Sung.tab(var0x);
          }
       });
    }
 
    static int held(Player var0) {
+      if (Sung.holding(var0)) return 7;
       if (Jin.holding(var0)) return 6;
       if (Luffy.holding(var0)) {
          return 5;
@@ -76,6 +79,7 @@ final class Relics {
    }
 
    static int required(int var0) {
+      if (Sung.is(var0)) return 7;
       if (Jin.is(var0)) return 6;
       if (Luffy.is(var0)) {
          return 5;
@@ -87,6 +91,7 @@ final class Relics {
    static {
       Luffy.register();
       Jin.register();
+      Sung.register();
    }
 
    static final class Relic extends Item {

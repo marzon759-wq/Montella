@@ -200,7 +200,7 @@ class Script {
    /** a fighter with feet stands in the crater, not on the memory of the ground that was there: how far below the script he is */
    static double sink(net.minecraft.world.level.Level l, Cut c, int form, Vec3 at, double was) {
       double want = 0;
-      if ((Scenes.grounded(form) || Jin.is(form) || Luffy.is(form)) && c.actor.a.u <= 0.6 && c.actor.b.u <= 0.6 && c.actor.arc == 0) {
+      if ((Scenes.grounded(form) || Jin.is(form) || Sung.is(form) || Luffy.is(form)) && c.actor.a.u <= 0.6 && c.actor.b.u <= 0.6 && c.actor.arc == 0) {
          net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
          int y = Mth.floor(at.y + 0.05), n = 1;
          while (n <= 6 && l.getBlockState(p.set(Mth.floor(at.x), y - n, Mth.floor(at.z))).getCollisionShape(l, p).isEmpty()) n++;
@@ -218,13 +218,13 @@ class Script {
    }
 
    /** clips that run on: their lengths in ticks */
-   private static final java.util.Map<String, Integer> STRIDES = java.util.Map.of("j_dash", 12, "c_1_run", 20, "c_2_sawrun", 20, "c_3_gallop", 20, "c_12_run", 20, "c_13_drag", 20, "c_14_blur", 10, "c_15_faceplant", 20, "c_22_carry", 20);
+   private static final java.util.Map<String, Integer> STRIDES = java.util.Map.ofEntries(java.util.Map.entry("s_dash", 12), java.util.Map.entry("s_flurry", 12), java.util.Map.entry("j_dash", 12), java.util.Map.entry("c_1_run", 20), java.util.Map.entry("c_2_sawrun", 20), java.util.Map.entry("c_3_gallop", 20), java.util.Map.entry("c_12_run", 20), java.util.Map.entry("c_13_drag", 20), java.util.Map.entry("c_14_blur", 10), java.util.Map.entry("c_15_faceplant", 20), java.util.Map.entry("c_22_carry", 20));
 
    // ------------------------------------------------------------------ the scripts
    private static Script[] cache = new Script[0];
 
    static synchronized Script of(int kind, int form, int variant) {
-      int key = (kind * 64 + form) * 4 + (variant & 3);
+      int key = (kind * 128 + form) * 4 + (variant & 3);
       if (key >= cache.length) cache = java.util.Arrays.copyOf(cache, key + 64);
       if (cache[key] == null) {
          cache[key] = new Scenes(kind, form, variant & 3);

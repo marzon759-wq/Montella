@@ -37,6 +37,7 @@ final class CombatBar {
    }
 
    static Denji.Move skill(int var0, int var1) {
+      if (Sung.is(var0)) return Mirror.skill(key(var1));
       if (Jin.is(var0)) return Mirror.skill(key(var1));
       if (Luffy.is(var0)) {
          return Mirror.skill(key(var1));
@@ -62,6 +63,7 @@ final class CombatBar {
    }
 
    static int cost(int var0, Denji.Move var1) {
+      if (Sung.is(var0)) return Sung.cost(var0, var1);
       if (Jin.is(var0)) return Jin.cost(var0, var1);
       if (Luffy.is(var0)) {
          return Luffy.cost(var0, var1);
@@ -73,6 +75,7 @@ final class CombatBar {
    }
 
    static int cooldown(int var0, Denji.Move var1) {
+      if (Sung.is(var0)) return Sung.cooldown(var0, var1);
       if (Jin.is(var0)) return Jin.cooldown(var0, var1);
       if (Luffy.is(var0)) {
          return Luffy.cooldown(var0, var1);
@@ -88,6 +91,7 @@ final class CombatBar {
    }
 
    static String cue(int var0, Denji.Move var1) {
+      if (Sung.is(var0)) return var1.clip;
       if (Jin.is(var0)) return var1.clip;
       if (Luffy.is(var0)) {
          return var1.clip;
@@ -108,6 +112,7 @@ final class CombatBar {
    }
 
    static String clip(int var0, Denji.Move var1, float var2) {
+      if (Sung.is(var0)) return var1.clip;
       if (Jin.is(var0)) return var1.clip;
       if (Luffy.is(var0)) {
          return var1.clip;

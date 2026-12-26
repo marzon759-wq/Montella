@@ -1484,5 +1484,71 @@
    "denji:jin_wind"
   ],
   "subtitle": "subtitles.denji.jin_wind"
+ },
+ "sung_cut": {
+  "sounds": [
+   "denji:sung_cut"
+  ],
+  "subtitle": "subtitles.denji.sung_cut"
+ },
+ "sung_hit": {
+  "sounds": [
+   "denji:sung_hit"
+  ],
+  "subtitle": "subtitles.denji.sung_hit"
+ },
+ "sung_pierce": {
+  "sounds": [
+   "denji:sung_pierce"
+  ],
+  "subtitle": "subtitles.denji.sung_pierce"
+ },
+ "sung_impact_heavy": {
+  "sounds": [
+   "denji:sung_impact_heavy"
+  ],
+  "subtitle": "subtitles.denji.sung_impact_heavy"
+ },
+ "sung_crash": {
+  "sounds": [
+   "denji:sung_crash"
+  ],
+  "subtitle": "subtitles.denji.sung_crash"
+ },
+ "sung_guard": {
+  "sounds": [
+   "denji:sung_guard"
+  ],
+  "subtitle": "subtitles.denji.sung_guard"
+ },
+ "sung_swift": {
+  "sounds": [
+   "denji:sung_swift"
+  ],
+  "subtitle": "subtitles.denji.sung_swift"
+ },
+ "sung_system": {
+  "sounds": [
+   "denji:sung_system"
+  ],
+  "subtitle": "subtitles.denji.sung_system"
+ },
+ "sung_arise": {
+  "sounds": [
+   "denji:sung_arise"
+  ],
+  "subtitle": "subtitles.denji.sung_arise"
+ },
+ "sung_storm": {
+  "sounds": [
+   "denji:sung_storm"
+  ],
+  "subtitle": "subtitles.denji.sung_storm"
+ },
+ "sung_gate": {
+  "sounds": [
+   "denji:sung_gate"
+  ],
+  "subtitle": "subtitles.denji.sung_gate"
  }
 }

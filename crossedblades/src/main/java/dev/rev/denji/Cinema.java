@@ -139,6 +139,7 @@ public final class Cinema {
 
    /** somebody starts to change: gather, burst, and look at what stands there now */
    static void rite(Denji.State s) {
+      if (Sung.is(s.form())) return;
       if (Jin.is(s.form())) return;
       if (s.age() != 0 || MC.level == null || MC.player == null || s.move() != Denji.Move.SHIFT && s.move() != Denji.Move.TRANSFORM && s.move() != Denji.Move.AWAKEN) return;
       LivingEntity e = entity(s.entity());

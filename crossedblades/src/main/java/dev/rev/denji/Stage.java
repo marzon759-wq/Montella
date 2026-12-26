@@ -121,15 +121,16 @@ public final class Stage {
    }
 
    private static void become(ServerPlayer p, int form) {
-      Ichigo.progress(p).putInt("CrossedBladesLinks", 126);
+      Ichigo.progress(p).putInt("CrossedBladesLinks", 254);
       Combat c = combat(p);
       call(c, "clearAction", new Class[0]);
-      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : 5);
+      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : form <= 59 ? 5 : form <= 62 ? 6 : 7);
       set(c, "finisherReady", 0);
       set(c, "pursuitReady", 0);
-      if (Luffy.is(form)) Luffy.shift(c, p, form); else call(c, "choose", new Class[]{ServerPlayer.class, int.class}, p, form);
+      if (Luffy.is(form)) Luffy.shift(c, p, form); else if (Sung.is(form)) { Shade.dismiss(p); Ichigo.progress(p).putInt("ShadowDeployment", 0); Jin.shift(c, p, form); } else call(c, "choose", new Class[]{ServerPlayer.class, int.class}, p, form);
    }
 
+   private static int asked = -1;
    private static LivingEntity foe(ServerPlayer p, String kind, double far) {
       Vec3 d = Vec3.directionFromRotation(0, p.getYRot()).scale(far);
       if (kind.startsWith("rival")) {
@@ -301,7 +302,14 @@ public final class Stage {
                               p.setHealth(p.getMaxHealth());
                               p.invulnerableTime = 0;
                               log(keys[now] + " frame " + StageReel.at() + " " + p.hurt(how, 2) + " " + (p.serverLevel().getEntity(victim) instanceof LivingEntity v && v.hurt(how, 2)));
-                           } else Combat.input(p, Denji.Key.valueOf(keys[now]));
+                           } else if (keys[now].startsWith("RANK")) Ichigo.progress(p).putInt("ShadowDeployment", Integer.parseInt(keys[now].substring(4)));
+                           else Combat.input(p, Denji.Key.valueOf(keys[now]));
+                        }
+                        else if (now >= 0 && now < keys.length && !keys[now].equals("SLASH") && !keys[now].equals("MOB") && !keys[now].equals("BURN") && !keys[now].startsWith("RANK") && asked != now * 1000 + id) {
+                           // the key is held until he gets round to it
+                           String m = combat(p).move.name();
+                           if (m.equals("IDLE") || m.startsWith("SLASH")) Combat.input(p, Denji.Key.valueOf(keys[now]));
+                           else asked = now * 1000 + id;
                         }
                         else if (tt > 10 && tt % 6 == 0) Combat.input(p, Denji.Key.SLASH);
                      });

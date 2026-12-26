@@ -58,6 +58,7 @@ final class Scenes extends Script {
          case 60 -> horizon();
          case 61 -> mountain();
          case 62 -> shadows();
+         case 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 81, 82 -> hunter();
          default -> street();
       }
       VoiceMix.score(this);
@@ -1986,11 +1987,863 @@ final class Scenes extends Script {
       cue(0, "jin_crash", 1.05);
    }
 
+   // ================================================================== SUNG JIN-WOO
+   /** a knife and what it does: the clip meets him at tick t */
+   private void knife(int t, char kind, double size, double share, double power, double pitch) {
+      art(Math.max(0, t - 1), "sung_cut_" + kind, size, null, 9);
+      hit(t, share);
+      ev(t, Kind.SPARKS, power * 0.8);
+      rumble(t, 0.35 + power * 0.4, 5);
+      cue(Math.max(0, t - 1), "sung_cut", pitch);
+   }
+   /** round him while he is still answering the last one: from here to there, and a cut on the way */
+   private void round(int len, Pt from, Pt to, String clip, double contact, char kind, double size, double share, double pitch, Pose pose) {
+      int at = Math.max(1, (int)Math.round(len * 0.45));
+      cut(len).a(from, to, IO, 0).clip(clip, Math.max(0, contact - at), contact + len - at).pose(pose).lines(0.4);
+      knife(at, kind, size, share, 1, pitch);
+      art(0, "sung_rush", 1, null, Math.max(3, len - 2));
+   }
+   private void soldier(int t, int kind, String move, Pt at, double slide, int life) { art(t, "sung_men_" + kind + "_" + move, slide, at, life); }
+   private void thrown(int len, Pt to, double arc, double power) {
+      cut(len).v(now.victim.b(), to, OUT, arc).pose(Pose.TUMBLE, 1).drill().lines(0.6);
+      ev(0, Kind.SHOCK, 2 + power, null, 2, null);
+   }
+   private void crater(Pt at, double r, double pitch) {
+      boom(0, r, at);
+      ev(0, Kind.SHOCK, 3 + r, at, 0, null);
+      rumble(0, 0.6 + r * 0.3, 12);
+      cue(0, "sung_crash", pitch);
+   }
+   private void fatal(double r, Pt at, double pitch) {
+      ev(0, Kind.FINAL, r, at, 0, null);
+      flip(0, 1);
+      ev(1, Kind.SHOCK, 7 + r, at, 0, null);
+      rumble(0, 2.3, 24);
+      cue(0, "sung_impact_heavy", pitch);
+      cue(1, "sung_crash", pitch * 0.92);
+   }
+
+   private void hunter() {
+      switch (form) {
+         case 70 -> lastStand();
+         case 71 -> system();
+         case 72 -> deathPoint();
+         case 73 -> throne();
+         case 74 -> deadWalk();
+         case 75 -> iceGrave();
+         case 76 -> verdict();
+         case 77 -> raid();
+         case 78 -> blackHeart();
+         case 79 -> eternalNight();
+         case 81 -> monarchHand();
+         default -> lastGate();
+      }
+   }
+
+   /** 70, the weakest hunter there is: no magic, no jumps, half a sword. He falls, and gets up, and falls, and gets up */
+   private void lastStand() {
+      cut(9).a(pt(P), v(-1.5), IN, 0).clip("s_dash", 0, 9).pose(Pose.STAND);
+      title();
+      art(0, "sung_rush", 1, null, 9);
+      cue(0, "sung_swift", 0.9);
+      round(9, v(-1.5), v(-1.1), "slash1", 4, 'R', 1, 0.05, 0.9, Pose.HURT);
+      round(9, v(-1.1), v(-1.0), "slash2", 4, 'L', 1, 0.05, 0.95, Pose.HURT);
+      // the answer throws him; he lands on his feet, more or less
+      cut(10).a(v(-1), v(-4.6), OUT, 1.1).clip("hurt", 0, 8).pose(Pose.STAND);
+      cue(0, "sung_guard", 0.8);
+      ev(0, Kind.SHOCK, 2.2, v(-1, 1, 0), 2, null);
+      rumble(0, 0.9, 6);
+      cut(5).clip("land", 0, 6).pose(Pose.STAND);
+      art(0, "sung_smoke", 0.6, v(-4.6), 1);
+      cut(10).a(v(-4.6), v(-1.4, 0, 0.9), IN, 0).clip("s_dash", 0, 10).pose(Pose.STAND).lines(0.6);
+      cue(0, "sung_swift", 1.05);
+      art(0, "sung_rush", 1, null, 10);
+      // under the arm, and into the back of the knee
+      cut(10).a(v(-1.4, 0, 0.9), v(1.2, 0, 0.7), IO, 0).clip("slash4", 0, 10).pose(Pose.KNEEL);
+      art(4, "sung_kick", 1, null, 7);
+      slam(5, 0.08, 0.9);
+      cue(5, "sung_hit", 0.8);
+      cut(12).a(v(1.2, 0, 0.7), v(1.0), OUT, 0).clip("slash3", 0, 12).pose(Pose.SLUMP);
+      knife(7, 'O', 1.2, 0.08, 1.2, 0.8);
+      ev(7, Kind.SHOCK, 2.4, null, 2, null);
+      // everything he has, which is only his arms
+      cut(22).v(v(0), v(-1.6), L, 0).a(v(1.0), v(-0.6), L, 0).clip("flurry", 0, 22).pose(Pose.HURT).lines(0.4);
+      char[] k = {'R', 'L', 'O', 'T', 'R', 'O'};
+      for (int i = 0; i < 6; i++) knife(4 + 3 * i, k[i], 1, 0.04, 0.9, 0.9 + 0.05 * i);
+      cut(9).a(v(-0.6), v(0.5), OUT, 0).clip("slash1", 4, 9).pose(Pose.SLUMP);
+      cut(12).a(v(0.5), v(-0.5, 0.9, 0), IN, 1.6).clip("smash", 2, 13).pose(Pose.KNEEL).lines(0.8);
+      cue(0, "sung_swift", 0.8);
+      art(0, "sung_rush", 1, null, 11);
+      art(11, "sung_cut_O", 1.7, null, 10);
+      cut(12).a(v(-0.5, 0.9, 0), v(-0.6), IN, 0).v(v(-1.6), v(-1.7, -0.2, 0), OUT, 0).clip("smash", 13, 21).pose(Pose.LIE);
+      fatal(2.2, v(-1.7), 0.95);
+      art(0, "sung_line", 3.4, null, 14);
+      art(0, "sung_star", 1, v(-1.7), 8);
+   }
+
+   /** 71, the player: the window gives him a quest, and the quest has a time limit */
+   private void system() {
+      cut(6).clip("signature", 0, 6).pose(Pose.STAND);
+      title();
+      art(0, "sung_window", 1.1, null, 14);
+      cue(0, "sung_system", 1.0);
+      cut(6).a(pt(P), v(-1.6), IN, 0).clip("s_dash", 0, 6).pose(Pose.STAND).lines(0.7);
+      art(0, "sung_rush", 1, null, 6);
+      cue(0, "sung_swift", 1.15);
+      art(3, "sung_dungeon", 5, v(0), 60);
+      double[][] at = {{-1.6, 0}, {-0.3, 1.6}, {1.6, 0.3}, {0.2, -1.6}, {-1.5, -0.3}};
+      round(8, v(at[0][0], 0, at[0][1]), v(at[1][0], 0, at[1][1]), "slash1", 4, 'T', 1, 0.05, 1.1, Pose.HURT);
+      round(8, v(at[1][0], 0, at[1][1]), v(at[2][0], 0, at[2][1]), "slash2", 4, 'L', 1.1, 0.04, 1.15, Pose.SLUMP);
+      round(9, v(at[2][0], 0, at[2][1]), v(at[3][0], 0, at[3][1]), "slash5", 9, 'S', 1.2, 0.05, 1.05, Pose.HURT);
+      round(8, v(at[3][0], 0, at[3][1]), v(at[4][0], 0, at[4][1]), "slash1", 4, 'T', 1, 0.05, 1.2, Pose.HURT);
+      // two throws, and he is there before the second arrives
+      go(9, v(-3.6, 0.5, 0), OUT, 0.6).clip("s_throw", 0, 11).pose(Pose.SLUMP);
+      art(2, "sung_knives", 1, null, 7);
+      art(6, "sung_knives", 2, null, 6);
+      cue(2, "sung_pierce", 1.3);
+      hit(5, 0.03);
+      cue(6, "sung_pierce", 1.4);
+      go(5, v(-1.1), IN, 0).clip("s_dash", 0, 5).pose(Pose.HURT).lines(0.9);
+      art(0, "sung_rush", 1, null, 5);
+      cut(3).clip("s_rise", 0, 3).pose(Pose.SLUMP);
+      go(10, v(0.2, 5.2, 0), OUT, 0).v(v(0), v(1.2, 5.6, 0), OUT, 0).clip("s_rise", 3, 13).pose(Pose.RISE).lines(0.6);
+      art(0, "sung_kick", 1.3, null, 7);
+      slam(0, 0.07, 1.2);
+      cue(0, "sung_hit", 0.85);
+      cue(1, "sung_swift", 1.0);
+      cut(12).a(v(0.2, 5.2, 0), v(0.3, 5.9, 0), L, 0).v(v(1.2, 5.6, 0), v(1.6, 6, 0), L, 0).clip("s_flurry", 0, 12).pose(Pose.HURT).lines(0.5);
+      for (int i = 0; i < 6; i++) knife(1 + 2 * i, "RLTRLO".charAt(i), 1.05, 0.025, 0.9, 1.1 + 0.05 * i);
+      cut(7).a(v(0.3, 5.9, 0), v(1.0, 7.2, 0), OUT, 0).clip("s_fall", 0, 8).pose(Pose.FALL);
+      cut(5).a(v(1.0, 7.2, 0), v(1.6), IN, 0).v(v(1.6, 6, 0), v(3), IN, 0).clip("s_fall", 8, 12).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, "sung_cut_O", 1.5, null, 9);
+      slam(0, 0.1, 1.6);
+      cut(8).v(v(3), v(3.2, -0.2, 0), OUT, 0).clip("s_fall", 12, 18).pose(Pose.LIE);
+      crater(v(3), 2.6, 1.05);
+      // quest complete
+      go(8, v(-1.6), OUT, 0.7).clip("s_after", 13, 6).pose(Pose.KNEEL);
+      art(0, "sung_window", 0.9, v(1.0, 2, -1.4), 16);
+      cue(0, "sung_system", 1.3);
+      cut(4).a(v(-1.6), v(2.2), IN, 0).clip("s_pass", 0, 3).lines(1);
+      art(0, "sung_rush", 1, null, 4);
+      cut(14).a(v(2.2), v(6.6), SNAP, 0).clip("s_pass", 3, 14).pose(Pose.SLUMP).away();
+      art(0, "sung_cut_S", 1.7, null, 10);
+      art(0, "sung_line", 7, null, 18);
+      art(1, "sung_lines", 3, null, 13);
+      cue(0, "sung_cut", 0.85);
+      ev(4, Kind.FINAL, 3, v(3), 0, null);
+      flip(4, 1);
+      rumble(4, 1.8, 14);
+      art(4, "sung_petals", 2.6, v(3, 0.8, 0), 30);
+      cue(4, "sung_impact_heavy", 1.0);
+   }
+
+   /** 72, the assassin: he is not there. Four times something red happens, and then he shows him the point */
+   private void deathPoint() {
+      cut(6).clip("signature", 0, 5).pose(Pose.STAND);
+      title();
+      art(1, "sung_smoke", 1.3, pt(P, 0, 0.4, 0), 1);
+      cue(2, "sung_gate", 1.4);
+      cut(4).a(pt(P), v(0.2, 0, -2), SNAP, 0).clip("s_dash", 0, 4).pose(Pose.STAND);
+      ev(0, Kind.VANISH, 0.9, pt(P, 0, 1, 0), 0, null);
+      cue(0, "sung_swift", 1.35);
+      double[][] at = {{0.2, -2}, {1.7, 0.6}, {-0.8, 1.7}, {-1.6, -0.8}, {1.3, -1.3}, {1.7, 0.3}};
+      String[] clip = {"slash1", "slash2", "slash4", "slash1", "slash3"};
+      double[] on = {4, 4, 5, 4, 7};
+      for (int i = 0; i < 5; i++) {
+         round(i == 4 ? 9 : 7, v(at[i][0], 0, at[i][1]), v(at[i + 1][0], 0, at[i + 1][1]), clip[i], on[i], "RLURS".charAt(i), 1.1, 0.04, 1.15 + 0.05 * i, i % 2 == 0 ? Pose.HURT : Pose.SLUMP);
+         if (i > 0) art(1, "sung_echo", 1, null, 7);
+         if (i % 2 == 1) art(3, "sung_petals", 0.7, null, 16);
+      }
+      // he gives him his back, and the darkness has a knife in it
+      cut(6).a(v(1.7, 0, 0.3), v(3.4, 0, 1.4), OUT, 0).clip("dodge_back", 0, 6).pose(Pose.SLUMP);
+      art(0, "sung_smoke", 1, v(1.7, 0.4, 0.3), 1);
+      cut(10).a(v(3.4, 0, 1.4), v(3.4, 0, -1.6), IO, 0.5).clip("s_throw", 1, 11).pose(Pose.HURT);
+      art(1, "sung_knives", 3, null, 7);
+      hit(5, 0.05);
+      art(6, "sung_knives", 3, null, 7);
+      hit(9, 0.05);
+      cue(1, "sung_pierce", 1.2);
+      cue(6, "sung_pierce", 1.35);
+      ev(5, Kind.SPARKS, 1);
+      cut(5).a(v(3.4, 0, -1.6), v(1), IN, 0).clip("s_dash", 0, 5).pose(Pose.KNEEL).lines(0.8);
+      art(0, "sung_rush", 1, null, 5);
+      cut(12).a(v(1), v(0.9), L, 0).clip("s_flurry", 0, 12).v(v(0), v(-1), L, 0).pose(Pose.HURT).lines(0.4);
+      for (int i = 0; i < 6; i++) { knife(1 + 2 * i, "RLSULO".charAt(i), 1.05, 0.03, 0.9, 1.2 + 0.05 * i); }
+      cut(9).a(v(0.9), v(-0.7, 2.4, 0), OUT, 0.6).clip("s_rise", 3, 12).pose(Pose.SLUMP);
+      cue(0, "sung_swift", 1.2);
+      art(0, "sung_grave", 3, v(-1), 34);
+      cut(7).a(v(-0.7, 2.4, 0), v(-2.4), IN, 0).clip("s_fall", 9, 14).pose(Pose.HURT);
+      art(1, "sung_cut_O", 1.3, null, 8);
+      hit(2, 0.07);
+      cue(1, "sung_cut", 0.9);
+      ev(2, Kind.SHOCK, 2.6, null, 0, null);
+      cut(6).a(v(-2.4), v(-3.4), OUT, 0).clip("lunge", 0, 3).pose(Pose.KNEEL);
+      cue(0, "sung_gate", 1.6);
+      cut(3).a(v(-3.4), v(-1.8), IN, 0).clip("lunge", 3, 6).pose(Pose.HURT).lines(1);
+      art(0, "sung_rush", 1, null, 3);
+      cut(13).a(v(-1.8), v(3.2), SNAP, 0).clip("s_pass", 3, 14).pose(Pose.SLUMP).away();
+      art(0, "sung_cut_T", 1.8, null, 9);
+      art(0, "sung_line", 8, null, 20);
+      hit(0, 0.1);
+      cue(0, "sung_pierce", 0.9);
+      ev(5, Kind.END, 1);
+      flip(5, 1);
+      art(5, "sung_lines", 4, null, 14);
+      art(5, "sung_petals", 3, null, 34);
+      ev(5, Kind.SHOCK, 6, null, 0, null);
+      rumble(5, 1.8, 14);
+      cue(5, "sung_impact_heavy", 1.05);
+   }
+
+   /** 73, the trial before the throne: he fights it the way he fought the red knight, with his feet, his fists and two bad knives */
+   private void throne() {
+      cut(6).a(pt(P), v(-1.5), IN, 0).clip("s_dash", 0, 6).pose(Pose.STAND).lines(0.7);
+      title();
+      art(0, "sung_rush", 1, null, 6);
+      art(0, "sung_star", 1, v(0), 9);
+      cue(0, "sung_gate", 0.9);
+      cut(10).a(v(-1.5), v(-1.0), OUT, 0).clip("slash3", 0, 10).v(v(0), v(1.6), OUT, 0).pose(Pose.HURT);
+      art(6, "sung_kick", 1.4, null, 7);
+      slam(7, 0.06, 1.2);
+      cue(7, "sung_hit", 0.85);
+      go(9, v(0.5), IO, 0).v(v(1.6), v(2.4), OUT, 0).clip("slash1", 0, 9).pose(Pose.SLUMP);
+      knife(4, 'L', 1.1, 0.05, 1, 1.0);
+      go(9, v(1.2, 0, 1.2), IO, 0).clip("slash2", 0, 9).pose(Pose.HURT);
+      knife(4, 'R', 1.1, 0.05, 1, 1.05);
+      // the knight's sword goes over his head
+      go(8, v(3.6, 0, 1.0), IO, 0).clip("dodge_left", 0, 8).pose(Pose.STAND);
+      art(0, "sung_rush", 1, null, 8);
+      go(9, v(3.4), IO, 0).clip("slash4", 0, 9).pose(Pose.HURT).v(v(2.4), v(1.8, 0.6, 0), OUT, 0);
+      art(4, "sung_kick", 1.5, null, 7);
+      slam(5, 0.07, 1.3);
+      cue(5, "sung_impact_heavy", 1.25);
+      go(6, v(2.6), IN, 0).clip("s_dash", 0, 6).pose(Pose.HURT);
+      go(20, v(1.4), L, 0).v(v(1.8, 0.6, 0), v(0.1), L, 0).clip("flurry", 0, 20).pose(Pose.HURT).lines(0.5);
+      char[] k = {'R', 'K', 'L', 'K', 'T', 'O'};
+      for (int i = 0; i < 6; i++) if (k[i] == 'K') { art(3 + 3 * i, "sung_kick", 1, null, 7); hit(4 + 3 * i, 0.03); cue(4 + 3 * i, "sung_hit", 1 + 0.04 * i); rumble(4 + 3 * i, 0.7, 4); } else knife(4 + 3 * i, k[i], 1.05, 0.03, 0.9, 1 + 0.04 * i);
+      cut(3).clip("s_rise", 0, 3).pose(Pose.SLUMP);
+      go(10, v(0.7, 5.6, 0), OUT, 0).v(v(0.1), v(-0.4, 6, 0), OUT, 0).clip("s_rise", 3, 13).pose(Pose.RISE).lines(0.6);
+      art(0, "sung_kick", 1.6, null, 8);
+      art(0, "sung_gale", 2.6, v(0), 12);
+      slam(0, 0.07, 1.4);
+      cue(0, "sung_impact_heavy", 1.1);
+      cut(8).a(v(0.7, 5.6, 0), v(0.6, 6.6, 0), OUT, 0).clip("slash5", 3, 11).pose(Pose.HURT);
+      knife(6, 'S', 1.3, 0.05, 1.1, 0.95);
+      cut(6).clip("s_fall", 3, 9).a(v(0.6, 6.6, 0), v(0.4, 7.6, 0), OUT, 0).pose(Pose.FALL);
+      art(0, "sung_star", 1, v(-0.4), 14);
+      cue(0, "sung_storm", 1.1);
+      cut(5).a(v(0.4, 7.6, 0), v(0.6), IN, 0).v(v(-0.4, 6, 0), v(-0.6), IN, 0).clip("s_fall", 9, 12).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, "sung_cut_O", 1.7, null, 9);
+      slam(0, 0.1, 1.6);
+      cut(14).v(v(-0.6), v(-0.6, -0.5, 0), OUT, 0).clip("s_fall", 12, 18).pose(Pose.LIE);
+      fatal(4, v(-0.6), 0.9);
+      art(0, "sung_star", 1, v(-0.6), 14);
+      art(0, "sung_petals", 3, v(-0.6, 0.6, 0), 34);
+      art(0, "sung_gale", 5, v(-0.6), 15);
+   }
+
+   /** 74, the necromancer: he hardly has to lift his hand. They do it */
+   private void deadWalk() {
+      cut(6).clip("s_arise", 4, 10).pose(Pose.STAND);
+      title();
+      art(0, "sung_grave", 4.6, null, 60);
+      cue(0, "sung_gate", 0.75);
+      cut(8).clip("s_arise", 10, 18).pose(Pose.HURT);
+      art(1, "sung_hands", 2.4, v(0), 26);
+      art(3, "sung_pillars", 3.4, v(0), 18);
+      hit(4, 0.04);
+      ev(3, Kind.SHOCK, 8, pt(P, 0, 0.1, 0), 0, null);
+      rumble(3, 1.2, 12);
+      cue(3, "sung_arise", 1.0);
+      soldier(1, 83, "slash3", v(-0.6, 0, 3), 1.4, 28);
+      cut(18).clip("s_after", 0, 13).pose(Pose.HELD).a(pt(P), v(-3), IO, 0);
+      hit(0, 0.04); hit(4, 0.03); hit(9, 0.05);
+      for (int i = 0; i < 3; i++) { ev(i == 0 ? 0 : i == 1 ? 4 : 9, Kind.SPARKS, 1); cue(i == 0 ? 0 : i == 1 ? 4 : 9, "sung_cut", 0.9 + 0.08 * i); }
+      soldier(2, 87, "slash3", v(3.4, 0, -0.4), 1.6, 28);
+      cut(6).v(v(0), v(-0.4), OUT, 0).clip("s_dash", 0, 6).a(v(-3), v(-1.6), IN, 0).pose(Pose.HURT).lines(0.6);
+      slam(1, 0.06, 1.5);
+      cue(1, "sung_impact_heavy", 0.95);
+      round(8, v(-1.6), v(-0.6, 0, 1.6), "slash1", 4, 'R', 1.1, 0.04, 1.05, Pose.HURT);
+      round(8, v(-0.6, 0, 1.6), v(1.4, 0, 0.6), "slash2", 4, 'r', 1.1, 0.04, 1.1, Pose.SLUMP);
+      round(11, v(1.4, 0, 0.6), v(1.2, 0, -0.8), "slash3", 7, 'X', 1.2, 0.06, 0.95, Pose.HURT);
+      // he steps back, and the ground takes hold
+      soldier(0, 86, "slash2", v(-3.0), 1, 18);
+      go(9, v(3.2), OUT, 0.8).clip("s_hand", 0, 9).pose(Pose.HURT);
+      art(2, "sung_hands", 2, null, 24);
+      slam(5, 0.08, 1.8);
+      cue(5, "sung_crash", 1.0);
+      cut(9).clip("s_hand", 9, 18).v(v(-0.4), v(-0.2, 3.2, 0), IO, 0).pose(Pose.HELD);
+      art(0, "sung_authority", 1.3, null, 14);
+      cue(0, "sung_storm", 1.2);
+      cut(5).clip("s_hand", 18, 23).v(v(-0.2, 3.2, 0), v(0), IN, 0).pose(Pose.FALL, 1).lines(0.8);
+      cut(5).clip("s_hand", 23, 27).v(v(0), v(0, -0.2, 0), OUT, 0).pose(Pose.LIE);
+      slam(0, 0.09, 1.6);
+      crater(v(0), 2.4, 0.95);
+      // all of them
+      cut(9).a(v(3.2), v(2.6), IO, 0).clip("s_arise", 7, 16).pose(Pose.KNEEL);
+      art(0, "sung_pillars", 3.6, v(0), 18);
+      art(0, "sung_grave", 5, v(0), 34);
+      soldier(0, 83, "slash1", v(0, 0, 2.6), 0.6, 18);
+      soldier(1, 80 + 7, "slash1", v(0, 0, -2.7), 0.6, 20);
+      soldier(2, 88, "slash1", v(-3.6, 0, 0.4), 0, 20);
+      cue(0, "sung_arise", 0.85);
+      hit(5, 0.04);
+      cut(4).a(v(2.6), v(1.4), IN, 0).clip("s_pass", 0, 3).pose(Pose.HURT).lines(1);
+      hit(1, 0.04);
+      cut(14).a(v(1.4), v(-3.8), SNAP, 0).clip("s_pass", 3, 14).pose(Pose.SLUMP).away();
+      art(0, "sung_cut_X", 1.9, null, 10);
+      hit(0, 0.06);
+      cue(0, "sung_cut", 0.75);
+      ev(4, Kind.FINAL, 3.6, v(0), 0, null);
+      flip(4, 1);
+      art(4, "sung_thorns", 4.4, v(0), 20);
+      art(4, "sung_lines", 3.6, null, 14);
+      art(4, "sung_smoke", 2.4, v(0), 1);
+      rumble(4, 2, 18);
+      cue(4, "sung_impact_heavy", 0.9);
+   }
+
+   /** 75, the red gate: it is thirty below, and he moves like the bear and the elf he killed there */
+   private void iceGrave() {
+      cut(5).clip("smash", 9, 14).pose(Pose.STAND);
+      title();
+      art(3, "sung_ice", 9, null, 40);
+      cue(3, "sung_storm", 1.3);
+      cut(6).a(pt(P), v(-1.7), IN, 0).clip("s_dash", 0, 6).pose(Pose.HURT).lines(0.7);
+      hit(0, 0.05);
+      art(0, "sung_thorns", 1.4, v(0), 26);
+      art(0, "sung_rush", 1, null, 6);
+      art(0, "sung_gale", 5.4, v(0), 44);
+      cue(0, "sung_crash", 1.35);
+      // on the ice: he slides past, and past, and past
+      double[][] at = {{-1.7, 0.4}, {2.4, 0.9}, {-1.9, 1.3}, {1.6, -1.6}, {-1.8, -0.4}};
+      char[] k = {'R', 'l', 'S', 'Y'};
+      String[] clip = {"slash1", "slash2", "slash3", "slash5"};
+      double[] on = {4, 4, 7, 9};
+      for (int i = 0; i < 4; i++) {
+         round(9, v(at[i][0], 0, at[i][1]), v(at[i + 1][0], 0, at[i + 1][1]), clip[i], on[i], k[i], 1.15, 0.045, 1.2 + 0.05 * i, i % 2 == 0 ? Pose.HURT : Pose.SLUMP);
+         art(4, "sung_petals", 1, null, 18);
+         if (i % 2 == 1) art(5, "sung_thorns", 1.2, null, 12);
+      }
+      go(9, v(-0.9), IO, 0).clip("cross", 0, 9).pose(Pose.HURT);
+      knife(6, 'X', 1.3, 0.06, 1.2, 1.05);
+      go(8, v(-1.1, 0, 0.3), IO, 0).clip("cross", 9, 17).v(v(0), v(1.4, 0.8, 0), OUT, 0).pose(Pose.HURT);
+      knife(4, 'Y', 1.4, 0.06, 1.3, 0.95);
+      // he shuts him in
+      go(8, v(-2.6), OUT, 0.5).v(v(1.4, 0.8, 0), v(1.6), IN, 0).clip("s_hand", 0, 6).pose(Pose.KNEEL);
+      cue(0, "sung_gate", 1.3);
+      cut(10).clip("s_hand", 6, 14).v(v(1.6), v(1.6, 1.6, 0), IO, 0).pose(Pose.HELD);
+      art(0, "sung_coffin", 1.1, null, 26);
+      hit(1, 0.06);
+      rumble(0, 1.2, 12);
+      ev(0, Kind.SHOCK, 5, v(1.6, 0.2, 0), 0, null);
+      cue(0, "sung_crash", 1.25);
+      cut(8).clip("s_throw", 1, 10).a(v(-2.6), v(-3, 1.6, 0), OUT, 0.4).pose(Pose.HELD);
+      art(2, "sung_knives", 3, null, 7);
+      art(5, "sung_knives", 3, null, 7);
+      hit(5, 0.05);
+      cue(2, "sung_pierce", 1.4);
+      cue(5, "sung_pierce", 1.5);
+      cut(5).a(v(-3, 1.6, 0), v(-1.6), IN, 0).clip("lunge", 0, 4).pose(Pose.HELD);
+      cue(0, "sung_swift", 1.2);
+      cut(3).a(v(-1.6), v(0.6, 0.6, 0), IN, 0).clip("s_pass", 0, 3).pose(Pose.HELD).lines(1);
+      cut(15).a(v(0.6, 0.6, 0), v(6), SNAP, 0).clip("s_pass", 3, 14).v(v(1.6, 1.6, 0), v(1.6), IN, 0).pose(Pose.LIE).away();
+      art(0, "sung_cut_X", 1.9, null, 10);
+      art(0, "sung_line", 7, null, 18);
+      hit(0, 0.08);
+      cue(0, "sung_cut", 1.0);
+      ev(4, Kind.FINAL, 3.8, v(1.6), 0, null);
+      flip(4, 1);
+      art(4, "sung_petals", 5, v(1.6, 1.2, 0), 44);
+      art(4, "sung_thorns", 5, v(1.6), 26);
+      rumble(4, 2, 18);
+      cue(4, "sung_crash", 1.4);
+      cue(4, "sung_impact_heavy", 1.05);
+   }
+
+   /** 76, the castle's hundredth floor: a long sword and the weather */
+   private void verdict() {
+      cut(10).clip("s_bolt", 0, 10).pose(Pose.STAND);
+      title();
+      art(6, "sung_bolt", 1.8, pt(P), 12);
+      art(6, "sung_crackle", 1, null, 90);
+      art(7, "sung_storm", 3.4, null, 14);
+      rumble(6, 1.3, 10);
+      cue(6, "sung_storm", 0.95);
+      cut(9).clip("s_bolt", 10, 19).pose(Pose.HURT);
+      art(5, "sung_wave", 12, null, 10);
+      art(6, "sung_bolt", 1.6, v(0), 10);
+      slam(6, 0.08, 1.6);
+      cue(5, "sung_storm", 1.2);
+      cut(6).a(pt(P), v(-1.9), IN, 0).clip("s_dash", 0, 6).pose(Pose.SLUMP).lines(0.8);
+      art(0, "sung_rush", 1, null, 6);
+      cue(0, "sung_swift", 0.85);
+      round(10, v(-1.9), v(-1.6, 0, 1.0), "slash1", 4, 'L', 1.25, 0.05, 0.85, Pose.HURT);
+      art(4, "sung_bolt", 0.8, v(0.8, 0, 1.6), 7);
+      round(10, v(-1.6, 0, 1.0), v(-1.5, 0, -0.6), "slash2", 4, 'L', 1.25, 0.05, 0.9, Pose.SLUMP);
+      art(4, "sung_bolt", 0.8, v(0.6, 0, -1.6), 7);
+      cut(13).a(v(-1.5, 0, -0.6), v(-1.4), IO, 0).clip("slash3", 0, 13).v(v(0), v(1), OUT, 0).pose(Pose.KNEEL);
+      knife(7, 'O', 1.5, 0.08, 1.4, 0.75);
+      ev(7, Kind.SHOCK, 4, null, 0, null);
+      art(7, "sung_bolt", 1.4, null, 9);
+      cue(7, "sung_storm", 1.3);
+      cut(4).a(v(-1.4), v(-0.4), IN, 0).clip("s_rise", 0, 3).pose(Pose.SLUMP);
+      go(11, v(0.2, 6.6, 0), OUT, 0).v(v(1), v(1.8, 7.4, 0), OUT, 0).clip("s_rise", 3, 14).pose(Pose.RISE).lines(0.7);
+      art(0, "sung_cut_U", 1.6, null, 9);
+      slam(0, 0.07, 1.5);
+      cue(0, "sung_cut", 0.75);
+      // the sky hits him four times, he only has to point
+      cut(18).a(v(0.2, 6.6, 0), v(-0.6, 8, 0), OUT, 0).v(v(1.8, 7.4, 0), v(2.2, 7.8, 0), L, 0).clip("s_bolt", 0, 11).pose(Pose.HURT);
+      for (int i = 0; i < 4; i++) { art(2 + i * 4, "sung_bolt", 1.2 + 0.2 * i, null, 8); hit(2 + i * 4, 0.035); rumble(2 + i * 4, 0.9, 5); ev(2 + i * 4, Kind.SPARKS, 1.6); cue(2 + i * 4, "sung_storm", 1.35 - 0.08 * i); }
+      art(14, "sung_bolt", 1.8, v(-0.6, 9.8, 0), 9);
+      cut(6).a(v(-0.6, 8, 0), v(0.9), IN, 0).v(v(2.2, 7.8, 0), v(2.8), IN, 0).clip("s_fall", 8, 12).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, "sung_cut_O", 2, null, 10);
+      slam(0, 0.12, 2);
+      cue(0, "sung_cut", 0.65);
+      cut(15).v(v(2.8), v(2.9, -0.6, 0), OUT, 0).clip("s_fall", 12, 18).pose(Pose.LIE);
+      fatal(5, v(2.8), 0.85);
+      art(0, "sung_bolt", 3.4, v(2.8), 16);
+      for (int i = 0; i < 4; i++) art(2 + i * 2, "sung_bolt", 1.5, v(2.8 + (i % 2 == 0 ? 2.4 : -1.6), 0, i < 2 ? 2 : -2.2), 9);
+      art(0, "sung_star", 1, v(2.8), 14);
+      cue(0, "sung_storm", 0.7);
+   }
+
+   /** 77, the ant nest: nobody has been this fast. Mutilation, with everything that means */
+   private void raid() {
+      cut(5).a(pt(P), v(-3.4), IN, 0).clip("s_dash", 0, 5).pose(Pose.STAND).lines(0.8);
+      title();
+      art(0, "sung_rush", 1, null, 5);
+      cue(0, "sung_swift", 1.2);
+      cut(3).a(v(-3.4), v(-1.2), IN, 0).clip("s_pass", 0, 3).pose(Pose.STAND);
+      cut(7).a(v(-1.2), v(2.6, 0, 0.6), SNAP, 0).clip("s_pass", 3, 9).pose(Pose.HURT);
+      art(0, "sung_cut_X", 1.3, null, 9);
+      hit(0, 0.05);
+      cue(0, "sung_cut", 1.1);
+      ev(0, Kind.SPARKS, 1.2);
+      double[][] at = {{2.6, 0.6}, {-0.4, 1.8}, {-1.8, -0.4}, {0.3, -1.8}, {1.7, 0.6}, {-0.8, 1.5}, {-1.3, 0}};
+      String[] clip = {"slash1", "slash2", "slash1", "slash2", "slash3", "slash1"};
+      double[] on = {4, 4, 4, 4, 7, 4};
+      for (int i = 0; i < 6; i++) {
+         round(i == 4 ? 8 : 6, v(at[i][0], 0, at[i][1]), v(at[i + 1][0], 0, at[i + 1][1]), clip[i], on[i], "YlXrWX".charAt(i), 1.1, 0.025, 1.1 + 0.06 * i, i % 2 == 0 ? Pose.HURT : Pose.SLUMP);
+         if (i % 2 == 0) art(2, "sung_echo", 1, null, 6);
+      }
+      cut(3).clip("s_rise", 0, 3).pose(Pose.SLUMP);
+      go(9, v(0, 6.4, 0), OUT, 0).v(v(0), v(1.2, 6.6, 0), OUT, 0).clip("s_rise", 3, 12).pose(Pose.RISE).lines(0.7);
+      art(0, "sung_kick", 1.5, null, 7);
+      slam(0, 0.06, 1.3);
+      cue(0, "sung_impact_heavy", 1.25);
+      // in the air there is nothing to hold on to except him
+      double[][] sky = {{0, 6.4, 0}, {2.6, 7.2, 1.0}, {-0.2, 7.6, 0.6}, {2.4, 6.6, -1}, {0, 7.4, 0}};
+      for (int i = 0; i < 4; i++) {
+         cut(6).a(v(sky[i][0], sky[i][1], sky[i][2]), v(sky[i + 1][0], sky[i + 1][1], sky[i + 1][2]), SNAP, 0).v(v(1.2, 6.6 + 0.12 * i, 0), v(1.2, 6.7 + 0.12 * i, 0), L, 0).clip("s_pass", 1, 7).pose(Pose.HURT).lines(0.6);
+         knife(2, "XSYW".charAt(i), 1.25, 0.03, 1, 1.25 + 0.06 * i);
+         art(0, "sung_rush", 1, null, 5);
+      }
+      cut(24).a(v(0, 7.4, 0), v(0.1, 7.2, 0), L, 0).clip("s_flurry", 0, 24).v(v(1.2, 7.1, 0), v(1.4, 6.9, 0), L, 0).pose(Pose.HURT).lines(0.7);
+      art(0, "sung_storm", 3, null, 22);
+      for (int i = 0; i < 12; i++) knife(1 + 2 * i, "RlSrLXRlSrYX".charAt(i), 1.05 + 0.02 * i, 0.016, 0.8 + 0.03 * i, 1.05 + 0.04 * i);
+      cut(6).a(v(0.1, 7.2, 0), v(0.9, 8.6, 0), OUT, 0).clip("s_fall", 2, 8).pose(Pose.FALL);
+      cut(5).a(v(0.9, 8.6, 0), v(1.2), IN, 0).v(v(1.4, 6.9, 0), v(2.8), IN, 0).clip("s_fall", 8, 12).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, "sung_cut_D", 1.7, null, 9);
+      slam(0, 0.08, 1.8);
+      cut(8).v(v(2.8), v(3, -0.4, 0), OUT, 0).clip("s_fall", 12, 18).pose(Pose.LIE);
+      crater(v(2.8), 3.2, 0.95);
+      go(10, v(-3), OUT, 1.8).clip("s_hand", 0, 12).pose(Pose.LIE);
+      art(0, "sung_rain", 4.4, v(3), 34);
+      cue(0, "sung_system", 0.8);
+      cut(15).clip("s_hand", 16, 28).pose(Pose.LIE);
+      for (int i = 0; i < 5; i++) { hit(i * 2, 0.02); cue(i * 2, "sung_pierce", 1.1 + 0.06 * i); rumble(i * 2, 0.6, 3); }
+      ev(10, Kind.FINAL, 4.4, v(3), 0, null);
+      flip(10, 1);
+      art(10, "sung_lines", 5, null, 14);
+      art(10, "sung_thorns", 4, v(3), 18);
+      art(10, "sung_petals", 3.4, v(3, 0.6, 0), 34);
+      rumble(10, 2.1, 18);
+      cue(10, "sung_impact_heavy", 0.85);
+      cue(11, "sung_crash", 0.85);
+   }
+
+   /** 78, a dragon's heart where his own was: with every beat something else gives way */
+   private void blackHeart() {
+      cut(7).clip("burst", 0, 6).pose(Pose.STAND);
+      title();
+      art(0, "sung_grave", 4, null, 30);
+      art(5, "sung_pulse", 6, null, 12);
+      rumble(5, 1.4, 8);
+      cue(5, "sung_gate", 0.6);
+      cut(5).v(v(0), v(2.6, 0.5, 0), OUT, 0).clip("burst", 6, 10).pose(Pose.HURT);
+      slam(0, 0.06, 1.4);
+      go(7, v(1.0), IN, 0).v(v(2.6, 0.5, 0), v(3), OUT, 0).clip("s_dash", 0, 7).pose(Pose.SLUMP).lines(0.8);
+      art(0, "sung_rush", 1, null, 7);
+      cue(0, "sung_swift", 0.95);
+      go(8, v(1.7), IO, 0).clip("slash1", 0, 8).pose(Pose.HURT);
+      knife(4, 'O', 1.3, 0.05, 1.2, 0.85);
+      go(8, v(1.9), IO, 0).clip("slash2", 0, 8).pose(Pose.SLUMP);
+      knife(4, 'o', 1.3, 0.05, 1.2, 0.88);
+      go(11, v(2.0), IO, 0).clip("slash3", 0, 11).pose(Pose.HURT);
+      knife(7, 'X', 1.4, 0.06, 1.3, 0.8);
+      art(8, "sung_pulse", 5, null, 10);
+      cue(8, "sung_gate", 0.7);
+      thrown(9, v(8.5, 0.6, 0), 0.8, 1.4);
+      now.clip("slash3", 11, 13);
+      hit(0, 0.03);
+      // no hands: he takes him out of the air and gives him back to the ground, twice
+      cut(5).a(v(2), v(3.6), OUT, 0).clip("s_hand", 0, 5).v(v(8.5, 0.6, 0), v(7.4, 1.4, 0), OUT, 0).pose(Pose.HELD);
+      art(0, "sung_authority", 1.35, null, 40);
+      cue(0, "sung_storm", 1.1);
+      cut(8).clip("s_hand", 10, 18).v(v(7.4, 1.4, 0), v(7.2, 5.4, 0), OUT, 0).pose(Pose.HELD);
+      cut(4).clip("s_hand", 18, 21).v(v(7.2, 5.4, 0), v(7.2), IN, 0).pose(Pose.FALL, 1).lines(0.8);
+      cut(6).clip("s_hand", 21, 16).v(v(7.2), v(7.0, 1, 0), OUT, 0).pose(Pose.HELD);
+      slam(0, 0.08, 1.7);
+      crater(v(7.2), 2.6, 0.95);
+      cut(7).clip("s_hand", 14, 18).v(v(7.0, 1, 0), v(5.4, 6.4, 0), OUT, 0).pose(Pose.HELD);
+      cut(5).clip("s_hand", 18, 22).v(v(5.4, 6.4, 0), v(5.2), IN, 0).pose(Pose.FALL, 1).lines(1);
+      cut(6).clip("s_hand", 22, 28).v(v(5.2), v(5.2, -0.3, 0), OUT, 0).pose(Pose.LIE);
+      slam(0, 0.09, 1.9);
+      crater(v(5.2), 3.4, 0.85);
+      art(0, "sung_thorns", 3, v(5.2), 14);
+      go(6, v(4), IN, 0).clip("s_dash", 0, 6).v(v(5.2, -0.3, 0), v(5.2, 0.7, 0), OUT, 0).pose(Pose.SLUMP).lines(0.7);
+      art(0, "sung_rush", 1, null, 6);
+      go(18, v(4.4), L, 0).v(v(5.2, 0.7, 0), v(5.8, 1, 0), L, 0).clip("s_flurry", 0, 18).pose(Pose.HURT).lines(0.6);
+      for (int i = 0; i < 8; i++) knife(1 + 2 * i, "RlXrLXSX".charAt(i), 1.15, 0.018, 1, 0.9 + 0.04 * i);
+      // the hand on his chest, and the heart beats once more
+      cut(8).clip("s_fist", 0, 8).pose(Pose.HELD);
+      art(0, "sung_gale", 4, v(5.8), 10);
+      cue(0, "sung_gate", 0.55);
+      cut(15).clip("s_fist", 8.5, 21).v(v(5.8, 1, 0), v(13), OUT, 1.2).pose(Pose.TUMBLE, 1.5).drill();
+      ev(0, Kind.FINAL, 4.6, v(5.8), 0, null);
+      flip(0, 1);
+      art(0, "sung_pulse", 10, v(5.8, 1.1, 0), 16);
+      art(2, "sung_pulse", 7, v(5.8, 1.1, 0), 13);
+      art(0, "sung_fist", 1.8, null, 9);
+      art(0, "sung_thorns", 6, v(5.8), 22);
+      art(0, "sung_smoke", 3, v(5.8), 1);
+      ev(1, Kind.SHOCK, 13, v(5.8, 0.4, 0), 0, null);
+      rumble(0, 2.5, 26);
+      cue(0, "sung_impact_heavy", 0.7);
+      cue(1, "sung_crash", 0.75);
+   }
+
+   /** 79, the Shadow Monarch: the lights go out, and everybody he ever beat is standing there */
+   private void eternalNight() {
+      cut(6).clip("s_arise", 5, 11).pose(Pose.STAND);
+      title();
+      art(0, "sung_grave", 7, null, 90);
+      art(0, "sung_wings", 2.7, null, 30);
+      cue(0, "sung_gate", 0.6);
+      cut(8).clip("s_arise", 11, 19).pose(Pose.HURT);
+      art(0, "sung_pillars", 4, v(0), 20);
+      art(0, "sung_hands", 3, v(0), 30);
+      hit(2, 0.03);
+      ev(1, Kind.SHOCK, 12, pt(P, 0, 0.1, 0), 0, null);
+      rumble(1, 1.6, 14);
+      cue(1, "sung_arise", 0.85);
+      soldier(1, 83, "slash3", v(-0.4, 0, 3.2), 1.5, 28);
+      soldier(5, 84, "slash3", v(0.5, 0, -3.2), 1.6, 28);
+      cut(5).a(pt(P), v(-1.5), IN, 0).clip("s_dash", 0, 5).pose(Pose.HELD).lines(0.8);
+      art(0, "sung_rush", 1, null, 5);
+      double[][] at = {{-1.5, 0}, {-0.4, 1.5}, {1.6, 0.2}, {0.2, -1.6}, {-1.5, 0}};
+      String[] clip = {"slash1", "slash2", "slash3", "slash1"};
+      double[] on = {4, 4, 7, 4};
+      for (int i = 0; i < 4; i++) {
+         round(8, v(at[i][0], 0, at[i][1]), v(at[i + 1][0], 0, at[i + 1][1]), clip[i], on[i], "LlXY".charAt(i), 1.2, 0.03, 0.95 + 0.05 * i, i % 2 == 0 ? Pose.HURT : Pose.SLUMP);
+         hit(6, 0.015);
+         ev(6, Kind.SPARKS, 0.8);
+      }
+      // up, by nothing at all
+      go(7, v(-3), OUT, 0.4).clip("s_hand", 0, 7).pose(Pose.HELD);
+      art(2, "sung_authority", 1.5, null, 34);
+      cue(1, "sung_storm", 1.0);
+      cut(10).clip("s_hand", 9, 18).v(v(0), v(0.4, 4.8, 0), OUT, 0).pose(Pose.HELD);
+      soldier(0, 85, "slash3", v(3.6, 0, 0), 0.4, 28);
+      cut(8).a(v(-3), v(-1.6, 4.8, 0), OUT, 0.8).clip("s_rise", 3, 12).pose(Pose.HELD);
+      cue(0, "sung_swift", 0.9);
+      hit(2, 0.04);
+      cut(20).a(v(-1.6, 4.8, 0), v(-0.8, 5, 0), L, 0).v(v(0.4, 4.8, 0), v(0.6, 5, 0), L, 0).clip("s_flurry", 0, 20).pose(Pose.HURT).lines(0.6);
+      for (int i = 0; i < 9; i++) knife(1 + 2 * i, "RlXrLYRlX".charAt(i), 1.2, 0.018, 1, 1 + 0.04 * i);
+      art(0, "sung_storm", 3.6, null, 18);
+      art(6, "sung_echo", 4, null, 8);
+      cut(8).a(v(-0.8, 5, 0), v(0, 6.6, 0), OUT, 0).clip("s_throw", 1, 10).pose(Pose.HURT);
+      art(2, "sung_knives", 5, null, 7);
+      art(5, "sung_knives", 5, null, 7);
+      hit(5, 0.04);
+      cue(2, "sung_pierce", 1.1);
+      cue(5, "sung_pierce", 1.2);
+      cut(6).a(v(0, 6.6, 0), v(0.1, 6.9, 0), OUT, 0).clip("s_fall", 3, 9).pose(Pose.FALL);
+      art(0, "sung_wings", 3.2, null, 24);
+      cue(0, "sung_gate", 0.7);
+      cut(6).a(v(0.1, 6.9, 0), v(-0.6), IN, 0).v(v(0.6, 5, 0), v(1), IN, 0).clip("s_fall", 9, 12).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, "sung_cut_D", 1.9, null, 10);
+      slam(0, 0.1, 2);
+      cue(0, "sung_cut", 0.7);
+      cut(8).v(v(1), v(1.2, -0.4, 0), OUT, 0).clip("s_fall", 12, 18).pose(Pose.LIE);
+      crater(v(1), 4, 0.8);
+      art(0, "sung_thorns", 4, v(1), 16);
+      // and then all of them, and him, at once
+      go(8, v(-2.6), OUT, 0.8).clip("s_arise", 7, 15).pose(Pose.KNEEL);
+      art(0, "sung_grave", 6, v(1), 40);
+      soldier(0, 83, "slash1", v(1, 0, 2.7), 0.8, 22);
+      soldier(0, 84, "slash1", v(1.4, 0, -2.7), 0.8, 22);
+      soldier(0, 85, "slash1", v(4.4), 0.6, 24);
+      soldier(1, 86, "slash1", v(-1.2, 0, -2.6), 0.8, 22);
+      art(1, "sung_hands", 3, v(1), 24);
+      cue(0, "sung_arise", 0.7);
+      hit(5, 0.03);
+      cut(4).a(v(-2.6), v(-0.4), IN, 0).clip("s_pass", 0, 3).pose(Pose.HELD).lines(1);
+      cut(16).a(v(-0.4), v(5.8, 0, 0.6), SNAP, 0).clip("s_pass", 3, 14).pose(Pose.SLUMP).away();
+      art(0, "sung_cut_X", 2.2, null, 11);
+      art(0, "sung_line", 11, null, 22);
+      hit(0, 0.05);
+      cue(0, "sung_cut", 0.65);
+      ev(5, Kind.FINAL, 5.4, v(1), 0, null);
+      flip(5, 1);
+      art(5, "sung_thorns", 7.5, v(1), 26);
+      art(5, "sung_lines", 5.5, null, 16);
+      art(5, "sung_gale", 8, v(1), 18);
+      art(5, "sung_petals", 4, v(1, 0.6, 0), 40);
+      ev(6, Kind.SHOCK, 14, v(1, 0.4, 0), 0, null);
+      rumble(5, 2.5, 26);
+      cue(5, "sung_impact_heavy", 0.68);
+      cue(6, "sung_crash", 0.7);
+   }
+
+   /** 81, the spirit body: he does not cut any more. He closes his hand, and it is the size of a house */
+   private void monarchHand() {
+      cut(8).clip("s_fist", 0, 8).a(pt(P), v(-2), IN, 0).pose(Pose.STAND);
+      title();
+      art(0, "sung_grave", 6, null, 70);
+      cue(0, "sung_gate", 0.5);
+      thrown(8, v(6.4, 0.8, 0), 0.8, 2);
+      now.clip("s_fist", 8.5, 14);
+      art(0, "sung_fist", 1.8, null, 9);
+      hit(0, 0.07);
+      flip(0, 1);
+      rumble(0, 1.6, 10);
+      cue(0, "sung_impact_heavy", 0.75);
+      // the arm behind him is longer than his own
+      cut(9).clip("s_hand", 0, 9).v(v(6.4, 0.8, 0), v(7.2), IN, 0).pose(Pose.LIE);
+      art(0, "sung_giant", 4, v(7.2), 9);
+      cut(5).clip("slash3", 6, 11).v(v(7.2), v(7.2, -0.4, 0), OUT, 0).pose(Pose.LIE);
+      slam(0, 0.08, 2);
+      crater(v(7.2), 3.6, 0.75);
+      go(9, v(5), IN, 0).clip("s_dash", 0, 9).v(v(7.2, -0.4, 0), v(7.2, 0.4, 0), IO, 0).pose(Pose.KNEEL).lines(0.7);
+      art(0, "sung_rush", 1, null, 9);
+      rumble(0, 0.7, 9);
+      cue(0, "sung_crash", 1.2);
+      go(9, v(5.5), IO, 0).clip("slash1", 0, 9).pose(Pose.HURT);
+      knife(4, 'R', 1.3, 0.05, 1.5, 0.7);
+      art(4, "sung_fist", 1, null, 9);
+      go(9, v(5.7), IO, 0).clip("slash2", 0, 9).pose(Pose.SLUMP);
+      knife(4, 'r', 1.3, 0.05, 1.5, 0.72);
+      cut(6).clip("s_fist", 3, 8.5).pose(Pose.HURT);
+      cut(10).clip("s_fist", 8.5, 13).v(v(7.2, 0.4, 0), v(8.4, 4.4, 0), OUT, 0).pose(Pose.RISE).lines(0.8);
+      art(0, "sung_fist", 1.8, null, 10);
+      slam(0, 0.08, 2.1);
+      art(0, "sung_thorns", 3, v(7.2), 14);
+      cue(0, "sung_impact_heavy", 0.7);
+      // he is taken out of the sky
+      cut(7).clip("s_hand", 0, 7).v(v(8.4, 4.4, 0), v(8.2, 4.1, 0), OUT, 0).pose(Pose.HELD);
+      art(0, "sung_authority", 2, null, 26);
+      cue(0, "sung_storm", 0.75);
+      hit(3, 0.04);
+      rumble(2, 0.8, 8);
+      cut(8).clip("s_hand", 11, 18).v(v(8.2, 4.1, 0), v(7, 5, 0), IO, 0).pose(Pose.HELD);
+      hit(3, 0.04);
+      cut(5).clip("s_hand", 18, 22).v(v(7, 5, 0), v(6.6), IN, 0).pose(Pose.FALL, 1).drill().lines(1);
+      cut(8).clip("s_hand", 22, 28).v(v(6.6), v(6.6, -0.8, 0), OUT, 0).pose(Pose.LIE);
+      slam(0, 0.1, 2.4);
+      crater(v(6.6), 5, 0.65);
+      art(0, "sung_thorns", 5.4, v(6.6), 18);
+      // left, right, and then he jumps
+      cut(9).clip("slash1", 0, 7).pose(Pose.LIE);
+      art(0, "sung_giant", 4.2, v(6.6), 7);
+      hit(7, 0.05);
+      ev(7, Kind.SHOCK, 7, v(6.6, 0.2, 0), 0, null);
+      rumble(7, 1.7, 8);
+      cue(7, "sung_crash", 0.85);
+      cut(9).clip("slash2", 0, 7).pose(Pose.LIE);
+      art(0, "sung_giant", 4.6, v(6.6), 8);
+      hit(8, 0.05);
+      ev(8, Kind.SHOCK, 8, v(6.6, 0.2, 0), 0, null);
+      rumble(8, 1.8, 8);
+      cue(8, "sung_crash", 0.78);
+      go(11, v(5.4, 4.6, 0), OUT, 0).clip("s_fall", 0, 9).pose(Pose.LIE);
+      art(0, "sung_wings", 4, null, 24);
+      cue(0, "sung_gate", 0.55);
+      cut(5).a(v(5.4, 4.6, 0), v(5), IN, 0).clip("s_fall", 9, 12).pose(Pose.LIE).lines(1);
+      art(0, "sung_giant", 6, v(6.6), 5);
+      cut(16).clip("s_fall", 12, 18).pose(Pose.LIE);
+      fatal(6.8, v(6.6), 0.6);
+      art(0, "sung_thorns", 9, v(6.6), 28);
+      art(0, "sung_smoke", 4, v(6.6), 1);
+      art(0, "sung_gale", 8, v(6.6), 18);
+      art(0, "sung_hands", 6, v(6.6), 24);
+   }
+
+   /** 82, the other time line: he has done this before. He is standing where he will be needed */
+   private void lastGate() {
+      cut(5).clip("signature", 0, 5).pose(Pose.STAND);
+      title();
+      art(0, "sung_rift", 1.7, pt(P, 0.8, 1.2, 0), 12);
+      cue(0, "sung_gate", 1.2);
+      double[][] at = {{-1.6, 0}, {1.6, 0.9}, {-0.5, -1.9}, {0.9, 1.8}, {-1.7, 0.5}};
+      String[] clip = {"slash1", "slash2", "slash3", "slash5"};
+      double[] on = {4, 4, 7, 9};
+      for (int i = 0; i < 4; i++) {
+         // out of one crack, a cut, and into the next
+         cut(9).a(v(at[i][0], 0, at[i][1]), v(at[i][0] * 0.75, 0, at[i][1] * 0.75), OUT, 0).clip(clip[i], on[i] - 4, on[i] + 5).pose(i % 2 == 0 ? Pose.HURT : Pose.SLUMP);
+         ev(0, Kind.VANISH, 0.7, v(at[i][0], 1, at[i][1]), 0, null);
+         art(0, "sung_rift", 1.5, v(at[i][0] * 1.25, 1.2, at[i][1] * 1.25), 11);
+         knife(4, "LlKW".charAt(i) == 'K' ? 'X' : "LlKW".charAt(i), 1.2, 0.04, 1.1, 1.1 + 0.06 * i);
+         art(5, "sung_echo", 1 + i % 2, null, 8);
+         hit(7, 0.015);
+         cue(0, "sung_swift", 1.2 + 0.05 * i);
+      }
+      cut(10).a(v(-1.7, 0, 0.5), v(-1.2), OUT, 0).clip("cross", 0, 10).pose(Pose.HURT);
+      knife(6, 'W', 1.3, 0.05, 1.2, 0.95);
+      cut(8).clip("cross", 10, 18).v(v(0), v(4), OUT, 0.9).pose(Pose.TUMBLE, 1);
+      knife(2, 'X', 1.4, 0.06, 1.4, 0.85);
+      ev(2, Kind.SHOCK, 3.4, null, 2, null);
+      // he falls into a crack, and out of the sky
+      cut(5).v(v(4), v(6.4), L, 0).clip("s_hand", 0, 6).pose(Pose.TUMBLE, 1);
+      art(0, "sung_rift", 2.4, v(6.6, 1.2, 0), 13);
+      cue(1, "sung_gate", 1.35);
+      cut(9).v(v(0.6, 5.4, 0), v(0.6, 3.6, 0), IN, 0).a(v(-1.2), v(-0.7, 3.4, 0), OUT, 0).clip("s_rise", 3, 12).pose(Pose.FALL, 0.6);
+      art(0, "sung_rift", 2.4, v(0.6, 6.2, 0), 14);
+      cue(0, "sung_swift", 1.0);
+      double[][] sky = {{-0.7, 3.4, 0}, {1.9, 4.1, 0.8}, {0.3, 4.4, -1.4}, {-0.6, 4, 0.6}};
+      for (int i = 0; i < 3; i++) {
+         cut(7).a(v(sky[i][0], sky[i][1], sky[i][2]), v(sky[i + 1][0], sky[i + 1][1], sky[i + 1][2]), SNAP, 0).v(v(0.6, 3.6 + 0.15 * i, 0), v(0.6, 3.75 + 0.15 * i, 0), L, 0).clip("s_pass", 1, 8).pose(Pose.HURT).lines(0.6);
+         knife(2, "YXW".charAt(i), 1.3, 0.04, 1.1, 1.2 + 0.07 * i);
+         art(2, "sung_crack", 1.7, null, 11);
+         art(4, "sung_echo", 2, null, 7);
+      }
+      cut(18).a(v(-0.6, 4, 0.6), v(-0.5, 4.1, 0), L, 0).v(v(0.6, 4.05, 0), v(0.8, 4.1, 0), L, 0).clip("s_flurry", 0, 18).pose(Pose.HURT).lines(0.6);
+      for (int i = 0; i < 8; i++) knife(1 + 2 * i, "RlXrLWYX".charAt(i), 1.15, 0.018, 1, 1.1 + 0.05 * i);
+      art(4, "sung_echo", 3, null, 7);
+      art(11, "sung_echo", 3, null, 8);
+      cut(6).a(v(-0.5, 4.1, 0), v(0, 5.6, 0), OUT, 0).clip("s_fall", 2, 8).pose(Pose.FALL);
+      cut(5).a(v(0, 5.6, 0), v(0.2), IN, 0).v(v(0.8, 4.1, 0), v(1.6), IN, 0).clip("s_fall", 8, 12).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, "sung_cut_O", 1.8, null, 9);
+      slam(0, 0.08, 1.8);
+      cut(7).v(v(1.6), v(1.7, -0.3, 0), OUT, 0).clip("s_fall", 12, 18).pose(Pose.LIE);
+      crater(v(1.6), 3.2, 0.95);
+      // the last gate, and nobody comes out of it
+      go(9, v(-2.6), OUT, 0.6).v(v(1.7, -0.3, 0), v(1.6, 1.3, 0), IO, 0).clip("s_hand", 3, 13).pose(Pose.HELD);
+      art(0, "sung_rift", 4.6, v(2.6, 2, 0), 40);
+      art(2, "sung_authority", 1.3, null, 22);
+      cue(0, "sung_gate", 0.7);
+      rumble(0, 1, 12);
+      cut(4).a(v(-2.6), v(-0.2, 0.6, 0), IN, 0).clip("s_pass", 0, 3).pose(Pose.HELD).lines(1);
+      cut(16).a(v(-0.2, 0.6, 0), v(6.6), SNAP, 0).clip("s_pass", 3, 14).pose(Pose.HELD).away();
+      art(0, "sung_cut_X", 2, null, 10);
+      art(0, "sung_line", 10, null, 20);
+      hit(0, 0.06);
+      cue(0, "sung_cut", 0.75);
+      ev(5, Kind.FINAL, 4.6, v(1.6), 0, null);
+      flip(5, 1);
+      art(5, "sung_crack", 5, v(1.6, 1.4, 0), 16);
+      art(5, "sung_crack", 3.6, v(1.6, 2.2, 0.8), 14);
+      art(5, "sung_lines", 4.6, null, 14);
+      art(5, "sung_petals", 4, v(1.6, 1, 0), 36);
+      ev(6, Kind.SHOCK, 12, v(1.6, 0.4, 0), 0, null);
+      rumble(5, 2.3, 22);
+      cue(5, "sung_impact_heavy", 0.8);
+      cue(6, "sung_gate", 0.6);
+   }
+
+   /** held: the chain and the hook until the job changed; since then his hand stays where it is and the other one comes */
+   private void hook() {
+      double near = 1.5;
+      if (form < 74) {
+         cut(5).clip("grip", 0, 5).pose(Pose.STAND);
+         cue(1, "sung_swift", 1.25);
+         cut(6).clip("grip", 5, 9).v(v(0), pt(P, near, 0.2, 0), IN, 0.4).pose(Pose.FLY).lines(0.4);
+         hit(0, 0.06);
+         art(-2, "chain", 0.05, null, 10);
+         cue(0, "sung_guard", 1.2);
+         cut(5).clip("grip", 9, 14).v(pt(P, near, 0.2, 0), pt(P, near, 0, 0), IN, 0).pose(Pose.HURT);
+         knife(2, form == 72 ? 'L' : 'T', 1.15, 0.14, 1.2, 1.05);
+         round(8, pt(P), pt(P, near + 0.4, 0, 1.3), "slash1", 4, form == 72 ? 'U' : 'R', 1.1, 0.12, 1.15, Pose.HURT);
+         cut(5).clip(form == 73 ? "slash3" : "slash5", form == 73 ? 2 : 4, form == 73 ? 7 : 9).a(pt(P, near + 0.4, 0, 1.3), pt(P, near - 1.3, 0, 0), IO, 0).pose(Pose.SLUMP);
+         sent(10, 8, 0.9, 0.6, 1.7);
+         art(-4, form == 73 ? "sung_kick" : "sung_cut_S", 1.4, null, 8);
+         art(-4, "sung_lines", 2, null, 11);
+         cue(-4, "sung_impact_heavy", 1.15);
+         return;
+      }
+      cut(5).clip("s_hand", 0, 4).pose(Pose.STAND);
+      art(1, "sung_authority", form == 81 ? 1.9 : 1.25, null, 26);
+      cue(2, "sung_storm", 1.15);
+      cut(8).clip("s_hand", 5, 14).v(v(0), v(-0.2, 2.6, 0), OUT, 0).pose(Pose.HELD);
+      hit(0, 0.08);
+      hit(5, 0.06);
+      rumble(0, 0.6, 8);
+      cut(4).clip("s_hand", 17, 20.5).v(v(-0.2, 2.6, 0), v(0), IN, 0).pose(Pose.FALL, 1).lines(0.7);
+      cut(5).clip("s_hand", 20.5, 25).v(v(0), v(-0.3, 0.9, 0), OUT, 0).pose(Pose.HURT);
+      slam(0, 0.12, 1.6);
+      ev(0, Kind.SHOCK, 4, v(0, 0.1, 0), 0, null);
+      art(0, "sung_thorns", 1.8, v(0), 12);
+      cue(0, "sung_crash", 1.1);
+      if (form == 81) {
+         cut(6).a(pt(P), v(-2.2), IN, 0).clip("s_fist", 2, 8.5).pose(Pose.HURT).lines(0.7);
+         sent(10, 9.5, 1.1, 0.6, 2.3);
+         art(-4, "sung_fist", 1.6, null, 9);
+      } else {
+         cut(6).a(pt(P), v(-1.7), IN, 0).clip(form == 76 ? "slash3" : "s_pass", form == 76 ? 1 : 0, form == 76 ? 7 : 3).pose(Pose.HURT).lines(0.7);
+         art(0, "sung_rush", 1, null, 6);
+         sent(10, 8.5, 0.9, 0.6, 1.9);
+         art(-4, form == 76 ? "sung_cut_O" : "sung_cut_X", 1.6, null, 9);
+         if (form == 76) art(-4, "sung_bolt", 1.4, v(-0.3), 9);
+         else if (form == 75) art(-4, "sung_ice", 7, null, 16);
+         else if (form == 82) art(-4, "sung_crack", 1.8, v(0, 1.2, 0), 12);
+         else art(-4, "sung_smoke", 1.4, v(0), 1);
+      }
+      cue(-4, "sung_impact_heavy", 1.0);
+   }
+
+   /** a pursuit: the assassin outruns what he has thrown; the monarch lets go of it, and it stops */
+   private void hunt() {
+      fly(7, v(3.4, 1, 0), 0.7).a(pt(P), v(0.8), IN, 0).clip("s_dash", 0, 7).lines(0.7);
+      art(0, "sung_rush", 1, null, 7);
+      cue(0, "sung_swift", 1.1);
+      if (form >= 74 && variant == 1) {
+         cut(7).v(v(3.4, 1, 0), v(4.2, 4.4, 0), OUT, 0).a(v(0.8), v(1.6), OUT, 0).clip("s_hand", 3, 12).pose(Pose.HELD);
+         art(0, "sung_authority", form == 81 ? 1.9 : 1.3, null, 14);
+         hit(1, 0.08);
+         cue(0, "sung_storm", 1.2);
+         cut(5).v(v(4.2, 4.4, 0), v(6.6), IN, 0).clip("s_hand", 17, 21).pose(Pose.FALL, 1).drill().lines(1);
+         strike(0, 1.2);
+         cut(12).v(v(6.6), v(6.8, -0.6, 0), SNAP, 0).clip("s_hand", 21, 28).pose(Pose.LIE);
+         crash(v(6.6), form == 81 ? 4 : 2.8);
+         art(0, form == 75 ? "sung_thorns" : "sung_hands", 2.8, v(6.6), 14);
+         cue(0, "sung_crash", 0.95);
+         return;
+      }
+      for (int i = 0; i < 2; i++) {
+         cut(7).a(v(i == 0 ? 0.8 : 2.4, 0, i == 0 ? 0 : 1.6), v(i == 0 ? 2.4 : 5.6, 0, i == 0 ? 1.6 : 1.2), IO, 0).v(v(3.4 + i * 0.8, 1 + 0.4 * i, 0), v(4.2 + i * 0.8, 1.4 + 0.2 * i, 0), OUT, 0).clip(i == 0 ? "slash1" : "slash2", 0, 7).pose(Pose.HURT).lines(0.5);
+         knife(4, Sung.dual(form) ? i == 0 ? 'X' : 'l' : i == 0 ? 'R' : 'L', 1.1, 0.08, 1, 1.1 + 0.1 * i);
+         art(0, "sung_rush", 1, null, 6);
+      }
+      cut(6).a(v(5.6, 0, 1.2), v(3.6, 3.2, 0), OUT, 0).clip("s_fall", 3, 9).pose(Pose.HURT);
+      cut(6).a(v(3.6, 3.2, 0), v(5.4), IN, 0).v(v(5, 1.6, 0), v(7), IN, 0).clip("s_fall", 9, 12.5).pose(Pose.FALL, 1).drill().lines(1);
+      art(0, Sung.dual(form) ? "sung_cut_D" : "sung_cut_O", 1.5, null, 8);
+      strike(0, 1.2);
+      cue(0, "sung_cut", 0.8);
+      cut(12).v(v(7), v(7.2, -0.6, 0), SNAP, 0).clip("s_fall", 12.5, 18).pose(Pose.LIE);
+      crash(v(7), 2.7);
+      if (form == 76) art(0, "sung_bolt", 1.8, v(7), 10);
+      else if (form >= 74) art(0, "sung_thorns", 2.6, v(7), 13);
+      art(0, "sung_petals", 1.6, v(7, 0.5, 0), 22);
+      cue(0, "sung_crash", 1.0);
+   }
+
    // ================================================================== inside an ordinary fight
 
    // ================================================================== LIVE GRIPS: nobody's camera is taken, and the held one can still answer
    private void clinch() {
       if (Luffy.is(form)) { GrandLine.score(this); return; }
+      if (Sung.is(form)) { hook(); return; }
       if (Jin.is(form)) { snowGrip(); return; }
       if (variant == 1) {
          switch (form) {
@@ -2388,6 +3241,7 @@ final class Scenes extends Script {
 
    private void chase() {
       if (Luffy.is(form)) { GrandLine.score(this); return; }
+      if (Sung.is(form)) { hunt(); return; }
       if (Jin.is(form)) { snowTrail(); return; }
       if (form <= 3) { if (variant == 1) headlong(); else if (variant == 2) towed(); else hooked(); }
       else if (form <= 13) { if (variant == 1) runUp(); else shoulder(); }

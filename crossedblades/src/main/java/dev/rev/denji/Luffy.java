@@ -48,6 +48,7 @@ final class Luffy {
    }
 
    static boolean specialParry(Combat var0) {
+      if (Sung.is(var0.form)) return false;
       if (Jin.is(var0.form)) return false;
       return is(var0.form) ? var0.form == 54 || var0.form == 56 : var0.mirror();
    }
@@ -70,6 +71,7 @@ final class Luffy {
    }
 
    static boolean exclude(int var0) {
+      if (Sung.rig(var0)) return true;
       if (Jin.is(var0)) return true;
       return is(var0) || Mirror.is(var0);
    }

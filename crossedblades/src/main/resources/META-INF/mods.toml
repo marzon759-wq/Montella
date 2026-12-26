@@ -4,9 +4,9 @@ license="Fan project. Original implementation under MIT. Character rights remain
 [[mods]]
 modId="denji"
 version="${mod_version}"
-displayName="Crossed Blades • Jin Mu-Won"
+displayName="Crossed Blades • Sung Jin-Woo • Shadow Army • Monarch"
 authors="Emrullah & Codex"
-description="Use a relic once to bind a fighter. I returns to your skin. R transforms, O selects a form, V locks a target. Shared combat controls for Denji, Ichigo, Aizen, Mirror Guardian, Luffy and Jin Mu-Won."
+description="Use a relic once to bind a fighter. I returns to your skin. R transforms, O selects a form, V locks a target. Shared combat controls for Denji, Ichigo, Aizen, Mirror Guardian, Luffy, Jin Mu-Won and Sung Jin-Woo."
 [[dependencies.denji]]
 modId="forge"
 mandatory=true

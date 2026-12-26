@@ -42,7 +42,7 @@ final class HitSound {
    private HitSound() {}
 
    static int form(Entity e) {
-      return e instanceof Rival r ? r.form() : e instanceof Ally a ? a.form() : e instanceof Player ? Client.form(e.getId()) : 0;
+      return e instanceof Rival r ? r.form() : e instanceof Ally a ? a.form() : e instanceof Shade s ? s.kind() : e instanceof Player ? Client.form(e.getId()) : 0;
    }
 
    /** the one the sound belongs to: the nearest body that could have made it, or null if that is not a fighter */
@@ -114,6 +114,7 @@ final class HitSound {
       int form = form(by) != 0 ? form(by) : form(o.who);
       boolean blow = by != null;
       String sound = Luffy.is(form) ? (o.dead ? "lf_hammer" : "lf_punch")
+         : Sung.rig(form) ? (o.dead ? "sung_impact_heavy" : "sung_hit")
          : !blow || form < 4 ? (o.dead ? "impact_heavy" : "hit")
          : Nine.is(form) ? (o.dead ? "aizen_impact_heavy" : "aizen_hit")
          : o.dead ? "ichi_impact_heavy" : "ichi_hit";

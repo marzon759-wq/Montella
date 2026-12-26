@@ -19,14 +19,16 @@ final class JinFX {
    static final RenderType SCRIPT = CineFX.Paints.of("jin_script", true), LOTUS = CineFX.Paints.of("jin_lotus", true), PHANTOM = CineFX.Paints.of("jin_phantom", false);
    private static final int N = 26;
 
+   /** the shared pictures are also Sung's: whoever asks gets them in his own colour */
+   static int hue(int form) { return Sung.rig(form) ? Sung.color(form) : Jin.color(form); }
    static float unit(float x) { return Math.min(1, Math.max(0, x)); }
    static float ease(float x) { float k = 1 - unit(x); return 1 - k * k * k; }
    private static Vec3 y(Vec3 p, double h) { return p.add(0, h, 0); }
-   private static float hash(int i) { return IchigoFX.hash(i); }
+   static float hash(int i) { return IchigoFX.hash(i); }
    private static int seed() { return CineFX.R.nextInt(9000); }
 
    // ------------------------------------------------------------------ the brush
-   private static void quad(CineFX.Brush b, Vec3 p, Vec3 q, Vec3 r, Vec3 s, int cp, float ap, int cq, float aq, int cr, float ar, int cs, float as) {
+   static void quad(CineFX.Brush b, Vec3 p, Vec3 q, Vec3 r, Vec3 s, int cp, float ap, int cq, float aq, int cr, float ar, int cs, float as) {
       var v = b.out.getBuffer(IchigoFX.Paint.PEN);
       Vec3 e = b.eye;
       IchigoFX.pt(v, b.m, (float)(p.x - e.x), (float)(p.y - e.y), (float)(p.z - e.z), cp, ap);
@@ -37,7 +39,7 @@ final class JinFX {
 
    /** a stroke in the plane of two directions: from angle a0 to a1 (0 = straight ahead, positive = towards 'across') */
    static void arc(Function<CineFX.Brush, Vec3> mid, Vec3 way, Vec3 across, double a0, double a1, float r, float thick, int life, int form, float strength, float wait) {
-      int c = Jin.color(form), sd = seed();
+      int c = hue(form), sd = seed();
       Vec3 n = way.cross(across).normalize();
       CineFX.add(life + (int)Math.ceil(wait), (b, t0) -> {
          float t = t0 - wait;
@@ -128,7 +130,7 @@ final class JinFX {
       });
    }
 
-   private static void hoop(CineFX.Brush b, Vec3 p, Vec3 n, Vec3 x, double r, float w, int c, float a) {
+   static void hoop(CineFX.Brush b, Vec3 p, Vec3 n, Vec3 x, double r, float w, int c, float a) {
       Vec3 v = n.cross(x).normalize(), last = null;
       for (int i = 0; i <= 16; i++) {
          double an = i * Math.PI / 8;
@@ -141,7 +143,7 @@ final class JinFX {
    // ------------------------------------------------------------------ what falls, rises and stays
    /** 60: petals of snow; 61: splinters of ice; 62: flakes of ink that rise like ash */
    static void petals(Vec3 at, int form, int count, double spread, Vec3 wind, int life) {
-      int m = Math.max(4, CineFX.amount(count)), sd = seed(), c = Jin.color(form);
+      int m = Math.max(4, CineFX.amount(count)), sd = seed(), c = hue(form);
       CineFX.add(life, (b, t) -> {
          for (int i = 0; i < m; i++) {
             float h = hash(sd + i), g = hash(sd + i * 7 + 1), f = hash(sd + i * 13 + 2), age = t - g * 3;
@@ -162,13 +164,13 @@ final class JinFX {
    static void chips(Vec3 at, int form, int count, float power) {
       for (int i = 0; i < CineFX.amount(count); i++) {
          Vec3 v = CineFX.ball().add(0, 0.25, 0).scale(power * (0.35 + 0.4 * CineFX.R.nextDouble()));
-         CineFX.spark(at, v, i % 3 == 0 ? 0.03F : 0.017F, 6, 6 + i % 7, i % 3 == 0 ? MOON : Jin.color(form), 0.02F);
+         CineFX.spark(at, v, i % 3 == 0 ? 0.03F : 0.017F, 6, 6 + i % 7, i % 3 == 0 ? MOON : hue(form), 0.02F);
       }
    }
 
    /** the seal of the Ten Thousand Shadows, written on the ground or in the air */
    static void sigil(Vec3 at, Vec3 normal, int form, int life, float size, boolean script) {
-      int c = Jin.color(form);
+      int c = hue(form);
       CineFX.add(life, (b, t) -> {
          float in = ease((t + 0.2F) / (life * 0.35F)), a = in * unit((life - t) / (life * 0.32F)), s = size * (0.45F + 0.55F * in);
          b.disc(script ? SCRIPT : LOTUS, at, normal, s, t * 0.04F, c, a * 0.85F);
@@ -178,7 +180,7 @@ final class JinFX {
 
    /** his shadow spreads over the ground */
    static void pool(Function<CineFX.Brush, Vec3> who, float size, int life, int form) {
-      int sd = seed(), c = Jin.color(form);
+      int sd = seed(), c = hue(form);
       CineFX.add(life, (b, t) -> {
          float in = ease(t / (life * 0.35F)), a = unit((life - t) / (life * 0.3F));
          Vec3 o = y(who.apply(b), 0.05), last = null, edge = null;
@@ -198,7 +200,7 @@ final class JinFX {
 
    /** blades that come up out of the shadow */
    static void thorns(Vec3 at, float radius, int count, float tall, int life, int form, Vec3 lean) {
-      int sd = seed(), c = Jin.color(form);
+      int sd = seed(), c = hue(form);
       CineFX.add(life, (b, t) -> {
          for (int i = 0; i < count; i++) {
             float h = hash(sd + i), wait = 2.4F * hash(sd + i * 3), k = t - wait;
@@ -206,6 +208,7 @@ final class JinFX {
             float up = ease(k / 1.8F) * unit((life - t) / 3.5F);
             double an = i * Math.PI * 2 / count + h * 0.5, r = radius * (0.55 + 0.5 * h);
             Vec3 p = at.add(Math.cos(an) * r, -0.05, Math.sin(an) * r), tip = p.add(Math.cos(an) * 0.35 * tall, tall * (0.6 + 0.6 * h) * up, Math.sin(an) * 0.35 * tall).add(lean.scale(up));
+            if (p.distanceToSqr(b.eye) < 6) continue; // never across the eye
             Hit.stroke(b, p, tip, 0.3, 0.15F * up, c, 0.95F);
             Hit.stroke(b, p, tip, 0.3, 0.115F * up, INK, 1);
             Hit.stroke(b, p, tip, 0.55, 0.018F, MOON, 0.9F);
@@ -216,7 +219,7 @@ final class JinFX {
    /** the wall of the north: slabs of ice and ink that stand up in front of him; you can see through it, you cannot get through it */
    static void wall(Vec3 at, Vec3 way, int life, float wide, float tall, int form) {
       Vec3 side = new Vec3(-way.z, 0, way.x);
-      int c = Jin.color(form), sd = seed(), m = 9;
+      int c = hue(form), sd = seed(), m = 9;
       CineFX.add(life, (b, t) -> {
          for (int i = 0; i < m; i++) {
             double x = (i - (m - 1) / 2.0) / m, bow = -1.3 * x * x * wide * 0.5;
@@ -233,7 +236,7 @@ final class JinFX {
 
    /** rings of pressure and ribbons of ink that wind round a place */
    static void storm(Function<CineFX.Brush, Vec3> who, int life, double radius, float tall, int bands, boolean inward, int form) {
-      int c = Jin.color(form), dark = form == 61 ? 0x101B33 : INK;
+      int c = hue(form), dark = form == 61 ? 0x101B33 : INK;
       CineFX.add(life, (b, t) -> {
          float k = unit(t / life), a = unit((1 - k) * 3) * unit((t + 1) / 3);
          Vec3 o = who.apply(b);
@@ -269,7 +272,7 @@ final class JinFX {
 
    /** hands of shadow that close round somebody: he pulls, they do not give */
    static void bind(Function<CineFX.Brush, Vec3> whom, float tall, Vec3 from, int life, int form) {
-      int c = Jin.color(form), sd = seed();
+      int c = hue(form), sd = seed();
       CineFX.add(life, (b, t) -> {
          Vec3 v = whom.apply(b);
          if (v == null) return;
@@ -296,7 +299,7 @@ final class JinFX {
    /** One Focus: for a moment the world is two halves. A line that was not there, and then the halves are not quite level */
    static void horizon(Vec3 at, Vec3 along, float len, int life, int form, float wait) {
       Vec3 d = along.normalize();
-      int c = Jin.color(form);
+      int c = hue(form);
       CineFX.add(life + (int)Math.ceil(wait), (b, t0) -> {
          float t = t0 - wait;
          if (t < 0) return;
@@ -313,7 +316,7 @@ final class JinFX {
    /** a line of cuts that runs away over the ground */
    static void furrow(Vec3 at, Vec3 way, float len, int life, int form, boolean ice) {
       Vec3 side = new Vec3(-way.z, 0, way.x);
-      int sd = seed(), c = Jin.color(form), m = (int)(len * 1.5F);
+      int sd = seed(), c = hue(form), m = (int)(len * 1.5F);
       CineFX.add(life, (b, t) -> {
          for (int i = 0; i < m; i++) {
             float k = t - i * 4.2F / m;
@@ -376,7 +379,7 @@ final class JinFX {
       if (power == 4) return;
       Vec3 way = dir.multiply(1, 0, 1).lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : dir.multiply(1, 0, 1).normalize(), side = new Vec3(way.z, 0, -way.x);
       float k = power >= 3 ? 1.15F : power == 2 ? 0.8F : 0.58F;
-      int c = Jin.color(form);
+      int c = hue(form);
       double tilt = (CineFX.R.nextDouble() - 0.5) * 1.5;
       if (form == 60) {
          // it goes through; a moment later he finds out

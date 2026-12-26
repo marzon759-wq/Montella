@@ -74,7 +74,7 @@ final class TargetLock {
    }
 
    private static boolean opponent(Player var0, LivingEntity var1) {
-      return var1 != var0
+      return !Shade.friendly(var0, var1) && var1 != var0
          && var1.isAlive()
          && !var1.isRemoved()
          && !var1.isSpectator()

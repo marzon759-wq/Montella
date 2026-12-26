@@ -63,10 +63,11 @@ public final class IchigoFX {
    }
 
    static boolean paired(int var0) {
-      return var0 == 21 || var0 == 22;
+      return Sung.is(var0) ? Sung.dual(var0) : var0 == 21 || var0 == 22;
    }
 
    static IchigoFX.Ink ink(int var0) {
+      if (Sung.rig(var0)) return SungView.ink(var0);
       if (Jin.is(var0)) return JinView.ink(var0);
       if (Luffy.is(var0)) {
          return LuffyView.ink(var0);
