@@ -104,7 +104,9 @@ public final class AutoTest {
     }
 
     private AutoTest() {
-        if ("fx".equals(System.getProperty("libra.autotest"))) {
+        if ("play".equals(System.getProperty("libra.autotest"))) {
+            this.playScenario();
+        } else if ("fx".equals(System.getProperty("libra.autotest"))) {
             this.fxScenario();
         } else if ("preview".equals(System.getProperty("libra.autotest"))) {
             this.previewScenario();
@@ -1007,6 +1009,43 @@ public final class AutoTest {
     }
 
     /** Idle auras, a hard clash frame by frame, then the tornadoes. */
+    /** What a real player does: normal terrain, survival, HUD on, every item held once, a launch, the menus. */
+    private void playScenario() {
+        this.steps.add(new AutoTest.Step(20, "joined", null, true));
+        this.server(1, null, s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+            LOG.info("[AUTOTEST] hotbar {} / {}", p.getInventory().getItem(0), p.getInventory().getItem(1));
+        });
+        int n = 0;
+        for (RegistryObject<Item> it : ModItems.ITEMS.getEntries()) {
+            this.server(2, n++ % 12 == 0 ? "hold_" + it.getId().getPath() : null, s -> s.getPlayerList().getPlayers().get(0)
+                .setItemInHand(InteractionHand.MAIN_HAND, new ItemStack((ItemLike)it.get())));
+        }
+        this.client(4, "third", mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        this.client(1, null, mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        this.client(8, "inventory", mc -> {
+            this.allowScreen = true;
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        });
+        this.client(2, null, mc -> {
+            this.allowScreen = false;
+            mc.setScreen(null);
+        });
+        this.server(3, null, s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+            p.getInventory().setItem(1, new ItemStack((ItemLike)ModItems.LDRAGO.get()));
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack((ItemLike)ModItems.STANDARD_LAUNCHER.get()));
+        });
+        this.client(24, "charge", mc -> mc.options.keyUse.setDown(true));
+        this.client(12, "launched", mc -> mc.options.keyUse.setDown(false));
+        this.wait(40, "spinning");
+        this.client(5, "commands", mc -> mc.setScreen(new CommandScreen()));
+        this.client(2, null, mc -> mc.setScreen(null));
+        this.cmd(30, "rival", "execute at @p run summon librabeyblade:leone ~2 ~1 ~2", "execute at @p run summon librabeyblade:pegasus ~-2 ~1 ~2");
+        this.wait(60, "battle");
+        this.wait(5, "END");
+    }
+
     private void fxScenario() {
         this.cmd(0, null, "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "time set 5000", "weather clear",
             "gamemode spectator @a", "kill @e[type=!player]", "summon librabeyblade:stadium 0.5 -60 -14.5");
@@ -1286,12 +1325,13 @@ public final class AutoTest {
                 if (!this.worldRequested && this.tick > 40 && mc.level == null) {
                     this.worldRequested = true;
                     LOG.info("[AUTOTEST] creating world");
+                    boolean play = "play".equals(System.getProperty("libra.autotest"));
                     LevelSettings settings = new LevelSettings(
-                        "ltest", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT
+                        "ltest", play ? GameType.SURVIVAL : GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT
                     );
-                    VClient.createFlatTestWorld(mc, "ltest", settings, new WorldOptions(42L, false, false));
+                    VClient.createTestWorld(mc, "ltest", settings, new WorldOptions(42L, play, false), !play);
                 } else if (mc.level != null && mc.player != null && mc.getSingleplayerServer() != null) {
-                    if (mc.screen != null && !(mc.screen instanceof CommandScreen) && !(mc.screen instanceof WorkbenchScreen)) {
+                    if (mc.screen != null && !this.allowScreen && !(mc.screen instanceof CommandScreen) && !(mc.screen instanceof WorkbenchScreen)) {
                         mc.setScreen(null);
                     }
 

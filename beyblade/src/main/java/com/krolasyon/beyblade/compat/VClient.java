@@ -63,13 +63,13 @@ public final class VClient {
     public static void background(Screen screen, GuiGraphics g, int mouseX, int mouseY, float partial) {
     }
 
-    public static void createFlatTestWorld(Minecraft mc, String name, LevelSettings settings, WorldOptions options) {
+    public static void createTestWorld(Minecraft mc, String name, LevelSettings settings, WorldOptions options, boolean flat) {
         mc.createWorldOpenFlows()
             .createFreshLevel(
                 name,
                 settings,
                 options,
-                reg -> ((WorldPreset)reg.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()).createWorldDimensions(),
+                reg -> ((WorldPreset)reg.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(flat ? WorldPresets.FLAT : WorldPresets.NORMAL).value()).createWorldDimensions(),
                 mc.screen
             );
     }

@@ -60,7 +60,7 @@ public final class SpiritSurface {
                 Matrix4f var12 = var11.pose();
                 Matrix3f var13 = var11.normal();
 
-                for (byte var14 = 0; var14 < var8.length; var14 += 36) {
+                for (int var14 = 0; var14 < var8.length; var14 += 36) {
                     for (int var15 = 0; var15 < 4; var15++) {
                         int var16 = var14 + (var9 ? 3 - var15 : var15) * 3;
                         int var17 = var14 + 2 * (var16 - var14);

@@ -711,7 +711,7 @@ public final class VideoDirector {
                     LevelSettings settings = new LevelSettings(
                         "lvideo", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT
                     );
-                    VClient.createFlatTestWorld(mc, "lvideo", settings, new WorldOptions(7L, false, false));
+                    VClient.createTestWorld(mc, "lvideo", settings, new WorldOptions(7L, false, false), true);
                 } else if (mc.level != null && mc.player != null && mc.getSingleplayerServer() != null) {
                     if (mc.screen != null) {
                         mc.setScreen(null);

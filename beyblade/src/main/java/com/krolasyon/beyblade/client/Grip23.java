@@ -176,7 +176,7 @@ public final class Grip23 implements IClientItemExtensions {
             VertexConsumer var31 = var4.getBuffer(RenderType.entityCutoutNoCull(V.rl("librabeyblade", "textures/item/grip23.png")));
             Pose var32 = var3.last();
 
-            for (byte var33 = 0; var33 < this.raw.length; var33 += 16) {
+            for (int var33 = 0; var33 < this.raw.length; var33 += 16) {
                 int var19 = (int)this.raw[var33];
                 boolean var20 = var19 >= 10 && ((float)(var19 - 10) < this.charge * 7.0F || var13 >= 0.0F && var13 < 4.0F);
                 int var21 = var19 >= 10 ? (var20 ? 2751178 : 3425878) : var28[var19];
@@ -190,7 +190,7 @@ public final class Grip23 implements IClientItemExtensions {
                     this.put(
                         var31,
                         var32,
-                        var22 ? var29 * var26 - var30 * var27 : (var33 >= '覠' ? var26 - this.pull : var26),
+                        var22 ? var29 * var26 - var30 * var27 : (var33 >= 35232 ? var26 - this.pull : var26),
                         this.raw[var25 + 1],
                         var22 ? var30 * var26 + var29 * var27 : var27,
                         var21,
