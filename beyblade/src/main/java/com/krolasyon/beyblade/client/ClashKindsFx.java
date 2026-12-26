@@ -1,0 +1,53 @@
+package com.krolasyon.beyblade.client;
+
+import com.krolasyon.beyblade.entity.BeybladeEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+
+public final class ClashKindsFx {
+    private static final float[] BLACK = new float[]{0.0F, 0.0F, 0.0F};
+    private static final float[] WHITE = new float[]{1.0F, 1.0F, 1.0F};
+
+    private ClashKindsFx() {
+    }
+
+    private static float ease(float x) {
+        x = Mth.clamp(x, 0.0F, 1.0F);
+        return 1.0F - (1.0F - x) * (1.0F - x) * (1.0F - x);
+    }
+
+    private static float[] k(float[] c, float k) {
+        return new float[]{c[0] * k, c[1] * k, c[2] * k};
+    }
+
+    public static void render(BeybladeEntity e, float partial, float t, PoseStack pose, MultiBufferSource buf, Quaternionf cam) {
+        float[] col = SpecialClashFx.color(e);
+        Matrix4f m = pose.last().pose();
+        float aa = t - (float)e.aerialTime;
+        if (aa >= 0.0F && aa < 22.0F) {
+            float f = 1.0F - aa / 22.0F;
+            float r = 0.4F + ease(aa / 10.0F) * 2.6F;
+            VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
+            Fx.ring(vc, m, 0.06F, r - 0.8F, r, 48, BLACK, k(WHITE, 1.2F * f), 4.0F, 0.0F);
+            vc = Fx.bufT(buf, Fx.SMOKE, 0.7F * f);
+            Fx.ring(vc, m, 0.15F, r * 0.6F, r * 1.2F, 32, k(new float[]{0.8F, 0.75F, 0.7F}, 1.0F), new float[]{0.4F, 0.38F, 0.35F}, 2.0F, aa * 0.02F);
+            Fx.alpha = 1.0F;
+        }
+
+        float ea = t - (float)e.eqBurstTime;
+        if (ea >= 0.0F && ea < 28.0F) {
+            float f = 1.0F - ea / 28.0F;
+            float r = 0.5F + ease(ea / 12.0F) * 5.0F;
+            VertexConsumer vc = Fx.buf(buf, Fx.WAVE);
+            Fx.ring(vc, m, 0.1F, r - 1.0F, r, 64, BLACK, k(col, 1.6F * f), 6.0F, 0.0F);
+            Fx.ring(vc, m, 0.12F, r * 0.6F - 0.4F, r * 0.6F, 64, BLACK, k(WHITE, 1.2F * f), 6.0F, 0.0F);
+            vc = Fx.bufT(buf, Fx.SOFT, 0.8F * f);
+            Fx.sphere(vc, m, 0.3F, 0.5F + ease(ea / 6.0F) * 1.6F, (float) (Math.PI / 2), 6, 20, k(col, 1.3F), 1.0F, 1.0F, 0.0F, 0.0F);
+            Fx.alpha = 1.0F;
+        }
+    }
+}

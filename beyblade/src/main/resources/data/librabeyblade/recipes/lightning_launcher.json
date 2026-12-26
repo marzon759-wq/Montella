@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "III",
+  " RS",
+  " I "
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "S": {
+   "item": "minecraft:string"
+  },
+  "R": {
+   "item": "minecraft:purple_dye"
+  }
+ },
+ "result": {
+  "item": "librabeyblade:lightning_launcher"
+ }
+}

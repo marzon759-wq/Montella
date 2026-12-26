@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="[52,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="librabeyblade"
+version="2.14.0"
+displayName="Beyblade Metal Fight"
+authors="krolasyon"
+description='''
+Metal Fight beyblade'leri: Face Bolt, Energy Ring, Fusion Wheel, Spin Track ve Performance Tip ile kendi beyini kur.
+GeckoLib animasyonlari: donus, yalpalama, vurus, ozel hareketler, burst ve uyuma.
+Kaucuk uclar zemine tutunur, keskin uclar sabit durur, serbest donen uclar dayanir.
+'''
+
+[[dependencies.librabeyblade]]
+    modId="forge"
+    mandatory=true
+    versionRange="[52,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.librabeyblade]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.1]"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.librabeyblade]]
+    modId="geckolib"
+    mandatory=true
+    versionRange="[4.7,)"
+    ordering="AFTER"
+    side="BOTH"
