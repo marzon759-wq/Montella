@@ -195,11 +195,18 @@ def shadow():
     scenes(62)
 
 
+# his sword is in his right hand, but the model's legs carry the names of the other side: every clip is written turned over
+SIDES = dict(rightLeg='leftLeg', leftLeg='rightLeg', rightShin='leftShin', leftShin='rightShin', rightFoot='leftFoot', leftFoot='rightFoot', skirtRight='skirtLeft', skirtLeft='skirtRight')
+def mirror(c, swap=SIDES):
+    turn_ = lambda k, v: v if k == 'scale' or not isinstance(v, list) else [-v[0], v[1], v[2]] if k == 'position' else [v[0], -v[1], -v[2]]
+    return {**c, 'bones': {swap.get(b, b): {k: ({t: turn_(k, v) for t, v in s.items()} if isinstance(s, dict) else turn_(k, s)) for k, s in ch.items()} for b, ch in c['bones'].items()}}
+
+
 if __name__ == '__main__':
     for n, f in ((60, snow), (61, wall), (62, shadow)):
         J.ANIMS.clear(); J.HEAVY[0] = n > 60; f(); path = DIR % n; d = json.load(open(path)); a = d['animations']
         for k, c in J.ANIMS.items():
-            old = a.get('animation.jin.' + k)
+            c = mirror(c); old = a.get('animation.jin.' + k)
             if old:
                 assert abs(old['animation_length'] - c['animation_length']) < 1e-6, (k, old['animation_length'], c['animation_length'])
                 c['bones'] = {**{b: x for b, x in old['bones'].items() if b not in c['bones']}, **c['bones']}

@@ -18,8 +18,15 @@ RAW = J.clip
 DUAL = [False]
 
 
+FORWARD = [False]
+def forward(x):
+    """he holds a dagger the right way round: a blade that would lie back along his own forearm is turned over in the hand"""
+    x = V(x); return x if (J.rot(x) @ np.array((0, 0, -1.)))[1] < .2 else (x[0] + (180 if x[0] < 0 else -180), x[1], x[2])
+
+
 def clip(name, length, keys, wrap=None, **kw):
     """as Jin's, plus the knife in the other hand"""
+    if FORWARD[0]: keys = [(t, {b: forward(x) if b in ('sw', 'os') else x for b, x in k.items()}) for t, k in keys]
     RAW(name, length, keys, wrap=wrap, **kw)
     if not DUAL[0]: return
     t = [(a, V(k['os'])) for a, k in keys if 'os' in k] or [(0, V(82))]
@@ -507,6 +514,7 @@ if __name__ == '__main__':
     J.HEAVY[0] = True; base = dict(LEN)
     for n in [int(x) for x in sys.argv[1:]] or [*ALL, 80, *range(83, 89)]:
         J.ANIMS.clear(); LEN.clear(); LEN.update(base); DUAL[0] = n in (74, 75, 77, 78, 79, 81, 82)
+        FORWARD[0] = n in ALL
         if n in ALL: ALL[n](); shift(n); scenes(NOW['idle']['sw'], NOW['idle']['os'])
         elif n != 86: army(n)
         write(n)
