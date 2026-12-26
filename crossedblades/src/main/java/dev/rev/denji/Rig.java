@@ -43,6 +43,8 @@ final class Rig implements GeoAnimatable {
    final ResourceLocation weaponSkin;
    final String prefix;
    static final ResourceLocation CINEMA = Denji.id("animations/cinema.animation.json");
+   /** the same clips for everyone whose sword arm is his right one: tools/right_hand.py */
+   static final ResourceLocation CINEMA_RIGHT = Denji.id("animations/cinema_right.animation.json");
    static final ResourceLocation MESH = Denji.id("geo/denji.geo.json");
    static final ResourceLocation SKIN = Denji.id("textures/entity/denji.png");
    static final ResourceLocation ANIMS = Denji.id("animations/denji.animation.json");
@@ -364,7 +366,7 @@ final class Rig implements GeoAnimatable {
       }
 
       public ResourceLocation getAnimationResource(Rig var1) {
-         return var1.filmed() ? CINEMA : var1.animations;
+         return var1.filmed() ? (var1.style == 0 || var1.style == 3 ? CINEMA : CINEMA_RIGHT) : var1.animations;
       }
 
       public ResourceLocation getTextureResource(Rig var1) {

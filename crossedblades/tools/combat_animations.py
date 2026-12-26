@@ -2,6 +2,7 @@
 the contact tick is the server's and must not move. Merges into the per-form files and leaves the bones it does not own alone.
 Same angles as the cinema: arm x negative = forward and up, body x positive = lean, body y positive = right shoulder forward."""
 import json, os, sys, math
+import right_hand
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import anim_engine as E
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources/assets/denji/animations/')
@@ -220,7 +221,8 @@ SAID = {}; WORDS = {}
 def write(file, prefix, as_form=None):
     WORDS[as_form or int(file.split('_')[1])] = dict(SAID); SAID.clear()
     path = DIR + file + '.animation.json'; d = json.load(open(path)); a = d['animations']; n = 0
-    for k, c in E.ANIMS.items():
+    new = right_hand.clips(E.ANIMS, int(file.split('_')[1]) > 40) if file.startswith(('ichigo', 'mirror')) else E.ANIMS
+    for k, c in new.items():
         old = a.get(k)
         if not old and k.split('.')[-1].startswith('punch_'): old = a[prefix + 'punch']
         assert old, k

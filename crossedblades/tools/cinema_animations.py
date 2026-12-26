@@ -183,3 +183,4 @@ make(clip, math)
 
 json.dump({'format_version': '1.8.0', 'animations': ANIMS}, open(OUT, 'w'), separators=(',', ':'))
 print(len(ANIMS), 'clips', os.path.getsize(OUT) // 1024, 'KB')
+# then run right_hand.py: it writes the swordsmen's copy, cinema_right.animation.json
