@@ -298,7 +298,9 @@ final class WangFX {
       });
       for (int i = 0; i < CineFX.amount(10 * size); i++) CineFX.spark(at.add(CineFX.ball().scale(size * 0.5)), CineFX.ball().scale(0.22), 0.05F, 1.2F, 12 + CineFX.R.nextInt(10), c(f, i % 2 == 0 ? 2 : 3), 0.02F);
    }
-   private static void ghost(LivingEntity e, int f, int life, float a) { if (!own(e)) CineFX.ghost(e, null, life, f == 63 ? 0x22384A : IchigoFX.mix(c(f, 1), 0x101830, 0.35F), f == 63 ? a * 0.6F : a); }
+   private static void ghost(LivingEntity e, int f, int life, float a) { if (!own(e)) CineFX.ghost(e, null, life, GHOST[f - 63], a * 0.7F); }
+   /** deep tones: this paint adds light, and over grass a bright one turns yellow or white */
+   private static final int[] GHOST = {0x22384A, 0x86140E, 0x0C6A44, 0x86061E, 0x861402, 0x43309A};
    private static void wind(S s, double back, int n) {
       if (s.own) return;
       for (int i = 0; i < CineFX.amount(n); i++) { Vec3 p = s.p(-0.2 - rnd() * back, 0.2 + rnd() * 1.6, r() * 0.55); CineFX.spark(p, s.way.scale(-0.12), 0.035F, 8, 6, c(s.f, i % 2 == 0 ? 2 : 1), 0); }
@@ -1340,7 +1342,7 @@ final class WangFX {
    private static void twin(LivingEntity a, LivingEntity v, Vec3 at, Vec3 way, int f) {
       if (a == null) return;
       List<Vec3> one = List.of(at);
-      CineFX.ghost(a, one, f == 64 ? 22 : 16, f == 64 ? 0xC02018 : IchigoFX.mix(c(f, 1), 0x101830, 0.2F), 0.85F);
+      CineFX.ghost(a, one, f == 64 ? 22 : 16, GHOST[f - 63], 0.85F);
       Vec3 m = at.add(0, 1.1, 0);
       if (f == 68) glass(m, way, 1.6F, 16, 68);
       if (f == 65) { Vec3 x = perp(way); int[] k = {0}; CineFX.add(4, (b, t) -> {}, () -> { if (++k[0] == 2) sweep(m, way, x, -1.5, 1.5, 2.4F, 3, 9, 0x04150E, c(65, 1), 0xFFFFFF, 1); }); }

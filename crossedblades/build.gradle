@@ -20,6 +20,7 @@ minecraft {
         client {
             if (System.getenv('DENJI_STAGE') != null) property 'denji.stage', System.getenv('DENJI_STAGE')
             args '--width', System.getenv('DENJI_W') ?: '1280', '--height', System.getenv('DENJI_H') ?: '720'
+            if (System.getenv('DENJI_JOIN') != null) args '--quickPlayMultiplayer', 'localhost:25565', '--username', System.getenv('DENJI_JOIN')
         }
         server { args '--nogui' }
     }

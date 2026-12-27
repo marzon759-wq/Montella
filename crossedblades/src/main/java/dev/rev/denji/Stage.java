@@ -121,10 +121,10 @@ public final class Stage {
    }
 
    private static void become(ServerPlayer p, int form) {
-      Ichigo.progress(p).putInt("CrossedBladesLinks", 254);
+      Ichigo.progress(p).putInt("CrossedBladesLinks", 510);
       Combat c = combat(p);
       call(c, "clearAction", new Class[0]);
-      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : form <= 59 ? 5 : form <= 62 ? 6 : 7);
+      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : form <= 59 ? 5 : form <= 62 ? 6 : Wang.is(form) ? 8 : 7);
       set(c, "finisherReady", 0);
       set(c, "pursuitReady", 0);
       if (Luffy.is(form)) Luffy.shift(c, p, form); else if (Sung.is(form)) { Shade.dismiss(p); Ichigo.progress(p).putInt("ShadowDeployment", 0); Jin.shift(c, p, form); } else call(c, "choose", new Class[]{ServerPlayer.class, int.class}, p, form);
@@ -360,8 +360,8 @@ public final class Stage {
                cue(5, () -> server(p -> {
                   p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48)).forEach(x -> { if (x != p) x.discard(); });
                   p.setYRot(0); p.setInvulnerable(false); p.removeAllEffects();
-                  p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(900);
-                  p.setHealth(900);
+                  p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(40);
+                  p.setHealth(40);
                   LivingEntity v = foe(p, "rival" + a[2], 6);
                   v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(900);
                   v.setHealth(900);
@@ -389,7 +389,7 @@ public final class Stage {
                         Combat c = combat(p);
                         Rival r = (Rival)p.serverLevel().getEntity(victim);
                         if (r == null) return;
-                        set(c, "energy", 100); set(c, "drive", 100);
+                        set(c, "energy", 100); set(c, "drive", 100); p.setHealth(40);
                         String now = get(c, "move") + (Saga.busy(p) ? " SAGA" : "") + ((int)get(c, "thrownAt") >= 0 ? " THROWN" : "") + ((int)get(c, "techUntil") > p.tickCount ? " DOWN" : "") + ((int)get(c, "streak") > 1 && p.tickCount - (int)get(c, "streakAt") < 50 ? " x" + get(c, "streak") : "");
                         String his = r.move();
                         if (!now.equals(was[0]) || !his.equals(was[1])) log(String.format("t%d me=%s rival=%s d=%.1f hp=%.0f/%.0f", tt, now, his, p.distanceTo(r), p.getHealth(), r.getHealth()));
