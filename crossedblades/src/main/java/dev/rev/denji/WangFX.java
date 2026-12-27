@@ -425,4 +425,5 @@ final class WangFX {
          }
       }
    }
+   static void event(Denji.Impact e) {}
 }

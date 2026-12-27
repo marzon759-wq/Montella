@@ -646,6 +646,7 @@ public final class Combat {
    }
 
    void handle(ServerPlayer var1, Denji.Key var2) {
+      if (Wang.still(var1)) return;
       if (Sung.exchange(this, var1, var2)) return;
       boolean fresh = true;
       if (var2 == Denji.Key.GUARD) {
@@ -1267,7 +1268,7 @@ public final class Combat {
    }
 
    int moveDuration() {
-      return this.move == Denji.Move.SHIFT ? Release.length(this.target) : this.move == Denji.Move.EXECUTION ? Math.min(44, Finale.end(this.form) + 9) : this.move.length;
+      return this.move == Denji.Move.SHIFT ? Release.length(this.target) : this.move == Denji.Move.EXECUTION ? (Wang.is(this.form) ? Wang.length(this.form, this.move) : Math.min(44, Finale.end(this.form) + 9)) : Wang.length(this.form, this.move);
    }
 
    void begin(ServerPlayer var1, Denji.Move var2) {
@@ -1438,7 +1439,7 @@ public final class Combat {
 
    @SubscribeEvent
    public static void avoid(LivingAttackEvent var0) {
-      if (Jin.wall(var0)) return;
+      if (Jin.wall(var0) || Wang.avoid(var0)) return;
       if (var0.getEntity() instanceof ServerPlayer var1 && !(var0.getAmount() <= 0.0F) && !var0.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
          Combat var8 = players.get(var1);
          if (var8 != null && Ichigo.armed(var8.form) && var8.bound != 0) {
@@ -1847,9 +1848,11 @@ public final class Combat {
    }
 
    void update(ServerPlayer var1) {
-      if (Saga.busy(var1)) {
+      if (Saga.busy(var1) || Wang.still(var1)) {
          return;
       }
+
+      Wang.pulse(this, var1);
 
       if (this.thrownAt >= 0) {
          int air = var1.tickCount - this.thrownAt;

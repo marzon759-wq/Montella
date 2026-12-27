@@ -1550,5 +1550,329 @@
    "denji:sung_gate"
   ],
   "subtitle": "subtitles.denji.sung_gate"
+ },
+ "wang_flick": {
+  "sounds": [
+   "denji:wang_flick"
+  ],
+  "subtitle": "subtitles.denji.wang_flick"
+ },
+ "wang_tap": {
+  "sounds": [
+   "denji:wang_tap"
+  ],
+  "subtitle": "subtitles.denji.wang_tap"
+ },
+ "wang_hit": {
+  "sounds": [
+   "denji:wang_hit"
+  ],
+  "subtitle": "subtitles.denji.wang_hit"
+ },
+ "wang_hit2": {
+  "sounds": [
+   "denji:wang_hit2"
+  ],
+  "subtitle": "subtitles.denji.wang_hit2"
+ },
+ "wang_heavy": {
+  "sounds": [
+   "denji:wang_heavy"
+  ],
+  "subtitle": "subtitles.denji.wang_heavy"
+ },
+ "wang_sky": {
+  "sounds": [
+   "denji:wang_sky"
+  ],
+  "subtitle": "subtitles.denji.wang_sky"
+ },
+ "wang_whoosh": {
+  "sounds": [
+   "denji:wang_whoosh"
+  ],
+  "subtitle": "subtitles.denji.wang_whoosh"
+ },
+ "wang_gust": {
+  "sounds": [
+   "denji:wang_gust"
+  ],
+  "subtitle": "subtitles.denji.wang_gust"
+ },
+ "wang_step": {
+  "sounds": [
+   "denji:wang_step"
+  ],
+  "subtitle": "subtitles.denji.wang_step"
+ },
+ "wang_blink": {
+  "sounds": [
+   "denji:wang_blink"
+  ],
+  "subtitle": "subtitles.denji.wang_blink"
+ },
+ "wang_appear": {
+  "sounds": [
+   "denji:wang_appear"
+  ],
+  "subtitle": "subtitles.denji.wang_appear"
+ },
+ "wang_dodge": {
+  "sounds": [
+   "denji:wang_dodge"
+  ],
+  "subtitle": "subtitles.denji.wang_dodge"
+ },
+ "wang_stop": {
+  "sounds": [
+   "denji:wang_stop"
+  ],
+  "subtitle": "subtitles.denji.wang_stop"
+ },
+ "wang_reflect": {
+  "sounds": [
+   "denji:wang_reflect"
+  ],
+  "subtitle": "subtitles.denji.wang_reflect"
+ },
+ "wang_palm": {
+  "sounds": [
+   "denji:wang_palm"
+  ],
+  "subtitle": "subtitles.denji.wang_palm"
+ },
+ "wang_press": {
+  "sounds": [
+   "denji:wang_press"
+  ],
+  "subtitle": "subtitles.denji.wang_press"
+ },
+ "wang_stomp": {
+  "sounds": [
+   "denji:wang_stomp"
+  ],
+  "subtitle": "subtitles.denji.wang_stomp"
+ },
+ "wang_fissure": {
+  "sounds": [
+   "denji:wang_fissure"
+  ],
+  "subtitle": "subtitles.denji.wang_fissure"
+ },
+ "wang_charm": {
+  "sounds": [
+   "denji:wang_charm"
+  ],
+  "subtitle": "subtitles.denji.wang_charm"
+ },
+ "wang_seal": {
+  "sounds": [
+   "denji:wang_seal"
+  ],
+  "subtitle": "subtitles.denji.wang_seal"
+ },
+ "wang_chain": {
+  "sounds": [
+   "denji:wang_chain"
+  ],
+  "subtitle": "subtitles.denji.wang_chain"
+ },
+ "wang_crack": {
+  "sounds": [
+   "denji:wang_crack"
+  ],
+  "subtitle": "subtitles.denji.wang_crack"
+ },
+ "wang_detonate": {
+  "sounds": [
+   "denji:wang_detonate"
+  ],
+  "subtitle": "subtitles.denji.wang_detonate"
+ },
+ "wang_wood": {
+  "sounds": [
+   "denji:wang_wood"
+  ],
+  "subtitle": "subtitles.denji.wang_wood"
+ },
+ "wang_woodhit": {
+  "sounds": [
+   "denji:wang_woodhit"
+  ],
+  "subtitle": "subtitles.denji.wang_woodhit"
+ },
+ "wang_draw": {
+  "sounds": [
+   "denji:wang_draw"
+  ],
+  "subtitle": "subtitles.denji.wang_draw"
+ },
+ "wang_sheath": {
+  "sounds": [
+   "denji:wang_sheath"
+  ],
+  "subtitle": "subtitles.denji.wang_sheath"
+ },
+ "wang_fly": {
+  "sounds": [
+   "denji:wang_fly"
+  ],
+  "subtitle": "subtitles.denji.wang_fly"
+ },
+ "wang_steel": {
+  "sounds": [
+   "denji:wang_steel"
+  ],
+  "subtitle": "subtitles.denji.wang_steel"
+ },
+ "wang_steelhit": {
+  "sounds": [
+   "denji:wang_steelhit"
+  ],
+  "subtitle": "subtitles.denji.wang_steelhit"
+ },
+ "wang_swords": {
+  "sounds": [
+   "denji:wang_swords"
+  ],
+  "subtitle": "subtitles.denji.wang_swords"
+ },
+ "wang_rain": {
+  "sounds": [
+   "denji:wang_rain"
+  ],
+  "subtitle": "subtitles.denji.wang_rain"
+ },
+ "wang_blaze": {
+  "sounds": [
+   "denji:wang_blaze"
+  ],
+  "subtitle": "subtitles.denji.wang_blaze"
+ },
+ "wang_roar": {
+  "sounds": [
+   "denji:wang_roar"
+  ],
+  "subtitle": "subtitles.denji.wang_roar"
+ },
+ "wang_thunder": {
+  "sounds": [
+   "denji:wang_thunder"
+  ],
+  "subtitle": "subtitles.denji.wang_thunder"
+ },
+ "wang_bones": {
+  "sounds": [
+   "denji:wang_bones"
+  ],
+  "subtitle": "subtitles.denji.wang_bones"
+ },
+ "wang_gravity": {
+  "sounds": [
+   "denji:wang_gravity"
+  ],
+  "subtitle": "subtitles.denji.wang_gravity"
+ },
+ "wang_lift": {
+  "sounds": [
+   "denji:wang_lift"
+  ],
+  "subtitle": "subtitles.denji.wang_lift"
+ },
+ "wang_tick": {
+  "sounds": [
+   "denji:wang_tick"
+  ],
+  "subtitle": "subtitles.denji.wang_tick"
+ },
+ "wang_halt": {
+  "sounds": [
+   "denji:wang_halt"
+  ],
+  "subtitle": "subtitles.denji.wang_halt"
+ },
+ "wang_resume": {
+  "sounds": [
+   "denji:wang_resume"
+  ],
+  "subtitle": "subtitles.denji.wang_resume"
+ },
+ "wang_rewind": {
+  "sounds": [
+   "denji:wang_rewind"
+  ],
+  "subtitle": "subtitles.denji.wang_rewind"
+ },
+ "wang_cutspace": {
+  "sounds": [
+   "denji:wang_cutspace"
+  ],
+  "subtitle": "subtitles.denji.wang_cutspace"
+ },
+ "wang_shatter": {
+  "sounds": [
+   "denji:wang_shatter"
+  ],
+  "subtitle": "subtitles.denji.wang_shatter"
+ },
+ "wang_portal": {
+  "sounds": [
+   "denji:wang_portal"
+  ],
+  "subtitle": "subtitles.denji.wang_portal"
+ },
+ "wang_hole": {
+  "sounds": [
+   "denji:wang_hole"
+  ],
+  "subtitle": "subtitles.denji.wang_hole"
+ },
+ "wang_dao": {
+  "sounds": [
+   "denji:wang_dao"
+  ],
+  "subtitle": "subtitles.denji.wang_dao"
+ },
+ "wang_charge": {
+  "sounds": [
+   "denji:wang_charge"
+  ],
+  "subtitle": "subtitles.denji.wang_charge"
+ },
+ "wang_rite0": {
+  "sounds": [
+   "denji:wang_rite0"
+  ],
+  "subtitle": "subtitles.denji.wang_rite0"
+ },
+ "wang_rite1": {
+  "sounds": [
+   "denji:wang_rite1"
+  ],
+  "subtitle": "subtitles.denji.wang_rite1"
+ },
+ "wang_rite2": {
+  "sounds": [
+   "denji:wang_rite2"
+  ],
+  "subtitle": "subtitles.denji.wang_rite2"
+ },
+ "wang_rite3": {
+  "sounds": [
+   "denji:wang_rite3"
+  ],
+  "subtitle": "subtitles.denji.wang_rite3"
+ },
+ "wang_rite4": {
+  "sounds": [
+   "denji:wang_rite4"
+  ],
+  "subtitle": "subtitles.denji.wang_rite4"
+ },
+ "wang_rite5": {
+  "sounds": [
+   "denji:wang_rite5"
+  ],
+  "subtitle": "subtitles.denji.wang_rite5"
  }
 }

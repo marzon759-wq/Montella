@@ -17,6 +17,7 @@ final class Flow {
    // ------------------------------------------------------------------ one thing runs into the next
    /** the tick from which the body is free again although the clip still swings out; huge = it is not to be interrupted */
    static int free(Combat c) {
+      if (Wang.is(c.form)) return Wang.free(c);
       if (Sung.canLink(c)) return Sung.free(c);
       if (Jin.canLink(c)) return 26;
       return switch (c.move) {

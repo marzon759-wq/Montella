@@ -316,6 +316,7 @@ final class Sung {
 
    static boolean sound(ServerPlayer var0, String var1, float var2) {
       Combat var3 = Combat.players.get(var0);
+      if (var3 != null && Wang.is(var3.form)) return Wang.sound(var3, var0, var1, var2);
       if (var3 != null && is(var3.form)) {
          if (!var1.startsWith("slash")) {
             Luffy.at(
@@ -333,6 +334,7 @@ final class Sung {
    }
 
    static void impact(Combat var0, ServerPlayer var1, LivingEntity var2, int var3) {
+      if (Wang.is(var0.form)) { Wang.impact(var0, var1, var2, var3); return; }
       if (var0.lastImpact != var1.tickCount && !Combat.defending(var2, var1)) {
          var0.lastImpact = var1.tickCount;
          Luffy.at(
@@ -345,6 +347,7 @@ final class Sung {
    }
 
    static void began(Combat var0, ServerPlayer var1, Denji.Move var2) {
+      if (Wang.is(var0.form)) { Wang.began(var0, var1, var2); return; }
       if (is(var0.form)) {
          if (var2 == Denji.Move.DASH || var2 == Denji.Move.SIGNATURE && var0.form < 74 || var2 == Denji.Move.ULTIMATE && var0.form < 74) {
             var0.shotOrigin = var1.position();
