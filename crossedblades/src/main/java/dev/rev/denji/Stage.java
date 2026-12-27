@@ -222,6 +222,15 @@ public final class Stage {
                   });
                });
                cue(110, () -> every = 0);
+            } else if (a[0].equals("reelrite")) {
+               // reelrite.<form>.<place>: the change into a form as one film with its sounds
+               int f = Integer.parseInt(a[1]);
+               cue(20, () -> { StageReel.chase = -1; StageReel.chased = false; server(p -> { place(p, Integer.parseInt(a[2]), ""); become(p, f == 63 ? 64 : f - 1); }); });
+               cue(60, () -> settle = 1500);
+               cue(20, () -> { MC.gui.getChat().clearMessages(true); MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); MC.player.setXRot(-6); StageReel.start(String.format("%02d_rite_%d", id, f)); });
+               cue(12, () -> server(p -> { Combat c = combat(p); set(c, "nextForm", f); call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, Denji.Move.SHIFT); }));
+               cue(100, () -> StageReel.stop());
+               cue(20, () -> MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
             } else if (a[0].equals("reel")) {
                // reel.<form>.<ticks of fighting>.<foe>.<keys joined with +>.<place>
                int f = Integer.parseInt(a[1]), fight = Integer.parseInt(a[2]);

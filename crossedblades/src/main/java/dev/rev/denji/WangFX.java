@@ -408,6 +408,12 @@ final class WangFX {
          default -> {}
       }
    }
+   /** burning spirit: covers what is behind it instead of adding to it, because added orange over grass is a yellow cloud */
+   private static void ember(Vec3 p, Vec3 v, float size, float grow, int life, int color, int to, float alpha) {
+      CineFX.puff(p, v, size, grow, life, IchigoFX.mix(color, to, 0.62F), alpha * 0.55F);
+      CineFX.puff(p, v.scale(1.15), size * 0.5F, grow * 0.6F, Math.max(4, life * 2 / 3), IchigoFX.mix(color, 0xC81810, 0.55F), alpha * 0.8F);
+      CineFX.spark(p, v.scale(1.6).add(0, 0.03, 0), 0.03F, 3, life, color, 0);
+   }
    private static void puffRing(Vec3 at, Vec3 n, float size) {
       CineFX.shock(at, n, size, 7, 0xFFFFFF, c(63, 1));
       for (int i = 0; i < CineFX.amount(5 * size + 3); i++) CineFX.puff(at, perp(n).scale(r() * 0.1 * size).add(n.scale(0.08 + rnd() * 0.12)).add(0, r() * 0.1 * size, 0), 0.16F * size, 0.04F, 9, 0xF4FAFF, 0.4F);
@@ -466,7 +472,7 @@ final class WangFX {
       sphere(p -> at, 0.2F, 1.5F * k, 6, c(66, 2), 0.7F, false);
       needles(at, way, 0.28 * k, 0.55F * k, (int)(14 * k), 66, 7);
       for (int i = 0; i < 2; i++) arcs(at, at.add(way.scale(1.2 * k)).add(CineFX.ball().scale(0.9 * k)), 0.24F * k, 5, 66);
-      for (int i = 0; i < CineFX.amount(5 * k); i++) CineFX.flame(at.add(CineFX.ball().scale(0.2)), way.scale(0.12 + rnd() * 0.2).add(CineFX.ball().scale(0.05)), 0.32F * k, 0.03F, 9, c(66, 1), c(66, 0), 0.8F);
+      for (int i = 0; i < CineFX.amount(5 * k); i++) ember(at.add(CineFX.ball().scale(0.2)), way.scale(0.12 + rnd() * 0.2).add(CineFX.ball().scale(0.05)), 0.32F * k, 0.03F, 9, c(66, 1), c(66, 0), 0.8F);
    }
    private static void loose(S s, String m, int t) {
       switch (m) {
@@ -486,7 +492,7 @@ final class WangFX {
          case "signature" -> {
             if (t == 4) aura(s.e, 66, 18, 1);
             if (t == 10) arc(s, 0.8, 0.5, 90, -85, 100, 1.0F, 3.0F, 13, 1);
-            if (t >= 10 && t <= 15) for (int i = 0; i < CineFX.amount(6); i++) { double a = t * 1.1 + i; CineFX.flame(s.p(0.7, 0.4 + (t - 10) * 0.45, 0).add(Math.cos(a) * 0.5, rnd() * 0.4, Math.sin(a) * 0.5), new Vec3(r() * 0.04, 0.24, r() * 0.04), 0.5F, 0.04F, 14, IchigoFX.mix(c(66, 2), c(66, 1), rnd()), c(66, 0), 0.9F); }
+            if (t >= 10 && t <= 15) for (int i = 0; i < CineFX.amount(6); i++) { double a = t * 1.1 + i; ember(s.p(0.7, 0.4 + (t - 10) * 0.45, 0).add(Math.cos(a) * 0.5, rnd() * 0.4, Math.sin(a) * 0.5), new Vec3(r() * 0.04, 0.24, r() * 0.04), 0.5F, 0.04F, 14, IchigoFX.mix(c(66, 2), c(66, 1), rnd()), c(66, 0), 0.9F); }
          }
          case "ultimate" -> { if (t == 3) aura(s.e, 66, 38, 1.2F); if (t == 34) { WangLens.jolt(s.at, 3); } }
          default -> {}
@@ -878,7 +884,7 @@ final class WangFX {
          }
       });
       int[] k = {0};
-      CineFX.add((int)(far / 2) + 1, (b, t) -> {}, () -> { Vec3 q = p.get(Math.min(p.size() - 1, ++k[0] * 3)); dust(q, open ? 1.6F : 0.8F, 5); rubble(q, open ? 1.6F : 0.8F, open ? 5 : 2); if (open) for (int i = 0; i < CineFX.amount(3); i++) CineFX.flame(q.add(r() * 0.4, 0, r() * 0.4), new Vec3(0, 0.16 + rnd() * 0.2, 0), 0.5F, 0.03F, 14, c(f, 1), c(f, 0), 0.85F); });
+      CineFX.add((int)(far / 2) + 1, (b, t) -> {}, () -> { Vec3 q = p.get(Math.min(p.size() - 1, ++k[0] * 3)); dust(q, open ? 1.6F : 0.8F, 5); rubble(q, open ? 1.6F : 0.8F, open ? 5 : 2); if (open) for (int i = 0; i < CineFX.amount(3); i++) ember(q.add(r() * 0.4, 0, r() * 0.4), new Vec3(0, 0.16 + rnd() * 0.2, 0), 0.5F, 0.03F, 14, c(f, 1), c(f, 0), 0.85F); });
    }
    private static void erupt(Vec3 at, Vec3 d, int n, int f, LivingEntity v) {
       if (n == 3) { float r = (float)d.x; ring(at.add(0, 0.15, 0), Y, r * 1.15F, 14, f); sphere(p -> at, 0.6F, r, 13, c(f, 1), 0.85F, true); for (int i = 0; i < 5; i++) { double a = i * 1.257 + r; arcs(at.add(0, 0.2, 0), at.add(Math.cos(a) * r, 0.3 + rnd(), Math.sin(a) * r), 0.5F, 7, f); } return; }
@@ -1100,7 +1106,7 @@ final class WangFX {
          if (++k[0] >= n || w == null || w.packet().move() != Denji.Move.DASH) return;
          Vec3 g = CineFX.under(e.position());
          if (e.getY() - g.y < 2.5) dust(g, 0.7F, 2);
-         for (int i = 0; i < CineFX.amount(2); i++) CineFX.flame(e.position().add(r() * 0.3, -0.1, r() * 0.3), CineFX.ball().scale(0.04), 0.3F, 0.02F, 12, c(67, 1), c(67, 0), 0.8F);
+         for (int i = 0; i < CineFX.amount(2); i++) ember(e.position().add(r() * 0.3, -0.1, r() * 0.3), CineFX.ball().scale(0.04), 0.3F, 0.02F, 12, c(67, 1), c(67, 0), 0.8F);
          if (k[0] % 5 == 1) CineFX.shock(e.position().add(0, 0.6, 0), e.getDeltaMovement().lengthSqr() < 0.01 ? e.getViewVector(1) : e.getDeltaMovement(), 1.6F, 8, c(67, 3), c(67, 1));
       });
    }
@@ -1212,7 +1218,7 @@ final class WangFX {
          if (z == null) return;
          z[0] = z[0].add(d);
          Vec3 p = z[0], g = CineFX.under(p);
-         if (kind == 3) for (int i = 0; i < CineFX.amount(6); i++) CineFX.flame(p.add(x.scale(r() * 2.2)).add(y.scale(r() * 0.3)), w.scale(0.1).add(0, 0.05, 0), 0.5F, 0.03F, 12, IchigoFX.mix(c(67, 1), c(67, 2), rnd()), c(67, 0), 0.9F);
+         if (kind == 3) for (int i = 0; i < CineFX.amount(6); i++) ember(p.add(x.scale(r() * 2.2)).add(y.scale(r() * 0.3)), w.scale(0.1).add(0, 0.05, 0), 0.5F, 0.03F, 12, IchigoFX.mix(c(67, 1), c(67, 2), rnd()), c(67, 0), 0.9F);
          if (kind == 5) { rubble(g, 1.2F, 2); if (p.y - g.y < 3) dust(g, 1.6F, 5); WangLens.ripple(p, 5, 0.9F, 8); }
          else if (kind == 0) { if (p.y - g.y < 3) dust(g, 0.8F, 2); WangLens.ripple(p, 2.6F, 0.8F, 6); }
       });
@@ -1272,7 +1278,7 @@ final class WangFX {
       int[] k = {0};
       CineFX.add(n, (b, t) -> {}, () -> {
          if (v.isRemoved() || !v.isAlive() || ++k[0] >= n) return;
-         for (int i = 0; i < CineFX.amount(2); i++) { double a = k[0] * 0.9 + i * 3.1; CineFX.flame(v.position().add(Math.cos(a) * v.getBbWidth() * 0.55, rnd() * v.getBbHeight() * 0.7, Math.sin(a) * v.getBbWidth() * 0.55), new Vec3(r() * 0.02, 0.07 + rnd() * 0.06, r() * 0.02), 0.26F, 0.02F, 12, IchigoFX.mix(c(f, 1), c(f, 2), rnd()), c(f, 0), 0.9F); }
+         for (int i = 0; i < CineFX.amount(2); i++) { double a = k[0] * 0.9 + i * 3.1; ember(v.position().add(Math.cos(a) * v.getBbWidth() * 0.55, rnd() * v.getBbHeight() * 0.7, Math.sin(a) * v.getBbWidth() * 0.55), new Vec3(r() * 0.02, 0.07 + rnd() * 0.06, r() * 0.02), 0.26F, 0.02F, 12, IchigoFX.mix(c(f, 1), c(f, 2), rnd()), c(f, 0), 0.9F); }
       });
    }
    private static void held(LivingEntity v, int f, int n) {
