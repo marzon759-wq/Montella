@@ -674,6 +674,7 @@ final class SungFX {
    }
 
    static void at(Strike.S s, String m, int t) {
+      if (Wang.is(s.f)) { WangFX.at(s, m, t); return; }
       if (t < 0 || CineFX.capturing()) return;
       int f = s.f, c = Sung.color(f);
       presence(s.e, f, s.own);

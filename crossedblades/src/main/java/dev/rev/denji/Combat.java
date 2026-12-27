@@ -166,6 +166,7 @@ public final class Combat {
    }
 
    void focus(ServerPlayer var1, int var2) {
+      if (Wang.is(this.form)) { Wang.earn(var1, var2); return; }
       if (Sung.is(this.form)) { Sung.earn(var1, var2); return; }
       if (Jin.is(this.form)) { Jin.earn(var1, var2); return; }
       if (Luffy.is(this.form)) { Luffy.earn(var1, var2); return; }
@@ -187,6 +188,7 @@ public final class Combat {
    }
 
    int mastery(ServerPlayer var1) {
+      if (Wang.is(this.form)) return Wang.xp(var1);
       if (Sung.is(this.form)) return Sung.xp(var1);
       if (Jin.is(this.form)) return Jin.xp(var1);
       if (Luffy.is(this.form)) return Luffy.xp(var1);
@@ -450,7 +452,7 @@ public final class Combat {
    }
 
    static boolean knows(ServerPlayer var0, int var1) {
-      return var1 >= 1 && var1 <= 7 && (Ichigo.progress(var0).getInt("CrossedBladesLinks") & 1 << var1) != 0;
+      return var1 >= 1 && var1 <= 8 && (Ichigo.progress(var0).getInt("CrossedBladesLinks") & 1 << var1) != 0;
    }
 
    static boolean useRelic(ServerPlayer var0, ItemStack var1) {
@@ -495,6 +497,7 @@ public final class Combat {
    }
 
    void activate(ServerPlayer var1, int var2) {
+      if (var2 == 8) { Wang.activate(this, var1); return; }
       if (Sung.link(var2)) { Sung.activate(this, var1); return; }
       if (Jin.isLink(var2)) { Jin.activate(this, var1); return; }
       if (var2 == 5) { Luffy.activate(this, var1); return; }
@@ -578,8 +581,8 @@ public final class Combat {
             if (var2.move == Denji.Move.IDLE && var0.tickCount - var2.lastSwitch >= 12 && !var0.isPassenger() && !var0.isFallFlying()) {
                int var6 = Ichigo.progress(var0).getInt("CrossedBladesSelected");
 
-               for (int var4 = 1; var4 <= 7; var4++) {
-                  int var5 = 1 + Math.floorMod(var6 - 1 + var4, 7);
+               for (int var4 = 1; var4 <= 8; var4++) {
+                  int var5 = 1 + Math.floorMod(var6 - 1 + var4, 8);
                   if (knows(var0, var5)) {
                      if (var5 == var2.bound) {
                         return;
@@ -1721,6 +1724,7 @@ public final class Combat {
    /** play a cinematic with this fighter in the lead; false = it cannot be staged here and the ordinary move has to do */
    boolean film(ServerPlayer p, LivingEntity v, int kind, int variant) {
       // the grand finisher breaks a raised guard with its first blow; everything else is stopped by it
+      if (Wang.is(this.form)) return false;
       if (kind != Script.FINISHER && defending(v, p) || elusive(v)) {
          return false;
       }

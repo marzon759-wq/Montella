@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "R",
+  "P",
+  "L"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "L": {
+   "item": "minecraft:lapis_lazuli"
+  }
+ },
+ "result": {
+  "item": "denji:dao_seal"
+ }
+}
