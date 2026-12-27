@@ -360,7 +360,7 @@ final class Rig implements GeoAnimatable {
                            ? RawAnimation.begin().thenPlayAndHold(var1xx)
                            : RawAnimation.begin().thenLoop(var1xx)
                   );
-               var0.getController().transitionLength(var1x.active ? 1 : Wang.is(var1x.style) ? 4 : 2);
+               var0.getController().transitionLength(Wang.is(var1x.style) && !var1x.preview ? 0 : var1x.active ? 1 : 2);
                return var0.setAndContinue(var3);
             }
          );
@@ -383,7 +383,47 @@ final class Rig implements GeoAnimatable {
       }
    }
 
+   /** one movement grows out of whatever the body was doing when it began, at any moment of it; the new clip runs on time underneath */
+   private final Map<String, float[]> shown = new HashMap<>(), left = new HashMap<>();
+   private String fadeClip = "";
+   private float fadeAt = -100, fadeAge, fadeTime, fadeLength = 1;
+
+   private void flow(java.util.Collection<? extends software.bernie.geckolib.core.animatable.model.CoreGeoBone> bones) {
+      if (this.time < this.fadeTime - 2 || this.time > this.fadeTime + 10) { this.shown.clear(); this.fadeClip = this.clip; this.fadeAt = -100; }
+      boolean again = this.active && this.age < this.fadeAge - 1.5F && !this.clip.equals("guard") && !this.clip.equals("tumble");
+      if (!this.clip.equals(this.fadeClip) || again) {
+         this.left.clear();
+         this.left.putAll(this.shown);
+         this.fadeAt = this.time;
+         this.fadeLength = !this.active ? 6 : this.clip.startsWith("hurt") ? 1.4F : 2.8F;
+         this.fadeClip = this.clip;
+      }
+      this.fadeAge = this.age;
+      this.fadeTime = this.time;
+      float k = Mth.clamp((this.time - this.fadeAt) / this.fadeLength, 0, 1);
+      k = k * k * (3 - 2 * k);
+      for (var b : bones) {
+         float[] v = {b.getRotX(), b.getRotY(), b.getRotZ(), b.getPosX(), b.getPosY(), b.getPosZ()}, o = k < 1 ? this.left.get(b.getName()) : null;
+         if (o != null) {
+            for (int i = 0; i < 6; i++) {
+               float d = v[i] - o[i];
+               if (i < 3) d -= Mth.TWO_PI * Math.round(d / Mth.TWO_PI);
+               v[i] = o[i] + d * k;
+            }
+            b.updateRotation(v[0], v[1], v[2]);
+            b.updatePosition(v[3], v[4], v[5]);
+            b.resetStateChanges();
+         }
+         this.shown.put(b.getName(), v);
+      }
+   }
+
    private static final class Model extends GeoModel<Rig> {
+      @Override
+      public void setCustomAnimations(Rig rig, long id, software.bernie.geckolib.core.animation.AnimationState<Rig> state) {
+         if (Wang.is(rig.style) && !rig.preview) rig.flow(this.getAnimationProcessor().getRegisteredBones());
+      }
+
       public ResourceLocation getModelResource(Rig var1) {
          return var1.mesh;
       }

@@ -9,18 +9,21 @@ Keys are written with the right hand on +x and turned over when written (see mir
 usage: wang_animations.py [0..5]"""
 import json, os, sys, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import jin_engine as J
+import jin_engine as J, wang_motion as M
 DIR = os.path.join(HERE, '../src/main/resources/assets/denji/animations/wang%d.animation.json')
 D = dict; V = J.E.v
 N = D(n=0, idle=None)
 LEN = D(slash1=10, slash2=10, slash3=14, slash4=12, slash5=18, counter=16, smash=22, lunge=14, flurry=24, dash=14, wave=18, cross=22, burst=24, grip=14, signature=24, ultimate=40)
 
+# a click is an exchange, not a tap: where two blows are written, the server strikes twice (Wang.second)
+LONG = [D(slash1=14, slash2=14, slash4=16), D(slash1=14, slash2=14, slash4=16), D(slash2=14), D(slash1=14, slash2=14, slash3=18, slash4=16), D(slash2=14), D(slash1=14, slash2=14)]
+BASE = D(LEN)
 def flip(p):
     sw = D(ra='la', la='ra', rf='lf', lf='rf', rl='ll', ll='rl', rs='ls', ls='rs'); o = {}
     for k, v in p.items():
         v = V(v)
         if k in ('sw', 'os'): o[k] = v; continue
-        o[sw.get(k, k)] = (-v[0], v[1], v[2]) if k == 'hipP' else v if k in ('lift', 'grip') else (v[0], -v[1], -v[2])
+        o[sw.get(k, k)] = (-v[0], v[1], v[2]) if k in ('hipP', 'shift') else v if k in ('lift', 'grip') else (v[0], -v[1], -v[2])
     return o
 def on(p, **k): return D(p, **k)
 def turn(p, y, x=0, z=0, **k): return D(p, root=(x, y, z), **k)
@@ -84,6 +87,41 @@ def kick(k, i, other=None, **kw):
           knee=(D(b(-10, -20), rl=(20, 0, -6), rs=60, ll=(-14, 0, 8), ls=30), D(b(12, 26), rl=(-112, 0, 0), rs=132, ll=(12, 0, 8), ls=10), D(b(8, 30), rl=(-96, 0, 0), rs=120, ll=(10, 0, 8), ls=14)))[k.lstrip('-')][i]
     q = D(g, hipP=(0, 0, 0)); q.update(p); q = flip(q) if m else q; q.update(other or {}); q.update(kw); return q
 
+# kicks that turn the hips: chamber, contact, the leg on its way home
+HK = D(
+    low=(D(b(6, -34, -4), rl=(-34, 0, -34), rs=96, ll=(-6, 0, 8), ls=26, hipR=(0, -16, 0)), D(b(-6, 6, 12), rl=(-50, -12, -14), rs=6, ll=(-4, 0, 12), ls=30, hipR=(0, 50, 0)), D(b(2, 10, 8), rl=(-54, 2, -4), rs=56, ll=(-6, 0, 10), ls=30, hipR=(0, 56, 0))),
+    high=(D(b(2, -30, -4), rl=(-76, 0, -40), rs=122, ll=(0, 0, 10), ls=16, hipR=(0, -10, 0)), D(b(-26, -8, 26), rl=(-108, -46, -8), rs=4, ll=(4, 0, 12), ls=8, hipR=(-6, 54, 6)), D(b(-14, 2, 16), rl=(-92, -18, -6), rs=88, ll=(0, 0, 12), ls=16, hipR=(0, 62, 4))),
+    side=(D(b(4, 4, 0), rl=(-92, 0, -28), rs=128, ll=(-6, 0, 8), ls=26, hipR=(0, 36, 0)), D(b(-4, 0, 36), rl=(-4, 0, -88), rs=3, ll=(2, 0, 12), ls=12, hipR=(0, 98, 6)), D(b(2, 4, 16), rl=(-58, 0, -52), rs=104, ll=(-4, 0, 10), ls=24, hipR=(0, 60, 2))),
+    heel=(D(b(18, 10), rl=(-60, 0, -8), rs=112, ll=(-10, 0, 8), ls=34, hipR=(6, 0, 0)), D(b(40, 0), rl=(52, 0, -6), rs=6, ll=(-34, 0, 8), ls=10, hipR=(34, 0, 0)), D(b(22, 0), rl=(-20, 0, -8), rs=96, ll=(-16, 0, 8), ls=30, hipR=(12, 0, 0))),
+    rise=(D(b(10, -12), rl=(20, 0, -4), rs=60, ll=(-16, 0, 8), ls=44, hipR=(4, 0, 0)), D(b(-14, 8), rl=(-138, 0, -2), rs=4, ll=(14, 0, 8), ls=6, hipR=(-18, 0, 0)), D(b(-4, 8), rl=(-96, 0, -2), rs=70, ll=(6, 0, 8), ls=16, hipR=(-6, 0, 0))),
+    knee=(D(b(-6, -24), rl=(24, 0, -6), rs=64, ll=(-14, 0, 8), ls=34, hipR=(0, -14, 0)), D(b(-14, 10), rl=(-108, 0, 0), rs=128, ll=(12, 0, 8), ls=4, hipR=(-10, 26, 0)), D(b(4, 12), rl=(-78, 0, 0), rs=104, ll=(4, 0, 8), ls=18, hipR=(0, 24, 0))),
+)
+SWING = (D(ra=(-34, 0, -40), rf=-86, la=(-50, 6, 26), lf=-96), D(ra=(26, 0, -44), rf=-46, la=(-64, 20, 20), lf=-108), D(ra=(-20, 0, -36), rf=-80, la=(-54, 10, 22), lf=-100))
+def hk(k, i, arms=None, **kw):
+    m = k.startswith('-'); p = D(HK[k.lstrip('-')][i]); p.update(SWING[i] if arms is None else {}); h = V(p['head']); p['head'] = (h[0], max(-78, h[1] - V(p['hipR'])[1] * .85), h[2]); p['hipP'] = (0, 0, 0); p = flip(p) if m else p; p.update(arms or {}); p.update(kw); return p
+def toward(p, q, w):
+    """part of the way from one pose to another"""
+    o = D(p)
+    for c in q:
+        x, y = V(p.get(c, J.E.REST.get(c) or 0)), V(q[c]); o[c] = tuple(u + (v - u) * w for u, v in zip(x, y))
+    return o
+def weight(p, x=0, y=0, z=0): s = V(p.get('shift', (0, 0, 0))); return D(p, shift=(s[0] + x, s[1] + y, s[2] + z))
+
+def string(name, beats, end=None, start=None, wrap=None, **kw):
+    """one exchange: every blow is loaded out of the one before it. beats: (tick, load, contact, after). returns the pose the next exchange starts from"""
+    L = LEN[name]; ks = [(0, D(start, root=(0, 0, 0)))] if start else []; was = 0
+    for n, (t, w, h, f) in enumerate(beats):
+        tw = t - max(1.5, min(3.2, (t - was) * .5)) if n else t * .48
+        ks.append((tw, weight(w, 0, -.9, -1.5))); ks.append((t - .15, weight(h, 0, -.4, 1.9)))
+        far = {c: tuple(a + (a - q) * (.05 if c in ('body', 'hipR') else 0) for a, q in zip(V(h[c]), V(w.get(c, h[c])))) for c in ('body', 'hipR') if c in h}
+        ks.append((t + .9, weight(D(h, **far), 0, -.5, 2.3))); nx = beats[n + 1][0] if n + 1 < len(beats) else 99
+        if nx - t > 4.6 or nx == 99: ks.append((t + min(2.5, (nx - t) * .42), weight(f, 0, -.4, 1.2)))
+        was = t
+    f = beats[-1][3]
+    if end: ks.append((min(L - 2.2, was + 5), end))
+    if L - was < 4: ks = [q for q in ks if q[0] < was + 1.2]; kw = D(home=False, **kw); ks.append((L, f))
+    go(name, L, ks, wrap=wrap, **D(D(flap=1.4), **kw)); r = D(f); r['root'] = (0, 0, 0); return r
+
 # ------------------------------------------------------------------ sword: where the hand is and where the point looks (right, up, forward)
 def sw(p, hand, aim, **k): q = J.pose(D(p, **k), hand=hand, aim=aim); q.pop('sheath', None); return q
 GRIP = D(sw=(78, 0, 0))
@@ -95,7 +133,8 @@ def go(name, length, keys, wrap=None, home=True, air=False, **kw):
     if home and ks[-1][0] < length: ks.append((length, D(g, root=V(ks[-1][1].get('root', (0, 0, 0)))) if wrap else D(g)))
     for _, k in ks:
         k.setdefault('hipR', (0, 0, 0)); k.setdefault('root', (0, 0, 0)); k.setdefault('lift', (0, 0, 0)); k.setdefault('hipP', (0, 0, 0))
-    J.clip(name, length, ks, wrap=wrap, air=air, **D(D(flap=1.), **kw))
+    if kw.get('loop'): J.clip(name, length, ks, wrap=wrap, air=air, **D(D(flap=1.), **kw)); return
+    J.clip(name, length, M.compose(length, ks, air), wrap=wrap, air=True, **D(D(flap=1.), **kw))
 
 def gait(name, length, run, arms, lean, bounce=1., small=1., lift=0):
     leg = [(-58, 22), (-36, 16), (-2, 18), (30, 26), (44, 62), (14, 112), (-38, 104), (-64, 58)] if run else [(-28, 6), (-18, 14), (-2, 8), (14, 8), (24, 22), (8, 52), (-16, 44), (-30, 16)]; ks = []
@@ -176,11 +215,13 @@ def sealed():
     F = lambda k, i, legs=EASY, **kw: blow(k, i, legs, L, **kw)
     go('guard', 32, [(0, F('poke', 1, STAND)), (8, D(F('poke', 1, STAND), body=(7, 28, 0))), (16, F('poke', 1, STAND)), (24, D(F('poke', 1, STAND), body=(9, 31, 0))), (32, F('poke', 1, STAND))], home=False, loop=True, flap=.5)
     go('parry', 8, [(0, F('poke', 1, STAND)), (1.6, F('poke', 0, STAND)), (3.2, F('tap', 1, STAND))], flap=1.1)
-    combo(('slash1', 4, F('flick', 0), F('flick', 1), F('flick', 2)),
-          ('slash2', 4, D(F('tap', 0), body=(-4, 10, 12), head=(0, -8, 24)), D(F('tap', 1), body=(2, -14, 6), head=(0, 12, 10)), F('tap', 2)),
-          ('slash3', 7, D(F('poke', 0, split(.1, 'r')), body=(4, -40, -8), head=(-2, 34, -8)), F('poke', 1, split(.3, 'r')), F('poke', 2, split(.2, 'r'))),
-          ('slash4', 5, pk(kick('toe', 0)), pk(kick('toe', 1)), pk(kick('toe', 2))),
-          ('slash5', 9, D(F('flick', 0, STAND), ra=(-86, 14, 0), rf=-70, body=(0, -4, 0)), D(F('flick', 1, STAND), ra=(-98, 6, 0), rf=-4, body=(3, 20, 0)), D(F('flick', 2, STAND), ra=(-94, 8, 0), rf=-14)))
+    PK = pocket({}); KP = lambda k, i, **kw: hk(k, i, PK, **kw); EZ = D(EASY, body=(3, 6, 0), head=(1, -4, 0))
+    e = string('slash1', [(4, F('flick', 0), F('flick', 1), toward(F('flick', 1), pk(EZ), .5)), (8, KP('side', 0), KP('side', 1), KP('side', 2))], pk(EZ))
+    # the foot does not touch the ground between the two
+    e = string('slash2', [(4, KP('low', 0), KP('low', 1), KP('low', 2)), (8, KP('high', 0), KP('high', 1), KP('high', 2))], pk(EZ), e)
+    e = string('slash3', [(7, turn(KP('-heel', 0), 112), turn(KP('-heel', 1), 184), turn(KP('-heel', 2), 236))], turn(pk(EZ), 360), e, wrap=12)
+    e = string('slash4', [(5, KP('knee', 0), KP('knee', 1), KP('knee', 2)), (9, KP('-rise', 0), KP('-rise', 1), KP('-rise', 2))], pk(EZ), e)
+    string('slash5', [(9, D(F('flick', 0, split(.15, 'r')), ra=(-86, 14, 0), rf=-74, body=(-2, -22, 0), head=(0, 20, 0)), D(F('flick', 1, split(.35, 'r')), ra=(-98, 6, 0), rf=-4, body=(5, 26, 0), head=(-2, -22, 0)), D(F('flick', 2, split(.3, 'r')), ra=(-94, 8, 0), rf=-14))], pk(EZ), e)
     go('counter', 16, [(2.5, pk(D(EASY, body=(6, 24, 14), head=(0, -18, 24)))), (5, D(F('push', 0, split(.2, 'r')), body=(4, 46, 6))), (7, F('push', 1, split(.4, 'r'))), (10, F('push', 2, split(.4, 'r')))], flap=1.2)
     go('dash', 14, [(2, pk(D(split(.3), **b(8, 4)))), (4, pk(D(split(.2, 'r'), **b(3, -4)))), (8, pk(D(split(.25), **b(3, 3)))), (11, pk(D(STAND, **b(2, 0))))], flap=1.8)
     go('wave', 18, [(4, F('flick', 0, STAND)), (7.8, D(F('flick', 0, STAND), rf=-96, body=(-4, -12, 0))), (9, D(F('flick', 1, STAND), ra=(-92, 2, 0), rf=-2)), (10.4, D(F('flick', 1, STAND), ra=(-104, 2, 0), rf=-22, body=(-4, 10, 0))), (13.5, F('flick', 2, STAND))], flap=1.5)
@@ -190,10 +231,8 @@ def sealed():
     go('grip', 14, [(3, D(F('poke', 1, EASY), ra=(-88, 0, 0), rf=-10)), (6, D(F('snap', 1, EASY), ra=(-70, 8, 0), rf=-92, body=(-4, -10, 0))), (10, D(F('snap', 1, EASY), ra=(-66, 8, 0), rf=-100, body=(-3, -8, 0)))], flap=1.1)
     go('smash', 22, [(5, pk(kick('toe', 0, body=(-3, 0, 0)))), (10, pk(D(b(-6, 0), rl=(-52, 0, -4), rs=66, ll=(3, 0, 6), ls=8))), (12.4, pk(D(b(-4, 0), rl=(-40, 0, -4), rs=40, ll=(3, 0, 6), ls=8))), (13, pk(D(STAND, body=(6, 0, 0), head=(6, 0, 0)))), (17, pk(D(STAND, body=(3, 0, 0), head=(5, 0, 0))))], flap=1.3)
     go('lunge', 14, [(2, pk(D(split(.2), **b(6, 6)))), (4.4, D(F('tap', 0, STAND), body=(0, -6, 0))), (6, D(F('poke', 1, STAND), ra=(-84, -4, -6), rf=-20)), (9.5, D(F('poke', 2, STAND), ra=(-80, -4, -6), rf=-30, head=(4, -14, 8)))], flap=1.3)
-    pk5 = []
-    for i, t in enumerate((4, 7, 10, 13, 16)):
-        h = D(F('poke', 1, EASY if i % 2 else STAND), ra=(-90 + (10, -14, 4, -20, 8)[i], (2, 12, -8, 6, 0)[i], 0), body=(4, (24, 34, 14, 30, 22)[i], 0)); pk5 += [(t - 1.5, D(F('poke', 0, STAND), rf=-70, ra=(-62, 10, 0))), (t, h)]
-    go('flurry', 24, pk5 + [(18.5, pk(D(EASY, body=(-2, -10, 0), head=(4, 8, 0)))), (20.2, D(F('snap', 0, EASY))), (21, D(F('snap', 1, EASY), body=(-3, 12, 0)))], flap=1.2)
+    pt = lambda i, x=-90, y=2: D(F('poke', i, split(.12, 'r')), **(D(ra=(x, y, 0)) if i else {}))
+    string('flurry', [(4, pt(0), pt(1), pt(2)), (7, KP('low', 0), KP('low', 1), KP('low', 2)), (10, pt(0), pt(1, -104, -4), pt(2)), (13, KP('high', 0), KP('high', 1), KP('high', 2)), (16, pt(0), pt(1, -82, 8), pt(2)), (21, F('snap', 0, EASY), F('snap', 1, EASY), D(F('snap', 1, EASY), body=(-3, 12, 0)))], None, flap=1.2)
     st = D(F('poke', 1, STAND), ra=(-92, 0, 0), rf=-3, body=(2, 22, 0)); go('signature', 24, [(2, st), (10, D(st, body=(3, 24, 0))), (18, st), (20, D(F('flick', 0, STAND), rf=-90)), (21, F('flick', 1, STAND))], flap=.8, wind=6)
     up = D(F('press', 0, STAND), ra=(-170, 0, -8), rf=-8, body=(-8, 0, 0), head=(-14, 0, 0))
     go('ultimate', 40, [(5, D(F('snap', 0, STAND), body=(-2, 0, 0))), (11, up), (23, D(up, ra=(-176, 0, -8), body=(-10, 0, 0))), (26, D(up, ra=(-150, 0, -8))), (28, D(F('press', 1, STAND), ra=(-30, 0, -10), rf=-6, body=(14, 0, 0), head=(4, 0, 0))), (34, D(F('press', 2, STAND), ra=(-24, 0, -10), rf=-10, body=(10, 0, 0)))], flap=1.6, wind=8)
@@ -212,12 +251,14 @@ def cracked():
     w1 = D(split(.15), body=(4, 0, 0), head=(0, 0, 0), ra=(-84, 8, 4), rf=-20, la=(-84, -8, -4), lf=-20)
     go('guard', 32, [(0, w1), (8, D(w1, body=(6, 0, 0))), (16, w1), (24, D(w1, body=(3, 0, 0))), (32, w1)], home=False, loop=True, flap=.9, shake=.5)
     go('parry', 8, [(0, w1), (1.5, D(w1, ra=(-60, 20, 4), rf=-80, la=(-60, -20, -4), lf=-80)), (3, D(w1, body=(12, 0, 0)))], flap=1.3)
-    combo(('slash1', 4, A('push', 0), A('push', 1, split(.45)), A('push', 2, split(.45))),
-          ('slash2', 4, A('fling', 0, split(.2, 'r')), A('fling', 1, split(.4, 'r')), A('fling', 2, split(.4, 'r'))),
-          ('slash3', 7, turn(A('-elbow', 0, GATHER), -60), turn(A('-fling', 1, split(.4)), -360), turn(A('-fling', 2, split(.4)), -372), lambda k: [*k[:-1], (k[-1][0], k[-1][1]), (12, turn(A('-fling', 2, split(.2)), -360))]),
-          ('slash4', 5, A('lift', 0, GATHER), A('lift', 1, split(.2)), A('lift', 2, STAND)),
-          ('slash5', 9, D(split(.1), body=(-8, 0, 0), head=(4, 0, 0), ra=(-84, -30, -62), rf=-20, la=(-84, 30, 62), lf=-20), D(split(.4), body=(16, 0, 0), head=(-10, 0, 0), ra=(-88, 26, 4), rf=-16, la=(-88, -26, -4), lf=-16), D(split(.4), body=(20, 0, 0), head=(-12, 0, 0), ra=(-84, 28, 4), rf=-24, la=(-84, -28, -4), lf=-24)))
-    J.ANIMS['slash3']['bones'] and None
+    PALM = D(ra=(-62, 24, 2), rf=-62, la=(-46, -20, 0), lf=-84); G = D(split(.3), body=(6, 10, 0), head=(-2, -8, 0), **PALM); K = lambda k, i, **kw: hk(k, i, PALM, **kw)
+    e = string('slash1', [(4, A('-push', 0, split(.2)), A('-push', 1, split(.5)), A('-push', 2, split(.45))), (8, A('push', 0, split(.4, 'r')), A('push', 1, split(.8, 'r')), A('push', 2, split(.7, 'r')))], flip(G))
+    e = string('slash2', [(4, K('-low', 0), K('-low', 1), K('-low', 2)), (8, blow('elbow', 0, split(.3)), blow('elbow', 1, split(.6)), blow('elbow', 2, split(.55)))], G, e)
+    # a full turn; the paper leaves the hand out of the kick
+    fl = D(ra=(-88, -30, -50), rf=-10, la=(-88, 30, 50), lf=-10)
+    e = string('slash3', [(7, turn(hk('high', 0, PALM), 250), turn(hk('high', 1, fl), 352), turn(hk('high', 2, PALM), 366))], turn(G, 360), e, wrap=11)
+    e = string('slash4', [(5, K('-knee', 0), K('-knee', 1), K('-knee', 2)), (9, D(GATHER, body=(26, 0, 0), head=(-14, 0, 0), ra=(-14, 0, -16), rf=-50, la=(-14, 0, 16), lf=-50), D(split(.2), body=(-10, 0, 0), head=(2, 0, 0), ra=(-128, 6, -8), rf=-26, la=(-128, -6, 8), lf=-26, lift=1.4), D(split(.15), body=(-14, 0, 0), head=(-4, 0, 0), ra=(-146, 2, -12), rf=-24, la=(-146, -2, 12), lf=-24, lift=1))], None, e)
+    string('slash5', [(9, D(split(.1), body=(-10, 0, 0), head=(6, 0, 0), ra=(-40, 10, -34), rf=-124, la=(-40, -10, 34), lf=-124), D(split(.9), body=(18, 0, 0), head=(-10, 0, 0), ra=(-90, 14, 2), rf=-8, la=(-90, -14, -2), lf=-8), D(split(.8), body=(20, 0, 0), head=(-12, 0, 0), ra=(-84, 20, 4), rf=-22, la=(-84, -20, -4), lf=-22))], G, e)
     go('counter', 16, [(3, w1), (5, D(w1, ra=(-50, 20, 4), rf=-100, la=(-50, -20, -4), lf=-100, body=(-6, 0, 0))), (7, D(split(.6), body=(20, 0, 0), head=(-12, 0, 0), ra=(-92, 4, 0), rf=-4, la=(-92, -4, 0), lf=-4)), (10, D(split(.6), body=(22, 0, 0), head=(-14, 0, 0), ra=(-88, 6, 0), rf=-14, la=(-88, -6, 0), lf=-14))], flap=1.4)
     go('dash', 14, [(2.4, D(A('snap', 0, GATHER), body=(18, 0, 0))), (4, S(D(split(.2), **b(-6, -20)))), (7.5, A('fling', 2, split(.4, 'r')))], flap=1.9)
     go('wave', 18, [(4, A('snap', 0, STAND)), (7.6, D(A('poke', 0, split(.2)), body=(0, -34, 0))), (9, A('push', 1, split(.6))), (12.5, D(A('push', 2, split(.6)), body=(16, 34, 0)))], flap=1.5)
@@ -255,7 +296,12 @@ def jingke():
     go('guard', 32, [(0, gd), (8, D(gd, body=(6, -14, 0))), (16, gd), (24, D(gd, body=(3, -14, 0))), (32, gd)], home=False, loop=True, flap=.5)
     go('parry', 8, [(0, gd), (1.4, D(gd, body=(-4, -10, 0))), (3, Gf)], flap=1.3)
     point = lambda legs, y=0, **k: D(low(D(legs, **b(4, y))), la=(-90, -6, 0), lf=-4, **k)
-    combo(('slash1', 4, Hw, Hh, Hf), ('slash2', 4, Gw, Gh, Gf), ('slash3', 7, D(Hw), cut(split(.5), 40, (0, 22, 13), (0, .05, 1), 14), D(point(split(.4), -24))), ('slash4', 5, Uw, Uh, Uf), ('slash5', 9, cut(GATHER, 56, (-6, 15.5, 2.5), (-.35, -.45, -.9), 26), cut(split(.9), -10, (4, 21, 13), (.3, .02, 1), 16), cut(split(.9), -58, (11, 21, 1), (1, .06, -.25), 12)))
+    carry = lambda k, i, base, **kw: D(hk(k, i, D(ra=base['ra'], rf=base['rf'], la=(-30, -30, 30), lf=-80)), sw=base['sw'], **kw)
+    e = string('slash1', [(4, Hw, Hh, Hf)], None)
+    e = string('slash2', [(4, Gw, Gh, Gf), (8, carry('-side', 0, Gf), carry('-side', 1, Gf), carry('-side', 2, Gf))], gd, e)
+    e = string('slash3', [(7, D(Hw), cut(split(.5), 40, (0, 22, 13), (0, .05, 1), 14), D(point(split(.4), -24)))], None, e)
+    e = string('slash4', [(5, Uw, Uh, Uf)], None, e)
+    string('slash5', [(9, turn(cut(GATHER, 56, (-6, 15.5, 2.5), (-.35, -.45, -.9), 26), -230), turn(cut(split(.9), -10, (4, 21, 13), (.3, .02, 1), 16), -360), turn(cut(split(.9), -58, (11, 21, 1), (1, .06, -.25), 12), -372))], turn(gd, -360), e, wrap=13)
     go('counter', 16, [(2.6, gd), (4.6, cut(GATHER, 60, (-6, 20, 3), (-1, .1, -.3), 14)), (7, Gh), (9, Gf), (12, D(Gf, body=(4, -40, 0)))], flap=1.6)
     go('dash', 14, [(2, cut(GATHER, 50, (-6, 16, 2.5), (-.35, -.4, -.9), 30)), (4, cut(split(.9), 10, (3, 20, 13), (.2, 0, 1), 40)), (6, cut(split(.9), -46, (10, 20, 1), (1, 0, -.3), 34)), (10, cut(split(.4, 'r'), -40, (10, 19, 0), (1, -.1, -.3), 18))], flap=2.)
     go('wave', 18, [(4.5, Hw), (7.4, D(Hw, body=(-2, -62, 0))), (9, Hh), (10.6, Hf), (14, D(Hf, body=(14, 54, 0)))], flap=1.6)
@@ -279,31 +325,34 @@ def unsealed():
     body(lambda w: D(ra=(62 * w, 0, -14), rf=-86, la=(-62 * w, 0, 14), lf=-86), lambda w: D(ra=(4 + 24 * w, 6, -26), rf=-34, la=(-24 * w, -6, 26), lf=-34), 38, S); dodges('roll', S)
     X = D(split(.3), body=(14, 0, 0), head=(-6, 0, 0), ra=(-92, 36, 0), rf=-96, la=(-92, -36, 0), lf=-96)
     go('guard', 32, [(0, X), (8, D(X, body=(16, 0, 0))), (16, X), (24, D(X, body=(12, 0, 0))), (32, X)], home=False, loop=True, flap=.8); go('parry', 8, [(0, X), (1.5, D(X, body=(4, 0, 0))), (3, D(split(.4), body=(8, 0, 0), head=(-4, 0, 0), ra=(-70, -30, -60), rf=-40, la=(-70, 30, 60), lf=-40))], flap=1.5)
-    combo(('slash1', 4, blow('fist', 0, split(.1, 'r')), blow('fist', 1, split(.7)), blow('fist', 2, split(.7))),
-          ('slash2', 4, blow('-hook', 0, split(.4)), blow('-hook', 1, split(.5, 'r')), blow('-hook', 2, split(.5, 'r'))),
-          ('slash3', 7, turn(kick('-round', 0), 40), turn(kick('round', 1), 360), turn(kick('round', 2), 400), lambda k: [*k, (12.4, turn(S(D(split(.2), **b(12, 0))), 360))]),
-          ('slash4', 5, blow('upper', 0, GATHER), blow('upper', 1, split(.2), lift=1.5), blow('upper', 2, STAND, lift=3)),
-          ('slash5', 9, D(split(.2), body=(-30, 0, 0), head=(12, 0, 0), ra=(-190, 14, 6), rf=-40, la=(-190, -14, -6), lf=-40, lift=3), D(split(.7), body=(46, 0, 0), head=(-26, 0, 0), ra=(-76, 14, 0), rf=-8, la=(-76, -14, 0), lf=-8), D(KNEE, body=(56, 0, 0), head=(-34, 0, 0), ra=(-50, 14, 0), rf=-14, la=(-50, -14, 0), lf=-14)))
+    G = D(split(.32), **b(12, 18), ra=(-54, 24, -10), rf=-112, la=(-70, -14, 10), lf=-92)      # hands up between two blows
+    jab = lambda i, l: blow('-fist', i, l, body=((8, 20, 0), (12, -26, 0), (12, -22, 0))[i], head=((-6, -18, 0), (-8, 24, 0), (-8, 20, 0))[i])
+    e = string('slash1', [(4, jab(0, split(.2)), jab(1, split(.55)), jab(2, split(.5))), (8, blow('fist', 0, split(.62)), blow('fist', 1, split(.95)), blow('fist', 2, split(.85)))], G)
+    e = string('slash2', [(4, hk('low', 0), hk('low', 1), hk('low', 2)), (8, blow('-hook', 0, split(.3, 'r')), blow('-hook', 1, split(.6, 'r')), blow('-hook', 2, split(.6, 'r')))], flip(G), e)
+    fist = lambda legs, y, x=8, **k: D(legs, body=(x, y, 6), head=(-4, -y * .5, 0), ra=(-14, 0, -94), rf=-8, la=(-60, 0, 30), lf=-110, **k)
+    e = string('slash3', [(5, turn(D(blow('elbow', 0, split(.1)), ra=(-60, 40, -20), rf=-130), -120), turn(fist(split(.35, 'r'), -14), -262), turn(fist(split(.3, 'r'), -24), -290)), (10, turn(hk('-high', 0), -318), turn(hk('-high', 1), -366), turn(hk('-high', 2), -372))], turn(flip(G), -360), e, wrap=13)
+    e = string('slash4', [(5, hk('knee', 0), hk('knee', 1, D(ra=(20, 0, -30), rf=-90, la=(-40, 20, 20), lf=-110)), hk('knee', 2)), (9, blow('-upper', 0, split(.5, 'r')), blow('-upper', 1, split(.15, 'r'), lift=2.4), blow('-upper', 2, STAND, lift=3))], None, e)
+    ham = D(body=(-34, 0, 0), head=(14, 0, 0), ra=(-196, 14, 6), rf=-44, la=(-196, -14, -6), lf=-44)
+    go('slash5', 18, [(0, e), (2.2, D(GATHER, body=(24, 0, 0), head=(-14, 0, 0), ra=(20, 0, -30), rf=-60, la=(20, 0, 30), lf=-60)), (5.6, D(ham, rl=(30, 0, -6), rs=70, ll=(-40, 0, 6), ls=90, lift=7)), (7.4, D(ham, body=(-24, 0, 0), rl=(10, 0, -6), rs=60, ll=(-60, 0, 6), ls=70, lift=5)), (9, D(split(.8), body=(44, 0, 0), head=(-26, 0, 0), ra=(-80, 14, 0), rf=-8, la=(-80, -14, 0), lf=-8, shift=(0, -1, 2))), (10.4, D(split(.8), body=(54, 0, 0), head=(-32, 0, 0), ra=(-50, 14, 0), rf=-14, la=(-50, -14, 0), lf=-14, shift=(0, -2.4, 2))), (13.6, D(split(.6), body=(40, 6, 0), head=(-26, 0, 0), ra=(-30, 14, -8), rf=-40, la=(-34, -14, 8), lf=-40, shift=(0, -1, 1)))], flap=1.7)
     go('counter', 16, [(2.4, D(X)), (5, blow('elbow', 0, split(.2, 'r'))), (7, blow('elbow', 1, split(.8, 'r'))), (10, blow('elbow', 2, split(.8, 'r')))], flap=1.7)
     go('dash', 14, [(1.5, S(D(GATHER, **b(44, 0)))), (4, S(D(split(1.), **b(60, 20)))), (7, S(D(split(1., 'r'), **b(56, -20)))), (10, S(D(split(.7), **b(30, 10))))], flap=2.2, wind=10)
     clap = lambda k, legs, x: D(legs, body=(x, 0, 0), head=(-x * .5, 0, 0), ra=(-88, 24 * k, -70 * (1 - k)), rf=-12, la=(-88, -24 * k, 70 * (1 - k)), lf=-12)
     go('wave', 18, [(4, clap(-.6, split(.1, 'r'), -20)), (7.6, clap(-.8, split(.1, 'r'), -26)), (9, clap(1, split(.7), 24)), (13, clap(.9, split(.7), 20))], flap=1.9)
-    go('cross', 22, [(3.6, kick('knee', 0)), (7, kick('knee', 1, body=(18, 20, 0))), (9.4, kick('knee', 2)), (11, blow('-elbow', 0, split(.3))), (13, blow('-elbow', 1, split(.8), body=(34, -46, 0))), (16, blow('-elbow', 2, split(.8), body=(38, -60, 0)))], flap=1.6)
+    go('cross', 22, [(4, hk('knee', 0)), (6.85, hk('knee', 1)), (7.8, hk('knee', 1)), (9.2, hk('knee', 2)), (11, blow('-elbow', 0, split(.3))), (13, blow('-elbow', 1, split(.8), body=(34, -46, 0))), (16, blow('-elbow', 2, split(.8), body=(38, -60, 0)))], flap=1.6)
     st = lambda x, l: S(D(b(x, 0), rl=(-60 * l - 22, 0, -20), rs=60 * l + 44, ll=(-22, 0, 28), ls=44, hipP=(0, 0, 0)))
     go('burst', 24, [(3.6, st(-6, 1)), (6, st(24, 0)), (9.6, st(-4, 1)), (12, st(28, 0)), (15.6, D(st(-10, 1.2), ra=(-120, 0, -50), la=(-120, 0, 50))), (18, D(st(36, 0), ra=(10, 0, -50), rf=-20, la=(10, 0, 50), lf=-20)), (21, D(st(30, 0), ra=(6, 0, -48), la=(6, 0, 48)))], flap=1.9)
     go('grip', 14, [(3, blow('push', 0, split(.2))), (6, D(blow('push', 1, split(.4)), rf=-30)), (8.4, D(blow('fist', 0, split(.2, 'r')), ra=(-60, 0, -40), rf=-100)), (11, blow('over', 1, KNEE)), (12.4, blow('over', 2, KNEE))], flap=1.6)
     go('smash', 22, [(4, S(D(GATHER, **b(40, -20)))), (9, D(kick('axe', 0), lift=5)), (11.8, D(kick('axe', 0), lift=5, body=(-26, 0, 0))), (13, kick('axe', 1)), (17, kick('axe', 2))], flap=1.8)
     go('lunge', 14, [(2.4, D(blow('fist', 0, GATHER), body=(30, -60, 0))), (4.4, D(blow('fist', 0, split(.8)), body=(40, -50, 0))), (6, D(blow('fist', 1, split(1.)), body=(34, 50, 0))), (9, blow('fist', 2, split(1.)))], flap=2.)
-    ks = []
-    for i, (t, k) in enumerate(((4, 'fist'), (7, '-fist'), (10, 'hook'), (13, '-hook'), (16, 'fist'), (19, '-upper'))): l = 'lr'[i % 2]; ks += [(t - 1.6, blow(k, 0, split(.3, l))), (t, blow(k, 1, split(.6, l)))]
-    go('flurry', 24, ks + [(21, blow('-upper', 2, split(.4, 'r')))], flap=1.7)
+    string('flurry', [(4, jab(0, split(.2)), jab(1, split(.55)), jab(2, split(.5))), (7, blow('fist', 0, split(.6)), blow('fist', 1, split(.9)), blow('fist', 2, split(.8))), (10, hk('low', 0), hk('low', 1), hk('low', 2)), (13, blow('-hook', 0, split(.4, 'r')), blow('-hook', 1, split(.65, 'r')), blow('-hook', 2, split(.6, 'r'))),
+                      (16, hk('-knee', 0), hk('-knee', 1), hk('-knee', 2)), (19, hk('side', 0), hk('side', 1), hk('side', 2))], G, flap=1.7)
     go('signature', 24, [(4, blow('upper', 0, KNEE)), (8.6, D(blow('upper', 0, KNEE), body=(52, -50, 14))), (11, blow('upper', 1, D(rl=(10, 0, -6), rs=20, ll=(-70, 0, 8), ls=100, hipP=(0, 0, 0)), lift=5)), (13.5, turn(blow('upper', 2, AIR, lift=7), 180)), (18, turn(blow('upper', 2, AIR, lift=5), 360)), (21.5, turn(S(D(GATHER, **b(24, 0))), 360))], wrap=18, flap=2.)
     lift_ = D(WIDE, body=(-14, 0, 0), head=(-10, 0, 0), ra=(-60, -30, -66), rf=-60, la=(-60, 30, 66), lf=-60)
     go('ultimate', 40, [(5, S(D(GATHER, **b(44, 0)))), (10, D(WIDE, body=(30, 0, 0), head=(-10, 0, 0), ra=(-20, 0, -40), rf=-20, la=(-20, 0, 40), lf=-20)), (14, lift_), (26, D(lift_, body=(-20, 0, 0), ra=(-80, -30, -66), la=(-80, 30, 66))), (32, D(lift_, body=(-24, 0, 0), ra=(-170, 0, -30), rf=-20, la=(-170, 0, 30), lf=-20)), (34, D(KNEE, body=(54, 0, 0), head=(-30, 0, 0), ra=(-60, 0, -10), rf=-6, la=(-60, 0, 10), lf=-6)), (37, D(KNEE, body=(50, 0, 0), head=(-28, 0, 0), ra=(-56, 0, -10), la=(-56, 0, 10), rf=-10, lf=-10))], flap=1.9, wind=14, shake=.6)
     air = D(AIR, lift=2); pal = D(HANG, lift=2, body=(-16, 0, 0), head=(-6, 0, 0), ra=(-176, 0, -10), rf=-6, la=(20, 0, 30), lf=-40)
-    go('execution', 108, [(3.4, blow('fist', 0, split(.2, 'r'))), (6, blow('fist', 1, split(.9), body=(30, 46, 0))), (8.6, kick('-knee', 0)), (11, kick('-knee', 1)), (13.6, blow('elbow', 0, split(.3, 'r'))), (16, blow('elbow', 1, split(.8, 'r'), body=(30, 50, 0))), (19, blow('-upper', 0, KNEE)), (22, blow('-upper', 1, STAND, lift=2)), (25, blow('-upper', 2, STAND, lift=3)), (27, S(D(air, **b(20, 0)))),
-                          (28.6, blow('fist', 0, air)), (30, blow('fist', 1, air)), (32.4, blow('-hook', 0, air)), (34, blow('-hook', 1, air)), (36.4, turn(kick('round', 0, lift=2), 0)), (38, turn(kick('round', 1, lift=2), 180)), (41, turn(blow('push', 0, air), 360)), (44, turn(D(blow('push', 1, air), rf=-30), 360)), (45, turn(D(air, body=(-30, 0, 0), head=(10, 0, 0), ra=(-190, 10, 0), rf=-40, la=(-190, -10, 0), lf=-40), 360)), (46.5, turn(D(air, body=(50, 0, 0), head=(-20, 0, 0), ra=(-60, 10, 0), rf=-8, la=(-60, -10, 0), lf=-8), 360)),
-                          (52, turn(D(HANG, lift=2, **b(10, 0), ra=(10, 0, -40), rf=-20, la=(10, 0, 40), lf=-20), 360)), (58, turn(pal, 360)), (72, turn(D(pal, body=(-22, 0, 0)), 360)), (76, turn(D(HANG, lift=2, body=(40, 0, 0), head=(-10, 0, 0), ra=(-64, 0, -6), rf=-4, la=(30, 0, 30), lf=-40), 360)), (84, turn(D(HANG, lift=2, body=(30, 0, 0), head=(-6, 0, 0), ra=(-54, 0, -6), rf=-10, la=(20, 0, 30), lf=-40), 360)), (96, turn(S(D(GATHER, **b(24, 0))), 360))], wrap=52, flap=1.7)
+    go('execution', 108, [(3.4, blow('fist', 0, split(.2, 'r'))), (6, blow('fist', 1, split(.9), body=(30, 46, 0))), (8.8, hk('-knee', 0)), (11, hk('-knee', 1)), (13.6, blow('elbow', 0, split(.3, 'r'))), (16, blow('elbow', 1, split(.8, 'r'), body=(30, 50, 0))), (19, blow('-upper', 0, KNEE)), (22, blow('-upper', 1, STAND, lift=2)), (25, blow('-upper', 2, STAND, lift=3)), (27, S(D(air, **b(20, 0)))),
+                          (28.6, blow('fist', 0, air)), (30, blow('fist', 1, air)), (32.4, blow('-hook', 0, air)), (34, blow('-hook', 1, air)), (36.4, turn(hk('high', 0, lift=2), 0)), (38, turn(hk('high', 1, lift=2), 360)), (41, turn(blow('push', 0, air), 360)), (44, turn(D(blow('push', 1, air), rf=-30), 360)), (45, turn(D(air, body=(-30, 0, 0), head=(10, 0, 0), ra=(-190, 10, 0), rf=-40, la=(-190, -10, 0), lf=-40), 360)), (46.5, turn(D(air, body=(50, 0, 0), head=(-20, 0, 0), ra=(-60, 10, 0), rf=-8, la=(-60, -10, 0), lf=-8), 360)),
+                          (52, turn(D(HANG, lift=2, **b(10, 0), ra=(10, 0, -40), rf=-20, la=(10, 0, 40), lf=-20), 360)), (58, turn(pal, 360)), (65, turn(D(pal, body=(-18, -20, 0), head=(16, 18, 0), la=(-76, 8, 6), lf=-14, rl=(-34, 0, -4), rs=70, ll=(16, 0, 5), ls=34), 360)), (72.6, turn(D(pal, body=(-28, -44, 0), head=(20, 38, 0), la=(-96, 14, 4), lf=-4, rl=(-66, 0, -4), rs=104, ll=(26, 0, 5), ls=48), 360)), (76, turn(D(HANG, lift=2, body=(44, 34, 0), head=(-14, -26, 0), ra=(-70, 0, -6), rf=-2, la=(40, 0, 34), lf=-50, rl=(34, 0, -5), rs=26, ll=(-44, 0, 6), ls=76), 360)), (84, turn(D(HANG, lift=2, body=(30, 0, 0), head=(-6, 0, 0), ra=(-54, 0, -6), rf=-10, la=(20, 0, 30), lf=-40), 360)), (96, turn(S(D(GATHER, **b(24, 0))), 360))], wrap=52, flap=1.7)
 
 # ================================================================== 4 the dao of the sword
 def swordway():
@@ -316,11 +365,13 @@ def swordway():
     P = lambda legs, y, x=4, la=(-92, -6, 0), lf=-4, **k: D(hold(D(legs, **b(x, y))), la=la, lf=lf, **D(D(lift=H), **k))
     a = D(split(.2), hipP=(0, 0, 0)); cr = lambda legs, y, hand, aim, x=6, **k: D(sw(D(legs, **b(x, y), la=(20, 0, 34), lf=-60), hand, aim), **D(D(lift=H), **k))
     gd = D(P(HANG, -10), la=(-92, 14, 0), lf=-30); go('guard', 32, [(0, gd), (8, D(gd, body=(6, -10, 0))), (16, gd), (24, D(gd, body=(2, -10, 0))), (32, gd)], home=False, loop=True, air=True, flap=.9); go('parry', 8, [(0, gd), (1.5, D(gd, lf=-80)), (3, P(a, -40, 6, la=(-88, 40, 40), lf=-10))], air=True, flap=1.4)
-    combo(('slash1', 4, cr(a, -54, (9, 25, -3), (.8, .4, -.7)), cr(a, 24, (1, 22, 13), (-.2, 0, 1), 12), cr(a, 60, (-7, 18, 6), (-1, -.15, .2), 14)),
-          ('slash2', 4, P(a, 30, 0, la=(-60, 30, 10), lf=-110), P(a, -30, 8), P(a, -34, 8, la=(-86, 0, 10))),
-          ('slash3', 7, turn(cr(HANG, 50, (-6, 20, 3), (-1, .1, -.3)), 40), turn(cr(HANG, -20, (9, 22, 7), (1, .1, .4), lift=5), -360), turn(cr(HANG, -50, (10, 22, 1), (1, .1, -.3), lift=5), -420), lambda k: [*k, (12.4, turn(D(g), -360))]),
-          ('slash4', 5, P(HANG, 10, 14, la=(-20, 0, 10), lf=-20), P(HANG, -10, -8, la=(-130, 0, 10), lf=-20), P(HANG, -14, -14, la=(-166, 0, 14), lf=-10)),
-          ('slash5', 9, D(P(HANG, 0, -16, la=(-176, 0, 14), lf=-10, lift=5), ra=(-176, 0, -14), rf=-10, sw=(70, 0, 0)), D(cr(split(.6), 10, (1, 19, 13), (0, -.15, 1), 30), la=(-80, -6, 0), lf=-6, lift=.5), D(cr(split(.6), 16, (.5, 12, 11), (0, -.4, 1), 40), la=(-60, -6, 0), lf=-10, lift=.5)))
+    A = D(air=True); Ch = lambda i: D(hk('side', i, D(la=(-40, 10, 40), lf=-60)), lift=H)
+    def kc(i): q = Ch(i); w = cr(a, 40, (-6, 19, 4), (-1, -.1, .1)); q.update(ra=w['ra'], rf=w['rf'], sw=w['sw']); return q
+    e = string('slash1', [(4, cr(a, -54, (9, 25, -3), (.8, .4, -.7)), cr(a, 24, (1, 22, 13), (-.2, 0, 1), 12), cr(a, 60, (-7, 18, 6), (-1, -.15, .2), 14))], None, **A)
+    e = string('slash2', [(4, P(a, 30, 0, la=(-60, 30, 10), lf=-110), P(a, -30, 8), P(a, -34, 8, la=(-86, 0, 10))), (8, kc(0), kc(1), kc(2))], gd, e, **A)
+    e = string('slash3', [(7, turn(cr(HANG, 50, (-6, 20, 3), (-1, .1, -.3)), -120), turn(cr(HANG, -20, (9, 22, 7), (1, .1, .4), lift=5), -360), turn(cr(HANG, -50, (10, 22, 1), (1, .1, -.3), lift=5), -390))], turn(gd, -360), e, wrap=12, **A)
+    e = string('slash4', [(5, P(HANG, 10, 14, la=(-20, 0, 10), lf=-20), P(HANG, -10, -8, la=(-130, 0, 10), lf=-20), P(HANG, -14, -14, la=(-166, 0, 14), lf=-10))], None, e, **A)
+    string('slash5', [(9, D(P(HANG, 0, -16, la=(-176, 0, 14), lf=-10, lift=5), ra=(-176, 0, -14), rf=-10, sw=(70, 0, 0)), D(cr(split(.6), 10, (1, 19, 13), (0, -.15, 1), 30), la=(-80, -6, 0), lf=-6, lift=.5), D(cr(split(.6), 16, (.5, 12, 11), (0, -.4, 1), 40), la=(-60, -6, 0), lf=-10, lift=.5))], gd, e, **A)
     go('counter', 16, [(3, gd), (5, P(a, 40, 4, la=(-70, 60, 10), lf=-90)), (7, P(a, -40, 10, la=(-90, 40, 40), lf=-6)), (10.5, P(a, -52, 8, la=(-84, 56, 60), lf=-10))], air=True, flap=1.5)
     go('dash', 40, [(3, ride(-6, 60)), (7, ride(30, 66)), (18, ride(26, 58)), (30, ride(28, 64)), (36, ride(8, 40))], air=True, flap=2.2, wind=20)
     go('wave', 18, [(4.5, cr(a, -60, (9, 27, -4), (.7, .6, -.7), 0)), (7.5, cr(a, -66, (9, 28, -5), (.6, .7, -.7), -4)), (9, cr(split(.5), 16, (1, 21, 13), (-.1, 0, 1), 16)), (11, cr(split(.5), 60, (-7, 14, 6), (-.9, -.4, .2), 20)), (14.5, cr(split(.4), 52, (-7, 14, 6), (-.9, -.4, .2), 16))], air=True, flap=1.7)
@@ -348,8 +399,12 @@ def king():
     body(None, None, 20, S, light=True, float_=S(D(HANG, body=(-6, 0, 0), head=(8, 0, 0), ra=(-14, 0, -40), la=(-14, 0, 40)))); dodges('drift', S)
     def K(k, i, legs=HANG, **kw): return blow(k, i, legs, D(la=(8, 0, 18), lf=-20, ra=(8, 0, -18), rf=-20), **D(D(lift=H), **kw))
     gd = K('push', 1); go('guard', 32, [(0, gd), (8, D(gd, body=(10, 26, 0))), (16, gd), (24, D(gd, body=(12, 24, 0))), (32, gd)], home=False, loop=True, air=True, flap=1.); go('parry', 8, [(0, gd), (1.6, K('push', 0)), (3, K('tap', 1))], air=True, flap=1.4)
-    combo(('slash1', 4, K('fling', 0), K('fling', 1), K('fling', 2)), ('slash2', 4, K('-snap', 0), D(K('-poke', 1)), K('-poke', 2)), ('slash3', 7, K('press', 0), K('press', 1), K('press', 2)), ('slash4', 5, K('lift', 0), K('lift', 1), K('lift', 2)),
-          ('slash5', 9, D(K('fist', 0), body=(0, -50, 0)), D(K('fist', 1), body=(10, 40, 0)), D(K('fist', 1), body=(8, 36, 0), rf=-10)))
+    OPEN = D(ra=(-40, 0, -40), rf=-36, la=(-40, 0, 40), lf=-36); hh = lambda k, i, **kw: D(hk(k, i, OPEN), lift=H, **kw); A = D(air=True)
+    e = string('slash1', [(4, K('fling', 0), K('fling', 1), K('fling', 2)), (8, K('-push', 0), K('-push', 1), K('-push', 2))], gd, **A)
+    e = string('slash2', [(4, K('snap', 0), K('poke', 1), K('poke', 2)), (8, hh('side', 0), hh('side', 1), hh('side', 2))], None, e, **A)
+    e = string('slash3', [(7, turn(hh('-high', 0), -200), turn(hh('-high', 1), -356), turn(hh('-high', 2), -376))], turn(gd, -360), e, wrap=11, **A)
+    e = string('slash4', [(5, toward(K('lift', 0), hh('knee', 0), .5), D(hh('knee', 1), ra=(-118, 0, -10), rf=-40, la=(-118, 0, 10), lf=-40), K('lift', 2))], None, e, **A)
+    string('slash5', [(9, D(K('fist', 0), body=(0, -56, 0)), D(K('fist', 1), body=(12, 44, 0), rl=(30, 0, -4), rs=20, ll=(-50, 0, 6), ls=70), D(K('fist', 1), body=(8, 36, 0), rf=-12))], gd, e, **A)
     go('counter', 16, [(3, gd), (5, K('snap', 0)), (7, K('push', 1, body=(4, 30, 0))), (11, K('push', 2))], air=True, flap=1.4)
     go('dash', 14, [(2, S(D(HANG, body=(4, 0, 0), head=(0, 0, 0), lift=H))), (4, S(D(HANG, body=(-10, 0, 0), head=(6, 0, 0), ra=(-20, 0, -40), la=(-20, 0, 40), lift=H + 1))), (9, S(D(HANG, body=(-4, 0, 0), head=(4, 0, 0), lift=H)))], air=True, flap=2.)
     ball = lambda k, x=0: D(HANG, body=(x, 0, 0), head=(-x * .4, 0, 0), ra=(-74, 10 + 30 * (1 - k), 10), rf=-60 + 40 * k, la=(-74, -10 - 30 * (1 - k), -10), lf=-60 + 40 * k, lift=H)
@@ -359,13 +414,13 @@ def king():
     go('grip', 14, [(3, K('push', 0)), (6, K('push', 1)), (10, D(K('snap', 1), ra=(-84, 10, 0), rf=-40))], air=True, flap=1.3)
     go('smash', 22, [(5, D(K('press', 0), ra=(-120, 0, -20))), (11, D(K('press', 0), ra=(-176, 0, -10), body=(-10, 0, 0), lift=H + 2)), (13, D(K('press', 1), ra=(-40, 0, -8), rf=-4)), (18, K('press', 2))], air=True, flap=1.6)
     go('lunge', 14, [(3, S(D(HANG, body=(2, 0, 0), head=(2, 0, 0), lift=H))), (5, K('poke', 0)), (6, K('poke', 1)), (10, K('poke', 2))], air=True, flap=1.6)
-    ks = []
-    for i, t in enumerate((4, 7, 10, 13, 16)): k = 'fling' if i % 2 == 0 else '-fling'; ks += [(t, D(K(k, 1), lift=H + .4 * i))]
-    go('flurry', 24, [(2, K('fling', 0))] + ks + [(19, K('snap', 0)), (21, K('snap', 1))], air=True, flap=1.4)
+    string('flurry', [(4, K('fist', 0), K('fist', 1), K('fist', 2)), (7, K('-fist', 0), K('-fist', 1), K('-fist', 2)), (10, hh('high', 0), hh('high', 1), hh('high', 2)), (13, K('-elbow', 0), K('-elbow', 1), K('-elbow', 2)), (16, hh('side', 0), hh('side', 1), hh('side', 2)), (21, K('snap', 0), K('snap', 1), K('snap', 2))], None, **A)
     go('signature', 24, [(4, K('tap', 0)), (8, turn(K('lift', 1), 0)), (12, D(K('tap', 1), ra=(-94, -20, -10))), (18, D(HANG, body=(-10, 0, 0), head=(2, 0, 0), ra=(-60, -30, -50), rf=-40, la=(-60, 30, 50), lf=-40, lift=H + 2))], air=True, flap=1.8, wind=-6)
     opn = D(HANG, body=(-14, 0, 0), head=(-6, 0, 0), ra=(-80, -40, -80), rf=-10, la=(-80, 40, 80), lf=-10, lift=H + 3)
     go('ultimate', 40, [(5, D(ball(0), ra=(-80, 34, 10), la=(-80, -34, -10), rf=-96, lf=-96)), (11, D(ball(0), ra=(-84, 34, 10), la=(-84, -34, -10), rf=-104, lf=-104, body=(6, 0, 0))), (13, opn), (24, D(opn, body=(-10, 0, 0))), (32, K('snap', 1))], air=True, flap=1.9)
-    go('execution', 118, [(3, K('snap', 0)), (6, D(K('snap', 1), ra=(-120, 10, 0))), (12, S(D(HANG, body=(-2, 0, 0), head=(4, 0, 0), lift=H))), (24, D(K('lift', 1), lift=H)), (34, S(D(HANG, body=(-3, 6, 0), head=(4, -4, 0), lift=H + 1))), (46, D(K('-lift', 1), lift=H)), (58, S(D(HANG, body=(-3, 0, 0), head=(2, 0, 0), lift=H + 1))), (68, D(opn, lift=H + 2)), (78, D(opn, ra=(-150, -20, -40), la=(-150, 20, 40), body=(-18, 0, 0), lift=H + 4)), (83, D(ball(.3), body=(-10, 0, 0), ra=(-120, 20, 6), la=(-120, -20, -6), lift=H + 4)), (84.5, D(K('press', 1), ra=(-84, 14, 0), rf=-40, body=(10, 10, 0), lift=H + 3)), (88, D(K('press', 1), ra=(-60, 0, -10), rf=-6, body=(14, 6, 0), lift=H + 3)), (100, S(D(HANG, body=(0, 0, 0), head=(6, 0, 0), lift=H + 1)))], air=True, flap=1.2)
+    go('execution', 118, [(3, K('snap', 0)), (6, D(K('snap', 1), ra=(-120, 10, 0))), (12, S(D(HANG, body=(-2, 0, 0), head=(4, 0, 0), lift=H))), (20.6, K('push', 0)), (24, K('push', 1, body=(12, 44, 0))), (26, K('push', 2)),
+                          (30.4, hh('side', 0)), (34, hh('side', 1)), (36, hh('side', 2)), (39.5, turn(S(D(HANG, body=(0, -24, 0), lift=H + .5)), -30)), (43, turn(hh('-high', 0), -200)), (46, turn(hh('-high', 1), -358)), (48.4, turn(hh('-high', 2), -372)),
+                          (54.4, turn(K('-elbow', 0, lift=H + 1), -360)), (58, turn(D(K('-elbow', 1), body=(14, -52, 0), rl=(30, 0, -4), rs=30, ll=(-60, 0, 5), ls=90, lift=H + 1), -360)), (60.4, turn(K('-elbow', 2, lift=H + 1), -360)), (68, turn(D(opn, lift=H + 2), -360)), (78, turn(D(opn, ra=(-150, -20, -40), la=(-150, 20, 40), body=(-18, 0, 0), lift=H + 4), -360)), (83, turn(D(ball(.3), body=(-10, 0, 0), ra=(-120, 20, 6), la=(-120, -20, -6), lift=H + 4), -360)), (84.5, turn(D(K('press', 1), ra=(-84, 14, 0), rf=-40, body=(10, 10, 0), lift=H + 3), -360)), (88, turn(D(K('press', 1), ra=(-60, 0, -10), rf=-6, body=(14, 6, 0), lift=H + 3), -360)), (100, turn(S(D(HANG, body=(0, 0, 0), head=(6, 0, 0), lift=H + 1)), -360))], wrap=48, air=True, flap=1.2)
 
 # ================================================================== becoming: the choreography belongs to what he turns into, the body to what he was
 def shifts(n):
@@ -396,7 +451,7 @@ def mirror(c):
 FORMS = (sealed, cracked, jingke, unsealed, swordway, king)
 if __name__ == '__main__':
     for n in [int(x) for x in sys.argv[1:]] or range(6):
-        J.ANIMS.clear(); N['n'] = n; J.HEAVY[0] = False; FORMS[n](); shifts(n)
+        J.ANIMS.clear(); N['n'] = n; LEN.update(BASE); LEN.update(LONG[n]); J.HEAVY[0] = False; FORMS[n](); shifts(n)
         geo = json.load(open(os.path.join(HERE, '../src/main/resources/assets/denji/geo/wang%d.geo.json' % n)))['minecraft:geometry'][0]['bones']; has = {x['name'] for x in geo if x.get('cubes')} | {'root', 'hips'}
         out = {}
         for k, c in J.ANIMS.items(): c = mirror(c); c['bones'] = {q: v for q, v in c['bones'].items() if q in has}; out['animation.sung.' + k] = c

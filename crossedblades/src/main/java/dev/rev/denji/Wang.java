@@ -94,7 +94,38 @@ final class Wang {
       if (!is(form)) return m.length;
       if (m == Denji.Move.EXECUTION) return FINISH[form - 63];
       if (m == Denji.Move.DASH && form == 67) return 40;
+      if (second(form, m) > 0) return m == Denji.Move.SLASH3 ? 18 : m == Denji.Move.SLASH4 ? 16 : 14;
       return m.length;
+   }
+
+   /** the tick of the other half of an exchange: the kick after the hand, the hand after the kick; 0 where one blow is all there is */
+   static int second(int form, Denji.Move m) {
+      return switch (m) {
+         case SLASH1 -> form == 63 || form == 64 || form == 66 || form == 68 ? 8 : 0;
+         case SLASH2 -> is(form) ? 8 : 0;
+         case SLASH3 -> form == 66 ? 10 : 0;
+         case SLASH4 -> form == 63 || form == 64 || form == 66 ? 9 : 0;
+         default -> 0;
+      };
+   }
+   /** the second blow finds whom the first one found, and closes the distance the first one made */
+   private static void second(Combat c, ServerPlayer p, Denji.Move m, int t) {
+      int at = second(c.form, m);
+      if (at == 0) return;
+      Vec3 w = way(p);
+      if (t == at - 3) { LivingEntity v = first(front(c, p, 6, 2.6, 0)); if (v != null && p.distanceToSqr(v) > 5.3) push(p, w.scale(Math.min(0.62, (p.distanceTo(v) - 1.9) * 0.3)).add(0, p.getDeltaMovement().y, 0)); }
+      if (t == at - 2) snd(p, c.form == 66 ? "gust" : "whoosh", 0.6F, 1.15F);
+      if (t != at) return;
+      c.struck.clear();
+      c.lastImpact = -1;
+      List<LivingEntity> l = m == Denji.Move.SLASH3 ? round(c, p, p.position(), 4.8) : front(c, p, c.form == 68 ? 6 : 5, 2.4, -0.05);
+      for (LivingEntity v : l) {
+         if (!hit(c, p, v, m == Denji.Move.SLASH4 ? 8 : m == Denji.Move.SLASH3 ? 9 : 6)) continue;
+         if (c.form == 64) mark(c, p, v, 1);
+         if (m == Denji.Move.SLASH4) { shove(v, w.scale(0.12).add(0, c.form == 66 ? 1.0 : 0.88, 0)); Flow.window(c, p, v, 4); }
+         else if (m == Denji.Move.SLASH3) shove(v, w.scale(0.9).add(0, 0.3, 0));
+         else shove(v, w.scale(m == Denji.Move.SLASH1 ? 0.34 : 0.46).add(0, 0.08, 0));
+      }
    }
 
    /** from when the body is free again: nothing is played faster for it, the next thing simply takes over */
@@ -103,9 +134,10 @@ final class Wang {
       return switch (c.move) {
          case SHIFT -> c.form == c.target ? REVEAL[c.target - 63] + 6 : 1000;
          case EXECUTION -> BEATS[f - 63][BEATS[f - 63].length - 1] + 5;
-         case SLASH1, SLASH2 -> 6;
-         case SLASH3, COUNTER -> 10;
-         case SLASH4 -> 8;
+         case SLASH1, SLASH2 -> second(f, c.move) > 0 ? 10 : 6;
+         case SLASH3 -> f == 66 ? 12 : 10;
+         case COUNTER -> 10;
+         case SLASH4 -> second(f, c.move) > 0 ? 11 : 8;
          case SLASH5 -> 12;
          case PARRY -> 3;
          case DASH -> f == 67 ? 7 : f == 66 ? 8 : 6;
@@ -824,6 +856,7 @@ final class Wang {
          String s = switch (c.form) { case 63 -> "whoosh"; case 64 -> "charm"; case 65 -> "wood"; case 66 -> "gust"; case 67 -> "steel"; default -> "whoosh"; };
          snd(p, s, 0.62F, 1.05F);
       }
+      second(c, p, m, t);
       switch (c.form) {
          case 63 -> calm(c, p, b, m, t);
          case 64 -> seals(c, p, b, m, t);
@@ -877,10 +910,10 @@ final class Wang {
    private static void calm(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
       Vec3 w = way(p);
       switch (m) {
-         case SLASH1 -> { if (t == 4) { LivingEntity v = first(front(c, p, 4.4, 1.6, 0.1)); if (v != null && hit(c, p, v, 7)) { fx(p, v.getId(), mid(v), w, FLICK, 0); shove(v, w.scale(0.42).add(0, 0.08, 0)); } } }
-         case SLASH2 -> { if (t == 4) for (LivingEntity v : front(c, p, 4, 2.4, -0.1)) if (hit(c, p, v, 8)) shove(v, right(w).scale(-0.4).add(0, 0.1, 0)); }
+         case SLASH1 -> { if (t == 4) { LivingEntity v = first(front(c, p, 4.4, 1.6, 0.1)); if (v != null && hit(c, p, v, 7)) { fx(p, v.getId(), mid(v), w, FLICK, 0); shove(v, w.scale(0.12).add(0, 0.04, 0)); } } }
+         case SLASH2 -> { if (t == 4) for (LivingEntity v : front(c, p, 4, 2.4, -0.1)) if (hit(c, p, v, 6)) shove(v, w.scale(0.06)); }
          case SLASH3 -> { if (t == 7) { LivingEntity v = first(front(c, p, 4.4, 1.5, 0.1)); if (v != null && hit(c, p, v, 10)) { root(p, v, 24); b.open.put(v.getUUID(), p.tickCount + 60); fx(p, v, MARK, 24); } } }
-         case SLASH4 -> { if (t == 5) for (LivingEntity v : front(c, p, 4.2, 1.8, 0.05)) if (hit(c, p, v, 9)) { shove(v, w.scale(0.1).add(0, 0.86, 0)); Flow.window(c, p, v, 4); } }
+         case SLASH4 -> { if (t == 5) for (LivingEntity v : front(c, p, 4.2, 1.8, 0.05)) if (hit(c, p, v, 6)) shove(v, new Vec3(0, 0.12, 0)); }
          case SLASH5 -> { if (t == 9) { LivingEntity v = first(front(c, p, 4.8, 1.7, 0.05)); if (v != null) { fx(p, v.getId(), mid(v), w, FLICK, 2); if (send(c, p, v, 16, w.add(0, 0.13, 0), 2.35, 14, 8, 2.6)) snd(v, "flick", 1.2F, 1); } } }
          case COUNTER -> { if (t == 7) for (LivingEntity v : front(c, p, 4.8, 1.8, 0)) { fx(p, v.getId(), mid(v), w, SHOVE, 1); send(c, p, v, 20, w.add(0, 0.1, 0), 2.0, 10, 6, 2); snd(v, "palm", 1, 1); } }
          case DASH -> { if (t == 3) { LivingEntity v = prey(c, p, 14); snd(p, "step", 0.8F, 1); if (v != null) behind(p, v, 1.7); else blink(p, p.position().add(w.scale(9)), null); } }
@@ -998,7 +1031,7 @@ final class Wang {
          case SLASH1 -> { if (t == 4) { LivingEntity v = first(front(c, p, 4.6, 1.7, 0.05)); if (v != null && hit(c, p, v, 6)) { mark(c, p, v, 1); snd(v, "charm", 0.8F, 1); } } }
          case SLASH2 -> { if (t == 4) for (LivingEntity v : front(c, p, 4.6, 2.8, -0.1)) if (hit(c, p, v, 7)) mark(c, p, v, 1); }
          case SLASH3 -> { if (t == 7) for (int i = -1; i <= 1; i++) bolt(c, p, p.position().add(0, 1.3, 0), w.add(right(w).scale(i * 0.24)), 1.3, 9, 0.6, 4, (v, at) -> { if (hit(c, p, v, 6)) mark(c, p, v, 1); return false; }, null); }
-         case SLASH4 -> { if (t == 5) for (LivingEntity v : front(c, p, 4.6, 2, 0)) if (hit(c, p, v, 8)) { mark(c, p, v, 1); snd(v, "seal", 0.7F, 1.3F); shove(v, w.scale(0.08).add(0, 0.84, 0)); Flow.window(c, p, v, 4); } }
+         case SLASH4 -> { if (t == 5) for (LivingEntity v : front(c, p, 4.6, 2, 0)) if (hit(c, p, v, 6)) { mark(c, p, v, 1); snd(v, "seal", 0.7F, 1.3F); shove(v, new Vec3(0, 0.12, 0)); } }
          case SLASH5 -> { if (t == 9) { snd(p, "seal", 1, 1.1F); for (LivingEntity v : front(c, p, 5, 2.6, 0)) if (hit(c, p, v, 9)) { mark(c, p, v, 1); shove(v, w.scale(0.9).add(0, 0.35, 0)); } tearAll(c, p, 22); } }
          case COUNTER -> { if (t == 7) { fx(p, -1, p.position().add(w.scale(1.6)), w, SHIELD, 1); snd(p, "seal", 1, 1); for (LivingEntity v : front(c, p, 5.2, 2.6, 0)) { mark(c, p, v, 2); send(c, p, v, 17, w.add(0, 0.12, 0), 1.7, 8, 5, 1.8); } } }
          case DASH -> {
@@ -1192,10 +1225,10 @@ final class Wang {
       Vec3 w = way(p);
       ServerLevel l = p.serverLevel();
       switch (m) {
-         case SLASH1 -> { if (t == 4) for (LivingEntity v : front(c, p, 4.6, 1.9, 0)) if (hit(c, p, v, 8)) shove(v, w.scale(0.38).add(0, 0.06, 0)); }
-         case SLASH2 -> { if (t == 4) for (LivingEntity v : front(c, p, 4.6, 2.3, -0.1)) if (hit(c, p, v, 8)) shove(v, right(w).scale(-0.32).add(w.scale(0.2)).add(0, 0.08, 0)); }
-         case SLASH3 -> { if (t == 7) for (LivingEntity v : round(c, p, p.position(), 4.6)) if (hit(c, p, v, 11)) shove(v, to(p, v).scale(0.85).add(0, 0.28, 0)); }
-         case SLASH4 -> { if (t == 5) for (LivingEntity v : front(c, p, 4.4, 1.9, 0)) if (hit(c, p, v, 10)) { shove(v, w.scale(0.1).add(0, 1.0, 0)); Flow.window(c, p, v, 4); } }
+         case SLASH1 -> { if (t == 4) for (LivingEntity v : front(c, p, 4.6, 1.9, 0)) if (hit(c, p, v, 6)) shove(v, w.scale(0.1)); }
+         case SLASH2 -> { if (t == 4) for (LivingEntity v : front(c, p, 4.6, 2.3, -0.1)) if (hit(c, p, v, 6)) shove(v, w.scale(0.06)); }
+         case SLASH3 -> { if (t == 5) for (LivingEntity v : round(c, p, p.position(), 4.6)) if (hit(c, p, v, 7)) shove(v, to(p, v).scale(0.1)); }
+         case SLASH4 -> { if (t == 5) for (LivingEntity v : front(c, p, 4.4, 1.9, 0)) if (hit(c, p, v, 7)) shove(v, new Vec3(0, 0.14, 0)); }
          case SLASH5 -> { if (t == 9) { List<LivingEntity> f = front(c, p, 5, 2.3, 0); for (LivingEntity v : f) if (v.onGround()) { if (hit(c, p, v, 17)) shove(v, w.scale(1.5).add(0, 0.45, 0)); } else send(c, p, v, 17, w.scale(0.45).add(0, -1, 0), 2.4, 14, 9, 3); ground(c, p, floor(l, p.position().add(w.scale(2)), 4), 2, null, 0); } }
          case COUNTER -> { if (t == 7) for (LivingEntity v : front(c, p, 5, 2, 0)) { fx(p, v.getId(), mid(v), w, SHOVE, 2); send(c, p, v, 23, w.add(0, 0.12, 0), 2.5, 11, 9, 3); snd(v, "bones", 1, 0.9F); } }
          case DASH -> {
@@ -1300,7 +1333,7 @@ final class Wang {
       ServerLevel l = p.serverLevel();
       switch (m) {
          case SLASH1 -> { if (t == 4) { LivingEntity n = prey(c, p, 9); Vec3 at = n == null ? p.position().add(w.scale(4)) : n.position(); fx(p, n == null ? -1 : n.getId(), at.add(0, 1.1, 0), right(w), RIFT, 68 << 8); snd(l, at, "cutspace", 0.8F, 1.15F); for (LivingEntity v : round(c, p, at, 2.2)) if (hit(c, p, v, 8)) shove(v, w.scale(0.2)); } }
-         case SLASH2 -> { if (t == 2) { LivingEntity v = prey(c, p, 9); if (v != null) { fx(p, v.getId(), mid(v), w, FLICK, 4); if (hit(c, p, v, 8)) root(p, v, 6); } } }
+         case SLASH2 -> { if (t == 4) { LivingEntity v = prey(c, p, 9); if (v != null) { fx(p, v.getId(), mid(v), w, FLICK, 4); if (hit(c, p, v, 8)) root(p, v, 6); } } }
          case SLASH3 -> { if (t == 7) { snd(p, "gravity", 0.7F, 1.4F); for (LivingEntity v : front(c, p, 8, 3, 0)) { fx(p, v.getId(), mid(v), right(w), SHOVE, 4); send(c, p, v, 11, right(w).add(w.scale(0.2)).add(0, 0.12, 0), 1.6, 6, 5, 1.6); } } }
          case SLASH4 -> { if (t == 5) { LivingEntity n = prey(c, p, 10); Vec3 at = n == null ? p.position().add(w.scale(3)) : n.position(); fx(p, -1, at, new Vec3(3, 0, 0), COLUMN, 68 << 8 | 12); snd(l, at, "lift", 0.9F, 1); for (LivingEntity v : round(c, p, at, 3.2)) if (hit(c, p, v, 9)) { shove(v, new Vec3(0, 1.05, 0)); Flow.window(c, p, v, 4); } } }
          case SLASH5 -> { if (t == 7) { LivingEntity v = prey(c, p, 13); b.prey = v; if (v != null) { Vec3 d = to(p, v); fx(p, v.getId(), v.position().add(d.scale(2.3)).add(0, 1.2, 0), d.scale(-1), PORTAL, 1); fx(p, -1, p.position().add(w.scale(1.3)).add(0, 1.3, 0), w, PORTAL, 0); snd(v, "portal", 1, 1); } } if (t == 9 && b.prey != null && hit(c, p, b.prey, 18)) { snd(b.prey, "bones", 1, 1); shove(b.prey, to(b.prey, p).scale(Math.min(1.7, 0.5 + p.distanceTo(b.prey) * 0.12)).add(0, 0.5, 0)); } }

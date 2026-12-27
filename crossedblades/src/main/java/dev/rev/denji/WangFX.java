@@ -393,10 +393,10 @@ final class WangFX {
    // ------------------------------------------------------------------ 63: still air
    private static void calm(S s, String m, int t) {
       switch (m) {
-         case "slash1" -> { if (t == 4) puffRing(s.p(0.9, 1.35, 0.15), s.way, 0.45F); }
-         case "slash2" -> { if (t == 3) arc(s, 1.25, 0.1, 6, 70, -70, 0.95F, 1.45F, 8, 0.38F); }
-         case "slash3" -> { if (t == 7) { Vec3 a = s.p(1.2, 1.3, 0.1); CineFX.add(9, (b, k) -> { for (int i = -1; i <= 1; i += 2) b.board(CineFX.GLOW, a.add(s.side.scale(0.05 * i)), 0.13F * (1 - k / 9), 0, 0xFFFFFF, 1); b.disc(CineFX.RING, a, s.way, 0.1F + 0.07F * k, 0, c(63, 2), 1 - k / 9); }); } }
-         case "slash4" -> { if (t == 4) arc(s, 0.8, 0.2, 90, -60, 70, 0.9F, 1.5F, 9, 0.42F); }
+         case "slash1" -> { if (t == 4) puffRing(s.p(0.9, 1.35, 0.15), s.way, 0.45F); if (t == 7) arc(s, 1.1, 0.2, 0, -50, 8, 0.9F, 1.7F, 6, 0.4F); if (t == 8) puffRing(s.p(1.5, 1.05, 0), s.way, 0.7F); }
+         case "slash2" -> { if (t == 3) arc(s, 0.55, 0.1, 4, 80, -40, 0.9F, 1.6F, 7, 0.42F); if (t == 4) puffRing(s.p(1.2, 0.45, 0), s.way, 0.4F); if (t == 7) arc(s, 1.35, 0.1, 24, 95, -45, 1.0F, 1.9F, 9, 0.5F); if (t == 8) puffRing(s.p(1.35, 1.6, 0), s.way, 0.75F); }
+         case "slash3" -> { if (t == 5) arc(s, 1.05, 0, 6, 250, 0, 0.9F, 1.8F, 9, 0.42F); if (t == 7) { puffRing(s.p(1.6, 1.15, 0), s.way, 0.95F); WangLens.ripple(s.p(1.5, 1.1, 0), 4, 0.6F, 9); } }
+         case "slash4" -> { if (t == 5) puffRing(s.p(0.9, 1.1, 0), s.way, 0.45F); if (t == 8) arc(s, 0.9, 0.2, 90, -70, 85, 1.0F, 1.9F, 10, 0.55F); if (t == 9) puffRing(s.p(1.0, 1.9, 0), Y, 0.7F); }
          case "slash5" -> { if (t == 5) draw(s, s.p(0.9, 1.6, 0.1), 0.6F, 5); }
          case "counter" -> { if (t == 5) draw(s, s.p(0.9, 1.3, 0), 0.7F, 4); }
          case "dash" -> { if (t == 1 || t == 2) ghost(s.e, 63, 12, 0.6F); }
@@ -422,10 +422,10 @@ final class WangFX {
    // ------------------------------------------------------------------ 64: cinnabar
    private static void seals(S s, String m, int t) {
       switch (m) {
-         case "slash1" -> { if (t == 3) arc(s, 1.3, 0.1, 18, 75, -45, 1.0F, 1.7F, 10, 0.95F); }
-         case "slash2" -> { if (t == 3) { arc(s, 1.2, 0.2, -28, -80, 80, 1.1F, 2.5F, 12, 1); } }
+         case "slash1" -> { if (t == 3) arc(s, 1.3, 0.1, 18, -60, 40, 0.9F, 1.6F, 8, 0.8F); if (t == 7) { arc(s, 1.3, 0.1, -14, 75, -45, 1.0F, 1.8F, 10, 0.95F); } if (t == 8) CineFX.shock(s.p(1.2, 1.3, 0), s.way, 0.9F, 7, c(64, 3), c(64, 1)); }
+         case "slash2" -> { if (t == 3) arc(s, 0.55, 0.2, -4, -85, 45, 0.9F, 1.8F, 9, 0.8F); if (t == 7) arc(s, 1.35, 0.1, 8, 85, -30, 0.7F, 1.6F, 9, 1); }
          case "slash3" -> { if (t == 6) arc(s, 1.3, 0, 0, -200, 160, 1.0F, 1.9F, 12, 0.8F); }
-         case "slash4" -> { if (t == 4) { arc(s, 0.9, 0.3, 90, -70, 85, 1.1F, 2.2F, 12, 1); sign(TAIJI, s.p(1.4, 1.9, 0), s.way, 0.7F, 12, c(64, 1), 0.9F, 0.12F); } }
+         case "slash4" -> { if (t == 5) CineFX.shock(s.p(0.9, 1.1, 0), s.way, 0.6F, 6, c(64, 3), c(64, 1)); if (t == 8) { arc(s, 0.9, 0.3, 90, -70, 85, 1.1F, 2.2F, 12, 1); sign(TAIJI, s.p(1.4, 1.9, 0), s.way, 0.7F, 12, c(64, 1), 0.9F, 0.12F); } }
          case "slash5" -> { if (t == 9) { CineFX.shock(s.p(0.7, 1.3, 0), s.way, 1.6F, 8, c(64, 3), c(64, 1)); WangLens.ripple(s.p(0.7, 1.3, 0), 7, 0.8F, 12); } }
          case "counter" -> { if (t == 7) arc(s, 1.2, 0.2, 40, 90, -90, 1.2F, 2.6F, 11, 1); }
          case "wave" -> { if (t == 3) { Function<Float, Vec3> p = q -> s.e.getPosition(q).add(Vec3.directionFromRotation(0, s.e.getViewYRot(q)).scale(1.1)).add(0, 1.35, 0); sign(DAO, p, s.way, 0.95F, 10, c(64, 1), 1, 0.1F); } }
@@ -450,7 +450,7 @@ final class WangFX {
    private static void wood(S s, String m, int t) {
       switch (m) {
          case "slash1" -> { if (t == 3) jade(s, 1.2, 14, 88, -88, 3.0F, 9); }
-         case "slash2" -> { if (t == 3) jade(s, 1.2, -24, -92, 86, 3.1F, 9); }
+         case "slash2" -> { if (t == 3) jade(s, 1.2, -24, -92, 86, 3.1F, 9); if (t == 8) CineFX.shock(s.p(1.5, 1.05, 0), s.way, 1.0F, 7, 0xFFFFFF, c(65, 1)); }
          case "slash3" -> { if (t == 4) wind(s, 1, 4); }
          case "slash5" -> { if (t == 8) jade(s, 1.3, 78, 100, -70, 3.4F, 10); }
          case "counter" -> { if (t == 6) { draw(s, s.p(0, 1, 0), 0.8F, 3); ghost(s.e, 65, 12, 0.6F); } }
@@ -476,10 +476,10 @@ final class WangFX {
    }
    private static void loose(S s, String m, int t) {
       switch (m) {
-         case "slash1" -> { if (t == 4) fist(s, s.p(1.5, 1.4, 0.12), s.way, 0.8F); }
-         case "slash2" -> { if (t == 3) arc(s, 1.35, 0.1, 5, -85, 40, 0.7F, 1.8F, 8, 0.8F); if (t == 4) fist(s, s.p(1.4, 1.4, 0), s.side.scale(1).add(s.way).normalize(), 0.8F); }
-         case "slash3" -> { if (t == 6) { arc(s, 1.0, 0, 4, -250, 60, 1.3F, 2.8F, 11, 1); wind(s, 1, 3); } if (t == 7) { ring(s.p(0, 0.9, 0), Y, 4.4F, 10, 66); WangLens.ripple(s.p(0, 1, 0), 8, 0.9F, 12); dust(s.at, 2, 10); } }
-         case "slash4" -> { if (t == 4) { arc(s, 0.9, 0.5, 90, -75, 95, 0.9F, 2.4F, 11, 1); } if (t == 5) fist(s, s.p(1.3, 1.9, 0), Y, 0.9F); }
+         case "slash1" -> { if (t == 4) fist(s, s.p(1.3, 1.4, -0.15), s.way, 0.5F); if (t == 8) { fist(s, s.p(1.65, 1.35, 0.12), s.way, 0.95F); wind(s, 1.2, 3); } }
+         case "slash2" -> { if (t == 3) arc(s, 0.5, 0.1, 4, 85, -30, 0.8F, 1.7F, 7, 0.8F); if (t == 4) fist(s, s.p(1.25, 0.5, 0), s.way, 0.5F); if (t == 7) arc(s, 1.35, 0.1, 5, -85, 40, 0.7F, 1.8F, 8, 0.8F); if (t == 8) fist(s, s.p(1.4, 1.4, 0), s.side.scale(1).add(s.way).normalize(), 0.9F); }
+         case "slash3" -> { if (t == 4) arc(s, 1.4, 0, 2, -220, 10, 0.7F, 1.7F, 8, 0.7F); if (t == 5) fist(s, s.p(1.3, 1.45, 0), s.way, 0.6F); if (t == 9) { arc(s, 1.35, 0, -16, -200, 40, 1.3F, 2.6F, 11, 1); wind(s, 1, 3); } if (t == 10) { fist(s, s.p(1.5, 1.55, 0), s.way, 1.1F); WangLens.ripple(s.p(1, 1.3, 0), 8, 0.9F, 12); dust(s.at, 2, 10); } }
+         case "slash4" -> { if (t == 5) fist(s, s.p(0.95, 1.05, 0), s.way, 0.6F); if (t == 8) arc(s, 0.9, 0.5, 90, -75, 95, 0.9F, 2.4F, 11, 1); if (t == 9) fist(s, s.p(1.2, 1.95, 0), Y, 0.95F); }
          case "slash5" -> { if (t == 3) draw(s, s.p(0.2, 2.3, 0), 0.9F, 5); if (t == 8) arc(s, 1.5, 0.2, 90, 110, -50, 1.0F, 2.7F, 10, 1); }
          case "counter" -> { if (t == 7) fist(s, s.p(1.7, 1.3, 0), s.way, 1.4F); }
          case "dash" -> { if (t <= 5) { ghost(s.e, 66, 8, 0.6F); wind(s, 2.5, 6); if (t % 2 == 1) CineFX.shock(s.p(0.3, 1, 0), s.way, 1.6F, 7, c(66, 3), c(66, 1)); } if (t == 1) { rubble(s.at, 1, 5); cracks(s.at, 1.8F, 30, 66, 0.7F); } }
@@ -517,7 +517,7 @@ final class WangFX {
    private static void swords(S s, String m, int t) {
       switch (m) {
          case "slash1" -> { if (t == 3) fan(s, 1.2, 12, 90, -88, 3.1F, 9, 3); }
-         case "slash2" -> { if (t == 3) fan(s, 1.2, -20, -90, 88, 3.1F, 9, 3); }
+         case "slash2" -> { if (t == 3) fan(s, 1.2, -20, -90, 88, 3.1F, 9, 3); if (t == 8) CineFX.shock(s.p(1.5, 1.05, 0), s.way, 1.1F, 7, c(67, 3), c(67, 1)); }
          case "slash3" -> { if (t == 6) { fan(s, 1.1, 5, -230, 130, 3.4F, 12, 6); } }
          case "slash4" -> { if (t == 4) fan(s, 0.9, 88, -80, 100, 3.0F, 11, 4); }
          case "slash5" -> { if (t == 8) fan(s, 1.4, 70, 110, -60, 3.5F, 10, 4); }
@@ -534,7 +534,7 @@ final class WangFX {
    // ------------------------------------------------------------------ 68: space
    private static void king(S s, String m, int t) {
       switch (m) {
-         case "slash1", "slash2" -> { if (t == 1) draw(s, s.p(0.8, 1.4, 0), 0.6F, 3); }
+         case "slash1", "slash2" -> { if (t == 1) draw(s, s.p(0.8, 1.4, 0), 0.6F, 3); if (t == 8) { Vec3 a = s.p(1.5, m.equals("slash1") ? 1.35 : 1.1, 0); CineFX.shock(a, s.way, 1.4F, 8, c(68, 3), c(68, 1)); glass(a, s.way, 0.8F, 9, 68); WangLens.ripple(a, 5, 0.7F, 9); } }
          case "slash3" -> { if (t == 6) arc(s, 1.3, 0.2, 0, -80, 85, 1.6F, 2.7F, 12, 0.6F); }
          case "counter" -> { if (t == 2) draw(s, s.p(0.8, 1.3, 0), 0.8F, 5); if (t == 7) { Vec3 a = s.p(1.3, 1.3, 0); sign(DAO, a, s.way, 1.7F, 16, c(68, 1), 1, 0.02F); glass(a, s.way, 1.5F, 15, 68); rift(s.p(2.2, 1.2, 0), s.side.add(0, 0.5, 0), 3, 20, 68, 0.6F); WangLens.ripple(a, 7, 1.1F, 12); WangLens.jolt(a, 0.9F); } }
          case "dash" -> { if (t == 2 && !s.own) glass(s.p(0, 1, 0), s.way, 1.4F, 14, 68); }
