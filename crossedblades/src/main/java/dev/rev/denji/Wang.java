@@ -621,6 +621,12 @@ final class Wang {
       else if (now % 3 != 0) e.setCanceled(true);
    }
 
+   /** his own fire, not the world's: a little every half second, and it goes out by itself */
+   private static void burn(Combat c, ServerPlayer p, LivingEntity v, int ticks) {
+      fx(p, v, HUNT, ticks);
+      job(p.serverLevel(), t -> { if (!v.isAlive() || t > ticks || !present(c, p)) return true; if (t % 10 == 5) hit(c, p, v, 1); return false; });
+   }
+
    private static void lazy(ServerPlayer p, LivingEntity v, int ticks) {
       if (v instanceof Player) { Combat.slow(p, v, ticks, 3); v.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, ticks, 2, false, false)); return; }
       Long old = SLOWED.put(v.getUUID(), p.level().getGameTime() + ticks);
@@ -1225,7 +1231,7 @@ final class Wang {
          case SIGNATURE -> {
             if (t == 3) c.untouchable = Math.max(c.untouchable, p.tickCount + 9);
             if (t == 9) snd(p, "blaze", 1, 1);
-            if (t == 11) { for (LivingEntity v : front(c, p, 5, 2.4, -0.1)) if (hit(c, p, v, 15)) { v.setSecondsOnFire(3); fling(c, p, v, new Vec3(0, 1, 0), 1.5, 6, 0, 0); Flow.window(c, p, v, 5); b.prey = v; } }
+            if (t == 11) { for (LivingEntity v : front(c, p, 5, 2.4, -0.1)) if (hit(c, p, v, 15)) { burn(c, p, v, 60); fling(c, p, v, new Vec3(0, 1, 0), 1.5, 6, 0, 0); Flow.window(c, p, v, 5); b.prey = v; } }
             if (t == 12 && b.prey != null) { push(p, new Vec3(0, 1.25, 0)); c.safeUntil = p.tickCount + 60; }
          }
          case ULTIMATE -> {
@@ -1255,7 +1261,7 @@ final class Wang {
             for (LivingEntity v : round(c, p, p.position(), 1.9)) if (Math.abs(v.getY() - p.getY()) < 2.2 && c.struck.add(v.getId()) && hit(c, p, v, 8)) shove(v, w.scale(0.8).add(0, 0.42, 0));
             if (p.horizontalCollision && t > 6 || p.isInWater()) c.age = Math.max(c.age, 39);
          }
-         case WAVE -> { if (t == 9) { snd(p, "blaze", 0.9F, 1.1F); bolt(c, p, p.position().add(0, 1.2, 0), aim(c, p, 30), 1.55, 18, 2.0, 3, (v, at) -> { if (hit(c, p, v, 12)) v.setSecondsOnFire(4); return true; }, at -> ground(c, p, at, 1.6, null, 0)); } }
+         case WAVE -> { if (t == 9) { snd(p, "blaze", 0.9F, 1.1F); bolt(c, p, p.position().add(0, 1.2, 0), aim(c, p, 30), 1.55, 18, 2.0, 3, (v, at) -> { if (hit(c, p, v, 12)) burn(c, p, v, 80); return true; }, at -> ground(c, p, at, 1.6, null, 0)); } }
          case CROSS -> { if (t == 7 || t == 13) { LivingEntity n = prey(c, p, 10); Vec3 at = n == null ? p.position().add(w.scale(4)) : n.position(); fx(p, n == null ? -1 : n.getId(), at.add(0, 1.1, 0), t == 7 ? right(w) : right(w).scale(-1), RIFT, 67 << 8 | (t == 13 ? 1 : 0)); snd(p, "steel", 1, 1); for (LivingEntity v : round(c, p, at, 2.8)) if (hit(c, p, v, t == 7 ? 9 : 14)) { if (t == 7) root(p, v, 8); else shove(v, w.scale(0.5).add(0, 0.5, 0)); } } }
          case BURST -> { if (t == 8) shield(c, p, b, 67, 4); }
          case GRIP -> {

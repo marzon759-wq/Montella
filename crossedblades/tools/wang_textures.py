@@ -107,14 +107,40 @@ def crack(N=512):
     save('wang_rift', glow(im.resize((N, N), Image.LANCZOS), 5, .7))
 crack()
 
-def palm(N=512):
-    im = Image.new('L', (N, N), 0); d = ImageDraw.Draw(im)
-    def f(x0, y0, x1, y1, w):
-        d.line((x0, y0, x1, y1), fill=255, width=w); [d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=255) for x, y in ((x0, y0), (x1, y1))]
-    f(190, 250, 158, 92, 48); f(240, 236, 232, 54, 50); f(292, 240, 304, 70, 48); f(338, 260, 372, 128, 42); f(196, 372, 96, 268, 54); d.rounded_rectangle((164, 232, 364, 446), 62, fill=255)
-    a = np.asarray(im.filter(ImageFilter.GaussianBlur(4)), float) / 255; b = np.asarray(im.filter(ImageFilter.GaussianBlur(18)), float) / 255; in_ = np.asarray(im.filter(ImageFilter.MinFilter(15)).filter(ImageFilter.GaussianBlur(7)), float) / 255
-    n = noise(N, N, 7, 7); a = np.clip(a - in_ * .5 * (1 - n * .5), 0, 1) + b * .4
-    t = Image.new('L', (N, N), 0); ImageDraw.Draw(t).text((264, 338), '道', 255, font(140), anchor='mm'); save('wang_palm', np.maximum(a, np.asarray(t, float) / 255))
+def palm(N=768):
+    """an open hand modelled out of round parts and lit, so that it has knuckles, a thumb ball and lines; the light of the way runs under the skin"""
+    y, x = np.mgrid[0:N, 0:N] / N * 512.
+    H = np.zeros((N, N))
+    def limb(pts):
+        nonlocal H
+        part = np.zeros((N, N))
+        for (x0, y0, r0), (x1, y1, r1) in zip(pts, pts[1:]):
+            t = np.clip(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1)
+            r = r0 + (r1 - r0) * t; part = np.maximum(part, np.sqrt(np.clip(r * r - (x - x0 - (x1 - x0) * t) ** 2 - (y - y0 - (y1 - y0) * t) ** 2, 0, None)))
+        k = 9.; m = np.maximum(H, part); H = np.where((H > 0) & (part > 0), m + k * np.exp(-np.abs(H - part) / k) * .4, m)
+    limb([(196, 270, 27), (176, 190, 24), (160, 122, 21), (152, 74, 17)])
+    limb([(240, 258, 28), (234, 170, 25), (231, 96, 22), (230, 40, 18)])
+    limb([(286, 262, 27), (294, 180, 24), (300, 112, 21), (305, 60, 17)])
+    limb([(328, 282, 24), (350, 216, 20), (366, 164, 18), (377, 122, 14)])
+    limb([(214, 400, 40), (164, 352, 32), (118, 300, 25), (88, 254, 19)])
+    limb([(200, 292, 40), (222, 400, 58), (236, 440, 50), (240, 520, 44)]); limb([(330, 300, 36), (310, 390, 56), (282, 440, 50), (276, 520, 44)]); limb([(262, 290, 48), (268, 420, 62)])
+    g = np.exp(-(np.arange(-10, 11) / 3.2) ** 2 / 2); g /= g.sum(); B = np.apply_along_axis(np.convolve, 0, np.apply_along_axis(np.convolve, 1, H, g, 'same'), g, 'same')
+    gy, gx = np.gradient(B, 512. / N)
+    n = 1 / np.sqrt(1 + gx * gx + gy * gy); lit = np.clip((gx * .55 + gy * .5) * n * .9 + n * .52, 0, 1)
+    inside = np.asarray(Image.fromarray(((H > 0) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(2.2)), float) / 255
+    crease = Image.new('L', (N, N), 0); d = ImageDraw.Draw(crease); k = N / 512
+    def cut(p, w): d.line([(a * k, b * k) for a, b in p], fill=255, width=int(w * k), joint='curve')
+    cut([(180, 330), (214, 322), (262, 334), (300, 362), (322, 398)], 4); cut([(346, 326), (312, 336), (262, 318), (226, 290)], 4); cut([(184, 336), (216, 352), (236, 392), (236, 440)], 4)
+    for a, b, w in ((166, 150, 20), (180, 208, 23), (231, 122, 21), (236, 190, 24), (299, 138, 20), (292, 200, 23), (361, 178, 17), (344, 232, 19), (140, 326, 24)): cut([(a - w, b + 2), (a, b + 5), (a + w, b)], 3)
+    c = np.asarray(crease.filter(ImageFilter.GaussianBlur(2)), float) / 255
+    q = noise(N, N, 9, 9); veins = np.clip(1 - np.abs(q - .5) * 16, 0, 1) * inside
+    rim = np.clip(inside * (1 - n) * 1.25, 0, 1)
+    shade = np.clip(.16 + lit * .62 - c * .34 + veins * .34 + rim * .5, 0, 1)
+    fade = np.clip((512 - y) / 110, 0, 1)
+    halo = np.asarray(Image.fromarray(((H > 0) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(14)), float) / 255
+    alpha = np.maximum(inside * .93, halo * .45) * fade
+    g = (np.where(inside > .3, shade, 1.) * 255).astype('uint8')
+    Image.fromarray(np.dstack([g, g, g, (np.clip(alpha, 0, 1) * 255).astype('uint8')]), 'RGBA').save(os.path.join(OUT, 'wang_palm.png'))
 palm()
 
 def spiral(N=512):

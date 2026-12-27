@@ -229,7 +229,7 @@ public final class Stage {
                // a list that ends in EXECUTION is one unbroken take: the fight, then the finisher
                boolean end = all.length > 0 && all[all.length - 1].equals("EXECUTION");
                String[] keys = end ? java.util.Arrays.copyOf(all, all.length - 1) : all;
-               int war = end ? fight - 90 : fight;
+               int war = end ? fight - (Wang.is(f) ? 168 : 90) : fight;
                boolean[] filmed = {false};
                cue(1, () -> { MC.options.keyUp.setDown(false); MC.options.keySprint.setDown(false); MC.options.autoJump().set(true); cmd("gamerule denjiTerrainDamage " + !end); });
                cue(20, () -> { StageReel.chase = -1; server(p -> { place(p, a.length > 5 ? Integer.parseInt(a[5]) : id, ""); become(p, f); p.getInventory().setItem(0, f == 1 ? new net.minecraft.world.item.ItemStack(Relics.POCHITA.get()) : net.minecraft.world.item.ItemStack.EMPTY); }); });
@@ -268,7 +268,7 @@ public final class Stage {
                      if (StageReel.chased) { MC.options.keyUp.setDown(false); return; }
                      var foe = MC.level.getEntity(victim);
                      if (end && tt == war) cmd("gamerule denjiTerrainDamage true");
-                     boolean go = foe != null && Cinema.mine() == null && foe.distanceTo(MC.player) > 2.6;
+                     boolean go = foe != null && Cinema.mine() == null && !(filmed[0] && Wang.is(f)) && foe.distanceTo(MC.player) > 2.6;
                      MC.options.keyUp.setDown(go);
                      MC.options.keySprint.setDown(go);
                      int now = keys.length == 0 ? -1 : tt * (keys.length + 1) / war - 1, was = keys.length == 0 ? -1 : (tt - 2) * (keys.length + 1) / war - 1;

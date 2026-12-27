@@ -30,6 +30,7 @@ import net.minecraftforge.fml.common.Mod;
 final class HitSound {
    private static final Pattern HURT = Pattern.compile("entity\\.(player|generic)\\.(hurt.*|death)");
    private static final Pattern FIST = Pattern.compile("entity\\.player\\.attack\\..+");
+   private static final Pattern FALL = Pattern.compile("entity\\.(player|generic)\\.(small_fall|big_fall)");
    private static final Pattern IMPACT = Pattern.compile("(.+_)?(hit|impact_heavy|parry|deflect|guard|smash|crash|hammer|punch|hilt|wall|barrage|pierce|clash|break)");
 
    private record Heard(Vec3 at, int tick) {}
@@ -84,6 +85,8 @@ final class HitSound {
             OWED.merge(who.getId(), new Owed(who, dead, now), (a, b) -> new Owed(a.who, a.dead || b.dead, a.tick));
          } else if (FIST.matcher(name).matches() && fighterNear(at, 4)) {
             event.setSound(null);
+         } else if (FALL.matcher(name).matches() && Wang.is(form(owner(at, name.startsWith("entity.player"), 2)))) {
+            event.setSound(null); // Wang Ling's landings have their own sound
          }
       }
    }

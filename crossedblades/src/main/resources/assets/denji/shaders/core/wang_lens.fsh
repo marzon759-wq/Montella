@@ -27,7 +27,7 @@ vec2 bend(vec4 r, vec2 p, inout float split) {
         float w = 0.035 + r.z * 0.22;
         float x = (l - r.z) / w;
         k = -x * exp(-x * x) * r.w;
-        split += abs(k) * 0.55;
+        split += abs(k) * 0.22;
     } else {
         // the light is dragged round and in
         float q = r.z / l;
@@ -59,18 +59,19 @@ void main() {
         float near = smoothstep(Heart.w, Heart.w * 0.55, l);
         vec2 off = (hash2(id + 3.1) - 0.5) * 0.17 * Grade.z * near;
         p += off + g * (hash(id) - 0.4) * 0.14 * Grade.z * near;
-        edge = smoothstep(0.075, 0.0, m2 - m1) * near * min(1.0, Grade.z * 1.6);
+        edge = smoothstep(0.045, 0.0, m2 - m1) * near * min(1.0, Grade.z * 1.6);
         split += Grade.z * 0.006 * near;
     }
     vec2 b = bend(Ripple0, p, split) + bend(Ripple1, p, split) + bend(Ripple2, p, split) + bend(Ripple3, p, split);
     p = clamp(p + b, vec2(0.001), vec2(0.999));
-    vec2 ca = normalize(uv - 0.5 + 1e-4) * min(split, 0.02) + b * 0.18;
+    vec2 ca = normalize(uv - 0.5 + 1e-4) * min(split, 0.008) + b * 0.06;
     vec3 col = vec3(texture(Scene, clamp(p + ca, 0.001, 0.999)).r, texture(Scene, p).g, texture(Scene, clamp(p - ca, 0.001, 0.999)).b);
-    col += edge * vec3(0.72, 0.78, 1.0);
+    col += edge * vec3(0.42, 0.46, 0.70);
     float lum = dot(col, vec3(0.299, 0.587, 0.114));
     if (Grade.x > 0.001) {
         vec3 cold = vec3(pow(lum, 0.92)) * vec3(0.80, 0.86, 1.0);
-        col = mix(col, cold, Grade.x);
+        // what he has made himself keeps its violet: only the world loses its colour
+        col = mix(col, cold, Grade.x * (1.0 - 0.85 * smoothstep(0.02, 0.12, min(col.r, col.b) - col.g)));
     }
     if (Tint.a > 0.001) col = mix(col, col * Tint.rgb * 1.7 + Tint.rgb * 0.035, Tint.a);
     vec2 v = (uv - Heart.xy) * vec2(Aspect, 1.0);

@@ -68,7 +68,7 @@ final class WangFX {
          for (int layer = 0; layer < 3; layer++) {
             RenderType k = layer == 0 ? INKED : BRUSH;
             int col = layer == 0 ? dark : layer == 1 ? glow : core;
-            float in = layer == 2 ? Mth.lerp(0.62F, r0, r1) : layer == 0 ? r0 * 0.94F : r0, ou = r1 * (layer == 0 ? 1.03F : 1) + t * 0.03F, al = out * (layer == 0 ? 0.62F : layer == 1 ? 1 : 0.9F);
+            float in = layer == 2 ? Mth.lerp(0.62F, r0, r1) : layer == 0 ? r0 * 0.94F : r0, ou = r1 * (layer == 0 ? 1.03F : 1) + t * 0.03F, al = out * (layer == 0 ? 0.85F : layer == 1 ? 1 : 0.8F);
             Vec3 lo = null, li = null;
             float lu = 0;
             for (int i = 0; i <= n; i++) {
@@ -147,7 +147,7 @@ final class WangFX {
          if (e.isRemoved()) return;
          float a = Math.min(1, t / 4) * sat((life - t) / 8) * (me ? 0.28F : 0.8F);
          Vec3 at = e.getPosition(b.partial).add(0, -0.05, 0);
-         sleeve(b, at, 0.75F * power, 1.15F * power, 2.5F * power, -t * 0.05F, c(f, 0), a * 0.55F, true);
+         sleeve(b, at, 0.75F * power, 1.15F * power, 2.5F * power, -t * 0.05F, IchigoFX.mix(c(f, 0), c(f, 1), 0.4F), a * 0.8F, true);
          sleeve(b, at, 0.6F * power, 0.95F * power, 2.7F * power, -t * 0.075F, c(f, 1), a, false);
          sleeve(b, at, 0.45F * power, 0.5F * power, 3.3F * power, -t * 0.11F, c(f, 2), a * 0.7F, false);
          if (!me) b.board(CineFX.GLOW, b.behind(at.add(0, 1, 0), 0.9), 1.5F * power, 0, c(f, 1), a * 0.30F);
@@ -156,7 +156,7 @@ final class WangFX {
    static void column(Vec3 at, float w, float tall, int life, int f, boolean down) {
       CineFX.add(life, (b, t) -> {
          float in = ease(t / 6), a = in * sat((life - t) / 8), s = down ? 1 : -1;
-         sleeve(b, at, w * 1.05F, w * 1.05F, tall * in, s * t * 0.09F, c(f, 0), a * 0.7F, true);
+         sleeve(b, at, w * 1.05F, w * 1.05F, tall * in, s * t * 0.09F, IchigoFX.mix(c(f, 0), c(f, 1), 0.45F), a * 0.95F, true);
          sleeve(b, at, w, w * 0.96F, tall * in, s * t * 0.13F, c(f, 1), a, false);
          sleeve(b, at, w * 0.6F, w * 0.6F, tall * in * 0.9F, s * t * 0.2F, c(f, 2), a * 0.7F, false);
       });
@@ -253,9 +253,9 @@ final class WangFX {
       boolean wood = f == 65;
       for (int i = 0; i < 2; i++) {
          Vec3 h = i == 0 ? x : y;
-         if (wood) quad(b, WOOD, tail.add(h), tip.add(h), tip.subtract(h), tail.subtract(h), 0, 0, 1, 1, 0x9C7446, 0, 0);
-         blade(b, wood ? WOOD : SWORD, tail, tip, h, wood ? 0xA77F52 : c(f, 1), wood ? a : a * 0.95F);
-         blade(b, SWORD, tail, tip, h.scale(wood ? 1.25 : 0.62), wood ? c(f, 1) : c(f, 3), a * (wood ? 0.55F : 0.9F));
+         // a body that covers the sky behind it, then the light on it: light alone would be white on white by day
+         blade(b, WOOD, tail, tip, h.scale(wood ? 1 : 1.15), wood ? 0xA77F52 : 0xE8481C, a);
+         blade(b, SWORD, tail, tip, h.scale(wood ? 1.25 : 0.62), wood ? c(f, 1) : c(f, 2), a * (wood ? 0.55F : 0.55F));
       }
       b.ribbon(CineFX.STREAK, tail, tip, w * 1.6F, w * 0.4F, c(f, 1), a * 0.45F, a * 0.45F);
    }
@@ -283,7 +283,7 @@ final class WangFX {
          for (int l = 0; l < 3; l++) {
             float k = l == 0 ? 2.6F : l == 1 ? 1.35F : 1;
             Vec3 h = n.scale(w * k + 0.012);
-            if (l < 2) { b.ribbon(CineFX.STREAK, at, p, w * k * 2 + 0.03F, 0, c(f, l == 0 ? 1 : 3), out, out * 0.3F); b.ribbon(CineFX.STREAK, at, q, w * k * 2 + 0.03F, 0, c(f, l == 0 ? 1 : 3), out, out * 0.3F); }
+            if (l < 2) { float g = out * (life > 20 ? 0.5F : 0.85F); b.ribbon(CineFX.STREAK, at, p, w * k * 1.5F + 0.03F, 0, c(f, l == 0 ? 1 : 2), g, g * 0.3F); b.ribbon(CineFX.STREAK, at, q, w * k * 1.5F + 0.03F, 0, c(f, l == 0 ? 1 : 2), g, g * 0.3F); }
             else { b.solid(p, at.add(h), q, at.subtract(h), 0x04020A, out); }
          }
       });
@@ -298,7 +298,7 @@ final class WangFX {
       });
       for (int i = 0; i < CineFX.amount(10 * size); i++) CineFX.spark(at.add(CineFX.ball().scale(size * 0.5)), CineFX.ball().scale(0.22), 0.05F, 1.2F, 12 + CineFX.R.nextInt(10), c(f, i % 2 == 0 ? 2 : 3), 0.02F);
    }
-   private static void ghost(LivingEntity e, int f, int life, float a) { if (!own(e)) CineFX.ghost(e, null, life, IchigoFX.mix(c(f, 1), 0x101830, 0.35F), a); }
+   private static void ghost(LivingEntity e, int f, int life, float a) { if (!own(e)) CineFX.ghost(e, null, life, f == 63 ? 0x22384A : IchigoFX.mix(c(f, 1), 0x101830, 0.35F), f == 63 ? a * 0.6F : a); }
    private static void wind(S s, double back, int n) {
       if (s.own) return;
       for (int i = 0; i < CineFX.amount(n); i++) { Vec3 p = s.p(-0.2 - rnd() * back, 0.2 + rnd() * 1.6, r() * 0.55); CineFX.spark(p, s.way.scale(-0.12), 0.035F, 8, 6, c(s.f, i % 2 == 0 ? 2 : 1), 0); }
@@ -402,7 +402,7 @@ final class WangFX {
          case "burst" -> { if (t == 10) { Vec3 a = s.at; sphere(p -> a, 0.4F, 7.5F, 22, c(63, 2), 0.75F, true); WangLens.ripple(s.p(0, 1, 0), 14, 0.9F, 24); ring(a.add(0, 0.12, 0), Y, 8, 20, 63); dust(a, 3, 16); } }
          case "smash" -> { if (t == 13) { cracks(s.p(1, 0, 0), 2.4F, 40, 63, 0.35F); dust(s.p(1, 0, 0), 1, 6); CineFX.shock(s.p(0.8, 0.1, 0), Y, 1.6F, 7, 0xFFFFFF, c(63, 1)); } }
          case "signature" -> { if (t == 20) draw(s, s.p(1, 1.4, 0), 0.8F, 3); }
-         case "ultimate" -> { if (t == 10) { sign(TAIJI, s.p(0, 0.06, 0), Y, 2.6F, 26, c(63, 1), 0.7F, 0.05F); stones(s.at, 5, 10, 26, 0.004F); } }
+         case "ultimate" -> { if (t == 10) { sign(DAO, s.p(0, 0.06, 0), Y, 2.8F, 26, c(63, 1), 0.45F, 0.05F); stones(s.at, 5, 10, 26, 0.004F); } }
          default -> {}
       }
    }
@@ -435,7 +435,7 @@ final class WangFX {
    private static void jade(S s, double up, double roll, double a0, double a1, float r, int life) {
       double q = Math.toRadians(roll);
       Vec3 y = s.side.scale(Math.cos(q)).add(0, Math.sin(q), 0), at = s.p(0.3, up, 0);
-      sweep(at, s.way, y, Math.toRadians(a0), Math.toRadians(a1), r * 0.80F, r, life, 0x04150E, c(65, 1), 0xFFFFFF, s.own ? 0.75F : 1);
+      sweep(at, s.way, y, Math.toRadians(a0), Math.toRadians(a1), r * 0.66F, r, life, 0x04150E, c(65, 1), 0xFFFFFF, s.own ? 0.75F : 1);
       // the wooden blade itself, seen three times over
       if (!s.own) CineFX.add(6, (b, t) -> { for (int i = 0; i < 3; i++) { double a = Math.toRadians(Mth.lerp(0.35 + i * 0.3, a0, a1)); Vec3 d = s.way.scale(Math.cos(a)).add(y.scale(Math.sin(a))); sword(b, at.add(d.scale(0.5)), at.add(d.scale(r * 0.98)), 0.10F, 65, 0.42F * (1 - t / 6) * (i + 1) / 3F); } });
    }
@@ -528,6 +528,7 @@ final class WangFX {
       switch (m) {
          case "slash1", "slash2" -> { if (t == 1) draw(s, s.p(0.8, 1.4, 0), 0.6F, 3); }
          case "slash3" -> { if (t == 6) arc(s, 1.3, 0.2, 0, -80, 85, 1.6F, 2.7F, 12, 0.6F); }
+         case "counter" -> { if (t == 2) draw(s, s.p(0.8, 1.3, 0), 0.8F, 5); if (t == 7) { Vec3 a = s.p(1.3, 1.3, 0); sign(DAO, a, s.way, 1.7F, 16, c(68, 1), 1, 0.02F); glass(a, s.way, 1.5F, 15, 68); rift(s.p(2.2, 1.2, 0), s.side.add(0, 0.5, 0), 3, 20, 68, 0.6F); WangLens.ripple(a, 7, 1.1F, 12); WangLens.jolt(a, 0.9F); } }
          case "dash" -> { if (t == 2 && !s.own) glass(s.p(0, 1, 0), s.way, 1.4F, 14, 68); }
          case "wave" -> { if (t == 4) draw(s, s.p(1, 1.4, 0), 1, 5); }
          case "smash" -> { if (t == 3) sign(DAO, s.p(0, 0.06, 0), Y, 2.4F, 18, c(68, 1), 0.8F, 0.06F); }
@@ -564,7 +565,7 @@ final class WangFX {
       }
       Function<Float, Vec3> body = p -> e.getPosition(p).add(0, 1.1, 0);
       switch (f) {
-         case 63 -> { if (t == 3) { sign(DAO, body, s.way, 2.4F, 24, c(63, 1), 0.55F, 0.10F); sign(TAIJI, p -> here.add(0, 0.07, 0), Y, 2.2F, 28, c(63, 2), 0.8F, 0.09F); } if (t < at && t % 2 == 0) draw(s, body.apply(1F), 0.9F, 6); }
+         case 63 -> { if (t == 3) { sign(DAO, body, s.way, 2.4F, 24, c(63, 1), 0.55F, 0.10F); sign(TAIJI, p -> here.add(0, 0.07, 0), Y, 2.0F, 28, c(63, 1), 0.4F, 0.09F); } if (t < at && t % 2 == 0) draw(s, body.apply(1F), 0.9F, 6); }
          case 64 -> {
             if (t == 2 && !s.own) CineFX.add(at, (b, q) -> { // the slips that held him, tearing one by one
                for (int i = 0; i < 8; i++) { float gone = sat((q - 8 - i * 2.6F) / 7); double a = i * 0.785 + q * 0.03; Vec3 d = new Vec3(Math.cos(a), 0, Math.sin(a)); paper(b, body.apply(b.partial).add(d.scale(0.8 + gone * 2.6)).add(0, Math.sin(i * 2.2) * 0.5 + gone * 0.9, 0), d, 0.42F, gone * 5, 1 - gone); } });
@@ -677,6 +678,7 @@ final class WangFX {
          case Wang.CAGE -> cage(v, at, n);
          case Wang.SKY -> sky(at, n >> 8, n & 255);
          case Wang.ORBIT -> { if (a != null) orbit(a, n & 255, n >> 8); }
+         case Wang.HUNT -> { if (v != null) burn(v, f, n); }
          case Wang.INK -> { if ((n & 0x100) != 0) { WangLens.gray(1, n & 255); WangLens.rim(0.9F, n & 255); } else crackRun(at, d, n == 1, f); }
          case Wang.SHIELD -> shield(at, way, n, a);
          case Wang.CHAIN -> { if (v != null) chains(v, n, 6); }
@@ -733,8 +735,8 @@ final class WangFX {
          if (v.isRemoved() || Wang.STILL.getOrDefault(id, 0L) <= MC.level.getGameTime()) return;
          float in = ease(t / 4);
          Vec3 foot = v.getPosition(b.partial).add(0, 0.05, 0);
-         b.disc(TAIJI, foot, Y, (0.7F + v.getBbWidth() * 0.5F) * in, 0.4F, c(68, 2), 0.55F);
-         if (v != MC.getCameraEntity()) b.board(GLASS, b.behind(mid(v, b.partial), 0.4), v.getBbHeight() * 0.62F, id * 1.3F, c(68, 1), 0.34F * in);
+         b.disc(DAO, foot, Y, (1.0F + v.getBbWidth() * 0.7F) * in, 0.4F, c(68, 1), 0.9F);
+         if (v != MC.getCameraEntity()) { b.board(DAO, b.behind(mid(v, b.partial), 0.5), v.getBbHeight() * 0.85F * (1.5F - 0.5F * in), id * 1.3F, c(68, 1), 0.8F * in); b.board(GLASS, b.behind(mid(v, b.partial), 0.4), v.getBbHeight() * 0.62F, id * 1.3F, c(68, 1), 0.5F * in); }
       });
    }
    private static void halt(Vec3 at, float range, int n) {
@@ -839,7 +841,7 @@ final class WangFX {
    private static void crash(Vec3 at, float r, int f) {
       float s = Math.max(1, r);
       Vec3 g = at.add(0, 0.12, 0);
-      cracks(at, s * 2.1F, (int)(50 + 8 * s), f, f == 63 ? 0.45F : 1);
+      cracks(at, s * 1.9F, (int)(40 + 6 * s), f, f == 63 ? 0.45F : 1);
       ring(g, Y, s * 2.6F, 12 + (int)s, f);
       CineFX.shock(g.add(0, 0.3, 0), Y, s * 1.9F, 9 + (int)s, 0xFFFFFF, c(f, 1));
       dust(at, s, (int)(9 + s * 5));
@@ -1194,9 +1196,9 @@ final class WangFX {
             case 1 -> { b.disc(DAO, p, w, 1.15F * in, t * 0.22F, c(64, 1), 1); b.disc(TAIJI, p.add(w.scale(0.05)), w, 0.5F * in, -t * 0.3F, c(64, 3), 1); paper(b, p.add(w.scale(0.1)), w, 0.42F, 0, 1); for (int i = 0; i < 4; i++) { double q = i * 1.571 + t * 0.3; Vec3 o = x.scale(Math.cos(q)).add(y.scale(Math.sin(q))); b.ribbon(CineFX.STREAK, p.add(o), p.add(o.scale(0.6)).subtract(w.scale(3)), 0.09F, 0, c(64, 1), 0.8F, 0); } }
             case 2, 3 -> {
                int f = kind == 2 ? 65 : 67;
-               float r = kind == 2 ? 2.3F : 2.9F;
+               float r = kind == 2 ? 2.7F : 3.4F;
                Vec3 o = p.subtract(w.scale(r * 0.75));
-               for (int l = 0; l < 3; l++) { Vec3 lo = null, li = null; for (int i = 0; i <= 16; i++) { double q = (i / 8.0 - 1) * 1.25, th = (l == 0 ? 0.42 : l == 1 ? 0.26 : 0.10) * Math.cos(q * 1.2); Vec3 k = w.scale(Math.cos(q)).add(x.scale(Math.sin(q) * 1.12)).add(y.scale(Math.sin(q) * 0.16)), po = o.add(k.scale(r * in)), pi = o.add(k.scale(r * in * (1 - th))); if (lo != null) quad(b, l == 0 && kind == 2 ? INKED : BRUSH, lo, po, pi, li, (i - 1) / 16F, 0.03F, i / 16F, 0.97F, l == 0 ? kind == 2 ? 0x04150E : c(f, 0) : l == 1 ? c(f, 1) : 0xFFFFFF, 1, 1); lo = po; li = pi; } }
+               for (int l = 0; l < 3; l++) { Vec3 lo = null, li = null; for (int i = 0; i <= 16; i++) { double q = (i / 8.0 - 1) * 1.25, th = (l == 0 ? 0.42 : l == 1 ? 0.26 : 0.10) * Math.cos(q * 1.2); Vec3 k = w.scale(Math.cos(q)).add(x.scale(Math.sin(q) * 1.12)).add(y.scale(Math.sin(q) * 0.16)), po = o.add(k.scale(r * in)), pi = o.add(k.scale(r * in * (1 - th))); if (lo != null) quad(b, l == 0 ? INKED : BRUSH, lo, po, pi, li, (i - 1) / 16F, 0.03F, i / 16F, 0.97F, l == 0 ? kind == 2 ? 0x0A5C3C : 0xC8300C : l == 1 ? c(f, 1) : 0xFFFFFF, 1, 1); lo = po; li = pi; } }
                b.ribbon(CineFX.STREAK, p, p.subtract(w.scale(3.4)), 0.5F, 0, c(f, 1), 0.6F, 0);
             }
             case 4 -> { paper(b, p, x, 0.3F, 1.57F, 1); b.ribbon(CineFX.STREAK, p, p.subtract(w.scale(1.6)), 0.1F, 0, c(64, 1), 0.9F, 0); }
@@ -1239,9 +1241,11 @@ final class WangFX {
          float u = sat(t / wait), y = (float)(1 - Math.pow(u, 5)) * 15 + 0.35F, in = ease(t / 6), a = in * sat((life - t) / 14), z = r * (0.55F + 0.45F * in);
          Vec3 p = at.add(0, y, 0);
          // a hand with thickness: shadow above, light below, the sign of the way in the middle of it
-         for (int i = 0; i < 6; i++) b.plane(HANDS, p.add(0, 0.9 - i * 0.16, 0), side.scale(z), way.scale(z), IchigoFX.mix(c(f, 0), c(f, 1), i * 0.13F), a * 0.42F);
-         b.plane(PALM, p, side.scale(z), way.scale(z), c(f, 1), a);
-         b.plane(PALM, p.add(0, -0.08, 0), side.scale(z * 0.99), way.scale(z * 0.99), c(f, 3), a * 0.55F);
+         for (int i = 0; i < 5; i++) b.plane(HANDS, p.add(0, 0.8 - i * 0.16, 0), side.scale(z * (0.95 + i * 0.01)), way.scale(z * (0.95 + i * 0.01)), IchigoFX.mix(c(f, 0), c(f, 1), i * 0.10F), a * 0.55F);
+         b.plane(HANDS, p, side.scale(z), way.scale(z), c(f, 1), a * 0.95F);
+         b.plane(PALM, p.add(0, 0.02, 0), side.scale(z), way.scale(z), c(f, 1), a * (0.25F + 0.35F * u));
+         b.plane(PALM, p.add(0, -0.08, 0), side.scale(z), way.scale(z), c(f, 1), a * (0.25F + 0.35F * u));
+         for (int i = -1; i <= 1; i += 2) b.disc(DAO, p.add(way.scale(-0.35 * z)).add(0, i * 0.12, 0), Y, z * 0.34F, t * 0.09F, c(f, 2), a * 0.7F);
          if (u < 1) for (int i = 0; i < 10; i++) { double q = i * 0.628; Vec3 e = new Vec3(Math.cos(q) * z * 0.85, 0, Math.sin(q) * z * 0.85); b.ribbon(CineFX.STREAK, p.add(e), p.add(e).add(0, 5 + 3 * hash(i), 0), 0.22F, 0, c(f, 1), 0.8F * a * u, 0); }
          b.disc(CineFX.RING, at.add(0, 0.1, 0), Y, z * (1.05F - 0.1F * Mth.sin(t * 0.8F)), 0, c(f, 2), a * u * 0.8F);
       });
@@ -1252,7 +1256,7 @@ final class WangFX {
    // ------------------------------------------------------------------ places
    private static void field(Vec3 at, float r, int n, int kind) {
       switch (kind) {
-         case 0 -> { sign(TAIJI, at.add(0, 0.07, 0), Y, r, n, c(63, 1), 0.55F, 0.02F); CineFX.add(n, (b, t) -> { float a = ease(t / 6) * sat((n - t) / 8); for (int i = 0; i < 26; i++) { double q = i * 2.4, d = r * Math.sqrt(hash(i)); float u = (t * 0.07F + hash(i + 70)) % 1; Vec3 p = at.add(Math.cos(q) * d, 4.5 * (1 - u), Math.sin(q) * d); b.ribbon(CineFX.STREAK, p, p.add(0, 1.1, 0), 0.035F, 0, i % 3 == 0 ? 0xFFFFFF : c(63, 1), a * 0.55F * (float)Math.sin(u * Math.PI), 0); } b.disc(CineFX.RING, at.add(0, 0.1, 0), Y, r * (1 - (t * 0.04F) % 1), 0, c(63, 2), a * 0.4F); }); }
+         case 0 -> { sign(TAIJI, at.add(0, 0.07, 0), Y, r * 0.45F, n, c(63, 0), 0.8F, 0.02F); sign(DAO, at.add(0, 0.08, 0), Y, r, n, c(63, 1), 0.35F, -0.01F); CineFX.add(n, (b, t) -> { float a = ease(t / 6) * sat((n - t) / 8); for (int i = 0; i < 26; i++) { double q = i * 2.4, d = r * Math.sqrt(hash(i)); float u = (t * 0.07F + hash(i + 70)) % 1; Vec3 p = at.add(Math.cos(q) * d, 4.5 * (1 - u), Math.sin(q) * d); b.ribbon(CineFX.STREAK, p, p.add(0, 1.1, 0), 0.035F, 0, i % 3 == 0 ? 0xFFFFFF : c(63, 1), a * 0.55F * (float)Math.sin(u * Math.PI), 0); } b.disc(CineFX.RING, at.add(0, 0.1, 0), Y, r * (1 - (t * 0.04F) % 1), 0, c(63, 2), a * 0.4F); }); }
          case 1 -> column(at, r, 9, n, 68, true);
          case 2 -> { sign(DAO, at.add(0, 0.08, 0), Y, 8.4F, n, c(64, 1), 0.9F, 0.012F); sign(TAIJI, at.add(0, 0.1, 0), Y, 2.2F, n, c(64, 2), 0.8F, -0.03F); CineFX.add(n, (b, t) -> { float in = ease(t / 8), a = in * sat((n - t) / 8); for (int i = 0; i < 8; i++) { double q = i * 0.7854; Vec3 d = new Vec3(Math.cos(q), 0, Math.sin(q)), s = new Vec3(-d.z, 0, d.x), p = at.add(d.scale(7.6)); Vec3 l = p.subtract(s.scale(0.85)), g = p.add(s.scale(0.85)); double h = 3.6 * in; b.solid(l, g, g.add(0, h, 0), l.add(0, h, 0), 0x240304, 0.42F * a); b.ribbon(CineFX.STREAK, l, l.add(0, h, 0), 0.16F, 0.16F, c(64, 1), a, a); b.ribbon(CineFX.STREAK, g, g.add(0, h, 0), 0.16F, 0.16F, c(64, 1), a, a); b.ribbon(CineFX.STREAK, l.add(0, h, 0), g.add(0, h, 0), 0.2F, 0.2F, c(64, 2), a, a); b.disc(TAIJI, p.add(0, h * 0.55, 0), d, 0.6F, t * 0.05F + i, c(64, 1), a); paper(b, p.add(0, h * 0.9, 0).subtract(d.scale(0.06)), d, 0.34F, 0, a); } }); for (int i = 0; i < 8; i++) { double q = i * 0.7854; Vec3 p = at.add(Math.cos(q) * 7.6, 0, Math.sin(q) * 7.6); dust(p, 0.8F, 3); } WangLens.jolt(at, 1.2F); }
          case 3 -> rainOf(at, r, n);
@@ -1260,6 +1264,14 @@ final class WangFX {
                for (int i = 0; i < 2; i++) { double q = t * (i == 0 ? 0.02 : 0.004) + i; Vec3 d = new Vec3(Math.cos(q), 0, Math.sin(q)); b.ribbon(CineFX.STREAK, at.add(0, 0.12, 0), at.add(d.scale(r * (i == 0 ? 0.85 : 0.55))).add(0, 0.12, 0), 0.12F, 0.03F, c(68, 2), a, a); } for (int i = 0; i < 20; i++) { double q = i * 2.4; float d = r * hash(i); Vec3 p = at.add(Math.cos(q) * d, 0.3 + 3.4 * hash(i + 31) + t * 0.002, Math.sin(q) * d); b.board(CineFX.GLOW, p, 0.06F, 0, 0xFFFFFF, a * 0.7F); } }); WangLens.ripple(at.add(0, 1, 0), 12, 1.1F, 18); }
          default -> CineFX.add(n, (b, t) -> { float a = ease(t / 5) * sat((n - t) / 6) * (0.45F + 0.2F * Mth.sin(t * 0.25F)); b.disc(DAO, at.add(0, 0.07, 0), Y, r, t * 0.03F, c(64, 1), a); paper(b, at.add(0, 0.09, 0), Y, 0.4F, t * 0.01F, a); });
       }
+   }
+   /** spirit fire: it has his colour and it climbs */
+   private static void burn(LivingEntity v, int f, int n) {
+      int[] k = {0};
+      CineFX.add(n, (b, t) -> {}, () -> {
+         if (v.isRemoved() || !v.isAlive() || ++k[0] >= n) return;
+         for (int i = 0; i < CineFX.amount(2); i++) { double a = k[0] * 0.9 + i * 3.1; CineFX.flame(v.position().add(Math.cos(a) * v.getBbWidth() * 0.55, rnd() * v.getBbHeight() * 0.7, Math.sin(a) * v.getBbWidth() * 0.55), new Vec3(r() * 0.02, 0.07 + rnd() * 0.06, r() * 0.02), 0.26F, 0.02F, 12, IchigoFX.mix(c(f, 1), c(f, 2), rnd()), c(f, 0), 0.9F); }
+      });
    }
    private static void held(LivingEntity v, int f, int n) {
       CineFX.add(n, (b, t) -> { if (v.isRemoved()) return; float a = ease(t / 3) * sat((n - t) / 4); Vec3 m = mid(v, b.partial); for (int i = 0; i < 3; i++) b.disc(CineFX.RING, m, new Vec3(Math.sin(t * 0.1 + i * 2.1), 0.8, Math.cos(t * 0.1 + i * 2.1)), v.getBbHeight() * 0.62F, 0, c(f, i == 0 ? 3 : 1), a * 0.7F); shell(b, m, v.getBbHeight() * 0.7F, c(f, 1), a * 0.8F, false, t * 0.02F); });
@@ -1353,7 +1365,7 @@ final class WangFX {
       });
    }
    private static void three(Vec3 at, int n) {
-      CineFX.dusk(0.72F, n, 0x070314);
+      CineFX.dusk(0.5F, n, 0x140A30);
       // one below, one above, and four that stand round the field like gates; they come one after the other
       Vec3 up = at.add(0, 20, 0);
       sign(DAO, at.add(0, 0.1, 0), Y, 14, n, c(68, 1), 1, 0.008F);
