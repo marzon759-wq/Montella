@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "GG",
+  "GB"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:grass"
+  },
+  "B": {
+   "item": "minecraft:glowstone_dust"
+  }
+ },
+ "result": {
+  "item": "golazo:pitch_light",
+  "count": 4
+ }
+}

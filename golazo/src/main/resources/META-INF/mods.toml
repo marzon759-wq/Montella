@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="golazo"
+version="${mod_version}"
+displayName="GOLAZO - Realistic Football"
+authors="krolasyon"
+credits="All models, animations, textures and sounds are original."
+description='''
+11'e 11 gerçekçi futbol: gerçek top fiziği (falso, sekme, hava direnci), insan modelli animasyonlu futbolcular, yayın kamerası, kurallar, stadyum ve taraftar.
+
+Realistic 11-a-side football: real ball physics, animated footballers, broadcast camera, full rules, stadium and crowd. Press M.
+'''
+
+[[dependencies.golazo]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.golazo]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1]"
+    ordering="NONE"
+    side="BOTH"

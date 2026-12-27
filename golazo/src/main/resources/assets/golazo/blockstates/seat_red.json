@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "golazo:block/seat_red",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "golazo:block/seat_red",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "golazo:block/seat_red",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "golazo:block/seat_red",
+   "y": 270
+  }
+ }
+}

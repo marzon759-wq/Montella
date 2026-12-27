@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "D ",
+  "WW",
+  "S "
+ ],
+ "key": {
+  "D": {
+   "item": "minecraft:blue_dye"
+  },
+  "W": {
+   "tag": "minecraft:planks"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "item": "golazo:seat_blue",
+  "count": 4
+ }
+}

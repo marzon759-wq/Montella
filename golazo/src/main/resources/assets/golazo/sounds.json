@@ -1,0 +1,132 @@
+{
+ "kick_soft": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.kick_soft",
+  "sounds": [
+   {
+    "name": "golazo:kick_soft",
+    "stream": false
+   }
+  ]
+ },
+ "kick": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.kick",
+  "sounds": [
+   {
+    "name": "golazo:kick",
+    "stream": false
+   }
+  ]
+ },
+ "kick_hard": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.kick_hard",
+  "sounds": [
+   {
+    "name": "golazo:kick_hard",
+    "stream": false
+   }
+  ]
+ },
+ "bounce": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.bounce",
+  "sounds": [
+   {
+    "name": "golazo:bounce",
+    "stream": false
+   }
+  ]
+ },
+ "catch": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.catch",
+  "sounds": [
+   {
+    "name": "golazo:catch",
+    "stream": false
+   }
+  ]
+ },
+ "post": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.post",
+  "sounds": [
+   {
+    "name": "golazo:post",
+    "stream": false
+   }
+  ]
+ },
+ "net": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.net",
+  "sounds": [
+   {
+    "name": "golazo:net",
+    "stream": false
+   }
+  ]
+ },
+ "whistle": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.whistle",
+  "sounds": [
+   {
+    "name": "golazo:whistle",
+    "stream": false
+   }
+  ]
+ },
+ "whistle_end": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.whistle_end",
+  "sounds": [
+   {
+    "name": "golazo:whistle_end",
+    "stream": false
+   }
+  ]
+ },
+ "crowd": {
+  "category": "ambient",
+  "subtitle": "subtitles.golazo.crowd",
+  "sounds": [
+   {
+    "name": "golazo:crowd",
+    "stream": true
+   }
+  ]
+ },
+ "crowd_goal": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.crowd_goal",
+  "sounds": [
+   {
+    "name": "golazo:crowd_goal",
+    "stream": true
+   }
+  ]
+ },
+ "crowd_ooh": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.crowd_ooh",
+  "sounds": [
+   {
+    "name": "golazo:crowd_ooh",
+    "stream": false
+   }
+  ]
+ },
+ "crowd_clap": {
+  "category": "player",
+  "subtitle": "subtitles.golazo.crowd_clap",
+  "sounds": [
+   {
+    "name": "golazo:crowd_clap",
+    "stream": false
+   }
+  ]
+ }
+}
