@@ -16,134 +16,72 @@ final class Hands {
       return var0 * var0 * (3.0F - 2.0F * var0);
    }
 
-   static float peak(float var0, float var1) {
-      return ease((var0 - var1 + 3.7F) * 0.27F) * ease((var1 + 4.8F - var0) * 0.262F);
+   /** which hand does what and when: hand, tick (or from-to), and how: p strike, f finger, u raised, r / l swept across, d pressed down */
+   private static final java.util.Map<String, String> ACTS = new java.util.HashMap<>();
+   private static void acts(int form, String... all) { for (String s : all) ACTS.put(form + s.substring(0, s.indexOf(' ')), s.substring(s.indexOf(' ') + 1)); }
+   static {
+      acts(63, "slash1 R4f", "slash2 R4r", "slash3 R7f", "slash4 R5u", "slash5 R9f", "counter R7p", "wave R9p", "cross R6-11u;R13d", "burst R10d", "grip R5-20u", "smash ", "lunge R6f", "flurry R3-16f;R21f", "signature R2-18f;R21f",
+         "ultimate R8-14u;R28d", "execution R8f;R20u;R29u;R46f", "guard R2-900f", "parry R1-5f");
+      acts(64, "slash1 R4f", "slash2 L4r", "slash3 L7p;R7p", "slash4 R5u", "slash5 L6-9u;R6-9u", "counter R7p", "wave R4-9p", "cross L6-12u;R13d", "burst R9d;L9d", "grip R5p;R8-12u", "smash R5u;R13d", "lunge R6p",
+         "flurry R4f;L7f;R10f;L13f;R16f;L22u;R22u", "signature R3u;L3u", "ultimate R6-12u;L6-12u;R16d", "execution R6f;L10f;R14f;L18f;R22f;L26f;R30f;L34f;R50u;L50u;R72d;L72d");
+      acts(66, "slash1 R4p", "slash2 L4r", "slash3 ", "slash4 R5u", "slash5 R5u;R9d;L9d", "counter R7p", "wave R5-9p;L5-9p", "cross R7p;L13p", "burst L5-18u;R5-18u", "grip L3-9u;R11d", "smash R7u;R13d", "lunge R6p",
+         "flurry R4p;L7p;R10p;L13p;R16p;R20p", "signature R11u", "ultimate R12-30u;L12-30u;R35d;L35d", "execution R6p;L11u;R16p;R22u;L30p;R34u;L38p;R46d;L46d;R52-70u;R76d");
+      acts(68, "slash1 R4r", "slash2 R2-4f", "slash3 R7l", "slash4 R5u", "slash5 R6-9p", "counter R7f", "wave R9r", "cross R4-13u", "burst R8d", "grip R5-30u", "smash R6u;R13d", "lunge R6r", "flurry R3-15u;R21f",
+         "signature R2-12u;L2-12u", "ultimate R5-12u;L5-12u;R14d", "execution R4-22u;R34f;L46f;R58f;L70u;R70u;R84d");
    }
 
-   static void hands(Rig var0, PoseStack var1, MultiBufferSource var2, int var3, float var4, String var5, float var6, float var7) {
-      var0.time = var7;
-      if (Wang.armed(var0.style)) {
-         IchigoHands.hands(
-            var0,
-            var0.renderer,
-            var0.mesh,
-            var0.weaponSkin,
-            var1,
-            var2,
-            var3,
-            var4,
-            var5.equals("shift") ? "shift_12" : (var5.equals("grip") ? "lunge" : var5),
-            var6,
-            var7,
-            14
-         );
-      } else {
-         BakedGeoModel var8 = var0.renderer.getGeoModel().getBakedModel(var0.mesh);
-         RenderType var9 = RenderType.entityCutoutNoCull(var0.weaponSkin);
+   private static void act(String all, char hand, float t, float[] o) {
+      if (all == null) return;
+      for (String s : all.split(";")) {
+         if (s.isEmpty() || s.charAt(0) != hand) continue;
+         int cut = s.indexOf('-');
+         float from = Float.parseFloat(s.substring(1, cut > 0 ? cut : s.length() - 1)), to = cut > 0 ? Float.parseFloat(s.substring(cut + 1, s.length() - 1)) : from;
+         float k = ease((t - from + 3.2F) / 3.2F) * (1 - ease((t - to - 0.6F) / 4.6F));
+         float[] q = switch (s.charAt(s.length() - 1)) { case 'p' -> new float[]{1, 0.1F, 0}; case 'f' -> new float[]{0.86F, 0.34F, 0.1F}; case 'u' -> new float[]{0.42F, 1.05F, 0.12F}; case 'r' -> new float[]{0.72F, 0.35F, 0.95F}; case 'l' -> new float[]{0.72F, 0.35F, -0.6F}; default -> new float[]{0.62F, -0.18F, 0.25F}; };
+         if (k > o[3]) o[3] = k;
+         for (int i = 0; i < 3; i++) o[i] = Math.abs(q[i] * k) > Math.abs(o[i]) ? q[i] * k : o[i];
+      }
+   }
 
-         for (int var13 : new int[]{-1, 1}) {
-            GeoBone var14 = (GeoBone)var8.getBone(var13 > 0 ? "rightForearm" : "leftForearm").orElse(null);
-            if (var14 != null) {
-               Backup var15 = new Backup(var14);
-               boolean var16 = var13 == 1;
-               float var17 = 0.0F;
-               float var18 = 0.0F;
-               switch (var5) {
-                  case "shift":
-                     var18 = ease(var6 * 0.16F) * ease((34.0F - var6) * 0.12F);
-                     break;
-                  case "parry":
-                  case "guard":
-                     var18 = ease(var6 * 0.56F);
-                     break;
-                  case "ultimate":
-                     var17 = Math.max(peak(var6, 13.0F), Math.max(peak(var6, 20.0F), peak(var6, 28.0F)));
-                     break;
-                  case "burst":
-                     var17 = Math.max(peak(var6, 6.0F), Math.max(peak(var6, 12.0F), peak(var6, 18.0F)));
-                     break;
-                  case "flurry":
-                     for (int var27 = var16 ? 4 : 7; var27 <= 19; var27 += 6) {
-                        var17 = Math.max(var17, peak(var6, (float)var27));
-                     }
-                     break;
-                  case "execution":
-                     int[] var21 = Sung.BEATS[Wang.idx(var0.style)];
-
-                     for (int var29 = 0; var29 < var21.length; var29++) {
-                        if (var29 % 2 == 0 == var16 || var29 == var21.length - 1) {
-                           var17 = Math.max(var17, peak(var6, (float)var21[var29]));
-                        }
-                     }
-                     break;
-                  case "grip":
-                     var17 = peak(var6, var16 ? 11.0F : 6.0F);
-                     break;
-                  case "cross":
-                     var17 = peak(var6, var16 ? 7.0F : 13.0F);
-                     break;
-                  case "signature":
-                     var17 = var16 ? peak(var6, 11.0F) : 0.0F;
-                     var18 = var16 ? 0.0F : 0.48F * peak(var6, 9.0F);
-                     break;
-                  case "wave":
-                     var17 = peak(var6, 9.0F);
-                     break;
-                  case "smash":
-                     var17 = peak(var6, 13.0F);
-                     break;
-                  case "slash2":
-                     var17 = var16 ? 0.0F : peak(var6, 4.0F);
-                     break;
-                  case "slash4":
-                     var17 = var16 ? 0.0F : peak(var6, 5.0F);
-                     break;
-                  case "slash1":
-                  case "lunge":
-                  case "slash3":
-                  case "slash5":
-                  case "counter":
-                     float var10000;
-                     if (var16) {
-                        var10000 = peak(var6, switch (var5) {
-                           case "slash1" -> 4.0F;
-                           case "slash5" -> 9.0F;
-                           case "lunge" -> 6.0F;
-                           default -> 7.0F;
-                        });
-                     } else {
-                        var10000 = 0.0F;
-                     }
-
-                     var17 = var10000;
-               }
-
-               float var19 = 0.009F * (float)Math.sin((double)var7 * 0.098 + (double)var13);
-               float var26 = !var5.startsWith("dodge") && !var5.equals("dash") ? 0.0F : 0.14F;
-               Vector3f var28 = new Vector3f(
-                  (float)var13 * (0.305F - 0.201F * var17 - 0.145F * var18),
-                  -0.305F + var19 + 0.224F * var17 + 0.173F * var18 - var26,
-                  -0.55F - 0.27F * var17 + 0.052F * var18
-               );
-               Vector3f var30 = new Vector3f((float)(-var13) * (0.146F + 0.039F * var17), 0.197F - 0.068F * var17 + 0.134F * var18, -0.265F - 0.09F * var17)
-                  .normalize();
-               var1.pushPose();
-
-               try {
-                  var14.updatePosition(0.0F, 0.0F, 0.0F);
-                  var14.updateRotation(0.0F, 0.0F, 0.0F);
-                  var14.updateScale(1.0F, 1.0F, 1.0F);
-                  var1.translate(var28.x, var28.y, var28.z);
-                  var1.mulPose(new Quaternionf().rotationTo(0.0F, -1.0F, 0.0F, var30.x, var30.y, var30.z));
-                  var1.scale(0.95F, 0.95F, 0.95F);
-                  var1.translate(-var14.getPivotX() / 16.0F, (4.79F - var14.getPivotY()) / 16.0F, -var14.getPivotZ() / 16.0F);
-                  var0.renderer
-                     .renderRecursively(var1, var0, var14, var9, var2, var2.getBuffer(var9), true, var4, var3, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-               } finally {
-                  var1.popPose();
-                  var15.reset();
-               }
-            }
+   static void hands(Rig rig, PoseStack pose, MultiBufferSource out, int light, float partial, String clip, float age, float time) {
+      rig.time = time;
+      if (Wang.armed(rig.style)) {
+         if (clip.startsWith("shift")) { int f = clip.length() > 6 ? Integer.parseInt(clip.substring(6)) : rig.style; age *= Release.length(12) / (float)Release.length(f); clip = "shift_12"; }
+         else if (clip.equals("grip")) clip = "lunge";
+         else if (clip.equals("dash") && rig.style == 67) { clip = ""; age = 0; }
+         IchigoHands.hands(rig, rig.renderer, rig.mesh, rig.weaponSkin, pose, out, light, partial, clip, age, time, 14);
+         return;
+      }
+      BakedGeoModel model = rig.renderer.getGeoModel().getBakedModel(rig.mesh);
+      RenderType skin = RenderType.entityCutoutNoCull(rig.weaponSkin);
+      for (int side : new int[]{-1, 1}) {
+         GeoBone bone = (GeoBone)model.getBone(side > 0 ? "rightForearm" : "leftForearm").orElse(null);
+         if (bone == null) continue;
+         float[] o = new float[4];
+         if (clip.startsWith("shift")) { int f = clip.length() > 6 ? Integer.parseInt(clip.substring(6)) : rig.style, at = Release.reveal(f); float k = ease(age / 9) * (1 - ease((age - at - 6) / 9)); o[1] = 0.9F * k; o[0] = 0.2F * k; o[2] = 0.25F * k; o[3] = k; }
+         else if (clip.equals("guard") && rig.style != 63) { o[3] = ease(age * 0.56F); o[1] = 0.86F * o[3]; o[0] = 0.24F * o[3]; }
+         else if (clip.equals("parry") && rig.style != 63) act("R1-4r;L1-4u", side > 0 ? 'R' : 'L', age, o);
+         else act(ACTS.get(rig.style + clip), side > 0 ? 'R' : 'L', age, o);
+         // at school his hands stay in his pockets until one of them is needed
+         float sunk = (clip.startsWith("dodge") || clip.equals("dash") ? 0.14F : 0) + (rig.style == 63 ? 0.34F : 0.03F) * (1 - o[3]);
+         if (sunk > 0.33F) continue;
+         float breath = 0.009F * (float)Math.sin(time * 0.098 + side), reach = o[0], lift = o[1], across = o[2];
+         Vector3f at = new Vector3f(side * (0.305F - 0.17F * reach - 0.08F * lift - 0.36F * across), -0.305F + breath + 0.16F * reach + 0.2F * lift - sunk, -0.55F - 0.27F * reach - 0.02F * lift);
+         Vector3f way = new Vector3f(-side * (0.146F + 0.04F * reach + 0.12F * across), 0.197F - 0.10F * reach + 0.2F * lift, -0.265F - 0.13F * reach + 0.05F * lift).normalize();
+         Backup saved = new Backup(bone);
+         pose.pushPose();
+         try {
+            bone.updatePosition(0.0F, 0.0F, 0.0F);
+            bone.updateRotation(0.0F, 0.0F, 0.0F);
+            bone.updateScale(1.0F, 1.0F, 1.0F);
+            pose.translate(at.x, at.y, at.z);
+            pose.mulPose(new Quaternionf().rotationTo(0.0F, -1.0F, 0.0F, way.x, way.y, way.z));
+            pose.scale(0.95F, 0.95F, 0.95F);
+            pose.translate(-bone.getPivotX() / 16.0F, (4.79F - bone.getPivotY()) / 16.0F, -bone.getPivotZ() / 16.0F);
+            rig.renderer.renderRecursively(pose, rig, bone, skin, out, out.getBuffer(skin), true, partial, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+         } finally {
+            pose.popPose();
+            saved.reset();
          }
       }
    }

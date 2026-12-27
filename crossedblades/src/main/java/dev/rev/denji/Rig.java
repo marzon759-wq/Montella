@@ -179,6 +179,7 @@ final class Rig implements GeoAnimatable {
          }
 
          this.wasAir = var3;
+         if (Wang.is(this.style)) return wang(var1, var2, var3);
          if (var2.isEmpty()) {
             if (this.time - (float)this.flinchTick < 8.0F) {
                return "hurt";
@@ -193,7 +194,28 @@ final class Rig implements GeoAnimatable {
       }
    }
 
+   private int thrown = -100, blows;
+   /** a body that takes a tap, a heavy blow and a flight across the field in three different ways */
+   private String wang(LivingEntity e, String now, boolean air) {
+      double speed = e.position().subtract(e.xo, e.yo, e.zo).horizontalDistance();
+      if (this.flinchTick == e.tickCount && this.seen != e.tickCount) blows++;
+      this.seen = e.tickCount;
+      if (air && speed > 0.62 && this.time - this.flinchTick < 9 && now.isEmpty()) thrown = e.tickCount;
+      if (thrown > 0 && (!air || !now.isEmpty() || e.tickCount - thrown > 60)) { if (!air) heavy = thrown; thrown = -100; }
+      if (!now.isEmpty()) return now;
+      if (thrown > 0) return "tumble";
+      if (this.time - this.landTick < 14 && (heavy > this.landTick - 62 && heavy > 0 || hard == this.landTick)) return "land2";
+      if (this.landTick == e.tickCount && lastFall < -0.72) { hard = this.landTick; return "land2"; }
+      if (air) lastFall = e.getY() - e.yo;
+      if (this.time - this.flinchTick < 8) return blows % 3 == 0 ? "hurt3" : blows % 3 == 1 ? "hurt" : "hurt2";
+      return this.time - this.landTick < 7 ? "land" : now;
+   }
+   private int seen = -1, heavy = -100, hard = -100;
+   private double lastFall;
+
    float reactionAge(String var1) {
+      if (var1.equals("tumble")) return Math.max(0, this.time - (float)this.flinchTick) % 14;
+      if (var1.equals("hurt2") || var1.equals("hurt3")) return this.time - (float)this.flinchTick;
       return this.time - (float)(var1.equals("hurt") ? this.flinchTick : this.landTick);
    }
 
@@ -243,6 +265,7 @@ final class Rig implements GeoAnimatable {
          if (n > 0) var3 = "punch_" + (n + 1);
       }
 
+      if (Wang.is(this.style) && !this.preview && !var1.onGround() && !var1.isInWaterOrBubble() && !var1.isPassenger() && (var11 ? var1.getDeltaMovement().y < 0 && var1.fallDistance > 2.5F || var1.isFallFlying() : var1.tickCount - this.airTicks > 6)) var12 = "float";
       this.clip = this.active ? var3 : (var13 ? "rev_" : "") + var12;
       if (var3.equals("execution") && (var2 == 1 || var2 >= 31 && var2 <= 33)) {
          this.clip = "execution_" + var2;
@@ -337,7 +360,7 @@ final class Rig implements GeoAnimatable {
                            ? RawAnimation.begin().thenPlayAndHold(var1xx)
                            : RawAnimation.begin().thenLoop(var1xx)
                   );
-               var0.getController().transitionLength(var1x.active ? 1 : 2);
+               var0.getController().transitionLength(var1x.active ? 1 : Wang.is(var1x.style) ? 4 : 2);
                return var0.setAndContinue(var3);
             }
          );

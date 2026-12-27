@@ -50,7 +50,7 @@ final class CineFX {
    private static final List<Fx> live = new ArrayList<>();
    private static final List<Ghost> ghosts = new ArrayList<>();
    private static float dark, darkO, darkGoal;
-   private static int darkTicks, darkTint;
+   private static int darkTicks, darkTint, keep;
    private static boolean capturing;
 
    private CineFX() {}
@@ -82,7 +82,11 @@ final class CineFX {
    /** one buffer to each paint, or every change of brush would cost a draw call; dark paint first, light over it */
    private static MultiBufferSource.BufferSource canvas() {
       java.util.LinkedHashMap<RenderType, BufferBuilder> m = new java.util.LinkedHashMap<>();
-      for (RenderType t : new RenderType[]{SMOKE, CRACK, IchigoFX.Paint.PEN, SILHOUETTE, EMBER, FIRE, GLOW, RING, STREAK, FLARE}) m.put(t, new BufferBuilder(1 << 16));
+      for (RenderType t : new RenderType[]{SMOKE, CRACK, IchigoFX.Paint.PEN, SILHOUETTE, EMBER, FIRE, GLOW, RING, STREAK, FLARE}) {
+         if (t == IchigoFX.Paint.PEN) for (RenderType w : WangFX.DARK) m.put(w, new BufferBuilder(1 << 14));
+         m.put(t, new BufferBuilder(1 << 16));
+      }
+      for (RenderType w : WangFX.LIGHT) m.put(w, new BufferBuilder(1 << 14));
       return MultiBufferSource.immediateWithBuffers(m, new BufferBuilder(1 << 12));
    }
 
@@ -200,7 +204,7 @@ final class CineFX {
    static final class Chunk {
       Vec3 p, o, v;
       BlockState state;
-      float size, spin, turn, turnO;
+      float size, spin, turn, turnO, lift;
       Vector3f axis;
       int age, life, light;
       boolean still, slab;
@@ -405,7 +409,7 @@ final class CineFX {
    }
 
    /** the top of every block column around a place: x, z, height in sixteenths */
-   private static void survey(List<int[]> cells, Vec3 mid, float size) {
+   static void survey(List<int[]> cells, Vec3 mid, float size) {
       cells.clear();
       BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
       int r = Mth.ceil(size), bx = Mth.floor(mid.x), by = Mth.floor(mid.y), bz = Mth.floor(mid.z);
@@ -626,6 +630,13 @@ final class CineFX {
          bolt(at.add(2.4, 0, 1), ink, 9);
          bolt(at.add(-2, 0, -1.8), ink, 11);
       }
+   }
+
+   /** the same without a film running: a sky somebody has put out with his own hands */
+   static void dusk(float how, int ticks, int tint) {
+      darkGoal = how;
+      darkTicks = keep = ticks;
+      darkTint = tint;
    }
 
    static void darken(float how, int ticks, int form) {
@@ -1043,7 +1054,8 @@ final class CineFX {
          darkTicks = 2;
          darkTint = IchigoFX.mix(0x000000, ink(Cinema.mine().script.form).dark(), 0.22F);
       }
-      if (Cinema.mine() == null && !Cinema.riting()) darkTicks = 0;
+      if (keep > 0) keep--;
+      else if (Cinema.mine() == null && !Cinema.riting()) darkTicks = 0;
       dark += ((darkTicks > 0 ? darkGoal : 0) - dark) * 0.24F;
       if (dark < 0.004F) dark = 0;
       puffs.removeIf(q -> {
@@ -1065,7 +1077,7 @@ final class CineFX {
          c.o = c.p;
          c.turnO = c.turn;
          if (!c.still) {
-            c.v = c.v.scale(0.985).add(0, -0.052, 0);
+            c.v = c.v.scale(c.lift > 0 ? 0.93 : 0.985).add(0, -0.052 + (c.life - c.age > 16 ? c.lift : 0), 0);
             c.turn += c.spin;
             Vec3 n = c.p.add(c.v);
             BlockPos q = BlockPos.containing(n.x, n.y - c.size * 0.4, n.z);

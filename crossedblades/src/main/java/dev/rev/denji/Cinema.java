@@ -291,6 +291,7 @@ public final class Cinema {
          }
       }
       CineFX.tick();
+      WangFX.tick();
    }
 
    static void step(Play p) {

@@ -212,7 +212,7 @@ public final class Stage {
             } else if (a[0].equals("rite")) {
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> place(p, id, "")));
-               cue(60, () -> server(p -> become(p, f <= 3 ? f - 1 : f <= 24 ? (f == 11 ? 12 : 11) : f == 41 ? 42 : f > 41 ? 41 : 31)));
+               cue(60, () -> server(p -> become(p, f <= 3 ? f - 1 : f <= 24 ? (f == 11 ? 12 : 11) : Wang.is(f) ? (f == 63 ? 64 : f - 1) : f == 41 ? 42 : f > 41 ? 41 : 31)));
                cue(30, () -> {
                   roll("rite_" + f, 6);
                   server(p -> {
@@ -495,7 +495,7 @@ public final class Stage {
                   cue(3, () -> { log("move " + f + " " + m + " @" + StageReel.at()); server(p -> { Combat c = combat(p); set(c, "energy", 100); set(c, "blood", 100); set(c, "target", victim);
                      if (move == Denji.Move.EXECUTION && p.serverLevel().getEntity(victim) instanceof Mob v) { v.setNoAi(false); v.goalSelector.removeAllGoals(g -> true); v.targetSelector.removeAllGoals(g -> true); set(c, "finishId", v.getUUID()); set(c, "lostSight", 0); }
                      call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, move); }); });
-                  cue(move.length + 3, () -> {});
+                  cue(Wang.length(f, move) + 3, () -> {});
                }
                cue(8, () -> { StageReel.stop(); MC.setCameraEntity(MC.player); MC.options.hideGui = false; });
             } else if (a[0].equals("combo")) {

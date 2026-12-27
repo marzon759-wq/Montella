@@ -93,6 +93,13 @@ public final class Client {
          int var1 = var0.power();
          int var2 = var0.actor();
          Client.View var3 = VIEWS.get(var2);
+         int king = var3 != null ? var3.form() : MC.level.getEntity(var2) instanceof Rival r ? r.form() : 0;
+         if (Wang.is(king) && var1 != 4) {
+            WangFX.struck(var0, king);
+            FREEZE.put(var2, clock);
+            return;
+         }
+
          if (var3 != null && Mirror.is(var3.form())) {
             Hit.blow(var0.position(), var0.direction(), var1, var3.form());
             FREEZE.put(var2, clock);
@@ -214,6 +221,7 @@ public final class Client {
       Blood.clear();
       Cinema.clear();
       CineFX.clear();
+      WangFX.reset();
       Strike.clear();
       Ignition.clear();
       guarding = false;
@@ -569,6 +577,11 @@ public final class Client {
          float var2 = (float)var0.getPartialTick();
          float var3 = var1.age(var2);
          String var5 = var1.move(var2);
+         if (Wang.is(var1.form()) || Wang.is(var1.packet.target())) {
+            // the ground answers him, not his own shoulders: see WangLens.camera
+            var0.setRoll(var0.getRoll() + WangLens.lean(var1.packet.move(), var3));
+            return;
+         }
 
          float var4 = switch (var5) {
             case "signature" -> Mirror.is(var1.form())
@@ -645,6 +658,10 @@ public final class Client {
          float var2 = (float)var0.getPartialTick();
          float var3 = var1.age(var2);
          String var6 = var1.move(var2);
+         if (Wang.is(var1.form()) || Wang.is(var1.packet.target())) {
+            var0.setFOV(var0.getFOV() * (1.0 + 0.01 * WangLens.reach(var1, var3) * (Double)MC.options.screenEffectScale().get()));
+            return;
+         }
 
          double var4 = switch (var6) {
             case "awaken" -> -8.5 * Math.sin((double)Math.min(var3 / 17.0F, 1.0F) * Math.PI)
