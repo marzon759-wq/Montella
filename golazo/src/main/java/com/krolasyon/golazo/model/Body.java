@@ -33,7 +33,8 @@ public final class Body {
      * vx, vz: metres a second; face: radians; ballX, ballZ, ballY: the ball seen from the player (world axes);
      * keeper: crouches when the ball is near; holding: ball in the hands; thrower: held over the head
      */
-    public void tick(double vx, double vz, double face, Act a, double ballX, double ballY, double ballZ, int actT, boolean keeper, boolean holding, boolean thrower) {
+    public void tick(double vx, double vz, double face, Act a, double ballX, double ballY, double ballZ, int actT, boolean keeper, boolean holding, boolean thrower, boolean touch) {
+        bf0 = bf; br0 = br; lf0 = lf; lr0 = lr;
         phase0 = phase; speed0 = speed; lean0 = lean; side0 = side; rel0 = rel; close0 = close; ready0 = ready; hold0 = hold; up0 = up; look0 = look; nod0 = nod;
         idle++;
         double cos = Math.cos(face), sin = Math.sin(face);
@@ -56,6 +57,13 @@ public final class Body {
         up += ((holding && thrower ? 1 : 0) - up) * .3f;
         close += ((bd < 1.6 && ballY < .6 && sp > 1.5 ? 1 : 0) - close) * .2f;
         double bs = -ballX * sin + ballZ * cos;
+        lf = (float) (ballX * cos + ballZ * sin); lr = (float) bs; lh = (float) ballY;
+        if (touch && sp > 1.2) {
+            // the foot on the ball's side should be coming through just now; the ball was met a tick ago
+            float st = stance((float) sp), q = (phase0 / TAU + (lr0 < 0 ? .5f : 0)) - (st + MEET * (1 - st));
+            beat = -(q - Math.round(q)) * TAU;
+        }
+        float step = beat * .3f; beat -= step; phase += step;
         if (a != act) {
             act = a; change = true;
             mirror = a.kick() || a == Act.TACKLE || a == Act.TRAP ? bs < -.05 : (a == Act.SLIDE || a == Act.FALL || a == Act.STUMBLE || a == Act.BICYCLE) && (seed + (int) idle) % 2 == 0;
@@ -67,6 +75,10 @@ public final class Body {
         if (a.hit > 0 && actT >= a.hit) hit = true;
     }
     private boolean hit;
+    // the ball beside the feet of a dribbler, and how far the steps are out of time with the touches
+    private float lf, lr, lh, lf0, lr0, bf0, br0, beat;
+    /** the part of the forward swing in which a dribbling foot meets the ball */
+    private static final float MEET = .80f;
 
     /** metres travelled in one full stride */
     private static float stride(float v) { return 1.02f + .375f * v; }
@@ -153,7 +165,7 @@ public final class Body {
         float e = 1 - (t - offT) / offLen;
         if (e > 0 && e <= 1) { e = e * e * (3 - 2 * e); for (int i = 0; i < Pose.N; i++) o[i] += off[i] * e; }
         System.arraycopy(o, 0, shown, 0, Pose.N); shownT = t;
-        if (act.kick()) contact(p, actT);
+        if (act.kick() || act == Act.TRAP) contact(p, actT, partial); else if (act == Act.NONE && v > 1) nudge(p, ph / TAU, v, partial);
     }
 
     /** legs from where the feet have to be: a foot on the grass stays where it is while the body goes over it */
@@ -185,21 +197,38 @@ public final class Body {
     }
 
     /** the kicking foot really meets the ball, and the other one stands still beside it */
-    private void contact(Pose p, float t) {
+    private void contact(Pose p, float t, float partial) {
+        float bf = lerp(this.bf0, this.bf, partial), br = lerp(this.br0, this.br, partial);
         int foot = mirror ? 1 : 0, k = foot * 5, n = 5 - k;
         float h = act.hit, d = t - h, w = d < 0 ? smooth(1 + d / 2.6f) : smooth(1 - d / 1.8f);
         float side = mirror ? -1 : 1;
         if (w > 0 && bf > -.25f && bf < 1.1f && Math.abs(br) < .6f && bh < 1.2f) {
-            boolean in = act == Act.PASS || act == Act.FINESSE, heel = act == Act.BACKHEEL, under = act == Act.CHIP || act == Act.LONG;
+            boolean in = act == Act.PASS || act == Act.FINESSE || act == Act.TRAP, heel = act == Act.BACKHEEL, under = act == Act.CHIP || act == Act.LONG;
             // from the ankle to the ball's skin: the side of the foot, the laces or the heel
             float gx = heel ? -.19f : act == Act.RABONA ? .13f : in ? .15f : .22f, gz = in ? .02f : act == Act.TRIVELA ? .07f : 0;
             float go = Math.max(0, d) * .045f; // through the ball
             p.ik[k] = w * (act == Act.RABONA ? .75f : .95f); p.ik[k + 1] = bf - gx + (heel ? -go : go); p.ik[k + 2] = Math.max(.095f, bh + (under ? -.03f : in ? .01f : .035f) + go * .5f); p.ik[k + 3] = br - side * gz; p.ik[k + 4] = rad(in ? 4 : heel ? 12 : under ? -14 : -34);
         }
+        if (act == Act.TRAP) return;
         float s = d < 0 ? smooth(1 + (d + .6f) / 1.9f) : smooth(1 - (d - 1.2f) / 2.4f);
         if (s > 0) {
             float a = clamp(bf - .12f, -.05f, .34f) - d / 20 * vf, z = br + side * (act == Act.RABONA ? .22f : -.24f) - d / 20 * vr;
             if (Math.abs(a) < .55f) { p.ik[n] = s; p.ik[n + 1] = a; p.ik[n + 2] = .085f; p.ik[n + 3] = clamp(z, -.3f, .3f); }
+        }
+    }
+
+    /** while dribbling, the foot that comes through goes to the ball and pushes it on */
+    private void nudge(Pose p, float u, float v, float partial) {
+        float f = lerp(lf0, lf, partial), r = lerp(lr0, lr, partial), st = stance(v);
+        if (f < .15f || f > .95f || Math.abs(r) > .42f || lh > .35f) return;
+        for (int s = 0; s < 2; s++) {
+            float q = u + s * .5f; q -= (float) Math.floor(q);
+            if (q < st) continue;
+            float w = (q - st) / (1 - st), b = w < MEET ? smooth((w - .42f) / (MEET - .42f)) : smooth((1 - w) / (1 - MEET));
+            b *= (1 - smooth((f - .74f) / .18f)) * smooth((v - 1) / 1.2f) * .97f;
+            if (b < .02f) continue;
+            int k = s * 5;
+            p.ik[k] = b; p.ik[k + 1] = f - .24f; p.ik[k + 2] = .15f; p.ik[k + 3] = clamp(r, s == 0 ? -.03f : -.3f, s == 0 ? .3f : .03f); p.ik[k + 4] = rad(-26);
         }
     }
 

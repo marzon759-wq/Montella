@@ -81,9 +81,14 @@ final class Hud {
     private static String key(net.minecraft.client.KeyMapping k) { return k.getTranslatedKeyMessage().getString(); }
 
     private static void help(GuiGraphics g, Font f, int h) {
-        String c = key(Keys.FINESSE) + "+" + key(Keys.SKILL), s = key(Keys.SKILL);
-        String[] l = {I18n.get("golazo.help.move", key(Keys.SPRINT)), key(Keys.PASS) + ": " + I18n.get("golazo.help.pass"), key(Keys.SHOOT) + ": " + I18n.get("golazo.help.shoot"), key(Keys.LOB) + ": " + I18n.get("golazo.help.lob"), key(Keys.THROUGH) + ": " + I18n.get("golazo.help.through"), key(Keys.SWITCH) + ": " + I18n.get("golazo.help.switch"),
-                I18n.get("golazo.help.style"), I18n.get("golazo.help.trick1", s), I18n.get("golazo.help.trick2", c)};
+        boolean pad = Pad.on() && Pad.inUse;
+        String c = pad ? Pad.secondName() : key(Keys.FINESSE) + "+" + key(Keys.SKILL), s = key(Keys.SKILL);
+        net.minecraft.client.KeyMapping[] m = Keys.KICKS; String[] w = {"pass", "shoot", "lob", "through"}, l = new String[10];
+        l[0] = pad ? I18n.get("golazo.help.padmove", Pad.sprintName()) : I18n.get("golazo.help.move", key(Keys.SPRINT));
+        for (int i = 0; i < 4; i++) l[i + 1] = (pad ? Pad.kickName(i) : key(m[i])) + ": " + I18n.get("golazo.help." + w[i]);
+        l[5] = (pad ? Pad.switchName() : key(Keys.SWITCH)) + ": " + I18n.get("golazo.help.switch");
+        l[6] = (pad ? Pad.finesseName() : key(Keys.FINESSE)) + ": " + I18n.get("key.golazo.finesse");
+        l[7] = I18n.get(pad ? "golazo.help.padstyle" : "golazo.help.style"); l[8] = I18n.get(pad ? "golazo.help.padtrick" : "golazo.help.trick1", s); l[9] = I18n.get(pad ? "golazo.help.padtrick2" : "golazo.help.trick2", c);
         g.pose().pushPose(); g.pose().translate(6, 34, 0); g.pose().scale(.75f, .75f, 1);
         int y = 0;
         for (String q : l) for (String p : q.split("\n")) { g.fill(0, y - 2, 6 + f.width(p), y + 9, 0x70101418); g.drawString(f, p, 3, y, 0xFFE8EEF2, false); y += 12; }

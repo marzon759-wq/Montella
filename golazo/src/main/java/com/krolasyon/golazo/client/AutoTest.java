@@ -49,6 +49,7 @@ final class AutoTest {
         t++;
         if (left > 0) { if (t == left + 60) { Golazo.LOG.info("[AUTOTEST] home again in {} cam {}", mc.level.dimension().location(), mc.getCameraEntity() == mc.player); shot("home"); } if (t > left + 80) mc.stop(); return; }
         if (mode.startsWith("free")) { free(mc); return; }
+        if (mode.startsWith("pad")) { pad(mc); return; }
         if (t == 40) mc.setScreen(new MenuScreen());
         if (t == 60) shot("menu");
         if (t == 62) { mc.setScreen(null); Net.CH.sendToServer(new Net.Start(mode.contains("club") ? 22 : 0, mode.contains("club") ? 23 : mode.contains("arg") ? 2 : 1, 4, 1, !mode.contains("day"), 0)); }
@@ -91,7 +92,8 @@ final class AutoTest {
     private static void tricks(PitchView v) {
         int s = stage - 70, n = s / 60, k = s % 60; Director.autoX = Director.autoZ = 0; Director.autoSprint = false; Director.autoBtn = -1; Director.view = Director.View.TELE;
         if (s < 0) return;
-        if (n >= 14) { Minecraft.getInstance().stop(); return; }
+        if (n >= 16) { Minecraft.getInstance().stop(); return; }
+        if (mode.contains("pass") && n < 14) { stage = 70 + 14 * 60; return; }
         boolean kick = n >= 8; double x0 = kick ? 26 : -10, z0 = 14;
         if (k == 0) run(() -> { PitchEntity p = server(); if (p == null) return; var m = p.match; m.phase = Match.Phase.PLAY; var h = m.humans.get(0); var q = m.all[9];
             for (var o : m.all) { if (o == q) continue; if (o.id == 13) { o.x = x0 + 5.5; o.z = z0 + (kick ? 9 : 0); o.face = Math.PI; o.vx = o.vz = 0; o.fooledCd = 0; } else if (Math.abs(o.z - z0) < 9 && !o.keeper) o.z = -18 + o.slot; o.kick = null; if (!o.act.down()) o.start(com.krolasyon.golazo.sim.Act.NONE); }
@@ -99,7 +101,33 @@ final class AutoTest {
         Director.autoX = 1; int me = 9; Playback p = v.live; double x = p.b.x[me], z = p.b.z[me];
         Director.autoEye = new double[]{x + 3.2, 1.5, z + 3.6, x + .5, .95, z, 46};
         if (!kick) { int[] q = TR[n]; Director.autoFinesse = q[2] == 1 && k > 4 && k < 14; if (k > 4 && k < 12) { Director.autoX = q[0]; Director.autoZ = -q[1]; } if (k == 9) Director.autoBtn = Match.SKILL; if (k == 15 || k == 19 || k == 24) shot(String.format("t%d_%d", n, k)); }
+        else if (n >= 14) { // a pass while jogging and one in full flight, picture by picture
+            Director.style = 0; Director.autoSprint = n == 15; Director.autoEye = new double[]{x + .3, .75, z + 2.6, x + .3, .55, z, 42};
+            if (k == 12) { Director.autoZ = 1; Director.autoBtn = Match.PASS; Director.autoPow = .25f; } if (k >= 11 && k <= 22) shot(String.format("p%d_%d", n - 14, k)); }
         else { Director.style = n - 8; if (k == 8) { Director.autoBtn = Match.SHOOT; Director.autoPow = .5f; } if (k == 14 || k == 16 || k == 19) shot(String.format("k%d_%d", n - 8, k)); }
+    }
+
+    // a whole attack with nothing but a (pretended) controller
+    private static final java.util.Map<String, Integer> did = new java.util.TreeMap<>(); private static com.krolasyon.golazo.sim.Act lastAct;
+    private static void pad(Minecraft mc) {
+        if (t < 40) return;
+        if (Pad.fakeAxes == null) { Pad.fakeAxes = new float[]{0, 0, 0, 0, -1, -1}; Pad.fakeButtons = new boolean[15]; }
+        float[] a = Pad.fakeAxes; boolean[] b = Pad.fakeButtons; java.util.Arrays.fill(b, false); java.util.Arrays.fill(a, 0, 4, 0); a[4] = a[5] = -1;
+        if (!Director.active()) {
+            // open the menu, choose other home sides, go up to the length of the match and change it, come back and start
+            if (t == 60) b[7] = true; if (t == 80 || t == 90) b[5] = true; if (t == 100) b[11] = true; if (t == 110) b[0] = true; if (t == 120) { shot("pad_menu"); Golazo.LOG.info("[AUTOTEST] pad menu {} on {}", mc.screen, mc.screen == null ? "-" : mc.screen.getFocused()); } if (t == 130) b[13] = true; if (t == 145) b[0] = true;
+            if (t > 3000) mc.stop(); return;
+        }
+        int s = stage++; PitchView v = Director.v; if (v.live.b == null || v.me >= 22) return;
+        double dir = v.state.getInt("half") == 1 ? 1 : -1, x = v.live.b.x[v.me] * dir, z = v.live.b.z[v.me];
+        boolean mine = v.live.b.owner == v.me;
+        // on the television the attack goes sideways
+        if (mine) { a[0] = (float) dir; a[1] = Math.abs(z) < 9 ? 0 : (float) -Math.signum(z) * .6f; a[5] = 1; int q = s % 60; if (x > 28) b[1] = q % 12 < 8; else if (q < 5) b[0] = true; else if (q > 20 && q < 24) { a[4] = s % 120 < 60 ? 1 : -1; a[2] = (float) dir * (s % 180 < 60 ? 0 : 1); a[3] = s % 180 < 60 ? 1 : 0; } }
+        else { double ox = v.live.b.bx - v.live.b.x[v.me], oz = v.live.b.bz - z, l = Math.max(.1, Math.hypot(ox, oz)); a[0] = (float) (ox / l); a[1] = (float) (oz / l); a[5] = 1; if (l < 1.6 && s % 14 < 3) b[0] = true; if (l > 14 && s % 20 == 0) b[4] = true; }
+        if (s % 200 == 199) b[14] = true; // another way of kicking
+        var act = com.krolasyon.golazo.sim.Act.ALL[v.live.b.act[v.me]]; if (act != lastAct && act != com.krolasyon.golazo.sim.Act.NONE) did.merge(act.name(), 1, Integer::sum); lastAct = act;
+        if (s == 40 || s == 300 || s == 420) shot("pad_" + s);
+        if (s == 900) { Golazo.LOG.info("[AUTOTEST] pad did {} style {} goals {} hints for pad {}", did, Director.style, java.util.Arrays.toString(v.goals), Pad.inUse); mc.stop(); }
     }
 
     private static void free(Minecraft mc) {

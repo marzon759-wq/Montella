@@ -24,8 +24,9 @@ public class MenuScreen extends Screen {
     protected void init() {
         int x = width / 2, y = height / 2;
         if (Director.active()) {
-            addRenderableWidget(Button.builder(Component.translatable("golazo.menu.resume"), b -> onClose()).bounds(x - 80, y - 34, 160, 20).build());
-            addRenderableWidget(CycleButton.<Director.View>builder(q -> Component.translatable("golazo.view." + q.name().toLowerCase(java.util.Locale.ROOT))).withValues(Director.View.values()).withInitialValue(Director.view).create(x - 80, y - 10, 160, 20, Component.translatable("golazo.menu.camera"), (b, q) -> Director.view = q));
+            first(addRenderableWidget(Button.builder(Component.translatable("golazo.menu.resume"), b -> onClose()).bounds(x - 80, y - 34, 160, 20).build()));
+            addRenderableWidget(CycleButton.<Director.View>builder(q -> Component.translatable("golazo.view." + q.name().toLowerCase(java.util.Locale.ROOT))).withValues(Director.View.values()).withInitialValue(Director.view).create(x - 80, y - 10, 160, 20, Component.translatable("golazo.menu.camera"), (b, q) -> { Director.view = q; Pad.save(); }));
+            pad(x - 80, y + 38, 160);
             addRenderableWidget(Button.builder(Component.translatable("golazo.menu.leave"), b -> { Net.CH.sendToServer(new Net.Leave()); onClose(); }).bounds(x - 80, y + 14, 160, 20).build());
             return;
         }
@@ -37,13 +38,24 @@ public class MenuScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("?"), b -> { for (int i = new java.util.Random().nextInt(20) + 1; i > 0; i--) pick(q, 1); }).bounds(cx + 64, y - 46, 14, 14).build());
         }
         int by = y + 34;
+        pad(x - 154, by + 48, 308);
         addRenderableWidget(CycleButton.<Integer>builder(m -> Component.translatable("golazo.menu.min", m)).withValues(4, 6, 8, 10, 12, 16, 20).withInitialValue(minutes).create(x - 154, by, 100, 20, Component.translatable("golazo.menu.length"), (b, m) -> minutes = m));
         addRenderableWidget(CycleButton.<Integer>builder(m -> Component.translatable("golazo.level." + m)).withValues(0, 1, 2).withInitialValue(level).create(x - 50, by, 100, 20, Component.translatable("golazo.menu.level"), (b, m) -> level = m));
         addRenderableWidget(CycleButton.<Boolean>builder(m -> Component.translatable(m ? "golazo.night" : "golazo.day")).withValues(true, false).withInitialValue(night).create(x + 54, by, 100, 20, Component.translatable("golazo.menu.time"), (b, m) -> night = m));
         addRenderableWidget(CycleButton.<Integer>builder(m -> Component.translatable(m == 0 ? "golazo.side.home" : "golazo.side.away")).withValues(0, 1).withInitialValue(side).create(x - 154, by + 24, 100, 20, Component.translatable("golazo.menu.side"), (b, m) -> side = m));
-        addRenderableWidget(Button.builder(Component.translatable("golazo.menu.start"), b -> { Net.CH.sendToServer(new Net.Start(home, away, minutes, level, night, side)); onClose(); }).bounds(x - 50, by + 24, 100, 20).build());
+        first(addRenderableWidget(Button.builder(Component.translatable("golazo.menu.start"), b -> { Net.CH.sendToServer(new Net.Start(home, away, minutes, level, night, side)); onClose(); }).bounds(x - 50, by + 24, 100, 20).build()));
         addRenderableWidget(Button.builder(Component.translatable("golazo.menu.join"), b -> { Net.CH.sendToServer(new Net.Join(side)); onClose(); }).bounds(x + 54, by + 24, 100, 20).build());
     }
+
+    /** with a controller something has to be chosen from the start */
+    private void first(Button b) { if (Pad.on() && Pad.inUse) setInitialFocus(b); }
+    private void pad(int x, int y, int w) {
+        addRenderableWidget(CycleButton.<Pad.Layout>builder(q -> Component.translatable("golazo.pad." + q.name().toLowerCase(java.util.Locale.ROOT)).append(q == Pad.Layout.OFF ? "" : Pad.title().isEmpty() ? " - " + net.minecraft.client.resources.language.I18n.get("golazo.pad.none") : w > 200 ? " - " + Pad.title() : "")).withValues(Pad.Layout.values()).withInitialValue(Pad.layout).create(x, y, w, 20, Component.translatable("golazo.menu.pad"), (b, q) -> { Pad.layout = q; Pad.save(); }));
+    }
+    /** LB / RB: the other teams; the one of whichever side the buttons are on */
+    void padPick(int d) { if (!Director.active()) pick(getFocused() instanceof net.minecraft.client.gui.components.AbstractWidget w && w.getX() > width / 2 ? 1 : 0, d); }
+    /** Start: off we go, or back to the pitch */
+    void padStart() { if (!Director.active()) Net.CH.sendToServer(new Net.Start(home, away, minutes, level, night, side)); onClose(); }
 
     /** the next one of the same kind, country or club */
     private static void pick(int s, int d) {

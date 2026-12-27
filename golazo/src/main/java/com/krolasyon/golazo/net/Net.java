@@ -19,7 +19,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String V = "2";
+    private static final String V = "3";
     public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(Golazo.id("main"), () -> V, V::equals, V::equals);
     private static int id;
 

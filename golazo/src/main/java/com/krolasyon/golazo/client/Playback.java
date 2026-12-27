@@ -25,7 +25,7 @@ final class Playback {
         for (int i = 0; i < 22; i++) {
             double vx = (b.x[i] - a.x[i]) * 20, vz = (b.z[i] - a.z[i]) * 20;
             if (vx * vx + vz * vz > 200) { a.x[i] = b.x[i]; a.z[i] = b.z[i]; a.face[i] = b.face[i]; vx = vz = 0; body[i].reset(); }
-            body[i].tick(vx, vz, b.face[i], Act.ALL[b.act[i]], b.bx - b.x[i], b.by, b.bz - b.z[i], b.actT[i], i % 11 == 0, (b.flags[i] & Snapshot.HOLD) != 0, (b.flags[i] & Snapshot.THROWER) != 0);
+            body[i].tick(vx, vz, b.face[i], Act.ALL[b.act[i]], b.bx - b.x[i], b.by, b.bz - b.z[i], b.actT[i], i % 11 == 0, (b.flags[i] & Snapshot.HOLD) != 0, (b.flags[i] & Snapshot.THROWER) != 0, (b.flags[i] & Snapshot.TOUCH) != 0);
         }
         double dx = b.bx - a.bx, dy = b.by - a.by, dz = b.bz - a.bz;
         if (dx * dx + dy * dy + dz * dz > 25) { a.bx = b.bx; a.by = b.by; a.bz = b.bz; }
@@ -42,7 +42,7 @@ final class Playback {
         rx += rvx / 20; rz += rvz / 20;
         float want = Math.hypot(rvx, rvz) > 2.5 ? (float) Math.atan2(rvz, rvx) : (float) Math.atan2(b.bz - rz, b.bx - rx);
         rf += angle(want - rf) * .2f;
-        body[REF].tick(rvx, rvz, rf, Act.NONE, b.bx - rx, b.by, b.bz - rz, 0, false, false, false);
+        body[REF].tick(rvx, rvz, rf, Act.NONE, b.bx - rx, b.by, b.bz - rz, 0, false, false, false, false);
     }
 
     static float angle(float d) { while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }

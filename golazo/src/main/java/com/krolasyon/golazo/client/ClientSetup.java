@@ -35,6 +35,7 @@ public final class ClientSetup {
         });
         bus.addListener((RegisterGuiOverlaysEvent e) -> e.registerAboveAll("hud", (gui, g, pt, w, h) -> { if (!(gui.getMinecraft().screen instanceof MenuScreen) && !gui.getMinecraft().options.hideGui) Hud.draw(g, pt, w, h); }));
         MinecraftForge.EVENT_BUS.register(ClientSetup.class);
+        Pad.load();
         AutoTest.init();
     }
 
@@ -89,7 +90,7 @@ public final class ClientSetup {
         if (mc.level != null && (crowd == null || crowd.isStopped() || !mc.getSoundManager().isActive(crowd)) && CrowdSound.view() != null && mc.level.getGameTime() % 20 == 0) mc.getSoundManager().play(crowd = new CrowdSound());
     }
 
-    @SubscribeEvent public static void frame(TickEvent.RenderTickEvent e) { if (e.phase == TickEvent.Phase.START) Director.frame(Minecraft.getInstance().isPaused() ? 1 : e.renderTickTime); }
+    @SubscribeEvent public static void frame(TickEvent.RenderTickEvent e) { if (e.phase == TickEvent.Phase.START) Pad.frame(Minecraft.getInstance()); if (e.phase == TickEvent.Phase.START) Director.frame(Minecraft.getInstance().isPaused() ? 1 : e.renderTickTime); }
     @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e) { if (Director.active() && e.usedConfiguredFov()) e.setFOV(Director.fov()); }
     @SubscribeEvent public static void hand(RenderHandEvent e) { if (Director.active()) e.setCanceled(true); }
     @SubscribeEvent public static void click(InputEvent.InteractionKeyMappingTriggered e) { if (Director.active()) { e.setCanceled(true); e.setSwingHand(false); } }

@@ -26,7 +26,7 @@ public final class Footballer {
     public boolean sprint;
     public double pace01 = 1;
     public Kick kick;
-    public int ballCd, touchCd, tackleCd, thinkCd, holdT, runT, runCd, reactT;
+    public int ballCd, touchCd, tackleCd, thinkCd, holdT, runT, goT, runCd, reactT;
     public double dribX, dribZ;
     public double supX, supZ;
     public int supCd;
@@ -36,6 +36,10 @@ public final class Footballer {
     public int skillCd, burst, fooledCd, skillRow;
     /** which side of the body the ball is struck on, +1 right */
     public double foot = 1;
+    /** a kick asked for while the ball is still a step away: ticks until the leg starts to swing, and with what */
+    public int wait; public Act kickAct = Act.NONE;
+    /** the touches of a dribble: heading of the last one, how many ticks it lasts, the foot of the next, and whether this tick is one */
+    public double touchA; public int touchN = 5, touchFoot = 1; public boolean touched, headed;
 
     public Footballer(int side, int slot) { this.side = side; this.slot = slot; this.id = side * 11 + slot; }
 
@@ -56,6 +60,8 @@ public final class Footballer {
         public double tx, tz, ty, speed, curl, err;
         public Footballer to;
         public int style;
+        /** a pass aimed at a running team-mate is aimed again as the foot swings */
+        public double through = -1;
         /** ways to strike the ball a player can choose between */
         public static final int NORMAL = 0, PLACED = 1, KNUCKLE = 2, TRIVELA = 3, CHIP = 4, RABONA = 5, STYLES = 6;
     }

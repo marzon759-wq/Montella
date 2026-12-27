@@ -126,15 +126,25 @@ public final class Director {
         for (KeyMapping k : mute) while (k.consumeClick()) { }
         for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) if (i < STYLES && mc.screen == null) style = i;
         if (mc.screen != null) { for (int i = 0; i < 4; i++) { was[i] = false; charge[i] = 0; } Net.CH.sendToServer(new Net.Input(0, 0, false, false)); while (Keys.CAMERA.consumeClick() || Keys.SWITCH.consumeClick() || Keys.SKILL.consumeClick()) { } return; }
+        int st = Pad.styleTap(); if (st != 0) style = Math.floorMod(style + st, STYLES);
+        if (Pad.cameraTap()) view = View.values()[(view.ordinal() + 1) % View.values().length];
         while (Keys.CAMERA.consumeClick()) view = View.values()[(view.ordinal() + 1) % View.values().length];
         float f = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0) + autoZ, r = (mc.options.keyRight.isDown() ? 1 : 0) - (mc.options.keyLeft.isDown() ? 1 : 0) + autoX;
+        if (f != 0 || r != 0 || Keys.PASS.isDown() || Keys.SHOOT.isDown()) Pad.inUse = false;
+        else { f = -Pad.moveY(); r = Pad.moveX(); }
         double a = Math.toRadians(shot <= 2 ? view == View.PRO && v.me < 22 ? yaw : 180 : 180), sx = -Math.sin(a), sz = Math.cos(a);
         // right of the way the camera looks
         float mx = (float) (sx * f - sz * r), mz = (float) (sz * f + sx * r);
-        Net.CH.sendToServer(new Net.Input(mx, mz, Keys.SPRINT.isDown() || autoSprint, Keys.FINESSE.isDown() || autoFinesse));
+        float[] fl = Pad.trick();
+        if (fl != null) {
+            // the trick goes where the right stick was flicked, whatever the left one does
+            Net.CH.sendToServer(new Net.Input((float) (-sx * fl[1] - sz * fl[0]), (float) (-sz * fl[1] + sx * fl[0]), false, Pad.second()));
+            Net.CH.sendToServer(new Net.Button(Match.SKILL, true, 0, style));
+        }
+        Net.CH.sendToServer(new Net.Input(mx, mz, Keys.SPRINT.isDown() || Pad.sprint() || autoSprint, Keys.FINESSE.isDown() || Pad.finesse() || autoFinesse));
         for (int i = 0; i < 4; i++) {
             KeyMapping k = Keys.KICKS[i];
-            boolean down = k.isDown(), click = false;
+            boolean down = k.isDown() || Pad.kickDown(i), click = Pad.kickTap(i);
             while (k.consumeClick()) click = true;
             if (down && !was[i]) { Net.CH.sendToServer(new Net.Button(i, true, 0, style)); charge[i] = 1; }
             else if (down) charge[i]++;
@@ -143,6 +153,7 @@ public final class Director {
             was[i] = down;
         }
         if (autoBtn >= 0) { Net.CH.sendToServer(new Net.Button(autoBtn, true, 0, style)); if (autoBtn < 4) Net.CH.sendToServer(new Net.Button(autoBtn, false, autoPow, style)); autoBtn = -1; }
+        if (Pad.switchTap()) Net.CH.sendToServer(new Net.Button(Match.SWITCH, true, 0, style));
         while (Keys.SWITCH.consumeClick()) Net.CH.sendToServer(new Net.Button(Match.SWITCH, true, 0, style));
         while (Keys.SKILL.consumeClick()) Net.CH.sendToServer(new Net.Button(Match.SKILL, true, 0, style));
     }

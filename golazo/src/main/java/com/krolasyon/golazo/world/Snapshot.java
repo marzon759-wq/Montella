@@ -10,7 +10,7 @@ import net.minecraft.network.FriendlyByteBuf;
 public final class Snapshot {
     public final float[] x = new float[22], z = new float[22], y = new float[22], face = new float[22], dive = new float[22], diveY = new float[22];
     public final byte[] act = new byte[22], actT = new byte[22], flags = new byte[22];
-    public static final int OFF = 1, HOLD = 2, THROWER = 4, HUMAN = 8;
+    public static final int OFF = 1, HOLD = 2, THROWER = 4, HUMAN = 8, TOUCH = 16;
     public float bx, by, bz, wx, wy, wz;
     public byte owner;
 
@@ -20,7 +20,7 @@ public final class Snapshot {
             Footballer p = m.all[i];
             s.x[i] = (float) p.x; s.z[i] = (float) p.z; s.y[i] = (float) p.y; s.face[i] = (float) p.face; s.act[i] = (byte) p.act.ordinal(); s.actT[i] = (byte) p.actT;
             s.dive[i] = (float) p.diveSide; s.diveY[i] = (float) p.diveY;
-            s.flags[i] = (byte) ((p.off ? OFF : 0) | (p.holding ? HOLD : 0) | (p.holding && m.phase == Match.Phase.THROW ? THROWER : 0) | (p.human != null ? HUMAN : 0));
+            s.flags[i] = (byte) ((p.off ? OFF : 0) | (p.holding ? HOLD : 0) | (p.holding && m.phase == Match.Phase.THROW ? THROWER : 0) | (p.human != null ? HUMAN : 0) | (p.touched ? TOUCH : 0));
         }
         Ball b = m.ball;
         s.bx = (float) b.x; s.by = (float) b.y; s.bz = (float) b.z; s.wx = (float) b.wx; s.wy = (float) b.wy; s.wz = (float) b.wz;
