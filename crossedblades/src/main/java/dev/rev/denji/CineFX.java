@@ -1151,12 +1151,19 @@ final class CineFX {
       Vec3 eye = e.getCamera().getPosition();
       MultiBufferSource.BufferSource out = MC.renderBuffers().bufferSource();
       float partial = e.getPartialTick();
+      boolean wang = MC.player != null && Client.local() != null && Wang.is(Client.local().form());
+      Vec3 sight = wang ? MC.player.getPosition(partial).add(0, 1.2, 0).subtract(eye) : Vec3.ZERO;
       for (Chunk c : chunks) {
          Vec3 p = c.o.lerp(c.p, partial);
          if (p.distanceToSqr(eye) > 128 * 128 || !e.getFrustum().isVisible(new net.minecraft.world.phys.AABB(p, p).inflate(c.size))) continue;
          float t = c.age + partial, k = Mth.clamp((c.life - t) / 14, 0, 1);
          // never a clod right in front of the lens
          if (!c.slab) k *= (float)Mth.clamp((p.distanceTo(eye) - 1.2 - c.size) / 1.8, 0, 1);
+         if (wang) {
+            // nor one between the lens and him
+            double far = sight.lengthSqr(), u = far < 0.01 ? 0 : Mth.clamp(p.subtract(eye).dot(sight) / far, 0, 1);
+            k *= (float)Mth.clamp((p.add(0, c.slab ? c.size * 0.2 : 0, 0).distanceTo(eye.add(sight.scale(u))) - c.size * 0.75 - 0.25 - 0.8 * (1 - u)) / 0.8, 0, 1);
+         }
          if (k <= 0) continue;
          s.pushPose();
          s.translate(p.x - eye.x, p.y - eye.y, p.z - eye.z);
