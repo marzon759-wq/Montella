@@ -54,11 +54,14 @@ public final class Clip {
     }
 
     void apply(Pose p, float t, boolean mirror) {
-        float w = Math.min(1, Math.min(in <= 0 ? 1 : t / in, out <= 0 ? 1 : (len - t) / out));
+        float w = Math.min(1, out <= 0 ? 1 : (len - t) / out); // the way in is smoothed by the body itself
         if (w <= 0) return;
         w = w * w * (3 - 2 * w);
         for (int i = 0; i < Pose.N; i++) {
-            if (time[i] == null) continue;
+            if (time[i] == null) {
+                if (time[Pose.HR] != null && (i == Pose.G || i == Pose.PY)) p.v[i] += ((i == Pose.G ? 1 : 0) - p.v[i]) * w; // legs written by hand stand on the grass
+                continue;
+            }
             float v = at(i, t);
             int j = i;
             if (mirror) { j = Pose.mirror(i); if (j < 0) { j = -j - 1; v = -v; } }

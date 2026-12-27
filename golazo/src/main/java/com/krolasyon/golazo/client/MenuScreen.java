@@ -33,6 +33,8 @@ public class MenuScreen extends Screen {
             int q = s, cx = x + (s == 0 ? -100 : 100);
             addRenderableWidget(Button.builder(Component.literal("<"), b -> pick(q, -1)).bounds(cx - 76, y - 22, 20, 20).build());
             addRenderableWidget(Button.builder(Component.literal(">"), b -> pick(q, 1)).bounds(cx + 56, y - 22, 20, 20).build());
+            addRenderableWidget(Button.builder(kindName(q), b -> { kind(q); b.setMessage(kindName(q)); }).bounds(cx + 37, y - 62, 42, 14).build());
+            addRenderableWidget(Button.builder(Component.literal("?"), b -> { for (int i = new java.util.Random().nextInt(20) + 1; i > 0; i--) pick(q, 1); }).bounds(cx + 64, y - 46, 14, 14).build());
         }
         int by = y + 34;
         addRenderableWidget(CycleButton.<Integer>builder(m -> Component.translatable("golazo.menu.min", m)).withValues(4, 6, 8, 10, 12, 16, 20).withInitialValue(minutes).create(x - 154, by, 100, 20, Component.translatable("golazo.menu.length"), (b, m) -> minutes = m));
@@ -43,9 +45,23 @@ public class MenuScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("golazo.menu.join"), b -> { Net.CH.sendToServer(new Net.Join(side)); onClose(); }).bounds(x + 54, by + 24, 100, 20).build());
     }
 
+    /** the next one of the same kind, country or club */
     private static void pick(int s, int d) {
-        int n = Team.ALL.length;
-        if (s == 0) { do home = (home + d + n) % n; while (home == away); } else do away = (away + d + n) % n; while (away == home);
+        int n = Team.ALL.length, q = s == 0 ? home : away, o = s == 0 ? away : home; boolean c = Team.ALL[q].club;
+        do q = Math.floorMod(q + d, n); while (q == o || Team.ALL[q].club != c);
+        if (s == 0) home = q; else away = q;
+    }
+    private static void kind(int s) {
+        int q = s == 0 ? home : away, o = s == 0 ? away : home; boolean c = !Team.ALL[q].club;
+        for (q = 0; q == o || Team.ALL[q].club != c; q++) { }
+        if (s == 0) home = q; else away = q;
+    }
+    private static Component kindName(int s) { return Component.translatable(Team.ALL[s == 0 ? home : away].club ? "golazo.menu.clubs" : "golazo.menu.nations"); }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double d) {
+        if (Director.active() || Math.abs(my - (height / 2f - 19)) > 48 || Math.abs(Math.abs(mx - width / 2f) - 100) > 80) return super.mouseScrolled(mx, my, d);
+        pick(mx < width / 2f ? 0 : 1, d > 0 ? -1 : 1); return true;
     }
 
     @Override
@@ -69,9 +85,9 @@ public class MenuScreen extends Screen {
 
     /** the front of a shirt cut from the kit picture */
     private static void shirt(GuiGraphics g, int cx, int y, ResourceLocation t) {
-        // chest: the middle half of the picture's upper part; sleeves from their own strip
-        g.blit(t, cx - 16, y, 32, 52, 72, 0, 112, 128, 256, 256);
-        g.pose().pushPose(); g.pose().translate(cx - 16, y + 2, 0); g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(28)); g.blit(t, -12, 0, 13, 22, 100, 134, 56, 42, 256, 256); g.pose().popPose();
-        g.pose().pushPose(); g.pose().translate(cx + 16, y + 2, 0); g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-28)); g.blit(t, -1, 0, 13, 22, 100, 134, 56, 42, 256, 256); g.pose().popPose();
+        // the front of the chest, and the sleeves from their own strip
+        g.pose().pushPose(); g.pose().translate(cx - 17, y + 3, 0); g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(26)); g.blit(t, -9, 0, 14, 25, 340, 257, 88, 62, 512, 512); g.pose().popPose();
+        g.pose().pushPose(); g.pose().translate(cx + 17, y + 3, 0); g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-26)); g.blit(t, -5, 0, 14, 25, 84, 257, 88, 62, 512, 512); g.pose().popPose();
+        g.blit(t, cx - 18, y, 36, 56, 56, 2, 144, 250, 512, 512);
     }
 }

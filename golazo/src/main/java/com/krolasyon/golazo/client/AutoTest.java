@@ -51,18 +51,20 @@ final class AutoTest {
         if (mode.startsWith("free")) { free(mc); return; }
         if (t == 40) mc.setScreen(new MenuScreen());
         if (t == 60) shot("menu");
-        if (t == 62) { mc.setScreen(null); Net.CH.sendToServer(new Net.Start(0, mode.contains("arg") ? 2 : 1, 4, 1, !mode.contains("day"), 0)); }
+        if (t == 62) { mc.setScreen(null); Net.CH.sendToServer(new Net.Start(mode.contains("club") ? 22 : 0, mode.contains("club") ? 23 : mode.contains("arg") ? 2 : 1, 4, 1, !mode.contains("day"), 0)); }
         if (!Director.active()) { if (t % 100 == 0) Golazo.LOG.info("[AUTOTEST] waiting {} dim {}", t, mc.level.dimension().location()); if (t > 3000) mc.stop(); return; }
         stage++;
         PitchView v = Director.v;
         if (stage == 12) shot("kickoff_close");
-        if (stage == 60) shot("tele_a");
+        if (!mode.contains("trick")) { if (stage == 52 || stage == 56) { Playback p = v.live; int i = stage == 52 ? 9 : 20; Director.autoEye = new double[]{p.b.x[i] + 1.3 * Math.cos(p.b.face[i]) + .5, 1.72, p.b.z[i] + 1.3 * Math.sin(p.b.face[i]) + .4, p.b.x[i], 1.5, p.b.z[i], 40}; } if (stage == 55) shot("portrait_a"); if (stage == 59) shot("portrait_b"); if (stage == 60) Director.autoEye = null; }
+        if (stage == 66) shot("tele_a");
         // play like someone would: run at the goal, pass now and then, shoot when near
         if (stage > 60 && v.live.b != null && v.me < 22 && v.live.b.owner == v.me) {
             float d = v.state.getInt("half") == 1 ? 1 : -1, x = v.live.b.x[v.me] * d, z = v.live.b.z[v.me];
             Director.autoX = (int) d; Director.autoZ = Math.abs(z) < 9 ? 0 : z > 0 ? 1 : -1; Director.autoSprint = true;
-            if (x > 29) { Director.autoBtn = Match.SHOOT; Director.autoPow = .5f; } else if (stage % 34 == 0) { Director.autoBtn = stage % 3 == 0 ? Match.THROUGH : Match.PASS; Director.autoPow = .4f; }
+            if (x > 29) { Director.autoBtn = Match.SHOOT; Director.autoPow = .5f; } else if (stage % 34 == 17) { Director.autoFinesse = stage % 4 == 1; Director.autoBtn = Match.SKILL; } else if (stage % 34 == 0) { Director.autoBtn = stage % 3 == 0 ? Match.THROUGH : Match.PASS; Director.autoPow = .4f; }
         } else { Director.autoX = Director.autoZ = 0; Director.autoSprint = false; if (stage % 25 == 0 && v.live.b != null && v.me < 22) Director.autoBtn = Match.SWITCH; }
+        if (mode.contains("trick")) { tricks(v); return; }
         if (stage > 100 && stage % 160 == 0 && shots++ < 6) shot("play_" + shots);
         if (stage == 500) Director.view = Director.View.PRO;
         if (stage == 540) shot("pro"); if (stage == 542) Director.view = Director.View.NEAR;
@@ -83,6 +85,22 @@ final class AutoTest {
         if (stage == 1900) { Golazo.LOG.info("[AUTOTEST] phase {} goals {}", v.phase, java.util.Arrays.toString(v.goals)); Net.CH.sendToServer(new Net.Leave()); left = t; }
     }
     private static int left;
+
+    // every trick and every kick from close by, set up on an empty wing
+    private static final int[][] TR = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {-1, 0, 0}, {0, 0, 1}, {1, 0, 1}, {0, 1, 1}, {-1, 0, 1}};
+    private static void tricks(PitchView v) {
+        int s = stage - 70, n = s / 60, k = s % 60; Director.autoX = Director.autoZ = 0; Director.autoSprint = false; Director.autoBtn = -1; Director.view = Director.View.TELE;
+        if (s < 0) return;
+        if (n >= 14) { Minecraft.getInstance().stop(); return; }
+        boolean kick = n >= 8; double x0 = kick ? 26 : -10, z0 = 14;
+        if (k == 0) run(() -> { PitchEntity p = server(); if (p == null) return; var m = p.match; m.phase = Match.Phase.PLAY; var h = m.humans.get(0); var q = m.all[9];
+            for (var o : m.all) { if (o == q) continue; if (o.id == 13) { o.x = x0 + 5.5; o.z = z0 + (kick ? 9 : 0); o.face = Math.PI; o.vx = o.vz = 0; o.fooledCd = 0; } else if (Math.abs(o.z - z0) < 9 && !o.keeper) o.z = -18 + o.slot; o.kick = null; if (!o.act.down()) o.start(com.krolasyon.golazo.sim.Act.NONE); }
+            if (h.who != null) h.who.human = null; h.who = q; q.human = h; q.x = x0; q.z = z0; q.vx = 4; q.vz = 0; q.face = 0; q.start(com.krolasyon.golazo.sim.Act.NONE); q.kick = null; q.ballCd = 0; q.skillCd = -99; m.ball.set(x0 + .6, .13, z0); m.ball.vx = 4; m.owner = q; m.last = q; });
+        Director.autoX = 1; int me = 9; Playback p = v.live; double x = p.b.x[me], z = p.b.z[me];
+        Director.autoEye = new double[]{x + 3.2, 1.5, z + 3.6, x + .5, .95, z, 46};
+        if (!kick) { int[] q = TR[n]; Director.autoFinesse = q[2] == 1 && k > 4 && k < 14; if (k > 4 && k < 12) { Director.autoX = q[0]; Director.autoZ = -q[1]; } if (k == 9) Director.autoBtn = Match.SKILL; if (k == 15 || k == 19 || k == 24) shot(String.format("t%d_%d", n, k)); }
+        else { Director.style = n - 8; if (k == 8) { Director.autoBtn = Match.SHOOT; Director.autoPow = .5f; } if (k == 14 || k == 16 || k == 19) shot(String.format("k%d_%d", n - 8, k)); }
+    }
 
     private static void free(Minecraft mc) {
         if (t == 20) { cmd("time set noon"); cmd("tp @s 0 -60 0 -90 8"); }

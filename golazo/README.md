@@ -1,11 +1,11 @@
 # GOLAZO: Gerçekçi Futbol (Minecraft 1.20.1 Forge)
 
 11'e 11 futbol: insan modelli animasyonlu futbolcular, gerçek top fiziği, yayın kamerası, kurallar, stadyum ve taraftar.
-Bütün model, animasyon, doku ve sesler özgündür. Kadrolar ve reklamlar uydurmadır; gerçek oyuncu ya da marka yoktur.
+Bütün model, animasyon, doku ve sesler özgündür. Reklamlar uydurmadır. Kulüpler bilinen takımlardan esinlenir, ama adları değiştirilmiştir; armaları ve oyuncu fotoğrafları kullanılmaz. Oyuncu adları uydurmadır ya da değiştirilmiştir.
 
 ## Kurulum
 1. Minecraft 1.20.1 için Forge 47.x kur.
-2. `dist/golazo-1.20.1-forge-1.0.0.jar` dosyasını `mods` klasörüne at. Başka mod gerekmez.
+2. `dist/golazo-1.20.1-forge-1.1.0.jar` dosyasını `mods` klasörüne at. Başka mod gerekmez.
 3. Sunucuda hem sunucuya hem bütün oyunculara kurulmalı.
 
 ## Oynanış
@@ -18,11 +18,31 @@ Bir dünyaya gir, **M** tuşuna bas, takımları seç, **MAÇA BAŞLA**. Stadyum
 | Sol tık | şut (basılı tut: sert ve yüksek) | kayarak müdahale |
 | Boşluk | havadan pas, orta | |
 | E | ara pası | |
-| F | çalım | |
+| F, Ctrl+F | çalım (aşağıya bak) | |
+| 1-6 / fare tekerleği | vuruş stili (aşağıya bak) | |
 | Q | | oyuncu değiştir |
 | Ctrl | şutla birlikte: plase (falsolu) | |
 | C | kamera: Yayın / Yakın / Oyuncu | |
 | M | menü, maçtan çık | |
+
+### Çalımlar
+Yön tuşu, oyuncunun koştuğu yöne göredir.
+
+| Yön | F | Ctrl + F |
+|---|---|---|
+| yön yok | sahte şut | topuk-topuk |
+| ileri | makas | gökkuşağı (topu rakibin üstünden aşırır) |
+| yana | elastico | taban kaydırma |
+| geri | geri çekme | rulet |
+
+Çalım her zaman tutmaz: rakibe tam yaklaşırken yap. Üst üste aynı çalımı denersen rakip alışır.
+
+### Vuruş stilleri
+1 Normal, 2 Plase (falsolu, köşeye), 3 Füze (çok sert, havada titrer), 4 Trivela (dış falso), 5 Aşırtma (kaleci öne çıktıysa), 6 Rabona.
+Röveşata, vole, uçan kafa ve topuk pası, top uygun yere geldiğinde kendiliğinden çıkar.
+
+### Takımlar
+22 milli takım ve 24 kulüp. Menüdeki **Milli / Kulüp** düğmesi listeyi değiştirir, **?** rastgele takım seçer.
 
 Tuşlar Seçenekler > Kontroller > GOLAZO Futbol bölümünden değişir.
 Zorluklar: Amatör, Pro, Efsane. Arkadaşların menüden **Maça Katıl** ile aynı takıma ya da karşına geçebilir.
@@ -36,8 +56,8 @@ Yaratıcı mod sekmesi **GOLAZO Futbol**: top (vur, üstünden koş), kale (gol�
 - `/golazo build_stadium_here confirm`: bulunduğun yere stadyum yapar. **174 x 134 blokluk alanı siler, geri alınamaz.**
 
 ## Derleme
-`gradle build` (Java 17). Dokular, sesler ve veri dosyaları: `python3 tools/gen_textures.py`, `gen_sounds.py`, `gen_data.py` (numpy, Pillow, ffmpeg).
-Minecraft'sız testler `tools/test` içinde: `SimTest` (istatistik), `HumanTest` (rastgele tuşlar), `PlayTest` (zorluk dengesi).
+`gradle build` (Java 17). Üretilen dosyalar `tools` içindedir: `teams.py` (takımlar), `gen_player.py` (futbolcu modeli), `gen_people.py` (ten, yüz, forma), `gen_textures.py`, `gen_sounds.py`, `gen_data.py` (numpy, scipy, scikit-image, fast-simplification, Pillow, ffmpeg).
+Minecraft'sız testler `tools/test` içinde: `SimTest` (istatistik), `HumanTest` (rastgele tuşlar), `PlayTest` (zorluk dengesi), `TrickTest` (çalımlar ve vuruş stilleri).
 
 ---
-**English:** realistic 11-a-side football for Forge 1.20.1. Drop the jar into `mods`, press **M** in a world and kick off. RMB pass/tackle, LMB shoot/slide (hold for power), Space lob, E through ball, F skill, Q switch, Shift sprint, Ctrl finesse, C camera. All assets are original; squads and adverts are made up.
+**English:** realistic 11-a-side football for Forge 1.20.1. Drop the jar into `mods`, press **M** in a world and kick off. RMB pass/tackle, LMB shoot/slide (hold for power), Space lob, E through ball, F or Ctrl+F plus a direction for eight skill moves, 1-6 or wheel for the kick style, Q switch, Shift sprint, Ctrl finesse, C camera. All assets are original; adverts are made up. 22 nations and 24 clubs; the clubs are inspired by known sides under altered names, without their crests.

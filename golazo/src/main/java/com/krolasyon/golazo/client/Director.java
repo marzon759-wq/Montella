@@ -93,6 +93,7 @@ public final class Director {
             boolean near = view != View.TELE;
             wx = x * .93; wy = near ? 14 : 18.5; wz = 53; ax = x; ay = 0; az = z * .52 - 1.5; f = near ? 22 : 28.5; s = near ? 1 : 0;
         }
+        if (autoEye != null) { wx = autoEye[0]; wy = autoEye[1]; wz = autoEye[2]; ax = autoEye[3]; ay = autoEye[4]; az = autoEye[5]; f = autoEye[6]; s = 1; }
         if (!Double.isFinite(wx + wy + wz + ax + ay + az)) return; // vanilla's culling never ends on a camera that is nowhere
         long t = System.nanoTime(); double dt = Math.min(.1, (t - last) / 1e9); last = t;
         // cuts between shots, smooth inside them
@@ -113,32 +114,37 @@ public final class Director {
     private static final boolean[] was = new boolean[4];
     static int autoX, autoZ; static boolean autoSprint; static int autoBtn = -1; static float autoPow;
 
+    /** the way of striking the ball chosen with the number keys or the wheel */
+    static int style; static final int STYLES = com.krolasyon.golazo.sim.Footballer.Kick.STYLES;
+    static boolean autoFinesse; static double[] autoEye;
+    static void wheel(double d) { style = Math.floorMod(style + (d > 0 ? -1 : 1), STYLES); }
+
     private static void keys(Minecraft mc) {
         LocalPlayer me = mc.player;
         // the hands of the block world have the day off
         KeyMapping[] mute = {mc.options.keyInventory, mc.options.keyDrop, mc.options.keySwapOffhand, mc.options.keyAttack, mc.options.keyUse, mc.options.keyPickItem, mc.options.keyAdvancements, mc.options.keyTogglePerspective};
         for (KeyMapping k : mute) while (k.consumeClick()) { }
-        for (KeyMapping k : mc.options.keyHotbarSlots) while (k.consumeClick()) { }
+        for (int i = 0; i < 9; i++) while (mc.options.keyHotbarSlots[i].consumeClick()) if (i < STYLES && mc.screen == null) style = i;
         if (mc.screen != null) { for (int i = 0; i < 4; i++) { was[i] = false; charge[i] = 0; } Net.CH.sendToServer(new Net.Input(0, 0, false, false)); while (Keys.CAMERA.consumeClick() || Keys.SWITCH.consumeClick() || Keys.SKILL.consumeClick()) { } return; }
         while (Keys.CAMERA.consumeClick()) view = View.values()[(view.ordinal() + 1) % View.values().length];
         float f = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0) + autoZ, r = (mc.options.keyRight.isDown() ? 1 : 0) - (mc.options.keyLeft.isDown() ? 1 : 0) + autoX;
         double a = Math.toRadians(shot <= 2 ? view == View.PRO && v.me < 22 ? yaw : 180 : 180), sx = -Math.sin(a), sz = Math.cos(a);
         // right of the way the camera looks
         float mx = (float) (sx * f - sz * r), mz = (float) (sz * f + sx * r);
-        Net.CH.sendToServer(new Net.Input(mx, mz, Keys.SPRINT.isDown() || autoSprint, Keys.FINESSE.isDown()));
+        Net.CH.sendToServer(new Net.Input(mx, mz, Keys.SPRINT.isDown() || autoSprint, Keys.FINESSE.isDown() || autoFinesse));
         for (int i = 0; i < 4; i++) {
             KeyMapping k = Keys.KICKS[i];
             boolean down = k.isDown(), click = false;
             while (k.consumeClick()) click = true;
-            if (down && !was[i]) { Net.CH.sendToServer(new Net.Button(i, true, 0)); charge[i] = 1; }
+            if (down && !was[i]) { Net.CH.sendToServer(new Net.Button(i, true, 0, style)); charge[i] = 1; }
             else if (down) charge[i]++;
-            else if (was[i]) { Net.CH.sendToServer(new Net.Button(i, false, power(i))); charge[i] = 0; }
-            else if (click) { Net.CH.sendToServer(new Net.Button(i, true, 0)); Net.CH.sendToServer(new Net.Button(i, false, .12f)); }
+            else if (was[i]) { Net.CH.sendToServer(new Net.Button(i, false, power(i), style)); charge[i] = 0; }
+            else if (click) { Net.CH.sendToServer(new Net.Button(i, true, 0, style)); Net.CH.sendToServer(new Net.Button(i, false, .12f, style)); }
             was[i] = down;
         }
-        if (autoBtn >= 0) { Net.CH.sendToServer(new Net.Button(autoBtn, true, 0)); if (autoBtn < 4) Net.CH.sendToServer(new Net.Button(autoBtn, false, autoPow)); autoBtn = -1; }
-        while (Keys.SWITCH.consumeClick()) Net.CH.sendToServer(new Net.Button(Match.SWITCH, true, 0));
-        while (Keys.SKILL.consumeClick()) Net.CH.sendToServer(new Net.Button(Match.SKILL, true, 0));
+        if (autoBtn >= 0) { Net.CH.sendToServer(new Net.Button(autoBtn, true, 0, style)); if (autoBtn < 4) Net.CH.sendToServer(new Net.Button(autoBtn, false, autoPow, style)); autoBtn = -1; }
+        while (Keys.SWITCH.consumeClick()) Net.CH.sendToServer(new Net.Button(Match.SWITCH, true, 0, style));
+        while (Keys.SKILL.consumeClick()) Net.CH.sendToServer(new Net.Button(Match.SKILL, true, 0, style));
     }
 
     static float power(int i) { return Math.min(1, charge[i] / (i == Match.SHOOT ? 17f : 14f)); }

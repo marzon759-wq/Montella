@@ -14,9 +14,11 @@ public final class Pose {
     public static final int PX = 0, PY = 1, PZ = 2, PIT = 3, YAW = 4, ROL = 5, SP = 6, SPY = 7, SPR = 8, CH = 9, CHY = 10, CHR = 11, NK = 12, NKY = 13, HD = 14, HDY = 15,
             AR = 16, OR = 17, TR = 18, ER = 19, AL = 20, OL = 21, TL = 22, EL = 23, HR = 24, SR = 25, WR = 26, KR = 27, FR = 28, HL = 29, SL = 30, WL = 31, KL = 32, FL = 33, G = 34;
     public final float[] v = new float[N];
+    /** feet asked to be at a spot, right then left: how much, x y z of the ankle in metres from the player's place on the grass, and the slope of the sole */
+    public final float[] ik = new float[10];
 
-    public void set(Pose o) { System.arraycopy(o.v, 0, v, 0, N); }
-    public void clear() { java.util.Arrays.fill(v, 0); v[G] = 1; }
+    public void set(Pose o) { System.arraycopy(o.v, 0, v, 0, N); System.arraycopy(o.ik, 0, ik, 0, 10); }
+    public void clear() { java.util.Arrays.fill(v, 0); java.util.Arrays.fill(ik, 0); v[G] = 1; }
 
     float yaw(int b) {
         return switch (b) {

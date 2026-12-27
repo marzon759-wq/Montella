@@ -10,7 +10,7 @@ public class PlayTest {
         for (int lv = 0; lv < 3; lv++) {
             final int L = lv; double[] s = new double[10];
             IntStream.range(0, n).parallel().forEach(g -> {
-                int t0 = g % 12; Match m = new Match(Team.ALL[t0], Team.ALL[(g * 5 + 3) % 12], sec, g); m.level = L; Random r = new Random(g);
+                int t0 = g % 46; Match m = new Match(Team.ALL[t0], Team.ALL[(g * 5 + 3) % 46], sec, g); m.level = L; Random r = new Random(g);
                 Footballer.Human h = m.join("a", 0); int k = 0, wait = 0; double mx = 0, mz = 0;
                 while (m.phase != Match.Phase.FULLTIME && k++ < 60000) {
                     Footballer p = h.who; int d = m.dir(0);

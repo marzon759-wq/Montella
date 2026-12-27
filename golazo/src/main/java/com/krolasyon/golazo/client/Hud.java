@@ -27,7 +27,7 @@ final class Hud {
         return String.format("%02d:%02d", s / 60, s % 60);
     }
 
-    static void tick() { if (bigT > 0) bigT--; }
+    static void tick() { if (bigT > 0) bigT--; if (trickT > 0) trickT--; }
     private static void banner(String b, String s, int col, int t) { big = b; small = s; bigCol = col; bigT = holdFor = t; }
 
     static void event(PitchView v, Net.Event e) {
@@ -60,7 +60,7 @@ final class Hud {
             return;
         }
         if (v.phase == Match.Phase.HALFTIME && v.phaseAge > 30 || v.phase == Match.Phase.FULLTIME && v.phaseAge > 70) { stats(g, f, v, w, h); return; }
-        if (!v.afterGoal()) { radar(g, v, pt, w, h); me(g, f, v, w, h); }
+        if (!v.afterGoal()) { radar(g, v, pt, w, h); me(g, f, v, w, h); styles(g, f, v, w, h); }
         if (bigT > 0) {
             float in = Math.min(1, Math.min((holdFor - bigT + pt) / 5f, (bigT - pt) / 5f)); in = Math.max(0, in);
             float sc = big.length() < 6 ? 2.6f : 1.7f;
@@ -78,12 +78,32 @@ final class Hud {
         if (v.clock() < 240 && v.phase == Match.Phase.PLAY && v.state.getInt("half") == 1) help(g, f, h);
     }
 
+    private static String key(net.minecraft.client.KeyMapping k) { return k.getTranslatedKeyMessage().getString(); }
+
     private static void help(GuiGraphics g, Font f, int h) {
-        String[] k = {"golazo.help.move", "", "golazo.help.pass", "golazo.help.shoot", "golazo.help.lob", "golazo.help.through", "golazo.help.skill", "golazo.help.switch"};
-        net.minecraft.client.KeyMapping[] m = {null, null, Keys.PASS, Keys.SHOOT, Keys.LOB, Keys.THROUGH, Keys.SKILL, Keys.SWITCH};
-        int y = h / 2 - 34;
-        for (int i = 0; i < k.length; i++) { if (k[i].isEmpty()) continue; String s = m[i] == null ? I18n.get(k[i], Keys.SPRINT.getTranslatedKeyMessage().getString()) : m[i].getTranslatedKeyMessage().getString() + ": " + I18n.get(k[i]); g.fill(6, y - 2, 12 + f.width(s), y + 9, 0x70101418); g.drawString(f, s, 9, y, 0xFFE8EEF2, false); y += 12; }
+        String c = key(Keys.FINESSE) + "+" + key(Keys.SKILL), s = key(Keys.SKILL);
+        String[] l = {I18n.get("golazo.help.move", key(Keys.SPRINT)), key(Keys.PASS) + ": " + I18n.get("golazo.help.pass"), key(Keys.SHOOT) + ": " + I18n.get("golazo.help.shoot"), key(Keys.LOB) + ": " + I18n.get("golazo.help.lob"), key(Keys.THROUGH) + ": " + I18n.get("golazo.help.through"), key(Keys.SWITCH) + ": " + I18n.get("golazo.help.switch"),
+                I18n.get("golazo.help.style"), I18n.get("golazo.help.trick1", s), I18n.get("golazo.help.trick2", c)};
+        g.pose().pushPose(); g.pose().translate(6, 34, 0); g.pose().scale(.75f, .75f, 1);
+        int y = 0;
+        for (String q : l) for (String p : q.split("\n")) { g.fill(0, y - 2, 6 + f.width(p), y + 9, 0x70101418); g.drawString(f, p, 3, y, 0xFFE8EEF2, false); y += 12; }
+        g.pose().popPose();
     }
+
+    /** the ways to strike the ball, the chosen one lit; and what the player is doing with it */
+    private static void styles(GuiGraphics g, Font f, PitchView v, int w, int h) {
+        if (v.me < 0 || v.me >= 22 || v.live.b == null) return;
+        int bw = 84, x = w - bw - 10, y = h - 8 - Director.STYLES * 11;
+        for (int i = 0; i < Director.STYLES; i++, y += 11) {
+            boolean on = i == Director.style;
+            g.fill(x, y, x + bw, y + 10, on ? 0xF0FFE04A : 0x90101822); g.fill(x, y, x + 10, y + 10, on ? 0xFF101822 : 0xA0303A44);
+            g.drawString(f, "" + (i + 1), x + 3, y + 1, on ? 0xFFFFE04A : 0xFFB8C2CA, false); g.drawString(f, I18n.get("golazo.style." + i), x + 14, y + 1, on ? 0xFF101822 : 0xFFD8E0E6, false);
+        }
+        com.krolasyon.golazo.sim.Act a = com.krolasyon.golazo.sim.Act.ALL[v.live.b.act[v.me]];
+        if (a.skill() || a == com.krolasyon.golazo.sim.Act.BICYCLE || a == com.krolasyon.golazo.sim.Act.DIVING || a == com.krolasyon.golazo.sim.Act.VOLLEY || a == com.krolasyon.golazo.sim.Act.BACKHEEL) { trick = "golazo.act." + a.name().toLowerCase(java.util.Locale.ROOT); trickT = 24; }
+        if (trickT > 0) { String s = I18n.get(trick); int sw = f.width(s); box(g, 10, h - 62, sw + 12, 13, 0xE0FFE04A); g.drawString(f, s, 16, h - 59, 0xFF101822, false); }
+    }
+    private static String trick = ""; private static int trickT;
 
     private static int mul(int c, float k) { return c & 0xFF000000 | (int) ((c >> 16 & 255) * k) << 16 | (int) ((c >> 8 & 255) * k) << 8 | (int) ((c & 255) * k); }
     private static boolean bright(int c) { return (c >> 16 & 255) * .3 + (c >> 8 & 255) * .59 + (c & 255) * .11 > 165; }
@@ -92,7 +112,7 @@ final class Hud {
     private static void score(GuiGraphics g, Font f, PitchView v) {
         int x = 10, y = 10;
         box(g, x, y, 146, 17, 0xE0101822);
-        g.fill(x + 3, y + 3, x + 6, y + 14, v.home.main | 0xFF000000); g.fill(x + 99, y + 3, x + 102, y + 14, (v.awayKit.endsWith("_a") ? v.away.second : v.away.main) | 0xFF000000);
+        g.fill(x + 3, y + 3, x + 6, y + 14, v.home.main | 0xFF000000); g.fill(x + 99, y + 3, x + 102, y + 14, (v.awayKit.endsWith("_a") ? v.away.away : v.away.main) | 0xFF000000);
         g.drawString(f, code(v.home), x + 10, y + 5, -1, false); String a = code(v.away); g.drawString(f, a, x + 96 - f.width(a), y + 5, -1, false);
         String s = v.goals[0] + " - " + v.goals[1]; int sw = f.width(s);
         g.fill(x + 53 - sw / 2 - 4, y + 1, x + 53 + sw / 2 + 4, y + 16, 0xFFF2F4F6); g.drawString(f, s, x + 53 - sw / 2, y + 5, 0xFF101822, false);
@@ -107,7 +127,7 @@ final class Hud {
         for (int i = 0; i < 22; i++) {
             if ((p.b.flags[i] & Snapshot.OFF) != 0) continue;
             float a = w / 2f + p.x(i, pt) * rw / 104f, b = y + rh / 2f + p.z(i, pt) * rh / 68f;
-            int c = i < 11 ? v.home.main : v.awayKit.endsWith("_a") ? v.away.second : v.away.main;
+            int c = i < 11 ? v.home.main : v.awayKit.endsWith("_a") ? v.away.away : v.away.main;
             if (i < 11 && c == 0x111111) c = 0x444444;
             dot(g, a, b, i == v.me ? 2.6f : 2f, i == v.me ? 0xFFFFE03A : 0xFF101010); dot(g, a, b, 1.4f, c | 0xFF000000);
         }

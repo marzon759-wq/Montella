@@ -28,12 +28,14 @@ public final class Snapshot {
         return s;
     }
 
+    private static boolean sided(int a) { return a == Act.DIVE.ordinal() || a == Act.STUMBLE.ordinal() || Act.ALL[a].skill(); }
+
     public void write(FriendlyByteBuf o) {
         for (int i = 0; i < 22; i++) {
             o.writeShort(Math.round(x[i] * 200)); o.writeShort(Math.round(z[i] * 200)); o.writeByte(Math.round(y[i] * 60));
             o.writeShort((short) Math.round(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(face[i])) * 180));
             o.writeByte(act[i]); o.writeByte(actT[i]); o.writeByte(flags[i]);
-            if (act[i] == Act.DIVE.ordinal()) { o.writeByte(Math.round(dive[i] * 100)); o.writeByte(Math.round(diveY[i] * 100)); }
+            if (sided(act[i])) { o.writeByte(Math.round(dive[i] * 100)); o.writeByte(Math.round(diveY[i] * 100)); }
         }
         o.writeFloat(bx); o.writeFloat(by); o.writeFloat(bz); o.writeFloat(wx); o.writeFloat(wy); o.writeFloat(wz); o.writeByte(owner);
     }
@@ -43,7 +45,7 @@ public final class Snapshot {
         for (int i = 0; i < 22; i++) {
             s.x[i] = o.readShort() / 200f; s.z[i] = o.readShort() / 200f; s.y[i] = o.readByte() / 60f; s.face[i] = (float) Math.toRadians(o.readShort() / 180f);
             s.act[i] = o.readByte(); s.actT[i] = o.readByte(); s.flags[i] = o.readByte();
-            if (s.act[i] == Act.DIVE.ordinal()) { s.dive[i] = o.readByte() / 100f; s.diveY[i] = o.readByte() / 100f; }
+            if (sided(s.act[i])) { s.dive[i] = o.readByte() / 100f; s.diveY[i] = o.readByte() / 100f; }
         }
         s.bx = o.readFloat(); s.by = o.readFloat(); s.bz = o.readFloat(); s.wx = o.readFloat(); s.wy = o.readFloat(); s.wz = o.readFloat(); s.owner = o.readByte();
         return s;

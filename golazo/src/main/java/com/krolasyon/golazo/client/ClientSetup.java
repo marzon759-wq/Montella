@@ -93,6 +93,7 @@ public final class ClientSetup {
     @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e) { if (Director.active() && e.usedConfiguredFov()) e.setFOV(Director.fov()); }
     @SubscribeEvent public static void hand(RenderHandEvent e) { if (Director.active()) e.setCanceled(true); }
     @SubscribeEvent public static void click(InputEvent.InteractionKeyMappingTriggered e) { if (Director.active()) { e.setCanceled(true); e.setSwingHand(false); } }
+    @SubscribeEvent public static void wheel(InputEvent.MouseScrollingEvent e) { if (Director.playing()) { Director.wheel(e.getScrollDelta()); e.setCanceled(true); } }
     @SubscribeEvent(priority = EventPriority.HIGH) public static void overlay(RenderGuiOverlayEvent.Pre e) { if (Director.active() && !KEEP.contains(e.getOverlay().id())) e.setCanceled(true); }
     @SubscribeEvent public static void highlight(RenderHighlightEvent.Block e) { if (Director.active()) e.setCanceled(true); }
 

@@ -173,6 +173,8 @@ public final class Match {
         give(h, best);
     }
 
+    public void button(Human h, int b, boolean down, double power, int style) { h.style = Math.max(0, Math.min(Kick.STYLES - 1, style)); button(h, b, down, power); }
+
     public void button(Human h, int b, boolean down, double power) {
         Footballer p = h.who;
         if (p == null) return;
@@ -188,11 +190,117 @@ public final class Match {
         if (down) {
             if (b == SWITCH && owner != p) pickFor(h, false);
             if (b == SKILL && owner == p && p.act == Act.NONE && phase == Phase.PLAY) {
-                p.start(p.speed() > 3 ? Act.ROULETTE : Act.STEPOVER);
+                humanSkill(h, p);
             }
             return;
         }
         if (b <= THROUGH) { h.buf = b; h.bufP = Pitch.clamp(power, 0, 1); h.bufT = 16; }
+    }
+
+    // ------------------------------------------------------------------ tricks
+
+    /** the stick, seen from where the player faces, chooses the trick; with the finesse key held there are four more */
+    private void humanSkill(Human h, Footballer p) {
+        boolean aim = Math.hypot(h.mx, h.mz) > .1;
+        double a = aim ? angDiff(Math.atan2(h.mz, h.mx), p.face) : 0, to = p.face + a;
+        int q = !aim ? 0 : Math.abs(a) < .6 ? 1 : Math.abs(a) > 2.2 ? 3 : 2;
+        double s = q == 2 || q == 3 ? Math.signum(a) : roomSide(p, p.face);
+        if (h.finesse) switch (q) {
+            case 0 -> trick(p, Act.HEEL, s, p.face);
+            case 1 -> trick(p, Act.RAINBOW, s, to);
+            case 2 -> trick(p, Act.BALLROLL, s, p.face);
+            default -> trick(p, Act.ROULETTE, s, p.face + s * .5);
+        } else switch (q) {
+            case 0 -> trick(p, Act.FAKE, s, p.face + s * .8);
+            case 1 -> trick(p, Act.STEPOVER, s, p.face + s * .55);
+            case 2 -> trick(p, Act.ELASTICO, s, p.face + s * 1.0);
+            default -> trick(p, Act.DRAGBACK, s, to);
+        }
+    }
+
+    /** the side with more grass on it */
+    private double roomSide(Footballer p, double f) {
+        double c = Math.cos(f), n = Math.sin(f);
+        double r = nearestOpp(p.side, p.x + c * 2 - n * 2, p.z + n * 2 + c * 2), l = nearestOpp(p.side, p.x + c * 2 + n * 2, p.z + n * 2 - c * 2);
+        if (Math.abs(p.z - n * 2 + c * 2) > HW - 1) r = 0;
+        if (Math.abs(p.z + n * 2 - c * 2) > HW - 1) l = 0;
+        return Math.abs(r - l) < .2 ? rnd.nextBoolean() ? 1 : -1 : r > l ? 1 : -1;
+    }
+
+    public boolean trick(Footballer p, Act a, double side, double exit) {
+        if (owner != p || p.act != Act.NONE || p.kick != null || p.holding || p.skillCd > 0 || phase != Phase.PLAY || ball.y > .6 || p.dist(ball.x, ball.z) > 1.5) return false;
+        p.start(a);
+        p.skA = p.face; p.skX = exit; p.skS = side < 0 ? -1 : 1; p.skV = Math.min(p.speed(), 7); p.diveSide = p.skS; p.diveY = 0;
+        p.skillRow = p.skillCd > -40 ? p.skillRow + 1 : 0; p.skillCd = a.ticks + 9; p.touchCd = 0;
+        p.stamina = Math.max(0, p.stamina - .015);
+        return true;
+    }
+
+    /** where the ball is during a trick: metres ahead and towards the side it leaves on */
+    private static final double[][][] PATH = {
+        /* STEPOVER */ {{.55, 0}, {.6, 0}, {.6, 0}, {.62, 0}, {.62, .15}},
+        /* ELASTICO */ {{.5, 0}, {.56, -.30}, {.56, -.36}, {.55, .2}, {.5, .6}},
+        /* DRAGBACK */ {{.5, .05}, {.48, .1}, {.2, .14}, {-.05, .16}, {-.3, .1}},
+        /* RAINBOW  */ {{.4, 0}, {.2, .02}, {-.05, .02}, {-.2, .02}, {-.25, .02}},
+        /* BALLROLL */ {{.42, -.18}, {.42, -.05}, {.42, .25}, {.44, .45}, {.5, .3}},
+        /* ROULETTE */ {{.45, 0}, {.3, .1}, {.1, .2}, {.2, .2}, {.5, .1}},
+        /* HEEL     */ {{.38, .1}, {.15, .08}, {-.08, 0}, {.3, 0}, {.9, 0}},
+        /* FAKE     */ {{.5, .1}, {.5, .1}, {.5, .1}, {.5, .3}, {.45, .55}}};
+
+    private void trickBall(Footballer p) {
+        double t = Math.min(1, (p.actT + 1.0) / p.act.ticks), q = t * 4; int i = Math.min(3, (int) q); q -= i;
+        double[][] w = PATH[p.act.ordinal() - Act.STEPOVER.ordinal()];
+        double f = w[i][0] + (w[i + 1][0] - w[i][0]) * q, s = (w[i][1] + (w[i + 1][1] - w[i][1]) * q) * p.skS, c = Math.cos(p.skA), n = Math.sin(p.skA);
+        double x = c * f - n * s, z = n * f + c * s, e = Pitch.clamp((t - .7) / .3, 0, 1);
+        x += (Math.cos(p.skX) * .62 - x) * e; z += (Math.sin(p.skX) * .62 - z) * e;
+        double vx = (p.x + x - ball.x) / DT, vz = (p.z + z - ball.z) / DT, v = Math.hypot(vx, vz), k = v > 13 ? 13 / v : 1;
+        ball.vx = vx * k; ball.vz = vz * k; if (ball.y > .3) ball.vy = Math.min(ball.vy, -1);
+        ball.rollSpin();
+        if (p.act == Act.RAINBOW && p.actT >= 7) {
+            // up over the head and down in front again
+            double go = Math.max(3.2, p.skV) + 2.9;
+            ball.x = p.x - Math.cos(p.skX) * .25; ball.z = p.z - Math.sin(p.skX) * .25; ball.y = .45; ball.onGround = false;
+            ball.vx = Math.cos(p.skX) * go; ball.vz = Math.sin(p.skX) * go; ball.vy = 6.5; ball.wx = ball.wy = ball.wz = 0;
+            owner = null; target = p; passer = null; offsideArmed = false; touch(p); p.ballCd = 15;
+            ev(Ev.KICK, p.side, p.id, .15);
+        }
+    }
+
+    /** defenders in front of a trick may go the wrong way */
+    private void trickTick(Footballer p) {
+        if (p.actT == 2 || p.actT == 6) ev(Ev.TOUCH, p.side, p.id, .5);
+        if (p.actT >= p.act.ticks - 1) { p.dribX = Math.cos(p.skX); p.dribZ = Math.sin(p.skX); p.touchCd = 0; p.burst = 16; p.thinkCd = Math.max(p.thinkCd, 5); }
+        if (p.actT != 5 || owner != p) return;
+        double edge = switch (p.act) { case ELASTICO -> .10; case RAINBOW -> .12; case STEPOVER -> -.02; case BALLROLL, HEEL -> -.08; case DRAGBACK -> .04; default -> 0; };
+        int n = 0;
+        for (int i = 0; i < 11; i++) {
+            Footballer o = all[(1 - p.side) * 11 + i];
+            double d = o.dist(p.x, p.z);
+            if (o.off || o.keeper && (o.act != Act.NONE || p.act != Act.FAKE && p.act != Act.ELASTICO) || d > 3.3 || !o.free() || o.act != Act.NONE && o.act != Act.TACKLE || o.fooledCd > 0) continue;
+            double off = Math.abs(angDiff(Math.atan2(o.z - p.z, o.x - p.x), p.skA));
+            if (p.act == Act.DRAGBACK ? false : off > 1.5) continue;
+            double c = .46 + edge + (p.drib - o.def) * .013 - Math.min(3, p.skillRow) * .16 - (o.keeper ? .15 : 0) - (o.human != null ? .22 : 0);
+            c *= people(o.side) ? .5 + .5 * grip(p.side) : 1;
+            if (rnd.nextDouble() > c) continue;
+            n++;
+            o.start(Act.STUMBLE); o.fooledCd = 70; o.tackleCd = 20; o.kick = null;
+            // he bought the dummy: his weight goes to the side the ball does not
+            double sx = -Math.sin(p.skA) * -p.skS, sz = Math.cos(p.skA) * -p.skS;
+            o.vx = o.vx * .4 + sx * 2.4; o.vz = o.vz * .4 + sz * 2.4;
+            o.diveSide = Math.signum(-Math.sin(o.face) * sx + Math.cos(o.face) * sz + 1e-6);
+        }
+        if (n > 0) ev(Ev.OOH, p.side, p.id, .45);
+    }
+
+    private void trickMove(Footballer p) {
+        double t = p.actT / (double) p.act.ticks, k = switch (p.act) { case STEPOVER, ROULETTE -> .85; case ELASTICO -> .9; case FAKE -> .45; case BALLROLL -> .5; case DRAGBACK -> t < .55 ? 0 : 1; case HEEL -> 1.1; default -> 1; };
+        boolean out = t > (p.act == Act.DRAGBACK ? .5 : .62);
+        double h = out ? p.skX : p.skA, v = Math.max(p.act == Act.DRAGBACK ? 3.4 : out ? 3 : 1.2, p.skV) * k, wx = Math.cos(h) * v, wz = Math.sin(h) * v;
+        if (p.act == Act.BALLROLL && t > .15 && t < .8) { wx += -Math.sin(p.skA) * p.skS * 3.4; wz += Math.cos(p.skA) * p.skS * 3.4; }
+        double ax = wx - p.vx, az = wz - p.vz, al = Math.hypot(ax, az), max = 15 * DT;
+        if (al > max) { ax *= max / al; az *= max / al; }
+        p.vx += ax; p.vz += az;
+        p.face += Pitch.clamp(angDiff(h, p.face), -.34, .34);
     }
 
     private void humanTick(Human h) {
@@ -229,7 +337,7 @@ public final class Match {
                     if (!moving || al > .3 && (ax * h.mx + az * h.mz) / al > -0.2) { p.tx = px[t]; p.tz = pz[t]; p.sprint = h.sprint || al > 4; }
                 }
             } else if (!moving) p.look = Math.atan2(ball.z - p.z, ball.x - p.x);
-            if (ball.y > 1.2 && p.dist(ball.x, ball.z) < 1.4 && h.buf >= 0) aerial(p, h);
+            if (h.buf >= 0 && owner == null && (ball.y > 1.2 && p.dist(ball.x, ball.z) < 1.4 || h.buf == SHOOT && ball.y > .75 && Math.abs(HL * dir(p.side) - p.x) < 18 && p.dist(ball.x, ball.z) < 1.45)) aerial(p, h);
         }
     }
 
@@ -243,11 +351,18 @@ public final class Match {
         double pw = h.bufP;
         if (h.buf == SHOOT && !(p.keeper && p.holding)) {
             double gz = aim ? Pitch.clamp(iz * 1.35, -1, 1) * (POST - 0.45) : Math.signum(p.z == 0 ? 1 : -p.z) * 1.6;
-            double height = 0.25 + Math.pow(pw, 1.7) * 2.6;
-            double sp = h.finesse ? 19 + pw * 5 : 21 + pw * 11;
-            double curl = h.finesse ? (gz > p.z ? -1 : 1) * 60 * d : 0;
+            int st = h.finesse && h.style == Kick.NORMAL ? Kick.PLACED : h.style;
+            double height = 0.25 + Math.pow(pw, 1.7) * 2.6, sp = 21 + pw * 11, curl = 0, in = (gz > p.z ? -1 : 1) * d;
             double over = Math.max(0, pw - .85) * .12;
-            shoot(p, gz, height, sp, curl, over);
+            switch (st) {
+                case Kick.PLACED -> { sp = 20 + pw * 6; curl = in * 62; over -= .010; gz = Pitch.clamp(gz * 1.3, -POST + .35, POST - .35); }
+                case Kick.KNUCKLE -> { sp = 27 + pw * 8; height = .3 + Math.pow(pw, 1.7) * 2.1; over += .008; }
+                case Kick.TRIVELA -> { sp = 21 + pw * 7; curl = -in * 62; over += .004; }
+                case Kick.CHIP -> { sp = .93 + pw * .13; over -= .006; }
+                case Kick.RABONA -> { sp = 18 + pw * 7; curl = in * 40; over += .014; }
+                default -> { }
+            }
+            shoot(p, gz, height, sp, curl, over, st);
             return;
         }
         double want = 6 + pw * (h.buf == LOB ? 42 : 30);
@@ -270,7 +385,7 @@ public final class Match {
             double l = Math.hypot(ix, iz);
             k.tx = p.x + ix / l * want; k.tz = p.z + iz / l * want;
         } else { k.to = to; aimPass(p, k, h.buf == THROUGH ? 1 : 0); }
-        k.err = 0.02;
+        k.err = 0.02; k.style = h.style == Kick.TRIVELA || h.style == Kick.RABONA ? h.style : 0;
         kickWith(p, k);
     }
 
@@ -292,16 +407,22 @@ public final class Match {
     private void kickWith(Footballer p, Kick k) {
         p.kick = k;
         double d = Math.hypot(k.tx - ball.x, k.tz - ball.z);
+        double a = Math.atan2(k.tz - p.z, k.tx - p.x), side = -Math.sin(p.face) * (ball.x - p.x) + Math.cos(p.face) * (ball.z - p.z);
+        boolean shot = k.kind == Kick.Kind.SHOT, behind = Math.abs(angDiff(a, p.face)) > 2.15;
+        p.foot = side < -.06 ? -1 : 1; p.look = a;
         if (phase == Phase.THROW) p.start(Act.THROW);
         else if (p.holding) p.start(d > 28 || k.kind != Kick.Kind.GROUND ? Act.GK_KICK : Act.GK_THROW);
-        else if (k.kind == Kick.Kind.SHOT) p.start(ball.y > .5 ? Act.VOLLEY : Act.SHOT);
+        else if (shot && ball.y > .5) p.start(Act.VOLLEY);
+        else if (k.style == Kick.RABONA) p.start(Act.RABONA);
+        else if (k.style == Kick.TRIVELA) p.start(Act.TRIVELA);
+        else if (shot) p.start(k.style == Kick.PLACED ? Act.FINESSE : k.style == Kick.KNUCKLE ? Act.KNUCKLE : k.style == Kick.CHIP ? Act.CHIP : Act.SHOT);
+        else if (k.kind == Kick.Kind.GROUND && behind && d < 20 && phase == Phase.PLAY && !p.keeper && (p.human != null || p.drib > 78 && rnd.nextInt(4) == 0)) { p.start(Act.BACKHEEL); p.look = p.face; }
         else if (k.kind == Kick.Kind.GROUND && d < 32) p.start(Act.PASS);
         else p.start(Act.LONG);
-        p.look = Math.atan2(k.tz - p.z, k.tx - p.x);
     }
 
-    private void shoot(Footballer p, double gz, double gy, double speed, double curl, double over) {
-        Kick k = new Kick();
+    private void shoot(Footballer p, double gz, double gy, double speed, double curl, double over, int style) {
+        Kick k = new Kick(); k.style = style;
         k.kind = Kick.Kind.SHOT;
         k.tx = dir(p.side) * HL; k.tz = gz; k.ty = gy; k.speed = speed; k.curl = curl;
         double press = nearestOpp(p.side, p.x, p.z);
@@ -333,12 +454,16 @@ public final class Match {
         double dx = k.tx - bx, dz = k.tz - bz, d = Math.max(.5, Math.hypot(dx, dz)), a = Math.atan2(dz, dx);
         boolean thrown = phase == Phase.THROW, hand = p.act == Act.GK_THROW;
         double str;
-        ball.onGround = false;
+        ball.onGround = false; ball.kn = 0;
         if (k.kind == Kick.Kind.SHOT) {
             double gy = k.ty, gz = k.tz, vy = 0, v = k.speed, tgt = Math.abs(k.tx - bx), ez = gz, ey = gy;
             if (tgt < 1) tgt = 1;
             double ang = 0, el = 0;
-            for (int i = 0; i < 7; i++) {
+            if (k.style == Kick.CHIP) {
+                // lifted over the keeper and down again under the bar
+                double dd = Math.hypot(tgt, gz - bz);
+                double[] l = loft((dd + .3) * v, 1.35); ang = Math.atan2(gz - bz, tgt); el = l[1]; v = l[0];
+            } else for (int i = 0; i < 7; i++) {
                 ang = Math.atan2(ez - bz, tgt);
                 el = Math.atan2(ey - ball.y, Math.hypot(tgt, ez - bz)) ;
                 sim.copy(ball);
@@ -355,6 +480,8 @@ public final class Match {
             }
             ang += gauss(k.err); el = Math.max(0.01, el + gauss(k.err * .75) + k.err * .25);
             launch(ball, ang, el, v, k.curl);
+            if (k.style == Kick.CHIP) ball.wz = v * 1.1;
+            if (k.style == Kick.KNUCKLE) { ball.wz = ball.wy = 0; ball.kn = .001; ball.kp = rnd.nextDouble() * 6.28; }
             if (dir(p.side) < 0) { ball.vx = -ball.vx; ball.wy = -ball.wy; ball.wz = -ball.wz; }
             shots[p.side]++; shotLive = true; shotSide = p.side; lastShotT = tick;
             target = null; passer = null;
@@ -378,6 +505,12 @@ public final class Match {
                 ball.vx = l[0] * Math.cos(a) * Math.cos(l[1]); ball.vz = l[0] * Math.sin(a) * Math.cos(l[1]); ball.vy = l[0] * Math.sin(l[1]);
                 double w = l[0] * 1.1; // backspin
                 ball.wx = -Math.sin(a) * w; ball.wz = Math.cos(a) * w; ball.wy = 0;
+                if (k.style == Kick.TRIVELA) { // bent with the outside of the boot, aimed off so that it still arrives
+                    ball.wy = (rnd.nextBoolean() ? 1 : -1) * 45;
+                    sim.copy(ball); for (int i = 0; i < 300 && (sim.vy > 0 || sim.y > .3); i++) sim.fly(.02);
+                    double e = Math.atan2(sim.z - bz, sim.x - bx) - a, vx = ball.vx, vz = ball.vz, c = Math.cos(-e), n = Math.sin(-e);
+                    ball.vx = vx * c - vz * n; ball.vz = vx * n + vz * c;
+                }
                 str = l[0] / 32;
             }
             passes[p.side]++;
@@ -404,7 +537,7 @@ public final class Match {
     /** in the attacking frame (+x towards the goal) */
     private static void launch(Ball b, double ang, double el, double v, double curl) {
         b.vx = v * Math.cos(el) * Math.cos(ang); b.vz = v * Math.cos(el) * Math.sin(ang); b.vy = v * Math.sin(el);
-        b.wx = 0; b.wy = curl; b.wz = v * .5; // some backspin holds a driven ball up
+        b.kn = 0; b.wx = 0; b.wy = curl; b.wz = v * .5; // some backspin holds a driven ball up
     }
 
     private void touch(Footballer p) {
@@ -435,10 +568,10 @@ public final class Match {
             double od = Math.hypot(o.x - fx, o.z - fz);
             boolean behind = Math.abs(angDiff(p.face, o.face)) < 0.8;
             if (bd < reach && ball.y < .7) {
-                double c = (people(p.side) ? .85 : .5) + (p.def - o.drib) * .012 + (sl ? .12 : 0) - (behind ? .28 : 0) - (o.act == Act.ROULETTE || o.act == Act.STEPOVER ? .35 : 0);
+                double c = (people(p.side) ? .85 : .5) + (p.def - o.drib) * .012 + (sl ? .12 : 0) - (behind ? .28 : 0) - (o.act.skill() ? .32 : 0);
                 if (rnd.nextDouble() < c * .6) {
                     owner = null; touch(p); p.ballCd = sl ? 14 : 0; o.ballCd = 16; o.touchCd = 0; o.kick = null;
-                    if (o.act != Act.NONE && o.act.ordinal() <= Act.SHOT.ordinal()) o.start(Act.NONE);
+                    if (o.act.kick() || o.act.skill()) o.start(Act.NONE);
                     double a = p.face + gauss(.5), v = sl ? 7 + rnd.nextDouble() * 5 : 2.5;
                     ball.vx = Math.cos(a) * v; ball.vz = Math.sin(a) * v; ball.vy = sl ? 1.2 : 0; ball.rollSpin();
                     target = null; shotLive = false; passer = null;
@@ -600,11 +733,11 @@ public final class Match {
     private void aiRestart(Footballer t) {
         int d = dir(t.side);
         double goal = Math.hypot(d * HL - t.x, t.z);
-        if (phase == Phase.PENALTY) { shoot(t, (rnd.nextBoolean() ? 1 : -1) * (2.3 + rnd.nextDouble() * 1), .3 + rnd.nextDouble() * 1.6, 25 + rnd.nextDouble() * 4, 0, .012); return; }
+        if (phase == Phase.PENALTY) { shoot(t, (rnd.nextBoolean() ? 1 : -1) * (2.3 + rnd.nextDouble() * 1), .3 + rnd.nextDouble() * 1.6, 25 + rnd.nextDouble() * 4, 0, .012, rnd.nextInt(5) == 0 && t.shot > 80 ? Kick.CHIP : rnd.nextInt(3) == 0 ? Kick.PLACED : 0); if (t.kick != null && t.kick.style == Kick.CHIP) { t.kick.speed = 1; t.kick.tz *= .1; } return; }
         if (phase == Phase.FREEKICK && goal < 29 && Math.abs(t.z) < 17) {
             double s = t.z > 0 ? -1 : 1;
             if (rnd.nextBoolean()) s = -s;
-            shoot(t, s * (2.4 + rnd.nextDouble() * .9), 1.3 + rnd.nextDouble() * .9, 23 + rnd.nextDouble() * 3, -s * d * 55, .008);
+            shoot(t, s * (2.4 + rnd.nextDouble() * .9), 1.3 + rnd.nextDouble() * .9, 23 + rnd.nextDouble() * 3, -s * d * 55, .008, Kick.PLACED);
             return;
         }
         if (phase == Phase.CORNER || phase == Phase.FREEKICK && t.x * d > 22) {
@@ -711,9 +844,15 @@ public final class Match {
         if (p.ballCd > 0) p.ballCd--;
         if (p.touchCd > 0) p.touchCd--;
         if (p.tackleCd > 0) p.tackleCd--;
+        if (p.skillCd > -99) p.skillCd--;
+        if (p.burst > 0) p.burst--;
+        if (p.fooledCd > 0) p.fooledCd--;
         if (p.act == Act.SLIDE) {
             double k = p.actT < 9 ? .97 : .82; p.vx *= k; p.vz *= k;
         } else if (p.act == Act.FALL) { p.vx *= .84; p.vz *= .84; }
+        else if (p.act == Act.STUMBLE) { p.vx *= .88; p.vz *= .88; }
+        else if (p.act == Act.BICYCLE || p.act == Act.DIVING) { double k = p.actT < 9 ? .97 : .8; p.vx *= k; p.vz *= k; }
+        else if (p.act.skill()) trickMove(p);
         else if (p.act == Act.DIVE) {
             if (p.y <= 0 && p.actT > 6) { p.vx *= .8; p.vz *= .8; }
         } else if (p.act == Act.JOY_SLIDE && p.actT > 14) { double k = p.actT < 40 ? .955 : .8; p.vx *= k; p.vz *= k; }
@@ -724,7 +863,7 @@ public final class Match {
             if (owner == p) top *= p.human != null ? .96 : p.sprint ? .90 : .92;
             boolean kicking = p.kick != null;
             if (kicking) top *= .55;
-            if (p.act == Act.THROW || p.act == Act.CATCH || p.act == Act.GK_THROW || p.act == Act.SAD || p.act == Act.JOY_FIST || p.act == Act.HEADER) top *= .12;
+            if (p.act == Act.THROW || p.act == Act.CATCH || p.act == Act.GK_THROW || p.act == Act.SAD || p.act == Act.JOY_FIST || p.act == Act.JOY_FLIP || p.act == Act.JOY_SKY || p.act == Act.HEADER) top *= .12;
             if (p.act == Act.TACKLE) top *= .75;
             double want = d < .12 ? 0 : Math.min(top, d * 3.2);
             double wx = d < 1e-6 ? 0 : dx / d * want, wz = d < 1e-6 ? 0 : dz / d * want;
@@ -763,6 +902,7 @@ public final class Match {
         if (p.act == Act.NONE) { if (p.kick != null) p.kick = null; return; }
         p.actT++;
         if (p.act == Act.TACKLE || p.act == Act.SLIDE) { if (phase == Phase.PLAY) tackleTick(p); }
+        if (p.act.skill()) trickTick(p);
         if (p.kick != null && p.actT >= p.act.hit) strike(p);
         if (p.actT >= p.act.ticks) {
             if (p.act == Act.FALL && p.actT < p.act.ticks) return;
@@ -776,12 +916,14 @@ public final class Match {
         double dx = ball.x - p.x, dz = ball.z - p.z, d = Math.hypot(dx, dz);
         if (p.kick != null) {
             // set for the kick: the ball stays by the kicking foot
-            double to = Math.atan2(p.kick.tz - p.z, p.kick.tx - p.x), fx = p.x + p.vx * DT * 2 + Math.cos(to) * .55, fz = p.z + p.vz * DT * 2 + Math.sin(to) * .55;
-            ball.vx = p.vx + (fx - ball.x) * 6; ball.vz = p.vz + (fz - ball.z) * 6;
+            double f = p.act == Act.RABONA ? .14 : p.act == Act.BACKHEEL ? .10 : .52, l = p.foot * (p.act == Act.RABONA ? .28 : .13), c = Math.cos(p.face), n = Math.sin(p.face);
+            double fx = p.x + p.vx * DT + c * f - n * l, fz = p.z + p.vz * DT + n * f + c * l;
+            ball.vx = p.vx + (fx - ball.x) * 9; ball.vz = p.vz + (fz - ball.z) * 9;
             if (ball.y > Ball.R + .05) ball.vy = Math.min(ball.vy, 0);
             return;
         }
-        if (d > 2.6 || ball.y > 1.6) { owner = null; return; }
+        if (d > 2.6 || ball.y > 1.6) { owner = null; if (p.act.skill()) p.start(Act.NONE); return; }
+        if (p.act.skill()) { trickBall(p); return; }
         if (p.touchCd > 0 && ball.y < .5) return;
         if (d > 1.35) return;
         double sp = p.speed(), ux = p.dribX, uz = p.dribZ, ul = Math.hypot(ux, uz);
@@ -839,7 +981,7 @@ public final class Match {
                 if (q.off || !q.free() || q.ballCd > 0 || q.act == Act.TACKLE) continue;
                 double d = q.dist(ball.x, ball.z);
                 if (d < .62 && d < od * .85 && ball.y < .8) {
-                    double c = .11 + (q.def - o.drib) * .003 + (q.keeper ? .4 : 0) - (o.act == Act.ROULETTE || o.act == Act.STEPOVER ? .1 : 0);
+                    double c = .11 + (q.def - o.drib) * .003 + (q.keeper ? .4 : 0) - (o.act.skill() ? .09 : 0);
                     c *= people(o.side) ? grip(q.side) * .8 : people(q.side) ? 1.6 : 1;
                     if (rnd.nextDouble() < c) { o.ballCd = 14; o.kick = null; owner = null; take(q); if (q.keeper && inBox(q.x, q.z, -dir(q.side))) { catchIt(q, false); } return; }
                 }
@@ -850,13 +992,21 @@ public final class Match {
         for (Footballer p : all) {
             if (p.off || p.ballCd > 0) continue;
             if (p.keeper && keeperMeets(p, v)) return;
-            if (!p.free() || p.act == Act.HEADER) continue;
+            if (!p.free() || p.act.air()) continue;
             double d = p.dist(ball.x, ball.z);
             double reach = (ball.y < 1.1 ? .72 : .6) + (target == p ? .18 : 0);
             if (ball.y > 1.75 + (p.y > 0 ? .5 : 0) || d > reach) continue;
             if (d < bd) { bd = d; best = p; }
         }
         if (best != null) receive(best, v);
+        else if (last != null && ball.y > .75 && ball.y < 1.6 && v > 6 && Math.abs(ball.x) > HL - 14 && rnd.nextInt(4) == 0) {
+            // throwing oneself at a cross
+            int s = dir(0) * ball.x > 0 ? 0 : 1;
+            if (last.side == s) for (int i = 5; i < 11; i++) {
+                Footballer p = all[s * 11 + i];
+                if (p != last && p.free() && !p.act.air() && p.ballCd <= 0 && p.human == null && p.dist(ball.x, ball.z) < 1.45 && Math.hypot(dir(s) * HL - p.x, p.z) < 12) { aerial(p, null); break; }
+            }
+        }
         else for (Footballer p : all) if (!p.off && !p.keeper && p.free() && p.ballCd <= 0 && p.human == null && ball.y > 1.5 && ball.y < 2.75 && p.dist(ball.x, ball.z) < 1.0) { aerial(p, null); break; }
     }
 
@@ -895,7 +1045,7 @@ public final class Match {
     }
 
     private void aerial(Footballer p, Human h) {
-        if (!p.free() || p.act == Act.HEADER || p.ballCd > 0) return;
+        if (!p.free() || p.act.air() || p.ballCd > 0) return;
         int d = dir(p.side);
         if (h == null) {
             if (rnd.nextDouble() < .35) return;
@@ -903,19 +1053,21 @@ public final class Match {
             boolean box = Math.abs(p.x) > HL - 17 && Math.abs(p.z) < 18;
             if (!box && nearestOpp(p.side, p.x, p.z) > 1.3) return;
         }
-        p.start(Act.HEADER); p.actT = 2;
-        if (p.y <= 0) p.vy = 2.6;
         if (offsideArmed && last != null && last.side == p.side && offside[p.id]) { take(p); return; }
         double goal = Math.hypot(d * HL - p.x, p.z);
         boolean ownBox = p.x * d < -HL + 25;
         double a, v, vy;
         boolean shot = h != null ? h.buf == SHOOT && goal < 22 : goal < 13;
+        double away = Math.abs(angDiff(Math.atan2(-p.z, d * HL - p.x), p.face));
+        boolean over = shot && ball.y > .9 && ball.y < 2.3 && (away > 1.7 || h != null && h.style == Kick.RABONA), dive = shot && !over && ball.y < 1.4;
+        p.start(over ? Act.BICYCLE : dive ? Act.DIVING : Act.HEADER); p.actT = over ? 3 : 2;
+        if (p.y <= 0) p.vy = over ? 1.4 : dive ? .6 : 2.6;
         if (passer != null && passer.side == p.side) passOk[p.side]++;
         passer = null; target = null; shotLive = false;
         if (shot) {
             double gz = h != null && Math.abs(h.mz) > .2 ? Math.signum(h.mz) * 2.4 : (rnd.nextDouble() * 2 - 1) * 3;
             double err = .1 + (90 - p.shot) * .002;
-            a = Math.atan2(gz - ball.z, d * HL - ball.x) + gauss(err); v = 13 + rnd.nextDouble() * 4; vy = -1 + gauss(1.6) + goal * .11;
+            a = Math.atan2(gz - ball.z, d * HL - ball.x) + gauss(err); v = (over ? 17 : dive ? 15 : 13) + rnd.nextDouble() * 4; vy = -1 + gauss(1.6) + goal * (over ? .09 : .11) + (dive ? 1.2 : 0);
             shots[p.side]++; shotLive = true; shotSide = p.side; lastShotT = tick;
         } else if (ownBox) { a = Math.atan2((p.z > 0 ? 1 : -1) * .8, d) + gauss(.4); v = 11 + rnd.nextDouble() * 4; vy = 5; passer = null; }
         else {
@@ -925,10 +1077,12 @@ public final class Match {
             double l = to == null ? 10 : Pitch.clamp(to.dist(p.x, p.z), 4, 18); v = 4 + l * .65; vy = 1.5; target = to; passer = p; passes[p.side]++;
         }
         ball.vx = Math.cos(a) * v; ball.vz = Math.sin(a) * v; ball.vy = vy; ball.wx = ball.wy = ball.wz = 0; ball.onGround = false;
-        p.face = a;
+        p.face = over ? a + Math.PI : a;
+        if (dive) { p.vx = Math.cos(a) * 5; p.vz = Math.sin(a) * 5; }
         touch(p); p.ballCd = 14;
         if (h != null) h.buf = -1;
-        ev(Ev.KICK, p.side, p.id, .3);
+        ev(Ev.KICK, p.side, p.id, over ? .6 : .3);
+        if (over || dive) ev(Ev.OOH, p.side, p.id, .5);
     }
 
     // ------------------------------------------------------------------ the keeper's hands
@@ -962,7 +1116,7 @@ public final class Match {
             return false;
         }
         double sk = (k.gk - 75) * .011 + (cpu(k.side) ? (skill(k.side) - 1) * .3 : 0);
-        double beat = shot ? Pitch.clamp((v - 16) * .021 + (k.act == Act.DIVE ? .1 : 0) - sk, 0, .75) : 0;
+        double beat = shot ? Pitch.clamp((v - 16) * .021 + (k.act == Act.DIVE ? .1 : 0) + (ball.kn > 0 ? .1 : 0) + (Math.abs(ball.wy) > 30 ? .08 : 0) - sk, 0, .75) : 0;
         if (k.reactT != lastShotT) { k.reactT = lastShotT; if (rnd.nextDouble() < beat) { k.ballCd = 12; return false; } }
         if (shot) { onTarget[shotSide]++; saves[k.side]++; ev(Ev.SAVE, k.side, k.id, v); ev(Ev.OOH, shotSide, k.id, 1); }
         double hold = Pitch.clamp(1.25 - v * .038 - (k.act == Act.DIVE ? .15 : 0) + sk, .05, 1);
@@ -1012,6 +1166,15 @@ public final class Match {
             double lx = Math.abs(k.x - gx) > 9 ? gx : k.x;
             for (int i = 1; i < 46; i++) {
                 if ((px[i] - lx) * -d < 0) continue;
+                if (py[i] > 2.25) {
+                    // over the head: back to the line, if it comes down under the bar, and up for it there
+                    int g = i; while (g < PRED - 1 && (px[g] - gx) * -d < 0) g++;
+                    if (Math.abs(pz[g]) < POST + .3 && py[g] < 2.7) {
+                        k.tx = gx + d * .15; k.tz = pz[g]; boolean far = Math.abs(k.x - gx) > 2.5; k.pace01 = far ? tick - lastShotT < 7 ? .1 : .8 : 1; k.sprint = !far;
+                        if (g < 5 && k.dist(px[g], pz[g]) < 1.3 && k.y <= 0 && py[g] > 1.9) k.vy = 2.8;
+                        return;
+                    }
+                }
                 if (Math.abs(pz[i]) > POST + 1.1 || py[i] > 3.1) break;
                 double react = 4.2 - (k.gk - 75) * .07 - (cpu(k.side) ? (skill(k.side) - 1) * 5 : 0);
                 if (tick - lastShotT < react) break;
@@ -1118,6 +1281,7 @@ public final class Match {
         int d = dir(p.side);
         double goal = Math.hypot(d * HL - p.x, p.z), press = nearestOpp(p.side, p.x + p.vx * .25, p.z + p.vz * .25);
         p.look = Double.NaN;
+        if (p.act == Act.NONE && press < 3.6 && p.drib > 70 && p.skillCd < -8 && p.x * d > -HL + 16 && !p.keeper && rnd.nextInt(p.x * d > 0 ? 9 : 22) == 0) aiTrick(p, d);
         if (p.act == Act.NONE && --p.thinkCd <= 0) {
             p.thinkCd = (int) (5 / skill(p.side)) + rnd.nextInt(3);
             // shoot?
@@ -1137,7 +1301,12 @@ public final class Match {
                     if (rnd.nextInt(4) == 0) s = -s;
                     boolean fin = goal > 11 && goal < 21 && press > 1.6 && rnd.nextInt(3) == 0;
                     double gz = s * (1.9 + rnd.nextDouble() * 1.45);
-                    shoot(p, gz, .25 + rnd.nextDouble() * 1.7, fin ? 21 + rnd.nextDouble() * 3 : 22.5 + rnd.nextDouble() * 6 + goal * .1, fin ? (gz > p.z ? -1 : 1) * 55 * d : 0, 0);
+                    int st = fin ? Kick.PLACED : 0; double sp = fin ? 21 + rnd.nextDouble() * 3 : 22.5 + rnd.nextDouble() * 6 + goal * .1, cu = fin ? (gz > p.z ? -1 : 1) * 55 * d : 0;
+                    if (HL - k.x * d > 4.5 && goal > 10 && goal < 25 && k.dist(p.x, p.z) > 5 && rnd.nextInt(2) == 0) { st = Kick.CHIP; sp = 1; cu = 0; gz *= .7; }
+                    else if (!fin && goal > 19 && p.shot > 80 && rnd.nextInt(2) == 0) { st = Kick.KNUCKLE; sp += 3; }
+                    else if (!fin && goal > 12 && p.drib > 80 && rnd.nextInt(5) == 0) { st = Kick.TRIVELA; cu = (gz > p.z ? 1 : -1) * 55 * d; }
+                    else if (!fin && goal > 9 && p.drib > 84 && press > 2 && rnd.nextInt(14) == 0) { st = Kick.RABONA; sp = 21; }
+                    shoot(p, gz, .25 + rnd.nextDouble() * 1.7, sp, cu, 0, st);
                     return;
                 }
             }
@@ -1145,7 +1314,7 @@ public final class Match {
             if (p.x * d > HL - 17 && Math.abs(p.z) > 14 && rnd.nextInt(3) == 0) {
                 Footballer to = null; double bs = -9;
                 for (int i = 5; i < 11; i++) { Footballer q = all[p.side * 11 + i]; if (q == p || q.off || q.x * d < HL - 16 || Math.abs(q.z) > 11) continue; double s = nearestOpp(p.side, q.x, q.z) + rnd.nextDouble(); if (s > bs) { bs = s; to = q; } }
-                if (to != null) { Kick k = new Kick(); k.kind = Kick.Kind.LOFT; k.to = to; aimPass(p, k, 0); k.ty = 1.8; kickWith(p, k); return; }
+                if (to != null) { Kick k = new Kick(); k.kind = Kick.Kind.LOFT; k.to = to; aimPass(p, k, 0); k.ty = 1.8; if (p.drib > 82 && rnd.nextInt(6) == 0) k.style = rnd.nextInt(3) == 0 ? Kick.RABONA : Kick.TRIVELA; kickWith(p, k); return; }
             }
             Option o = bestPass(p, 46, false);
             double run = room(p, d);
@@ -1154,12 +1323,28 @@ public final class Match {
             if (press < 2 && p.x * d < -HL + 15 && Math.abs(p.z) < 17 && rnd.nextInt(3) == 0) {
                 Kick k = new Kick(); k.kind = Kick.Kind.LOFT; k.tx = p.x + d * 38; k.tz = Pitch.clamp(p.z * 1.3, -HW + 4, HW - 4); kickWith(p, k); return;
             }
-            if (press < 1.9 && p.drib > 78 && rnd.nextInt(9) == 0) p.start(p.speed() > 3 ? Act.ROULETTE : Act.STEPOVER);
             steer(p, d);
         }
         p.tx = p.x + p.dribX * 5; p.tz = p.z + p.dribZ * 5;
         p.sprint = room(p, d) > 4.5 && p.stamina > .25;
         p.pace01 = 1;
+    }
+
+    private void aiTrick(Footballer p, int d) {
+        // who is in the way?
+        Footballer o = null; double b = 3.6;
+        for (int i = 1; i < 11; i++) { Footballer q = all[(1 - p.side) * 11 + i]; if (!q.off && q.dist(p.x, p.z) < b && Math.abs(angDiff(Math.atan2(q.z - p.z, q.x - p.x), p.face)) < 1.3) { b = q.dist(p.x, p.z); o = q; } }
+        if (o == null || b < .8) return;
+        double s = roomSide(p, p.face), f = p.face, sp = p.speed(); int k = rnd.nextInt(100), good = p.drib;
+        if (Math.cos(f) * d < -.2 || k < 12) trick(p, Act.DRAGBACK, s, d > 0 ? s * .4 : Math.PI + s * .4);
+        else if (k < 34) trick(p, Act.STEPOVER, s, f + s * .55);
+        else if (k < 52) trick(p, Act.BALLROLL, s, f);
+        else if (k < 66) trick(p, Act.FAKE, s, f + s * .8);
+        else if (k < 78 && sp > 2.5) trick(p, Act.ROULETTE, s, f + s * .5);
+        else if (k < 92 && good > 80) trick(p, Act.ELASTICO, s, f + s);
+        else if (k < 96 && good > 84 && sp > 3 && b > 1.6) trick(p, Act.RAINBOW, s, f);
+        else if (sp > 3 && good > 78) trick(p, Act.HEEL, s, f);
+        else trick(p, Act.STEPOVER, s, f + s * .55);
     }
 
     private double room(Footballer p, int d) {
@@ -1345,9 +1530,9 @@ public final class Match {
             p.look = Double.NaN; p.pace01 = 1; p.sprint = false;
             if (p == hero) {
                 p.tx = cx; p.tz = cz; p.sprint = true;
-                if (p.act == Act.NONE && (phaseT > 24 && p.dist(cx, cz) < 9 || phaseT == 60)) p.start(new Act[]{Act.JOY_SLIDE, Act.JOY_PLANE, Act.JOY_FIST}[(p.id + goals[0] + goals[1]) % 3]);
+                if (p.act == Act.NONE && (phaseT > 24 && p.dist(cx, cz) < 9 || phaseT == 60)) p.start(new Act[]{Act.JOY_SLIDE, Act.JOY_PLANE, Act.JOY_FLIP, Act.JOY_FIST, Act.JOY_SKY}[(p.id + goals[0] + goals[1]) % 5]);
                 if (p.act == Act.JOY_PLANE) { double a = phaseT * .09; p.tx = p.x + Math.cos(a) * 5; p.tz = p.z + Math.sin(a) * 5; p.pace01 = .7; }
-                else if (p.act == Act.JOY_FIST) { p.tx = p.x; p.tz = p.z; p.look = Math.PI / 2; }
+                else if (p.act == Act.JOY_FIST || p.act == Act.JOY_FLIP || p.act == Act.JOY_SKY) { p.tx = p.x; p.tz = p.z; p.look = Math.PI / 2; }
             } else if (p.side == goalFor && !p.keeper) {
                 double a = p.slot * .7;
                 p.tx = hero.x + Math.cos(a) * 1.7; p.tz = hero.z + Math.sin(a) * 1.7; p.sprint = p.dist(p.tx, p.tz) > 7;

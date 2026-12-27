@@ -12,7 +12,7 @@ public class SimTest {
         int n = Integer.parseInt(a[0]), sec = Integer.parseInt(a[1]);
         long t0 = System.nanoTime();
         List<Match> ms = IntStream.range(0, n).parallel().mapToObj(i -> {
-            Match m = new Match(Team.ALL[i % 12], Team.ALL[(i * 5 + 1) % 12], sec, i);
+            Match m = new Match(Team.ALL[i % 46], Team.ALL[(i * 5 + 1) % 46], sec, i);
             int[] k = new int[1];
             Map<Match.Ev, Integer> c = new EnumMap<>(Match.Ev.class);
             while (m.phase != Match.Phase.FULLTIME && k[0]++ < 200000) {

@@ -18,13 +18,15 @@ public final class Ball {
     public double bounceHit, postHit, netHit;
     public double netX, netY, netZ;
     public boolean onGround;
+    /** a ball struck without spin wanders on its way; kn runs in seconds while it does, 0 = it does not */
+    public double kn, kp;
 
     public void set(double x, double y, double z) {
-        this.x = x; this.y = y; this.z = z; vx = vy = vz = wx = wy = wz = 0;
+        this.x = x; this.y = y; this.z = z; vx = vy = vz = wx = wy = wz = kn = 0;
     }
 
     public void copy(Ball b) {
-        x = b.x; y = b.y; z = b.z; vx = b.vx; vy = b.vy; vz = b.vz; wx = b.wx; wy = b.wy; wz = b.wz; onGround = b.onGround;
+        x = b.x; y = b.y; z = b.z; vx = b.vx; vy = b.vy; vz = b.vz; wx = b.wx; wy = b.wy; wz = b.wz; onGround = b.onGround; kn = b.kn; kp = b.kp;
     }
 
     public double speed() { return Math.sqrt(vx * vx + vy * vy + vz * vz); }
@@ -46,6 +48,11 @@ public final class Ball {
             double ax = -k * vx + m * (wy * vz - wz * vy);
             double ay = -k * vy + m * (wz * vx - wx * vz);
             double az = -k * vz + m * (wx * vy - wy * vx);
+            if (kn > 0) {
+                kn += dt;
+                double h = hspeed(), a = v < 13 ? 0 : 9.5 * Math.sin(kn * 6.8 + kp), c = v < 13 ? 0 : 5 * Math.sin(kn * 8.3 + kp * 1.7);
+                if (h > 1) { ax -= vz / h * a; az += vx / h * a; ay += c; }
+            }
             // rolling spin of a ball on the grass does no lifting
             if (onGround) { ay = 0; ax = -k * vx; az = -k * vz; }
             vx += ax * dt; vy += ay * dt; vz += az * dt;
@@ -60,6 +67,7 @@ public final class Ball {
     public void bounce(double nx, double ny, double nz, double e, double mu) {
         double vn = vx * nx + vy * ny + vz * nz;
         if (vn >= 0) return;
+        kn = 0;
         // speed of the ball's skin where it touches: v + w x (-R n)
         double cx = -R * nx, cy = -R * ny, cz = -R * nz;
         double sx = vx - vn * nx + (wy * cz - wz * cy);

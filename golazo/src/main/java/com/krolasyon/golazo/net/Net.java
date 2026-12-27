@@ -19,7 +19,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String V = "1";
+    private static final String V = "2";
     public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(Golazo.id("main"), () -> V, V::equals, V::equals);
     private static int id;
 
@@ -33,7 +33,7 @@ public final class Net {
     public record Join(int side) {}
     public record Leave() {}
     public record Input(float mx, float mz, boolean sprint, boolean finesse) {}
-    public record Button(int b, boolean down, float power) {}
+    public record Button(int b, boolean down, float power, int style) {}
 
     private Net() {}
 
@@ -57,6 +57,6 @@ public final class Net {
         up(Join.class, (m, b) -> b.writeByte(m.side), b -> new Join(b.readByte()), (m, p) -> Arena.join(p, m.side));
         up(Leave.class, (m, b) -> { }, b -> new Leave(), (m, p) -> Arena.leave(p));
         up(Input.class, (m, b) -> { b.writeFloat(m.mx); b.writeFloat(m.mz); b.writeBoolean(m.sprint); b.writeBoolean(m.finesse); }, b -> new Input(b.readFloat(), b.readFloat(), b.readBoolean(), b.readBoolean()), (m, p) -> Arena.input(p, m));
-        up(Button.class, (m, b) -> { b.writeByte(m.b); b.writeBoolean(m.down); b.writeFloat(m.power); }, b -> new Button(b.readByte(), b.readBoolean(), b.readFloat()), (m, p) -> Arena.button(p, m));
+        up(Button.class, (m, b) -> { b.writeByte(m.b); b.writeBoolean(m.down); b.writeFloat(m.power); b.writeByte(m.style); }, b -> new Button(b.readByte(), b.readBoolean(), b.readFloat(), b.readByte()), (m, p) -> Arena.button(p, m));
     }
 }

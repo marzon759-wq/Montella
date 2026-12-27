@@ -135,7 +135,7 @@ public final class Arena {
     public static void button(ServerPlayer p, Net.Button b) {
         Footballer.Human h = human(p);
         if (h == null || !Float.isFinite(b.power())) return;
-        playing.get(p.getUUID()).match.button(h, b.b(), b.down(), b.power());
+        playing.get(p.getUUID()).match.button(h, b.b(), b.down(), b.power(), b.style());
     }
 
     // ------------------------------------------------------------------ events

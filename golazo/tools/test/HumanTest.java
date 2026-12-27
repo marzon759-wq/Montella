@@ -7,7 +7,7 @@ public class HumanTest {
         int n = Integer.parseInt(a[0]), sec = Integer.parseInt(a[1]);
         Map<String, Integer> bad = new TreeMap<>(); int[] sum = new int[8];
         IntStream.range(0, n).parallel().forEach(g -> {
-            Match m = new Match(Team.ALL[g % 12], Team.ALL[(g * 5 + 1) % 12], sec, g); Random r = new Random(g);
+            Match m = new Match(Team.ALL[g % 46], Team.ALL[(g * 5 + 1) % 46], sec, g); Random r = new Random(g);
             List<Footballer.Human> hs = new ArrayList<>(); hs.add(m.join("a", 0)); if (g % 3 == 0) hs.add(m.join("b", 1)); if (g % 4 == 0) hs.add(m.join("c", 0));
             int k = 0, stuck = 0; Match.Phase was = null; String prev = "";
             while (m.phase != Match.Phase.FULLTIME && k++ < 60000) {

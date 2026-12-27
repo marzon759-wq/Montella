@@ -31,17 +31,22 @@ public final class Footballer {
     public double supX, supZ;
     public int supCd;
     public Human human;
+    // a trick being done: heading at its start, heading it leaves with, side it leaves on, speed it began with
+    public double skA, skX, skS = 1, skV;
+    public int skillCd, burst, fooledCd, skillRow;
+    /** which side of the body the ball is struck on, +1 right */
+    public double foot = 1;
 
     public Footballer(int side, int slot) { this.side = side; this.slot = slot; this.id = side * 11 + slot; }
 
     public double top() {
         double t = sprint ? 6.6 + pace * 0.026 : 5.0 + pace * 0.004;
-        return t * (0.86 + 0.14 * Math.min(1, stamina * 1.6));
+        return t * (burst > 0 ? 1.1 : 1) * (0.86 + 0.14 * Math.min(1, stamina * 1.6));
     }
 
     public double speed() { return Math.sqrt(vx * vx + vz * vz); }
     public double dist(double px, double pz) { return Math.hypot(px - x, pz - z); }
-    public boolean free() { return !off && act != Act.FALL && act != Act.SLIDE && act != Act.DIVE && act.ordinal() < Act.JOY_SLIDE.ordinal(); }
+    public boolean free() { return !off && !act.down() && act.ordinal() < Act.JOY_SLIDE.ordinal(); }
     public void start(Act a) { act = a; actT = 0; }
 
     /** A kick waiting for the foot to reach the ball. */
@@ -50,6 +55,9 @@ public final class Footballer {
         public Kind kind;
         public double tx, tz, ty, speed, curl, err;
         public Footballer to;
+        public int style;
+        /** ways to strike the ball a player can choose between */
+        public static final int NORMAL = 0, PLACED = 1, KNUCKLE = 2, TRIVELA = 3, CHIP = 4, RABONA = 5, STYLES = 6;
     }
 
     /** A person playing: what their keys say. */
@@ -61,7 +69,7 @@ public final class Footballer {
         public boolean sprint, finesse;
         public int buf = -1, bufT;
         public double bufP;
-        public int stick;
+        public int stick, style;
         public boolean manual;
         public Human(Object key, int side) { this.key = key; this.side = side; }
     }
