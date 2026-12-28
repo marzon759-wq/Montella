@@ -164,6 +164,9 @@ public final class Denji {
       NET.registerMessage(7, Saga.Stop.class, (s, b) -> b.writeVarInt(s.actor()).writeBoolean(s.complete()), b -> new Saga.Stop(b.readVarInt(), b.readBoolean()), Saga.Stop::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
       NET.registerMessage(8, Saga.Quake.class, Saga.Quake::write, Saga.Quake::read, Saga.Quake::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
       NET.registerMessage(9, Saga.Gap.class, Saga.Gap::write, Saga.Gap::read, Saga.Gap::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+      NET.registerMessage(10, Ruin.Lump.class, Ruin.Lump::write, Ruin.Lump::read, Ruin.Lump::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+      NET.registerMessage(11, Ruin.Sweep.class, Ruin.Sweep::write, Ruin.Sweep::read, Ruin.Sweep::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+      NET.registerMessage(12, Trials.Note.class, Trials.Note::write, Trials.Note::read, Trials.Note::accept, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
       MinecraftForge.EVENT_BUS.register(Combat.class);
       MinecraftForge.EVENT_BUS.register(Saga.class);
    }

@@ -180,21 +180,29 @@ public final class Destruction {
       else if (over.getCollisionShape(level, up).isEmpty() && !over.canSurvive(level, up)) level.setBlock(up, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
    }
 
+   /** a long list of blocks in the order in which they are to go */
+   static void queue(LivingEntity who, ServerLevel level, java.util.List<BlockPos> gone) {
+      gone.removeIf(q -> !inside(level, q) || !soft(level, q, level.getBlockState(q)));
+      if (!gone.isEmpty()) JOBS.computeIfAbsent(level, x -> new java.util.ArrayDeque<>()).add(new Job(who, gone));
+   }
+
    /** once every tick, for every world */
    static void work(ServerLevel level) {
       java.util.ArrayDeque<Job> jobs = JOBS.get(level);
       if (jobs == null) return;
-      int left = BUDGET;
+      // more while the server has time to spare, less when it has none; and nobody's blow waits for somebody else's to be finished
+      float load = level.getServer().getAverageTickTime();
+      int left = load < 22 ? BUDGET * 2 : load < 38 ? BUDGET : BUDGET / 3;
+      jobs.removeIf(j -> j.who.level() != level || j.next >= j.gone.size());
       while (left > 0 && !jobs.isEmpty()) {
-         Job j = jobs.peek();
-         if (j.who.level() != level || j.next >= j.gone.size()) {
-            jobs.poll();
-            continue;
+         int each = Math.max(20, left / jobs.size());
+         for (Job j : jobs) {
+            for (int i = 0; i < each && left > 0 && j.next < j.gone.size(); i++) {
+               dig(level, j.who, j.gone.get(j.next++));
+               left--;
+            }
          }
-         while (left > 0 && j.next < j.gone.size()) {
-            dig(level, j.who, j.gone.get(j.next++));
-            left--;
-         }
+         jobs.removeIf(j -> j.next >= j.gone.size());
       }
       if (jobs.isEmpty()) JOBS.remove(level);
    }

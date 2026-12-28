@@ -66,7 +66,7 @@ final class GarouView {
       var1.fillGradient(0, 0, 478, 244, -133885920, -83491052);
       var1.fill(0, 0, 478, 2, var4);
       var1.fill(10, 30, 468, 31, -11979428);
-      FormScreen.text(var1, var8, "GAROU   /   " + var0.initial.mastery() + " XP", 12, 12, var5, 138);
+      FormScreen.text(var1, var8, "GAROU", 12, 12, var5, 138);
       var1.drawCenteredString(var8, Sung.name(var3), 237, 12, var4);
       FormScreen.text(var1, var8, Sung.tr("sung.skills"), 319, 12, var6, 144);
 
@@ -75,13 +75,13 @@ final class GarouView {
          int var12 = 35 + 22 * var10;
          int var13 = 0xFF000000 | Sung.color(var11);
          boolean var14 = var11 == var3;
-         boolean var15 = !var7.player.isCreative() && var0.initial.mastery() < Garou.COST[var10];
+         boolean var15 = var0.locked(var11);
          var1.fill(10, var12, 160, var12 + 20, var14 ? 1377907553 + (var13 & 986895) : -1727129038);
          var1.fill(10, var12, var14 ? 13 : 11, var12 + 20, var14 ? var13 : -13614488);
          FormScreen.text(var1, var8, (var10 < 9 ? "0" : "") + (var10 + 1), 17, var12 + 6, var13, 14);
          FormScreen.text(var1, var8, Sung.name(var11), 34, var12 + 6, var15 ? -7827031 : (var14 ? -1 : -4338201), var15 ? 92 : 119);
          if (var15) {
-            FormScreen.text(var1, var8, Garou.COST[var10] + "", 130, var12 + 6, -4932143, 24);
+            FormScreen.lock(var1, 142, var12 + 6);
          }
 
          if (var0.initial.form() == var11) {

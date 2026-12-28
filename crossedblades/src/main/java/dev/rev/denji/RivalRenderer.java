@@ -38,6 +38,7 @@ public final class RivalRenderer extends EntityRenderer<Rival> {
 
          var4.pushPose();
          Cinema.pose(var1, var4, var3);
+         RuinFX.squash(var1, var4, var3);
          String film = Cinema.clip(var1);
          var4.mulPose(Axis.YP.rotationDegrees(180.0F - Mth.rotLerp(var3, var1.yBodyRotO, var1.yBodyRot)));
          if (var1.deathTime > 0 && film == null) {

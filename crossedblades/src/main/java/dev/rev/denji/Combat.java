@@ -189,12 +189,7 @@ public final class Combat {
    }
 
    int mastery(ServerPlayer var1) {
-      if (Garou.is(this.form)) return Garou.xp(var1);
-      if (Wang.is(this.form)) return Wang.xp(var1);
-      if (Sung.is(this.form)) return Sung.xp(var1);
-      if (Jin.is(this.form)) return Jin.xp(var1);
-      if (Luffy.is(this.form)) return Luffy.xp(var1);
-      return this.orbit() ? Nine.mastery(var1) : (this.mirror() ? Mirror.mastery(var1) : (this.ichi() ? Ichigo.mastery(var1) : 0));
+      return Trials.rank(var1, this.bound);
    }
 
    void sprint(ServerPlayer var1) {
@@ -332,6 +327,9 @@ public final class Combat {
          input(((CommandSourceStack)var0x.getSource()).getPlayerOrException(), Denji.Key.CYCLONE);
          return 1;
       }));
+      var1.then(Commands.literal("forms").requires(x -> x.hasPermission(2))
+         .then(Commands.literal("unlock").executes(x -> Trials.grant(x.getSource().getPlayerOrException(), true)))
+         .then(Commands.literal("reset").executes(x -> Trials.grant(x.getSource().getPlayerOrException(), false))));
       var1.then(Commands.literal("apex").executes(var0x -> {
          input(((CommandSourceStack)var0x.getSource()).getPlayerOrException(), Denji.Key.AWAKEN);
          return 1;
@@ -562,6 +560,8 @@ public final class Combat {
    }
 
    static void input(ServerPlayer var0, Denji.Key var1) {
+      var1 = Trials.gate(var0, players.get(var0), var1);
+      if (var1 == null) return;
       if (Sung.change(var0, var1)) return;
       if (Jin.change(var0, var1)) return;
       if (Luffy.change(var0, var1)) return;
@@ -1298,6 +1298,7 @@ public final class Combat {
 
    void begin(ServerPlayer var1, Denji.Move var2) {
       this.move = var2;
+      Trials.began(this, var1, var2);
       this.chase = null;
       this.finish = 0;
       this.mark = -1;
@@ -1765,17 +1766,20 @@ public final class Combat {
          public void strike(LivingEntity victim, float share, boolean last) {
             boolean end = last || kind != Script.FINISHER && spent[0] + share >= 0.74F;
             float amount = end ? total * Math.max(0.2F, 1.0F - spent[0]) : total * share;
-            if (!end && amount * Ichigo.multiplier(form) * (victim instanceof Player ? 0.39F : 1.0F) >= victim.getHealth() - 0.5F) {
+            if (kind != Script.FINISHER && !end && amount * Ichigo.multiplier(form) * (victim instanceof Player ? 0.39F : 1.0F) >= victim.getHealth() - 0.5F) {
                // the story is not over yet
                return;
             }
 
             spent[0] += share;
             if (victim.isAlive()) {
+               Toll.closing = end && kind == Script.FINISHER;
                Combat.this.hit(p, victim, amount, 0.0);
+               Toll.closing = false;
             }
 
             if (end) {
+               if (kind == Script.FINISHER) Feats.finish(Combat.this, p, victim);
                double wide = kind == Script.CLINCH ? 1.8 : kind == Script.PURSUIT ? 3.4 : 3.5 + pattern.width() * 0.7;
                for (LivingEntity e : p.serverLevel().getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(wide))) {
                   if (e != victim && !Saga.busy(e) && Combat.this.valid(p, e) && Combat.this.hit(p, e, total * 0.4F, 0.0)) {
@@ -1928,6 +1932,7 @@ public final class Combat {
 
       if (this.move != Denji.Move.IDLE) {
          int var9 = ++this.age;
+         Feats.step(this, var1, var9);
          if (this.move.clip.startsWith("slash") && this.chase == null) {
             Flow.close(this, var1, var9, this.touch());
          }
@@ -4003,6 +4008,7 @@ public final class Combat {
 
          if (var7 == null || var7.move != Denji.Move.GUARD || !frontal((ServerPlayer)var2, var1)) {
             Flight.strike(var1, var2, this.move, var4, var3);
+            Rubber.struck(var1, var2, var4);
             if (this.move != Denji.Move.EXECUTION) {
                Flow.hang(this, var1, var2, var4);
             }

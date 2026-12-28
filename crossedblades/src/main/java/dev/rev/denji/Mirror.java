@@ -13,7 +13,7 @@ final class Mirror {
    }
 
    static int required(int var0) {
-      return Nine.is(var0) ? Nine.required(var0) : (var0 == 32 ? 10 : (var0 == 33 ? 30 : 0));
+      return Nine.is(var0) ? Nine.required(var0) : (var0 >= 31 && var0 <= 33 ? var0 - 31 : 0);
    }
 
    static String title(int var0) {
@@ -21,22 +21,15 @@ final class Mirror {
    }
 
    static int mastery(ServerPlayer var0) {
-      return var0.isCreative() ? 30 : Math.max(0, Math.min(30, Ichigo.progress(var0).getInt("PrismFocus")));
+      return Trials.rank(var0, 3);
    }
 
    static int last(int var0) {
-      return var0 >= 30 ? 33 : (var0 >= 10 ? 32 : 31);
+      return 31 + Math.min(2, var0);
    }
 
+   /** forms are earned by deeds now, see Trials */
    static void reward(ServerPlayer var0, int var1) {
-      int var2 = mastery(var0);
-      if (!var0.isCreative() && var2 < 30) {
-         int var3 = Math.min(30, var2 + var1);
-         Ichigo.progress(var0).putInt("PrismFocus", var3);
-         if (last(var3) > last(var2)) {
-            var0.displayClientMessage(Component.translatable("ichi.open", new Object[]{Component.translatable("ichi.mirror." + last(var3))}), true);
-         }
-      }
    }
 
    static int color(int var0) {

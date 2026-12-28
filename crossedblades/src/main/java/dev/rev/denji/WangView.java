@@ -74,7 +74,8 @@ final class WangView {
          var1.fill(10, var12, 160, var12 + 28, var14 ? 1377907553 + (var13 & 986895) : -1727129038);
          var1.fill(10, var12, var14 ? 13 : 11, var12 + 28, var14 ? var13 : -13614488);
          FormScreen.text(var1, var8, (var10 < 9 ? "0" : "") + (var10 + 1), 17, var12 + 10, var13, 14);
-         FormScreen.text(var1, var8, Sung.name(var11), 34, var12 + 10, var14 ? -1 : -4338201, 119);
+         FormScreen.text(var1, var8, Sung.name(var11), 34, var12 + 10, var14 ? -1 : var0.locked(var11) ? -9012358 : -4338201, 110);
+         if (var0.locked(var11)) FormScreen.lock(var1, 148, var12 + 10);
          if (var0.initial.form() == var11) {
             var1.fill(154, var12 + 12, 158, var12 + 16, var13);
          }

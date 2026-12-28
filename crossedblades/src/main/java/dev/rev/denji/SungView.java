@@ -133,7 +133,8 @@ final class SungView {
          var1.fill(10, var12, 160, var12 + 14, var14 ? 1377907553 + (var13 & 986895) : -1727129038);
          var1.fill(10, var12, var14 ? 13 : 11, var12 + 14, var14 ? var13 : -13614488);
          FormScreen.text(var1, var10, (var4 < 9 ? "0" : "") + (var4 + 1), 17, var12 + 3, var13, 14);
-         FormScreen.text(var1, var10, Sung.name(var3), 34, var12 + 3, var14 ? -1 : -4338201, 119);
+         FormScreen.text(var1, var10, Sung.name(var3), 34, var12 + 3, var14 ? -1 : var0.locked(var3) ? -9012358 : -4338201, 110);
+         if (var0.locked(var3)) FormScreen.lock(var1, 148, var12 + 3);
          if (var0.initial.form() == var3) {
             var1.fill(154, var12 + 5, 158, var12 + 9, var13);
          }

@@ -405,6 +405,7 @@ public final class Client {
 
          var5.pushPose();
          Cinema.pose(var1, var5, var3);
+         RuinFX.squash(var1, var5, var3);
          var5.mulPose(Axis.YP.rotationDegrees(var4));
          if (film != null) {
             drawModel(var1, var2.form(), film, Cinema.age(var1, var3), var3, var5, var0.getMultiBufferSource(), Cinema.light(var1, var0.getPackedLight()));

@@ -134,8 +134,6 @@ public final class Garou {
          int var3 = Math.min(9999, var2 + var1);
          Ichigo.progress(var0).putInt("HunterXP", var3);
          if (tier(var3) > tier(var2)) {
-            tell(var0, "unlock", Component.translatable("sung.form." + (90 + tier(var3))));
-            Luffy.at(var0, "sung_system", 0.58F, 1.16F);
          }
       }
    }
@@ -168,7 +166,7 @@ public final class Garou {
                && !Saga.busy(var0)
                && !Wang.still(var0)
                && Combat.knows(var0, 9)) {
-               int var4 = var0.isCreative() ? 7 : tier(xp(var0));
+               int var4 = 7;
                int var5 = var3
                   ? Math.floorMod(var2.form - 90 + (var1 == Denji.Key.START ? 1 : -1), var4 + 1)
                   : var1.ordinal() - Denji.Key.FORM_11.ordinal();

@@ -496,7 +496,8 @@ final class LuffyView {
             var11 ? -15657693 : 0xFF000000 | Luffy.color(var9),
             13
          );
-         FormScreen.text(var1, var6, Luffy.name(var9), 32, var10 + 5, var11 ? -15920096 : -1183235, 120);
+         FormScreen.text(var1, var6, Luffy.name(var9), 32, var10 + 5, var11 ? -15920096 : var0.locked(var9) ? -8748920 : -1183235, 108);
+         if (var0.locked(var9)) FormScreen.lock(var1, 145, var10 + 5);
       }
 
       for (int var12 = 0; var12 < CombatBar.SIZE; var12++) {

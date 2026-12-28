@@ -210,7 +210,7 @@ public final class Stage {
                cue(30, () -> photo("sheet_" + a[1] + (a.length > 2 ? "_" + a[2] : "")));
                cue(5, () -> MC.setScreen(null));
             } else if (a[0].equals("menu")) {
-               // menu.<garou form>: his form menu, before and after each of its three switches has been clicked
+               // menu.<form>: the form menu, before and after each of its three switches has been clicked
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> { place(p, id, ""); become(p, f); }));
                cue(40, () -> {
@@ -520,6 +520,97 @@ public final class Stage {
                   cue(Wang.length(f, move) + 3, () -> {});
                }
                cue(8, () -> { StageReel.stop(); MC.setCameraEntity(MC.player); MC.options.hideGui = false; });
+            } else if (a[0].equals("feat")) {
+               // feat.<form>.<move>[.<place>] : a hill and a wood are built, the blow is struck, and what is left is walked through
+               int f = Integer.parseInt(a[1]);
+               Denji.Move move = Denji.Move.valueOf(a[2].toUpperCase());
+               cue(1, () -> cmd("gamerule denjiTerrainDamage true"));
+               cue(8, () -> server(p -> { place(p, a.length > 3 ? Integer.parseInt(a[3]) : id, ""); become(p, f); p.getInventory().clearContent(); }));
+               cue(30, () -> server(p -> {
+                  var l = p.serverLevel(); int bx = p.getBlockX(), bz = p.getBlockZ(), by = p.getBlockY();
+                  for (int x = -24; x <= 24; x++) for (int z = 10; z <= 58; z++) {
+                     double r = Math.hypot(x, z - 34), h = r > 24 ? 0 : 24 * Math.pow(Math.cos(r / 24 * Math.PI / 2), 1.3) + 1.6 * Math.sin(x * 0.7) * Math.cos(z * 0.6);
+                     int g = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx + x, bz + z);
+                     for (int y = g; y < by + h; y++) l.setBlock(new net.minecraft.core.BlockPos(bx + x, y, bz + z), (y + 1 >= by + h ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : y + 4 >= by + h ? net.minecraft.world.level.block.Blocks.DIRT : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2);
+                  }
+                  for (int i = 0; i < 26; i++) { int x = bx - 20 + i * 37 % 41, z = bz + 7 + i * 13 % 34; p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(), "place feature minecraft:oak " + x + " " + l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + " " + z); }
+               }));
+               cue(60, () -> settle = 1500);
+               cue(5, () -> {
+                  Vec3 h = MC.player.position(), e = h.add(-17, 13, -13), to = h.add(2, 5, 16).subtract(e);
+                  var eye = new net.minecraft.world.entity.decoration.ArmorStand(MC.level, 0, 0, 0);
+                  float yaw = (float)Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float)-Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)));
+                  eye.absMoveTo(e.x, e.y, e.z, yaw, pitch); eye.setYHeadRot(yaw); eye.yHeadRotO = yaw; eye.yBodyRot = yaw;
+                  MC.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); MC.options.hideGui = true; MC.setCameraEntity(eye);
+                  StageReel.start(String.format("%02d_%d_%s", id, f, a[2]));
+               });
+               cue(4, () -> { log("move " + f + " " + a[2] + " @" + StageReel.at()); server(p -> { Combat c = combat(p); set(c, "energy", 100); set(c, "blood", 100); p.setYRot(0); p.setXRot(0); p.setInvulnerable(true); call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, move); }); });
+               double[] worst = {0};
+               cue(90, () -> server(p -> { for (long t : p.server.tickTimes) worst[0] = Math.max(worst[0], t / 1e6); }));
+               cue(1, () -> { StageReel.stop(); MC.setCameraEntity(MC.player); MC.options.hideGui = false; server(p -> {
+                  // can one walk straight on, a step of one block at a time?
+                  var l = p.serverLevel(); int far = 0; double y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ());
+                  for (int w = 1; w < 60; w++) { int g = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ() + w); if (Math.abs(g - y) > 1) break; y = g; far = w; }
+                  log(String.format("feat %d %s worst %.1f ms walk %d of 59", f, a[2], worst[0], far));
+               }); });
+            } else if (a[0].equals("ttk")) {
+               // ttk.<form>.<rival form>[.pass] : how long a fight lasts, nobody healed, nobody spared
+               int f = Integer.parseInt(a[1]); boolean pass = a.length > 3;
+               cue(1, () -> { cmd("difficulty normal"); cmd("gamerule doMobSpawning false"); });
+               cue(8, () -> server(p -> { place(p, id, ""); become(p, f); p.getInventory().clearContent(); p.setGameMode(GameType.SURVIVAL); }));
+               cue(20, () -> settle = 1500);
+               cue(10, () -> server(p -> {
+                  p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48)).forEach(x -> { if (x != p) x.discard(); });
+                  p.setInvulnerable(false); p.removeAllEffects(); p.setHealth(p.getMaxHealth());
+                  LivingEntity v = foe(p, "rival" + a[2], 5); ((Rival)v).setTarget(p); victim = v.getId();
+                  log(String.format("ttk %d-%s start me=%.0f rival=%.0f", f, a[2], p.getMaxHealth(), v.getMaxHealth()));
+               }));
+               boolean[] over = {false};
+               for (int t = 0; t < 1300; t++) { int tt = t; cue(1, () -> { if (!over[0]) server(p -> {
+                  if (over[0]) return;
+                  LivingEntity v = p.serverLevel().getEntity(victim) instanceof LivingEntity x ? x : null;
+                  if (v == null || !v.isAlive() || !p.isAlive() || p.getHealth() < 1.5F || tt == 1299 || tt % 300 == 299) {
+                     log(String.format("ttk %d-%s%s t=%.1fs me=%.1f rival=%.1f", f, a[2], pass ? " pass" : "", tt / 20.0, p.getHealth(), v == null ? 0 : v.getHealth()));
+                     if (tt % 300 != 299 || tt == 1299) { over[0] = true; if (v != null) v.discard(); p.setHealth(p.getMaxHealth()); at = at; return; }
+                  }
+                  if (pass || Saga.busy(p)) return;
+                  p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v.getEyePosition());
+                  if (p.distanceTo(v) > 3 && tt % 10 == 0) p.connection.teleport(p.getX() + (v.getX() - p.getX()) * 0.5, Math.max(p.getY(), v.getY()), p.getZ() + (v.getZ() - p.getZ()) * 0.5, p.getYRot(), p.getXRot());
+                  Denji.Key[] k = {Denji.Key.SLASH, Denji.Key.SLASH, Denji.Key.SLASH, Denji.Key.CYCLONE, Denji.Key.SLASH, Denji.Key.SLASH, Denji.Key.HOOK, Denji.Key.SLASH, Denji.Key.DIVE, Denji.Key.SLASH, Denji.Key.ULTIMATE};
+                  if (tt % 9 == 0) Combat.input(p, k[tt / 9 % k.length]);
+               }); }); }
+            } else if (a[0].equals("fin")) {
+               // fin.<form>.<foe> : what the finisher takes
+               int f = Integer.parseInt(a[1]);
+               cue(8, () -> server(p -> { place(p, id, ""); become(p, f); p.getInventory().clearContent(); p.setGameMode(GameType.SURVIVAL); p.setInvulnerable(true); Saga.luck = -1; }));
+               cue(20, () -> settle = 1500);
+               cue(10, () -> server(p -> {
+                  p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48)).forEach(x -> { if (x != p) x.discard(); });
+                  LivingEntity v = foe(p, a[2], 3); victim = v.getId(); v.setHealth(v.getMaxHealth());
+                  if (v instanceof Mob m) { m.setNoAi(false); m.goalSelector.removeAllGoals(g -> true); m.targetSelector.removeAllGoals(g -> true); }
+                  p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, v.getEyePosition());
+                  set(combat(p), "drive", 100); set(combat(p), "energy", 100); set(combat(p), "target", victim);
+                  log("fin " + f + " " + a[2] + " start " + v.getMaxHealth() + " busy " + Saga.busy(p) + " " + get(combat(p), "move"));
+               }));
+               boolean[] told = {false};
+               for (int q = 0; q < 12; q++) cue(5, () -> server(p -> { if (!told[0] && !(p.serverLevel().getEntity(victim) instanceof LivingEntity x && x.getHealth() < x.getMaxHealth()) && combat(p).move == Denji.Move.IDLE && !Saga.busy(p)) { set(combat(p), "drive", 100); set(combat(p), "finisherReady", 0); Combat.input(p, Denji.Key.EXECUTION); } }));
+               for (int q = 0; q < 60; q++) cue(q == 0 ? 60 : 8, () -> server(p -> { if (told[0] || Saga.busy(p) || combat(p).move == Denji.Move.EXECUTION) return; told[0] = true; LivingEntity v = p.serverLevel().getEntity(victim) instanceof LivingEntity x ? x : null; log("fin " + f + " " + a[2] + " left " + (v == null || !v.isAlive() ? "dead" : v.getHealth() + "/" + v.getMaxHealth())); }));
+            } else if (a[0].equals("reborn")) {
+               // reborn.<form before>.<form after> : the gate, the fall and the rising
+               int f = Integer.parseInt(a[1]), g = Integer.parseInt(a[2]);
+               cue(1, () -> { cmd("difficulty normal"); cmd("gamerule doMobSpawning false"); });
+               cue(8, () -> server(p -> { place(p, id, ""); become(p, f); p.setGameMode(GameType.SURVIVAL); p.setInvulnerable(false);
+                  int b = Trials.family(g); Trials.grant(p, false); int[] had = Trials.needs(g).clone(); had[had.length - 1] = 0;
+                  var t = Ichigo.progress(p).getCompound("CrossedTrials").getCompound("b" + b); t.putInt("rank", Trials.required(g) - 1); t.putIntArray("steps", had); Trials.send(p, b); }));
+               cue(20, () -> settle = 1500);
+               cue(20, () -> server(p -> { LivingEntity z = foe(p, "husk", 3);
+                  log("reborn before form=" + combat(p).form + " open=" + Trials.open(p, g) + " next=" + Trials.gate(p, combat(p), Denji.Key.START));
+                  Combat.input(p, Denji.Key.START); log("reborn after key form=" + combat(p).form + " nextForm=" + combat(p).nextForm + " move=" + combat(p).move);
+                  if (combat(p).move != Denji.Move.IDLE) call(combat(p), "clearAction", new Class[0]);
+                  call(combat(p), "choose", new Class[]{ServerPlayer.class, int.class}, p, f); }));
+               cue(70, () -> server(p -> { LivingEntity z = foe(p, "husk", 3); call(combat(p), "clearAction", new Class[0]); p.setHealth(1); p.invulnerableTime = 0; log("reborn hurt " + p.hurt(p.damageSources().mobAttack(z), 400) + " hp=" + p.getHealth() + " move=" + combat(p).move); }));
+               cue(10, () -> count = 0);
+               cue(120, () -> server(p -> log("reborn end alive=" + p.isAlive() + " hp=" + p.getHealth() + " form=" + combat(p).form + " open=" + Trials.open(p, g) + " rank=" + Trials.rank(p, Trials.family(g)))));
             } else if (a[0].equals("copy")) {
                // copy.<garou form>.<form-MOVE+form-MOVE...>: what he has learned from others, each once, with what it did to the one before him
                int f = Integer.parseInt(a[1]);

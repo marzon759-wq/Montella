@@ -101,7 +101,8 @@ final class JinView {
          var1.fill(10, var12, 160, var12 + 49, var13 ? -13622466 : -15002075);
          var1.fill(10, var12, var13 ? 13 : 11, var12 + 49, var13 ? var14 : -11583130);
          FormScreen.text(var1, var8, "0" + (var10 + 1), 19, var12 + 8, var14, 15);
-         FormScreen.text(var1, var8, Jin.name(var11), 38, var12 + 8, var5, 119);
+         FormScreen.text(var1, var8, Jin.name(var11), 38, var12 + 8, var0.locked(var11) ? -7827031 : var5, 108);
+         if (var0.locked(var11)) FormScreen.lock(var1, 148, var12 + 8);
          FormScreen.text(var1, var8, Jin.tr("jin.role." + var11), 19, var12 + 23, var13 ? var5 : var6, 133);
          FormScreen.text(var1, var8, (var0.initial.form() == var11 ? "• " : "") + Jin.tr("jin.hint." + var11), 19, var12 + 35, var14, 133);
       }

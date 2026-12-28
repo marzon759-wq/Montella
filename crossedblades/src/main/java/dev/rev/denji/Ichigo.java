@@ -95,7 +95,7 @@ final class Ichigo {
    }
 
    static int required(int var0) {
-      return XP[var0 - 11];
+      return var0 - 11;
    }
 
    static int unlocked(int var0) {
@@ -168,7 +168,7 @@ final class Ichigo {
    }
 
    static int mastery(ServerPlayer var0) {
-      return var0.isCreative() ? 200 : xp(var0);
+      return Trials.rank(var0, 2);
    }
 
    static void earn(ServerPlayer var0, int var1) {
@@ -177,9 +177,6 @@ final class Ichigo {
          int var3 = Math.min(200, var2 + var1);
          if (var2 != var3) {
             progress(var0).putInt("CrossedBladesXP", var3);
-            if (unlocked(var3) > unlocked(var2)) {
-               var0.displayClientMessage(Component.translatable("ichi.open", new Object[]{name(unlocked(var3))}), true);
-            }
          }
       }
    }

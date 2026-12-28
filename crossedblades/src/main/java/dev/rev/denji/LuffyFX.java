@@ -974,6 +974,7 @@ final class LuffyFX {
          }
          return;
       }
+      if (f == 58) { if (t == 1) stance(s, c, 1.3F); if (t == 11) gust(s.p(0.6, 1.2, 0), s.way, 2.4F, 8, 0xFFFFFF, c.glow); return; }
       // an uppercut that takes the air with it
       if (t == 1) { stance(s, c, 1.3F); swell(s.e, Math.max(0, limb), 9, 1.1F * big, c); }
       if (t == 11) {

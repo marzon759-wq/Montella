@@ -103,9 +103,9 @@ final class FormScreen extends Screen {
    }
 
    protected void init() {
-      this.scale = Math.min(1.32F, Math.min(((float)this.width - 14.0F) / 478.0F, ((float)this.height - 14.0F) / 244.0F));
+      this.scale = Math.min(1.32F, Math.min(((float)this.width - 14.0F) / 478.0F, ((float)this.height - 14.0F) / 281.0F));
       this.left = ((float)this.width - 478.0F * this.scale) * 0.5F;
-      this.top = ((float)this.height - 244.0F * this.scale) * 0.5F;
+      this.top = ((float)this.height - 281.0F * this.scale) * 0.5F;
    }
 
    int hit(double var1, double var3) {
@@ -125,21 +125,54 @@ final class FormScreen extends Screen {
       }
    }
 
+   boolean locked(int f) { return this.initial.mastery() < Trials.required(f); }
+
    boolean ready(int var1) {
-      if (this.prism) {
-         return this.initial.mastery() >= Mirror.required(var1);
-      } else {
-         return this.blade
-            ? this.initial.mastery() >= Ichigo.required(var1)
-            : var1 < 3 || this.initial.form() == 3 || this.initial.form() == 2 && this.initial.drive() >= 50;
-      }
+      return !this.locked(var1) && (this.blade || this.prism || this.orbit || var1 < 3 || this.initial.form() == 3 || this.initial.form() == 2 && this.initial.drive() >= 50);
    }
+
+   static void lock(GuiGraphics g, int x, int y) {
+      g.fill(x + 1, y, x + 6, y + 1, 0xFFB9A46A);
+      g.fill(x + 1, y, x + 2, y + 3, 0xFFB9A46A);
+      g.fill(x + 5, y, x + 6, y + 3, 0xFFB9A46A);
+      g.fill(x, y + 3, x + 7, y + 8, 0xFFD8C07A);
+      g.fill(x + 3, y + 4, x + 4, y + 6, 0xFF3A3222);
+   }
+
+   /** under every menu: the next form, how it was come by, and what is still to be done for it */
+   private void trial(GuiGraphics g) {
+      Trials.Note n = Trials.Note.mine;
+      PoseStack s = g.pose();
+      s.pushPose();
+      s.translate(this.left, this.top, 200);
+      s.scale(this.scale, this.scale, 1);
+      g.fill(0, 247, 478, 281, 0xF4101319);
+      g.fill(0, 247, 2, 281, 0xFFD8C07A);
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null && mc.player.isCreative()) text(g, this.font, tr2("trial.creative"), 10, 260, 0xFFB8C0CC, 460);
+      else if (n.form() == 0 || Trials.family(n.form()) != Trials.family(this.initial.form())) text(g, this.font, tr2("trial.none"), 10, 260, 0xFFB8C0CC, 460);
+      else {
+         text(g, this.font, Component.translatable("trial.next", Trials.heading(n.form())).getString(), 10, 251, 0xFFD8C07A, 150);
+         text(g, this.font, tr2("trial.story." + n.form()), 166, 251, 0xFF9AA4B4, 304);
+         java.util.List<Component> l = n.lines();
+         int[] need = Trials.needs(n.form());
+         int w = 462 / Math.max(1, l.size());
+         for (int i = 0; i < l.size(); i++) {
+            int x = 10 + i * w, have = i < n.steps().length ? n.steps()[i] : 0;
+            text(g, this.font, l.get(i).getString(), x, 264, have >= need[i] ? 0xFF86E08A : 0xFFEEF2F8, w - 8);
+            g.fill(x, 275, x + w - 8, 277, 0xFF2C3340);
+            g.fill(x, 275, x + (w - 8) * have / Math.max(1, need[i]), 277, have >= need[i] ? 0xFF86E08A : 0xFFD8C07A);
+         }
+      }
+      s.popPose();
+   }
+   private static String tr2(String k) { return Component.translatable(k).getString(); }
 
    void select(int var1) {
       if (Sung.is(this.selected)) { SungView.select(this, var1); return; }
       if (Jin.is(this.selected)) { JinView.select(this, var1); return; }
       if (Luffy.is(this.selected)) { LuffyView.select(this, var1); return; }
-      if (this.ready(var1)) {
+      if (this.ready(var1) || this.locked(var1)) {
          if (var1 != this.initial.form()) {
             Denji.Key var2 = this.orbit
                ? Denji.Key.valueOf("ORBIT_" + var1)
@@ -197,6 +230,11 @@ final class FormScreen extends Screen {
    }
 
    public void render(GuiGraphics var1, int var2, int var3, float var4) {
+      this.panel(var1, var2, var3, var4);
+      this.trial(var1);
+   }
+
+   private void panel(GuiGraphics var1, int var2, int var3, float var4) {
       if (Sung.is(this.selected)) { SungView.menu(this, var1, var4); return; }
       if (Jin.is(this.selected)) { JinView.menu(this, var1, var4); return; }
       if (Luffy.is(this.selected)) { LuffyView.menu(this, var1, var4); return; }
@@ -221,17 +259,8 @@ final class FormScreen extends Screen {
             -788737,
             168
          );
-         String var8 = this.orbit
-            ? tr("xp") + "  " + this.initial.mastery() + " / 120"
-            : (
-               this.prism
-                  ? tr("xp") + "  " + this.initial.mastery() + " / 30"
-                  : (
-                     this.blade
-                        ? tr("xp") + "  " + this.initial.mastery() + " / 200"
-                        : Component.translatable("v5.drive").getString() + "  " + this.initial.drive() + " / 100"
-                  )
-            );
+         int all = Trials.top(Trials.family(this.initial.form())) + 1, had = Math.min(all, this.initial.mastery() + 1);
+         String var8 = Component.translatable("trial.count", had, all).getString();
          var1.drawString(this.font, var8, 281 - this.font.width(var8), 12, var6, false);
          var1.fill(11, 27, 282, 29, -13617335);
          var1.fill(
@@ -239,8 +268,7 @@ final class FormScreen extends Screen {
             27,
             11
                + 271
-                  * (!this.blade && !this.prism ? this.initial.drive() : this.initial.mastery())
-                  / (this.orbit ? 120 : (this.prism ? 30 : (this.blade ? 200 : 100))),
+                  * had / all,
             29,
             var6
          );
@@ -263,14 +291,7 @@ final class FormScreen extends Screen {
             var1.drawString(this.font, String.valueOf(this.orbit ? var12 - 40 : var12), var10 + 7, var17, var15 ? 0xFF000000 | var13 : -10129792, false);
             text(var1, this.font, title(var12), var10 + 23, var17, !var15 && !var14 ? -5853246 : -591617, 83);
             if (!var15) {
-               var1.drawString(
-                  this.font,
-                  this.prism ? Mirror.required(var12) + "" : (this.blade ? Ichigo.required(var12) + "" : "50"),
-                  var10 + 111,
-                  var17,
-                  -4602668,
-                  false
-               );
+               if (this.locked(var12)) lock(var1, var10 + 122, var17); else var1.drawString(this.font, "50", var10 + 111, var17, -4602668, false);
             } else if (var12 == this.initial.form()) {
                var1.fill(var10 + 121, var17 + 2, var10 + 127, var17 + 8, var6);
             }
@@ -290,21 +311,12 @@ final class FormScreen extends Screen {
                text(var1, this.font, this.prism ? tr("mirror.header") : tr("denji.how"), 12, 123, var6, 128);
                text(var1, this.font, Client.name(Denji.Key.START) + "   " + tr("shift"), 12, 141, -2301457, 128);
                text(var1, this.font, "Shift + " + Client.name(Denji.Key.START) + "   " + tr("prev"), 12, 158, -2301457, 128);
-               text(var1, this.font, this.prism ? tr("xp") + "   " + Mirror.required(this.selected) + " / 30" : tr("denji.apex"), 12, 181, -17799, 128);
+               text(var1, this.font, this.prism ? "" : tr("denji.apex"), 12, 181, -17799, 128);
             }
          }
 
-         String var20 = this.ready(this.selected)
-            ? tr("choose")
-            : (
-               this.prism
-                  ? tr("need", Mirror.required(this.selected) - this.initial.mastery())
-                  : (
-                     this.blade
-                        ? tr("need", Ichigo.required(this.selected) - this.initial.mastery())
-                        : (this.initial.form() == 1 ? Component.translatable("relic.hybrid_first").getString() : tr("denji.charge"))
-                  )
-            );
+         String var20 = this.ready(this.selected) ? tr("choose") : this.locked(this.selected) ? tr2("trial.shut")
+            : this.initial.form() == 1 ? Component.translatable("relic.hybrid_first").getString() : tr("denji.charge");
          text(var1, this.font, var20, 12, 216, this.ready(this.selected) ? -3944739 : -17799, 270);
          text(var1, this.font, (this.blade ? Client.name(Denji.Key.SIGNATURE) + "  " : "") + tr("tip." + this.selected), 12, 230, var6, 270);
          var1.drawCenteredString(this.font, title(this.selected), 384, 12, -854017);
@@ -406,7 +418,7 @@ final class FormScreen extends Screen {
                + "  "
                + tr("forms")
                + "    "
-               + (var8 ? tr("xp") + " " + var1.mastery() : Client.name(Denji.Key.START) + " " + tr("shift")),
+               + Client.name(Denji.Key.START) + " " + tr("shift"),
             8,
             22,
             -3748385,

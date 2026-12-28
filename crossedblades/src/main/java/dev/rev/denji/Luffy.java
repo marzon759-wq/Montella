@@ -155,7 +155,7 @@ final class Luffy {
          var0.bound = 5;
          var0.lastSwitch = var1.tickCount;
          var0.energy = Math.max(50, var0.energy);
-         shift(var0, var1, 51);
+         shift(var0, var1, Trials.open(var1, 51) ? 51 : 50);
       }
    }
 
@@ -478,7 +478,8 @@ final class Luffy {
                      }
                      break;
                   case SIGNATURE:
-                     if (var2 == 11) {
+                     // in Gear 5 it is the thunderbolt that he throws: see Rubber
+                     if (var2 == 11 && var3 != 58) {
                         if (var3 <= 51) {
                            punch(var0, var1, 13.0, 0.74, 10.0F, 0.0, 3);
                         } else if (var5) {

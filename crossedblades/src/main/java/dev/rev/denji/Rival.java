@@ -512,7 +512,7 @@ public final class Rival extends PathfinderMob {
    /** how likely he is to see the gap before the last blow */
    float reads(int kind) {
       if (this.changing() || this.energy < 8) return 0;
-      return (kind == Script.FINISHER ? 0.24F : 0.3F) + (this.form() == 3 || this.form() >= 17 ? 0.08F : 0);
+      return kind == Script.FINISHER ? (this.form() == 3 || this.form() >= 17 ? 0.12F : 0.08F) : 0.3F + (this.form() == 3 || this.form() >= 17 ? 0.08F : 0);
    }
 
    /** nothing touches him just now */

@@ -33,7 +33,7 @@ final class Nine {
    }
 
    static int required(int var0) {
-      return profile(var0).xp;
+      return is(var0) ? var0 - 41 : 0;
    }
 
    static int color(int var0) {
@@ -76,7 +76,7 @@ final class Nine {
    }
 
    static int mastery(ServerPlayer var0) {
-      return var0.isCreative() ? 120 : Math.max(0, Math.min(120, Ichigo.progress(var0).getInt("OrbitAttunement")));
+      return Trials.rank(var0, 4);
    }
 
    static int last(int var0) {
@@ -90,14 +90,6 @@ final class Nine {
    }
 
    static void reward(ServerPlayer var0, int var1) {
-      int var2 = mastery(var0);
-      if (var1 > 0 && var2 != 120) {
-         int var3 = Math.min(120, var2 + var1);
-         Ichigo.progress(var0).putInt("OrbitAttunement", var3);
-         if (last(var3) > last(var2)) {
-            var0.displayClientMessage(Component.translatable("ichi.open", new Object[]{Component.translatable("ichi.mirror." + last(var3))}), true);
-         }
-      }
    }
 
    static int cooldown(int var0, Denji.Move var1) {
