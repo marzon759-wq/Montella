@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 public final class Toll {
    /** of all his hearts: what a finisher takes from a fighter, and from anything else that lives */
    static final float FINISH = 0.5F, SLAY = 70.0F, SLAY_PART = 0.35F;
-   private static final class Tab { UUID victim; float paid; int since; }
+   private static final class Tab { UUID victim, last; float paid; int since, ended = -999; }
    private static final Map<UUID, Tab> TABS = new HashMap<>();
    private static final Map<LivingEntity, Integer> FIGHTING = new WeakHashMap<>();
    /** the last blow of a finisher is being struck right now */
@@ -56,8 +56,8 @@ public final class Toll {
          return;
       }
       if (!fighter(v) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-      float k = v instanceof Rival ? 0.2F : from == null ? 0.6F : fighter(from) && from instanceof Player ? 0.25F : 0.3F;
-      float top = from == null ? 0.4F : c != null && c.move == Denji.Move.ULTIMATE ? 0.14F : Saga.busy(v) ? 0.1F : 0.06F;
+      float k = v instanceof Rival ? 0.16F : from == null ? 0.6F : fighter(from) && from instanceof Player ? 0.2F : 0.22F;
+      float top = from == null ? 0.4F : c != null && c.move == Denji.Move.ULTIMATE ? 0.12F : Saga.busy(v) ? 0.08F : 0.05F;
       e.setAmount(Math.min(e.getAmount() * k, v.getMaxHealth() * top));
    }
 
@@ -65,12 +65,16 @@ public final class Toll {
       Tab t = TABS.computeIfAbsent(p.getUUID(), x -> new Tab());
       if (!v.getUUID().equals(t.victim) || p.tickCount - t.since > 400 || p.tickCount < t.since) { t.victim = v.getUUID(); t.paid = 0; t.since = p.tickCount; }
       float whole = whole(v);
+      // what is still rolling after the last blow only grazes him: the price has been paid
+      if (p.tickCount >= t.ended && p.tickCount - t.ended < 60 && v.getUUID().equals(t.last)) return Math.min(Math.min(raw * 0.1F, whole * 0.02F), Math.max(0, v.getHealth() - 1));
       // the filmed ones say when; the others know their own last beat
       boolean end = closing || !Saga.busy(p) && c.age >= last(c);
       float amount;
       if (end) {
          amount = Math.max(whole * 0.3F, whole - t.paid);
          t.victim = null;
+         t.last = v.getUUID();
+         t.ended = p.tickCount;
       } else {
          // on the way there every blow is felt, but the last heart waits for the last blow
          amount = Math.min(Math.min(Math.max(raw * 0.4F, whole * 0.035F), whole * 0.09F), Math.max(0, whole * 0.55F - t.paid));
