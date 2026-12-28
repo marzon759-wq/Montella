@@ -95,6 +95,20 @@ final class Feats {
             if (at(c, t, Denji.Move.WAVE, 9)) crater(c, p, 12, 9);
             if (at(c, t, Denji.Move.ULTIMATE, beat)) bore(c, p, 72, 4.6);
          }
+         // glass and light: he does not strike the land, he shines through it
+         case 31 -> { if (at(c, t, Denji.Move.WAVE, 9)) bore(c, p, 18, 0.9); }
+         case 32 -> { if (at(c, t, Denji.Move.WAVE, 9)) bore(c, p, 20, 1.2); if (at(c, t, Denji.Move.SMASH, 13)) crater(c, p, 3, 3.5); }
+         case 33 -> { if (at(c, t, Denji.Move.WAVE, 9)) bore(c, p, 42, 1.9); if (at(c, t, Denji.Move.SMASH, 13)) crater(c, p, 3, 5); if (at(c, t, Denji.Move.ULTIMATE, 34)) crater(c, p, 8, 10); }
+         // the weight of his reiatsu alone, and one sweep of the arm
+         case 41, 44 -> { if (at(c, t, Denji.Move.WAVE, 9)) cleave(c, p, 22, 0.9, 14); }
+         case 42 -> { if (at(c, t, Denji.Move.ULTIMATE, 26)) reap(c, p, 20, 9, 0); }
+         case 45 -> { if (at(c, t, Denji.Move.WAVE, 9)) crater(c, p, 5, 5); if (at(c, t, Denji.Move.ULTIMATE, 26)) reap(c, p, 44, 20, 2); }
+         case 50, 52 -> { if (at(c, t, Denji.Move.SMASH, 13)) crater(c, p, 3, f == 50 ? 3 : 3.8); }
+         case 51 -> { if (at(c, t, Denji.Move.SMASH, 13)) crater(c, p, 3, 5); if (at(c, t, Denji.Move.ULTIMATE, 24)) bore(c, p, 26, 3); }
+         case 54 -> { if (at(c, t, Denji.Move.SMASH, 13)) crater(c, p, 3, 6.5); if (at(c, t, Denji.Move.CROSS, 12)) bore(c, p, 16, 2.2); }
+         case 64 -> { if (at(c, t, Denji.Move.SMASH, 16)) crater(c, p, 4, 5); if (at(c, t, Denji.Move.ULTIMATE, 31)) crater(c, p, 6, 8); }
+         case 71, 72, 73, 74, 75 -> { if (at(c, t, Denji.Move.SMASH, 13)) crater(c, p, 2.5, 2.6 + (f - 71) * 0.35); }
+         case 76 -> { if (at(c, t, Denji.Move.SMASH, 13)) crater(c, p, 3, 4.5); if (at(c, t, Denji.Move.ULTIMATE, 28)) crater(c, p, 6, 8); }
          default -> { }
       }
    }
@@ -107,13 +121,14 @@ final class Feats {
       int col = Ichigo.color(f);
       switch (f) {
          case 3, 12, 13, 14, 15, 19, 20 -> Ruin.cleave(p, at.subtract(d.normalize().scale(3)), d, 28, 1.3, 18, col);
+         case 11, 41, 42, 44 -> Ruin.cleave(p, at.subtract(d.normalize().scale(3)), d, 18, 0.9, 14, col);
          case 17, 18, 21, 23, 24, 47, 65, 67, 82 -> Ruin.cleave(p, at.subtract(d.normalize().scale(3)), d, 60, 3, 46, col);
          case 60 -> Ruin.reap(p, at, d, 54, 24, 1, col);
          case 61 -> { Ruin.cleave(p, at.subtract(d.normalize().scale(3)), d, 72, 3.6, 52, col); }
          case 62 -> { Ruin.reap(p, at, d, 66, 32, 2, col); Ruin.crater(p, at, 6, col); }
          case 16, 22, 49 -> Ruin.bore(p, at.subtract(d.normalize().scale(2)).add(0, 1.2, 0), d.multiply(1, 0, 1), 54, 3.4, col);
-         case 43, 46, 53, 55, 79, 81, 91, 92 -> Ruin.crater(p, at, 8, col);
-         case 48, 58, 66, 68, 95, 96 -> Ruin.crater(p, at, 13, col);
+         case 43, 45, 46, 51, 53, 54, 55, 56, 64, 76, 77, 78, 79, 81, 91, 92 -> Ruin.crater(p, at, 8, col);
+         case 33, 48, 58, 66, 68, 95, 96 -> Ruin.crater(p, at, 13, col);
          case 59 -> Ruin.crater(p, at, 17, col);
          case 93 -> Ruin.bore(p, at.add(0, 1.2, 0), d.multiply(1, 0, 1), 34, 3, col);
          case 94 -> Ruin.cleave(p, at.subtract(d.normalize().scale(3)), d, 50, 2.4, 38, col);

@@ -608,7 +608,7 @@ public final class Stage {
                   Combat.input(p, Denji.Key.START); log("reborn after key form=" + combat(p).form + " nextForm=" + combat(p).nextForm + " move=" + combat(p).move);
                   if (combat(p).move != Denji.Move.IDLE) call(combat(p), "clearAction", new Class[0]);
                   call(combat(p), "choose", new Class[]{ServerPlayer.class, int.class}, p, f); }));
-               cue(70, () -> server(p -> { LivingEntity z = foe(p, "husk", 3); call(combat(p), "clearAction", new Class[0]); p.setHealth(1); p.invulnerableTime = 0; log("reborn hurt " + p.hurt(p.damageSources().mobAttack(z), 400) + " hp=" + p.getHealth() + " move=" + combat(p).move); }));
+               cue(70, () -> server(p -> { LivingEntity z = foe(p, "husk", 3); call(combat(p), "clearAction", new Class[0]); p.removeAllEffects(); p.setHealth(1); p.invulnerableTime = 0; log("reborn hurt " + p.hurt(p.damageSources().mobAttack(z), 400) + " hp=" + p.getHealth() + " move=" + combat(p).move); }));
                cue(10, () -> count = 0);
                cue(120, () -> server(p -> log("reborn end alive=" + p.isAlive() + " hp=" + p.getHealth() + " form=" + combat(p).form + " open=" + Trials.open(p, g) + " rank=" + Trials.rank(p, Trials.family(g)))));
             } else if (a[0].equals("copy")) {
