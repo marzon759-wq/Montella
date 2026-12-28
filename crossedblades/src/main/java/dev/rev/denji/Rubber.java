@@ -76,7 +76,7 @@ public final class Rubber {
       if (c.move == Denji.Move.SMASH && t == 13) wave(c, p, p.position().add(c.facing.scale(3 * k)), 8 * k, 0.8, 0);
       // Kaminari: the bolt comes when he reaches for it, and then it is a spear
       if (c.move == Denji.Move.SIGNATURE && c.form == 58) {
-         if (t == 3) { Ruin.show(p, p.position().add(0, 26, 0), p.position().add(0, 2.4, 0), 9, 0.9, Ruin.Sweep.THUNDER, 0xFFE27A); Luffy.at(p, "wang_thunder", 1.1F, 1.2F); }
+         if (t == 3) { Ruin.show(p, p.position().add(0, 26, 0), p.position().add(0, 2.4, 0), 9, 0.9, Ruin.Sweep.THUNDER, 0xBFD8FF); Luffy.at(p, "wang_thunder", 1.1F, 1.2F); }
          if (t == 11) {
             LivingEntity v = l.getEntity(c.lockId) instanceof LivingEntity x && c.valid(p, x) && x.distanceToSqr(p) < 1024 ? x : null;
             if (v == null) for (LivingEntity o : c.nearby(p, 26)) {
@@ -84,7 +84,7 @@ public final class Rubber {
                if (to.normalize().dot(p.getLookAngle()) > (o.distanceToSqr(p) < 25 ? 0.5 : 0.86) && (v == null || o.distanceToSqr(p) < v.distanceToSqr(p))) v = o;
             }
             Vec3 end = v != null ? v.getBoundingBox().getCenter() : p.getEyePosition().add(p.getLookAngle().scale(26));
-            Ruin.show(p, p.position().add(0, 2.1, 0).add(c.facing.scale(0.7)), end, 11, 1.3, Ruin.Sweep.THUNDER, 0xFFE27A);
+            Ruin.show(p, p.position().add(0, 2.1, 0).add(c.facing.scale(0.7)), end, 11, 1.3, Ruin.Sweep.THUNDER, 0xBFD8FF);
             Luffy.at(p, "wang_thunder", 1.4F, 0.9F);
             if (v != null && c.hit(p, v, 21, 1.1)) { squash(p, v, 1.1); Combat.slow(p, v, 24, 3); }
          }
