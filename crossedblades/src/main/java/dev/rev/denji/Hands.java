@@ -18,7 +18,7 @@ final class Hands {
 
    /** which hand does what and when: hand, tick (or from-to), and how: p strike, f finger, u raised, r / l swept across, d pressed down */
    private static final java.util.Map<String, String> ACTS = new java.util.HashMap<>();
-   private static void acts(int form, String... all) { for (String s : all) ACTS.put(form + s.substring(0, s.indexOf(' ')), s.substring(s.indexOf(' ') + 1)); }
+   static void acts(int form, String... all) { for (String s : all) ACTS.put(form + s.substring(0, s.indexOf(' ')), s.substring(s.indexOf(' ') + 1)); }
    static {
       acts(63, "slash1 R4f", "slash2 R4r", "slash3 R7f", "slash4 R5u", "slash5 R9f", "counter R7p", "wave R9p", "cross R6-11u;R13d", "burst R10d", "grip R5-20u", "smash ", "lunge R6f", "flurry R3-16f;R21f", "signature R2-18f;R21f",
          "ultimate R8-14u;R28d", "execution R8f;R20u;R29u;R46f", "guard R2-900f", "parry R1-5f");

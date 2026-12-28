@@ -89,6 +89,7 @@ public final class Client {
 
    static void contact(Denji.Impact var0) {
       if (MC.level != null && MC.player != null) {
+         if (GarouFX.event(var0)) return;
          if (var0.power() >= 100) { WangFX.event(var0); return; }
          int var1 = var0.power();
          int var2 = var0.actor();

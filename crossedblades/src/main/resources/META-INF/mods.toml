@@ -4,9 +4,9 @@ license="Fan project. Original implementation under MIT. Character rights remain
 [[mods]]
 modId="denji"
 version="${mod_version}"
-displayName="Crossed Blades • Wang Ling • Shadow Army"
+displayName="Crossed Blades • Garou • Shadow Army"
 authors="Emrullah & Codex"
-description="Use a relic once to bind a fighter. I returns to your skin. R transforms, O selects a form, V locks a target. Shared combat controls for Denji, Ichigo, Aizen, Mirror Guardian, Luffy, Jin Mu-Won, Sung Jin-Woo and Wang Ling."
+description="Use a relic once to bind a fighter. I returns to your skin. R transforms, O selects a form, V locks a target. Shared combat controls for Denji, Ichigo, Aizen, Mirror Guardian, Luffy, Jin Mu-Won, Sung Jin-Woo, Wang Ling and Garou."
 [[dependencies.denji]]
 modId="forge"
 mandatory=true

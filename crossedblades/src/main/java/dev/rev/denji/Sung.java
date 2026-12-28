@@ -39,11 +39,13 @@ final class Sung {
       .split(" ");
 
    static int idx(int var0) {
+      if (Garou.is(var0)) return Garou.idx(var0);
       if (Wang.is(var0)) return Wang.idx(var0);
       return Math.max(0, Math.min(11, var0 - 70 - (var0 >= 80 ? 1 : 0)));
    }
 
    static boolean rig(int var0) {
+      if (Garou.is(var0)) return true;
       if (Wang.is(var0)) return true;
       return Ranks.is(var0) ? true : var0 >= 70 && var0 <= 82;
    }
@@ -53,11 +55,11 @@ final class Sung {
    }
 
    static boolean dual(int var0) {
-      return is(var0) && var0 >= 74 && var0 != 76;
+      return is(var0) && var0 >= 74 && var0 != 76 && !Garou.is(var0);
    }
 
    static boolean army(int var0) {
-      return is(var0) && var0 >= 74;
+      return is(var0) && var0 >= 74 && !Garou.is(var0);
    }
 
    static boolean link(int var0) {
@@ -65,6 +67,7 @@ final class Sung {
    }
 
    static int color(int var0) {
+      if (Garou.is(var0)) return Garou.color(var0);
       if (Wang.is(var0)) return Wang.color(var0);
       if (Ranks.is(var0)) {
          return Ranks.color(var0);
@@ -74,6 +77,7 @@ final class Sung {
    }
 
    static int length(int var0) {
+      if (Garou.is(var0)) return Garou.length(var0);
       if (Wang.is(var0)) return Wang.length(var0);
       if (Ranks.is(var0)) {
          return Ranks.length(var0);
@@ -107,6 +111,7 @@ final class Sung {
    }
 
    static void tab(BuildCreativeModeTabContentsEvent var0) {
+      Garou.tab(var0);
       Wang.tab(var0);
       var0.accept(blade);
    }
@@ -128,11 +133,13 @@ final class Sung {
    }
 
    static float power(int var0) {
+      if (Garou.is(var0)) return Garou.power(var0);
       if (Wang.is(var0)) return Wang.power(var0);
       return 0.92F + (float)idx(var0) * 0.023F;
    }
 
    static double speed(int var0) {
+      if (Garou.is(var0)) return Garou.speed(var0);
       if (Wang.is(var0)) return Wang.speed(var0);
       return var0 == 81 ? 0.41 : (var0 == 70 ? 0.24 : (var0 != 72 && var0 != 77 && var0 != 82 ? 0.4 + 0.033 * (double)idx(var0) : 0.78));
    }
@@ -191,6 +198,7 @@ final class Sung {
    }
 
    static boolean change(ServerPlayer var0, Denji.Key var1) {
+      if (Garou.change(var0, var1)) return true;
       if (Wang.change(var0, var1)) return true;
       if (Ranks.select(var0, var1)) {
          return true;
@@ -256,6 +264,7 @@ final class Sung {
    }
 
    static void patterns(Finale.Pattern[] var0) {
+      Garou.patterns(var0);
       Wang.patterns(var0);
       Finale.Shape[] var1 = new Finale.Shape[]{
          Finale.Shape.SOLO,
@@ -316,6 +325,7 @@ final class Sung {
 
    static boolean sound(ServerPlayer var0, String var1, float var2) {
       Combat var3 = Combat.players.get(var0);
+      if (var3 != null && Garou.is(var3.form)) return Garou.sound(var0, var1, var2);
       if (var3 != null && Wang.is(var3.form)) return Wang.sound(var3, var0, var1, var2);
       if (var3 != null && is(var3.form)) {
          if (!var1.startsWith("slash")) {
@@ -334,6 +344,7 @@ final class Sung {
    }
 
    static void impact(Combat var0, ServerPlayer var1, LivingEntity var2, int var3) {
+      if (Garou.is(var0.form)) { Garou.impact(var0, var1, var2, var3); return; }
       if (Wang.is(var0.form)) { Wang.impact(var0, var1, var2, var3); return; }
       if (var0.lastImpact != var1.tickCount && !Combat.defending(var2, var1)) {
          var0.lastImpact = var1.tickCount;
@@ -347,6 +358,8 @@ final class Sung {
    }
 
    static void began(Combat var0, ServerPlayer var1, Denji.Move var2) {
+      Garou.observe(var0, var1, var2);
+      if (Garou.is(var0.form)) { Garou.began(var0, var1, var2); return; }
       if (Wang.is(var0.form)) { Wang.began(var0, var1, var2); return; }
       if (is(var0.form)) {
          if (var2 == Denji.Move.DASH || var2 == Denji.Move.SIGNATURE && var0.form < 74 || var2 == Denji.Move.ULTIMATE && var0.form < 74) {
@@ -416,6 +429,7 @@ final class Sung {
    }
 
    static boolean step(Combat var0, ServerPlayer var1, int var2) {
+      if (Garou.is(var0.form)) return Garou.step(var0, var1, var2);
       if (Wang.intercept(var0, var1, var2)) return true;
       int var3 = var0.form;
       Denji.Move var4 = var0.move;

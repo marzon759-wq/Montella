@@ -223,7 +223,7 @@ final class Wang {
       });
    }
 
-   private static boolean present(Combat c, ServerPlayer p) { return p.isAlive() && !p.isRemoved() && Combat.players.get(p) == c && is(c.form); }
+   private static boolean present(Combat c, ServerPlayer p) { return Garou.acting(c, p) || p.isAlive() && !p.isRemoved() && Combat.players.get(p) == c && (is(c.form) || Garou.is(c.form)); }
 
    @SubscribeEvent
    public static void world(TickEvent.LevelTickEvent e) {

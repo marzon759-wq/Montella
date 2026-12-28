@@ -164,6 +164,7 @@ final class SungFX {
 
    /** the eyes burn, and when he moves the light does not keep up with him */
    static void presence(LivingEntity e, int f, boolean own) {
+      if (Garou.is(f)) { GarouFX.presence(e, f, own); return; }
       Vec3 look = Vec3.directionFromRotation(0, e.yHeadRot), side = new Vec3(-look.z, 0, look.x);
       double tall = f == 81 ? 1.32 : Ranks.is(f) ? Ranks.SCALE[f - 83] : 1;
       Vec3 eye = f == 86 ? e.position().add(look.scale(0.95 * tall)).add(0, 1.0 * tall, 0) : e.position().add(look.scale(0.2)).add(0, 1.72 * tall, 0), was = EYES.put(e, eye);
@@ -588,6 +589,7 @@ final class SungFX {
 
    // ------------------------------------------------------------------ a blow that lands
    static void blow(Vec3 at, Vec3 dir, int power, int f) {
+      if (Garou.is(f)) { GarouFX.blow(at, dir, power, f); return; }
       if (power == 4) return;
       Vec3 way = dir.multiply(1, 0, 1).lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : dir.multiply(1, 0, 1).normalize(), side = new Vec3(way.z, 0, -way.x);
       float k = (power >= 3 ? 1.2F : power == 2 ? 0.85F : 0.62F) * (f == 81 || f == 86 ? 1.3F : 1);
@@ -674,6 +676,7 @@ final class SungFX {
    }
 
    static void at(Strike.S s, String m, int t) {
+      if (Garou.is(s.f)) { GarouFX.at(s, m, t); return; }
       if (Wang.is(s.f)) { WangFX.at(s, m, t); return; }
       if (t < 0 || CineFX.capturing()) return;
       int f = s.f, c = Sung.color(f);

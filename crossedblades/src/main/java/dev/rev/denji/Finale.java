@@ -2,7 +2,7 @@ package dev.rev.denji;
 
 final class Finale {
    static final int LENGTH = 44;
-   private static final Finale.Pattern[] MAP = new Finale.Pattern[83];
+   private static final Finale.Pattern[] MAP = new Finale.Pattern[98];
 
    private Finale() {
    }

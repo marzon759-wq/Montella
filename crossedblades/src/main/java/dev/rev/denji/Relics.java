@@ -37,6 +37,7 @@ final class Relics {
    static void register(IEventBus var0) {
       Shade.register(var0);
       Wang.register();
+      Garou.register();
       ITEMS.register(var0);
       MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.registries.MissingMappingsEvent var0x) -> {
          for (Mapping var2 : var0x.getMappings(Keys.ITEMS, "denji")) {
@@ -59,6 +60,7 @@ final class Relics {
    }
 
    static int held(Player var0) {
+      if (Garou.holding(var0)) return 9;
       if (Wang.holding(var0)) return 8;
       if (Sung.holding(var0)) return 7;
       if (Jin.holding(var0)) return 6;
@@ -81,6 +83,7 @@ final class Relics {
    }
 
    static int required(int var0) {
+      if (Garou.is(var0)) return 9;
       if (Wang.is(var0)) return 8;
       if (Sung.is(var0)) return 7;
       if (Jin.is(var0)) return 6;

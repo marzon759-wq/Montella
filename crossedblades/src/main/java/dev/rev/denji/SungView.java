@@ -24,6 +24,7 @@ final class SungView {
    }
 
    static ResourceLocation resource(int var0, String var1) {
+      if (Garou.is(var0)) return GarouView.resource(var0, var1);
       if (Wang.is(var0)) return WangView.resource(var0, var1);
       if (!Sung.rig(var0)) {
          return JinView.resource(var0, var1);
@@ -37,6 +38,7 @@ final class SungView {
    }
 
    static void draw(LivingEntity var0, int var1, String var2, float var3, float var4, PoseStack var5, MultiBufferSource var6, int var7) {
+      if (Garou.is(var1)) { GarouView.draw(var0, var1, var2, var3, var4, var5, var6, var7); return; }
       var5.pushPose();
       if (var1 == 81) {
          float var8 = 1.32F + (var2.equals("ultimate") ? 0.8F * (float)Math.sin(Math.PI * (double)Math.min(1.0F, var3 / 40.0F)) : 0.0F);
@@ -48,6 +50,7 @@ final class SungView {
    }
 
    static void hands(Rig var0, PoseStack var1, MultiBufferSource var2, int var3, float var4, String var5, float var6, float var7) {
+      if (Garou.is(var0.style)) { Hands.hands(var0, var1, var2, var3, var4, var5, var6, var7); return; }
       if (Wang.is(var0.style)) { Hands.hands(var0, var1, var2, var3, var4, var5, var6, var7); return; }
       var0.time = var7;
       IchigoHands.hands(
@@ -71,6 +74,7 @@ final class SungView {
    }
 
    static int hit(FormScreen var0, double var1, double var3) {
+      if (Garou.is(var0.selected)) return GarouView.hit(var0, var1, var3);
       if (Wang.is(var0.selected)) return WangView.hit(var0, var1, var3);
       double var5 = (var1 - (double)var0.left) / (double)var0.scale;
       double var7 = (var3 - (double)var0.top) / (double)var0.scale - 35.0;
@@ -78,6 +82,7 @@ final class SungView {
    }
 
    static void select(FormScreen var0, int var1) {
+      if (Garou.is(var0.selected)) { GarouView.select(var0, var1); return; }
       if (Wang.is(var1)) { WangView.select(var0, var1); return; }
       if (Sung.is(var1)) {
          if (var0.initial.form() != var1) {
@@ -89,6 +94,7 @@ final class SungView {
    }
 
    static boolean arrow(FormScreen var0, int var1) {
+      if (Garou.is(var0.selected)) return GarouView.arrow(var0, var1);
       if (Wang.is(var0.selected)) return WangView.arrow(var0, var1);
       if (Sung.is(var0.selected) && var1 >= 262 && var1 <= 265) {
          var0.selected = Sung.FORMS[Math.floorMod(Sung.idx(var0.selected) + (var1 != 263 && var1 != 265 ? 1 : -1), 12)];
@@ -99,6 +105,7 @@ final class SungView {
    }
 
    static void menu(FormScreen var0, GuiGraphics var1, float var2) {
+      if (Garou.is(var0.selected)) { GarouView.menu(var0, var1, var2); return; }
       if (Wang.is(var0.selected)) { WangView.menu(var0, var1, var2); return; }
       int var5 = var0.selected;
       int var6 = 0xFF000000 | Sung.color(var5);

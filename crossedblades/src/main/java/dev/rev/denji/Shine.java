@@ -13,6 +13,7 @@ final class Shine {
    private static final BufferSource OUT = MultiBufferSource.immediate(new BufferBuilder(16384));
 
    static int lighting(Rig var0, GeoBone var1, int var2) {
+      if (var0.style == 97) return 15728880;
       if (!Sung.is(var0.style)) {
          return var2;
       } else {
