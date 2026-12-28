@@ -156,6 +156,7 @@ final class FormScreen extends Screen {
    }
 
    public boolean mouseClicked(double var1, double var3, int var5) {
+      if (var5 == 0 && GarouView.turned(this, var1, var3)) return true;
       int var6 = this.hit(var1, var3);
       if (var5 == 0 && var6 > 0) {
          this.selected = var6;

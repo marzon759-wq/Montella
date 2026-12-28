@@ -23,7 +23,7 @@ final class StageDuo {
             Combat k = Combat.players.computeIfAbsent(p, x -> new Combat());
             Ichigo.progress(p).putInt("CrossedBladesLinks", 510);
             k.clearAction();
-            k.bound = Wang.is(IntegerArgumentType.getInteger(c, "f")) ? 8 : 7;
+            k.bound = Wang.is(IntegerArgumentType.getInteger(c, "f")) ? 8 : Garou.is(IntegerArgumentType.getInteger(c, "f")) ? 9 : 7;
             Jin.shift(k, p, IntegerArgumentType.getInteger(c, "f"));
             return 1;
          }))))

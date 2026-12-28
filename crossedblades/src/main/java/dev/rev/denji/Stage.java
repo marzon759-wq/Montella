@@ -124,7 +124,7 @@ public final class Stage {
       Ichigo.progress(p).putInt("CrossedBladesLinks", 510);
       Combat c = combat(p);
       call(c, "clearAction", new Class[0]);
-      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : form <= 59 ? 5 : form <= 62 ? 6 : Wang.is(form) ? 8 : 7);
+      set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : form <= 59 ? 5 : form <= 62 ? 6 : Wang.is(form) ? 8 : Garou.is(form) ? 9 : 7);
       set(c, "finisherReady", 0);
       set(c, "pursuitReady", 0);
       if (Luffy.is(form)) Luffy.shift(c, p, form); else if (Sung.is(form)) { Shade.dismiss(p); Ichigo.progress(p).putInt("ShadowDeployment", 0); Jin.shift(c, p, form); } else call(c, "choose", new Class[]{ServerPlayer.class, int.class}, p, form);
@@ -212,7 +212,7 @@ public final class Stage {
             } else if (a[0].equals("rite")) {
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> place(p, id, "")));
-               cue(60, () -> server(p -> become(p, f <= 3 ? f - 1 : f <= 24 ? (f == 11 ? 12 : 11) : Wang.is(f) ? (f == 63 ? 64 : f - 1) : f == 41 ? 42 : f > 41 ? 41 : 31)));
+               cue(60, () -> server(p -> become(p, f <= 3 ? f - 1 : f <= 24 ? (f == 11 ? 12 : 11) : Garou.is(f) ? (f == 90 ? 91 : f - 1) : Wang.is(f) ? (f == 63 ? 64 : f - 1) : f == 41 ? 42 : f > 41 ? 41 : 31)));
                cue(30, () -> {
                   roll("rite_" + f, 6);
                   server(p -> {
@@ -238,7 +238,7 @@ public final class Stage {
                // a list that ends in EXECUTION is one unbroken take: the fight, then the finisher
                boolean end = all.length > 0 && all[all.length - 1].equals("EXECUTION");
                String[] keys = end ? java.util.Arrays.copyOf(all, all.length - 1) : all;
-               int war = end ? fight - (Wang.is(f) ? 168 : 90) : fight;
+               int war = end ? fight - (Wang.live(f) ? 168 : 90) : fight;
                boolean[] filmed = {false};
                cue(1, () -> { MC.options.keyUp.setDown(false); MC.options.keySprint.setDown(false); MC.options.autoJump().set(true); cmd("gamerule denjiTerrainDamage " + !end); });
                cue(20, () -> { StageReel.chase = -1; server(p -> { place(p, a.length > 5 ? Integer.parseInt(a[5]) : id, ""); become(p, f); p.getInventory().setItem(0, f == 1 ? new net.minecraft.world.item.ItemStack(Relics.POCHITA.get()) : net.minecraft.world.item.ItemStack.EMPTY); }); });
@@ -277,7 +277,7 @@ public final class Stage {
                      if (StageReel.chased) { MC.options.keyUp.setDown(false); return; }
                      var foe = MC.level.getEntity(victim);
                      if (end && tt == war) cmd("gamerule denjiTerrainDamage true");
-                     boolean go = foe != null && Cinema.mine() == null && !(filmed[0] && Wang.is(f)) && foe.distanceTo(MC.player) > 2.6;
+                     boolean go = foe != null && Cinema.mine() == null && !(filmed[0] && Wang.live(f)) && foe.distanceTo(MC.player) > 2.6;
                      MC.options.keyUp.setDown(go);
                      MC.options.keySprint.setDown(go);
                      int now = keys.length == 0 ? -1 : tt * (keys.length + 1) / war - 1, was = keys.length == 0 ? -1 : (tt - 2) * (keys.length + 1) / war - 1;

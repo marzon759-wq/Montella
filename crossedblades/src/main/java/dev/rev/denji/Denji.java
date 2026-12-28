@@ -42,6 +42,7 @@ public final class Denji {
    }
 
    public Denji() {
+      GarouTune.register();
       IEventBus var1 = FMLJavaModLoadingContext.get().getModEventBus();
 
       for (String var3 : List.of(

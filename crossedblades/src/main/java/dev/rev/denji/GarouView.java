@@ -102,7 +102,7 @@ final class GarouView {
       int var17 = GarouFX.copies.getOrDefault(var7.player, 0);
       if (var17 > 0 && (var17 & 0xFF) < Denji.Move.values().length) {
          String var19 = Sung.tr(Garou.tech(var17 >>> 8, Denji.Move.values()[var17 & 0xFF]));
-         FormScreen.text(var1, var8, Sung.tr("garou.stored") + " " + var19, 12, 214, -6494982, 146);
+         FormScreen.text(var1, var8, Sung.tr("garou.stored") + " " + var19 + "  >", 12, 214, -6494982, 146);
       }
 
       FormScreen.text(var1, var8, Sung.tr("sung.tech." + var3), 170, 207, var4, 137);
@@ -131,6 +131,7 @@ final class GarouView {
       Lighting.setupFor3DItems();
       var9.popPose();
       var1.disableScissor();
+      switches(var1, var8);
       var9.popPose();
    }
 
@@ -145,41 +146,26 @@ final class GarouView {
       var5.pushPose();
 
       try {
+         GarouFX.begin(var0, var1, var4);
          var5.scale(var8, var8, var8);
          Client.rig(var0, var1).render(var0, var1, var2, var3, var4, var5, var6, var7);
       } finally {
+         GarouFX.end();
          var5.popPose();
       }
    }
 
-   static void poses() {
-      for (int var0 = 90; var0 <= 97; var0++) {
-         String var1 = "execution ";
-         int var2 = 0;
-
-         for (int var6 : Sung.BEATS[Garou.idx(var0)]) {
-            var1 = var1 + (var2++ % 2 == 0 ? "R" : "L") + var6 + "f;";
-         }
-
-         Hands.acts(
-            var0,
-            "slash1 R4f",
-            "slash2 L4r",
-            "slash3 R7u",
-            "slash4 L5f",
-            "slash5 R9p",
-            "counter R7f;L3r",
-            "wave R9p;L5u",
-            "cross L7r;R13f",
-            "burst R6d;L12d;R18f;L18f",
-            "grip L6f;R11u",
-            "smash R8u;R13d",
-            "lunge R6f",
-            "flurry R4f;L7f;R10f;L13f;R16f;L19f",
-            "signature R11f;L4u",
-            "ultimate R13p;L20f;R28f;L28f",
-            var1
-         );
-      }
+   // three switches under the picture of him: how much is painted, whether it shakes, whether it flashes
+   static boolean turned(FormScreen s, double x, double y) {
+      double u = (x - s.left) / s.scale, v = (y - s.top) / s.scale;
+      if (Garou.is(s.selected) && u >= 10 && u < 160 && v >= 212 && v < 224 && GarouFX.copies.getOrDefault(Minecraft.getInstance().player, 0) > 0) { Denji.NET.sendToServer(new Denji.Input(Denji.Key.PRISM_31)); return true; }
+      if (!Garou.is(s.selected) || v < 217 || v > 227 || u < 166 || u > 310) return false;
+      GarouTune.turn(u < 222 ? 0 : u < 268 ? 1 : 2);
+      return true;
+   }
+   private static void switches(GuiGraphics g, Font font) {
+      String[] t = {Sung.tr("garou.fx." + GarouTune.level()), Sung.tr("garou.shake." + (GarouTune.shake() ? 1 : 0)), Sung.tr("garou.flash." + (GarouTune.flash() ? 1 : 0))};
+      int[] x = {166, 222, 268, 311};
+      for (int i = 0; i < 3; i++) { g.fill(x[i], 217, x[i + 1] - 2, 227, 0xE0182033); FormScreen.text(g, font, t[i], x[i] + 3, 218, 0xFFD8E0F0, x[i + 1] - x[i] - 7); }
    }
 }

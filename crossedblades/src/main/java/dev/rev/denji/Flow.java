@@ -18,6 +18,7 @@ final class Flow {
    /** the tick from which the body is free again although the clip still swings out; huge = it is not to be interrupted */
    static int free(Combat c) {
       if (Wang.is(c.form)) return Wang.free(c);
+      if (Garou.is(c.form)) return GarouArt.free(c);
       if (Sung.canLink(c)) return Sung.free(c);
       if (Jin.canLink(c)) return 26;
       return switch (c.move) {
@@ -211,7 +212,7 @@ final class Flow {
          }
          return true;
       }
-      int touch = Combat.contactTime(c.move);
+      int touch = c.touch();
       if (c.age < touch) {
          // the breath before it: he hangs there, and may still think of something
          push(p, flat(v.position().subtract(way.scale(1.9)).subtract(p.position())).scale(0.35).add(0, Mth.clamp((v.getY() - p.getY()) * 0.3 + 0.075, -0.4, 0.4), 0));

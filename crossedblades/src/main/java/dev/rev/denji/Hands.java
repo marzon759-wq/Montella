@@ -28,6 +28,7 @@ final class Hands {
          "flurry R4p;L7p;R10p;L13p;R16p;R20p", "signature R11u", "ultimate R12-30u;L12-30u;R35d;L35d", "execution R6p;L11u;R16p;R22u;L30p;R34u;L38p;R46d;L46d;R52-70u;R76d");
       acts(68, "slash1 R4r", "slash2 R2-4f", "slash3 R7l", "slash4 R5u", "slash5 R6-9p", "counter R7f", "wave R9r", "cross R4-13u", "burst R8d", "grip R5-30u", "smash R6u;R13d", "lunge R6r", "flurry R3-15u;R21f",
          "signature R2-12u;L2-12u", "ultimate R5-12u;L5-12u;R14d", "execution R4-22u;R34f;L46f;R58f;L70u;R70u;R84d");
+      GarouFX.poses();
    }
 
    private static void act(String all, char hand, float t, float[] o) {

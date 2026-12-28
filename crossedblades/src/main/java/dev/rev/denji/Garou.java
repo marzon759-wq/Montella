@@ -69,7 +69,7 @@ public final class Garou {
 
       for (int var2 = 0; var2 < 8; var2++) {
          int var3 = var2 + 90;
-         int[] var4 = Sung.BEATS[idx(var3)];
+         int[] var4 = GarouArt.BEATS[var2];
          var0[var3] = new Finale.Pattern(
             color(var3),
             7.8 + 0.61 * (double)var2,
@@ -77,7 +77,7 @@ public final class Garou {
             31.0F + (float)var2 * 1.25F,
             1.46 + 0.086 * (double)var2,
             var1[var2],
-            "RLLRLR".substring(0, var4.length - 1) + "P",
+            "RLLRLR".repeat(3).substring(0, var4.length - 1) + "P",
             "sung_swift",
             "lf_punch",
             var2 < 5 ? "sung_crash" : "sung_storm",
@@ -149,8 +149,14 @@ public final class Garou {
          return true;
       } else {
          boolean var3 = var1 == Denji.Key.START || var1 == Denji.Key.BACK;
+         // from the form menu: a click on the learned technique calls up the next one
+         if (var1 == Denji.Key.PRISM_31) {
+            if (techniques(var0).length > 1) choose(var0, 1);
+            return true;
+         }
+
          if (var3 || var1.ordinal() >= Denji.Key.FORM_11.ordinal() && var1.ordinal() <= Denji.Key.FORM_18.ordinal()) {
-            if ((var2.move == Denji.Move.IDLE || var2.move == Denji.Move.SHIFT && var2.age >= 26)
+            if ((var2.move == Denji.Move.IDLE || var2.move != Denji.Move.EXECUTION && var2.age >= GarouArt.free(var2))
                && var0.isAlive()
                && !var0.isSpectator()
                && !var0.isRemoved()
@@ -169,7 +175,11 @@ public final class Garou {
                if (var5 <= var4 && (!var3 || var4 != 0)) {
                   if (var2.form != 90 + var5) {
                      var2.next = null;
-                     Jin.shift(var2, var0, 90 + var5);
+                     var2.nextForm = 90 + var5;
+                     var2.chain = 0;
+                     var2.lastSwitch = var0.tickCount;
+                     var2.counterUntil = -1;
+                     var2.begin(var0, Denji.Move.SHIFT);
                   }
 
                   return true;
@@ -260,46 +270,99 @@ public final class Garou {
       }
    }
 
-   static void learn(ServerPlayer var0, int var1, Denji.Move var2) {
-      if (eligible(var1, var2)) {
-         int var3 = var1 << 8 | var2.ordinal();
-         if (known(var0) != var3) {
-            Ichigo.progress(var0).putInt("GarouTechnique", var3);
-            MutableComponent var4 = Component.translatable(tech(var1, var2));
-            tell(var0, "learn", var4);
-            Luffy.at(var0, "sung_system", 0.41F, 1.48F);
-            Wang.fx(var0, -1, var0.position().add(0.0, 1.53, 0.0), var0.getLookAngle(), 240, var3);
-         }
+   /** how many foreign techniques each body can keep at once */
+   static final int[] SLOTS = {2, 2, 3, 3, 4, 4, 5, 8};
+
+   static int[] techniques(ServerPlayer p) {
+      int now = known(p);
+      int[] l = java.util.Arrays.stream(Ichigo.progress(p).getIntArray("GarouTechniques"))
+         .filter(k -> k > 0 && k >>> 8 <= 97 && (k & 0xFF) < Denji.Move.values().length && eligible(k >>> 8, Denji.Move.values()[k & 0xFF])).toArray();
+      return l.length == 0 && now != 0 ? new int[]{now} : l;
+   }
+
+   private static void keep(ServerPlayer p, int[] l) {
+      Ichigo.progress(p).putIntArray("GarouTechniques", l);
+      Ichigo.progress(p).putInt("GarouTechnique", l[0]);
+   }
+
+   /** which of the learned ones the hands are to remember */
+   static void choose(ServerPlayer p, int by) {
+      int[] l = techniques(p), n = new int[l.length];
+      for (int i = 0; i < l.length; i++) n[i] = l[Math.floorMod(i + by, l.length)];
+      keep(p, n);
+      Wang.fx(p, -1, p.position(), p.getLookAngle(), 243, n[0]);
+      memory(p);
+   }
+
+   static void memory(ServerPlayer p) {
+      int k = known(p);
+      if (k != 0) tell(p, "memory", Component.translatable(tech(k >>> 8, Denji.Move.values()[k & 0xFF])));
+   }
+
+   static void learn(ServerPlayer p, int form, Denji.Move m) {
+      if (!eligible(form, m)) return;
+      int k = form << 8 | m.ordinal(), f = Combat.current(p);
+      int[] l = techniques(p);
+      for (int o : l) if (o == k) return;
+      int[] n = java.util.stream.IntStream.concat(java.util.stream.IntStream.of(k), java.util.Arrays.stream(l)).limit(SLOTS[is(f) ? f - 90 : 0]).toArray();
+      keep(p, n);
+      tell(p, "learn", Component.translatable(tech(form, m)));
+      Luffy.at(p, "sung_system", 0.41F, 1.48F);
+      Wang.fx(p, -1, p.position().add(0.0, 1.53, 0.0), p.getLookAngle(), 240, k);
+   }
+
+   // ---- what he has seen, and how often: it stays with him when he leaves the world
+   /** one number for one attack of one kind of opponent */
+   static int key(LivingEntity by, net.minecraft.world.entity.Entity with) {
+      if (by instanceof ServerPlayer q && Combat.players.get(q) != null && Ichigo.armed(Combat.players.get(q).form)) return Combat.players.get(q).form << 8 | Combat.players.get(q).move.ordinal();
+      if (by instanceof Rival r) {
+         for (Denji.Move m : Denji.Move.values()) if (!m.clip.isEmpty() && m.clip.equals(r.move())) return r.form() << 8 | m.ordinal();
+         return r.form() << 8;
+      }
+      return 1 << 20 | (net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(by.getType()).hashCode() & 0x3FFFF) << 1 | (with instanceof Projectile ? 1 : 0);
+   }
+
+   static int seen(ServerPlayer p, int key) { return Ichigo.progress(p).getCompound("GarouSeen").getInt(Integer.toHexString(key)); }
+
+   static void sight(ServerPlayer p, int key, int n) {
+      net.minecraft.nbt.CompoundTag t = Ichigo.progress(p);
+      if (!t.contains("GarouSeen", 10)) t.put("GarouSeen", new net.minecraft.nbt.CompoundTag());
+      t = t.getCompound("GarouSeen");
+      String k = Integer.toHexString(key);
+      if (!t.contains(k) && t.size() >= 160) {
+         // the one that taught him least is forgotten
+         String least = null;
+         for (String o : t.getAllKeys()) if (least == null || t.getInt(o) < t.getInt(least)) least = o;
+         t.remove(least);
+      }
+      t.putInt(k, Math.min(20, t.getInt(k) + n));
+   }
+
+   static void observe(Combat c, ServerPlayer by, Denji.Move m) {
+      if (m == Denji.Move.IDLE || !Ichigo.armed(c.form) || simulated(c)) return;
+      for (Entry<ServerPlayer, Combat> e : Combat.players.entrySet()) {
+         Combat o = e.getValue();
+         ServerPlayer p = e.getKey();
+         if (o == c || p == null || !is(o.form) || o.bound != 9 || !p.isAlive() || by.level() != p.level() || p.isAlliedTo(by)) continue;
+         boolean locked = o.lockId == by.getId() && by.getUUID().equals(o.lockUUID);
+         // the later bodies need no fixed stare: it is enough that it happens before their eyes
+         double far = locked ? 24 : o.form == 97 ? 32 : o.form >= 94 ? 18 : 9;
+         if (p.distanceToSqr(by) > far * far || !p.hasLineOfSight(by) || !locked && by.position().subtract(p.position()).normalize().dot(p.getLookAngle()) < 0.45) continue;
+         int k = c.form << 8 | m.ordinal();
+         if (p.tickCount - mem(o).lastSight > 6) { mem(o).lastSight = p.tickCount; sight(p, k, o.form == 97 ? 2 : 1); }
+         if (locked || o.form >= 94) learn(p, c.form, m);
       }
    }
 
-   static void observe(Combat var0, ServerPlayer var1, Denji.Move var2) {
-      if (eligible(var0.form, var2)) {
-         for (Entry var4 : Combat.players.entrySet()) {
-            Combat var5 = (Combat)var4.getValue();
-            ServerPlayer var6 = (ServerPlayer)var4.getKey();
-            if (var5 != var0
-               && var6 != null
-               && is(var5.form)
-               && var5.bound == 9
-               && var6.isAlive()
-               && var5.lockId == var1.getId()
-               && var1.getUUID().equals(var5.lockUUID)
-               && var1.level() == var6.level()
-               && !(var6.distanceToSqr(var1) > 576.0)
-               && var6.hasLineOfSight(var1)
-               && !var6.isAlliedTo(var1)) {
-               learn(var6, var0.form, var2);
-            }
-         }
-      }
-   }
+   /** a copy is as good as he has understood it; the last body leaves nothing out */
+   static float fidelity(ServerPlayer p, int f, int k) { return Math.min(1.35F, 0.78F + 0.025F * (f - 90) + 0.018F * Math.min(12, seen(p, k)) + (f == 97 ? 0.14F : 0)); }
 
    static void damage(LivingDamageEvent var0) {
       if (!(var0.getAmount() <= 0.0F) && var0.getSource().getEntity() instanceof LivingEntity var1 && var1 != var0.getEntity()) {
          if (var1 instanceof ServerPlayer var12 && is(Combat.current(var12)) && !(var0.getEntity() instanceof ArmorStand)) {
             var0.setAmount(var0.getAmount() * (1.0F + 0.012F * (float)tier(xp(var12))));
             Combat var3 = Combat.players.get(var12);
+            if (var3 != null && var3.move == Denji.Move.SIGNATURE && mem(var3).clone != null) var0.setAmount(var0.getAmount() * fidelity(var12, var3.form, mem(var3).echo));
             if (var3 != null && var3.move == Denji.Move.SIGNATURE && mem(var3).clone != null && var12.tickCount - var3.lastReward >= 3) {
                var3.lastReward = var12.tickCount;
                earn(var12, 2);
@@ -315,6 +378,16 @@ public final class Garou {
             var4.victim = var1.getId();
             var4.lastHit = var5;
             var0.setAmount(var0.getAmount() * (1.0F - (float)var4.stack * (0.022F + 0.003F * (float)(var15.form - 90))));
+            int seenKey = key(var1, var0.getSource().getDirectEntity()), before = seen(var13, seenKey);
+            var0.setAmount(var0.getAmount() * GarouArt.soften(var15, var13, before));
+            if (seenKey != var4.lastKey || var5 - var4.lastSeen > 14) {
+               // a string of blows is one lesson, not ten
+               var4.lastKey = seenKey;
+               var4.lastSeen = var5;
+               sight(var13, seenKey, var15.form == 97 ? 2 : 1);
+               if (before < 5 && seen(var13, seenKey) >= 5) tell(var13, "adapt");
+            }
+
             if (var1 instanceof ServerPlayer var6) {
                Combat var8 = Combat.players.get(var6);
                if (var8 != null) {
@@ -355,19 +428,11 @@ public final class Garou {
       var3.echo = 0;
       var3.clone = null;
       var0.shotOrigin = var1.position();
-      int var4 = var0.form - 90;
       if (var2 == Denji.Move.SHIFT) {
          Wang.fx(var1, -1, var1.position(), var0.facing, 243, known(var1));
       }
 
-      if (var2 == Denji.Move.DASH) {
-         var0.launch(var1, 0.93 + 0.095 * (double)var4, var4 == 6 ? 0.21 : 0.045);
-         var0.safeUntil = Math.max(var0.safeUntil, var1.tickCount + 2 + var4 / 3);
-      }
-
-      if (var2 == Denji.Move.GUARD) {
-         Luffy.at(var1, "sung_guard", 0.44F, 1.29F);
-      }
+      GarouArt.began(var0, var1, var2);
 
       if (var2 == Denji.Move.SIGNATURE && var1.isShiftKeyDown() && known(var1) > 0) {
          var3.echo = known(var1);
@@ -381,6 +446,8 @@ public final class Garou {
          var5.facing = var0.facing;
          if (Wang.is(var5.form)) {
             Wang.began(var5, var1, var5.move);
+         } else if (is(var5.form)) {
+            GarouArt.began(var5, var1, var5.move);
          }
 
          var5.shotOrigin = var0.shotOrigin;
@@ -435,7 +502,7 @@ public final class Garou {
             }
 
             if (is(var5)) {
-               attack(var4, var1, var3);
+               GarouArt.step(var4, var1, var3);
                return;
             }
 
@@ -480,7 +547,7 @@ public final class Garou {
             }
 
             if (is(var5)) {
-               attack(var4, var1, var3);
+               GarouArt.step(var4, var1, var3);
                return;
             }
          }
@@ -549,230 +616,26 @@ public final class Garou {
       }
    }
 
-   static void impact(Combat var0, ServerPlayer var1, LivingEntity var2, int var3) {
-      if (var0.lastImpact != var1.tickCount && !Combat.defending(var2, var1)) {
-         var0.lastImpact = var1.tickCount;
-         Luffy.at(
-            var2,
-            var3 >= 3 ? "sung_impact_heavy" : (var0.age % 2 == 0 ? "lf_punch" : "wang_hit2"),
-            var3 >= 3 ? 0.94F : 0.67F,
-            1.13F - 0.03F * (float)(var0.form - 90) + 0.02F * (float)(var0.age % 5)
-         );
-         if (var3 >= 3) {
-            Luffy.at(var2, var0.form == 97 ? "sung_gate" : "wang_hit", 0.48F, 0.86F);
-         }
-      }
+   static void impact(Combat c, ServerPlayer p, LivingEntity v, int how) {
+      if (c.lastImpact == p.tickCount || Combat.defending(v, p)) return;
+      c.lastImpact = p.tickCount;
+      if (simulated(c) || !is(c.form)) { Luffy.at(v, how >= 3 ? "sung_impact_heavy" : "lf_punch", 0.8F, 1); return; }
+      GarouArt.contact(c, v, how);
    }
 
-   static boolean sound(ServerPlayer var0, String var1, float var2) {
-      int var3 = Combat.current(var0);
-      if (!is(var3)) {
-         return false;
-      } else {
-         String var4 = switch (var1) {
-            case "shift" -> var3 == 97 ? "sung_gate" : (var3 >= 94 ? "sung_crash" : "sung_swift");
-            case "ultimate" -> var3 == 97 ? "sung_storm" : "sung_gate";
-            case "guard", "parry" -> "sung_guard";
-            case "signature", "wave" -> "sung_swift";
-            default -> "wang_whoosh";
-         };
-         if (!var1.startsWith("slash")) {
-            Luffy.at(var0, var4, var2 * 0.72F, 1.13F - 0.035F * (float)(var3 - 90));
-         }
-
-         return true;
-      }
-   }
-
-   static boolean step(Combat var0, ServerPlayer var1, int var2) {
-      Denji.Move var3 = var0.move;
-      int var4 = var0.form - 90;
-      if (var3 == Denji.Move.SIGNATURE && mem(var0).clone != null) {
-         echo(var0, var1, mem(var0), var2);
-         return true;
-      } else if (var3.clip.startsWith("slash")
-         || var3 == Denji.Move.COUNTER
-         || var3 == Denji.Move.SMASH
-         || var3 == Denji.Move.LUNGE) {
-         if (var2 == Combat.contactTime(var3) - 2) {
-            Luffy.at(var1, "wang_whoosh", 0.57F, 1.25F - 0.055F * (float)(var3.ordinal() % 6));
-         }
-
-         return false;
-      } else if (var3 == Denji.Move.SHIFT) {
-         if (var2 == 23 && known(var1) != 0) {
-            tell(var1, "memory", Component.translatable(tech(known(var1) >>> 8, Denji.Move.values()[known(var1) & 0xFF])));
-         }
-
-         if (var2 == 22) {
-            var0.nextForm = 0;
-            Luffy.at(var1, var4 < 3 ? "sung_guard" : (var4 < 7 ? "sung_crash" : "sung_storm"), 0.83F, 1.12F - 0.04F * (float)var4);
-            var0.sync(var1);
-         }
-
-         return true;
-      } else {
-         return attack(var0, var1, var2);
-      }
-   }
-
-   static void force(Combat var0, ServerPlayer var1, double var2, double var4, float var6, double var7, int var9) {
-      Jin.sweep(var0, var1, var2, var4, var4 >= var2 ? -1.1 : -0.02, var6, var7, var9);
-   }
-
-   static boolean attack(Combat var0, ServerPlayer var1, int var2) {
-      int var3 = var0.form - 90;
-      boolean var4 = var3 == 7;
-      boolean var5 = var3 == 3 || var3 == 6;
-      double var6 = 4.1 + (double)var3 * 0.29;
-      switch (var0.move) {
-         case WAVE:
-            if (var2 == 9) {
-               force(var0, var1, REACH[var3], var5 ? 2.7 : 1.32, 11.0F + (float)var3 * 0.51F, var3 == 5 ? 1.42 : 0.68, var3 == 2 ? 2 : 0);
-               Luffy.at(var1, var4 ? "sung_storm" : "sung_pierce", 0.9F, 1.26F - 0.055F * (float)var3);
-            }
-            break;
-         case CROSS:
-            if (var2 == 4 && (var3 == 1 || var3 == 4 || var3 == 6)) {
-               var0.launch(var1, 0.7, var3 == 6 ? 0.22 : 0.03);
-            }
-
-            if (var2 == 7 || var2 == 13) {
-               force(
-                  var0,
-                  var1,
-                  var4 ? 10.0 : var6 + 1.0,
-                  var5 ? 4.0 : 2.62,
-                  var2 == 7 ? 5.0F : 11.0F,
-                  var2 == 7 ? 0.02 : 0.93,
-                  var2 == 7 ? 1 : (var3 != 2 && var3 != 4 ? 0 : 2)
-               );
-            }
-            break;
-         case BURST:
-            if (var2 == 6 || var2 == 12 || var2 == 18) {
-               boolean var15 = var2 == 18;
-               double var16 = var3 == 5 ? 8.5 : var6 + 0.65;
-               force(var0, var1, var16, var16, var15 ? 9.0F : 4.0F, var15 ? 1.3 : 0.02, var15 ? 0 : (var5 ? 2 : 1));
-               Luffy.at(var1, var15 ? "sung_crash" : "wang_whoosh", 0.76F, 1.16F - 0.012F * (float)var2);
-            }
-            break;
-         case GRIP:
-            if (var2 == 6) {
-               force(var0, var1, var4 ? 16.0 : var6 + 2.0, 1.6, 5.0F, 0.03, 1);
-            }
-
-            if (var2 == 11) {
-               force(var0, var1, var6, 2.35, 9.0F, 0.73, var3 % 2 == 0 ? 2 : 0);
-            }
-            break;
-         case FLURRY:
-            if (var2 >= 4 && var2 <= 19 && var2 % 3 == 1) {
-               boolean var14 = var2 == 19;
-               force(var0, var1, var4 ? 8.0 : var6, var5 ? 4.1 : 2.3, var14 ? 7.0F : 2.65F, var14 ? 1.1 : 0.01, var14 ? 0 : 1);
-               Luffy.at(var1, "wang_whoosh", 0.53F, 1.5F - 0.019F * (float)var2);
-            }
-            break;
-         case SMASH:
-         case LUNGE:
-         case CYCLONE:
-         case RIP:
-         case DIVE:
-         case REV_RUSH:
-         case HOOK:
-         case PLUNGE:
-         case CERO:
-         case SAW_THROW:
-         default:
-            return false;
-         case SIGNATURE:
-            if (var2 == 3 && var3 == 0) {
-               var0.safeUntil = var1.tickCount + 7;
-            }
-
-            if (var2 == 5 && (var3 == 1 || var3 == 4 || var3 == 6)) {
-               var0.launch(var1, var3 == 6 ? 0.86 : 0.79, var3 == 6 ? 0.26 : 0.03);
-            }
-
-            if (var2 == 6 && (var3 == 3 || var4)) {
-               double var13 = var4 ? 11.0 : 6.0;
-               force(var0, var1, var13, var13, 4.0F, 0.01, 1);
-            }
-
-            if (var2 == 11) {
-               switch (var3) {
-                  case 0:
-                     force(var0, var1, 4.9, 3.4, 13.0F, 1.3, 0);
-                     break;
-                  case 1:
-                     force(var0, var1, 5.7, 2.1, 15.0F, 0.6, 0);
-                     var0.energy = Math.min(100, var0.energy + 4);
-                     break;
-                  case 2:
-                     force(var0, var1, 5.3, 3.6, 13.0F, 0.19, 2);
-                     break;
-                  case 3:
-                     force(var0, var1, 6.0, 6.0, 12.0F, 1.13, 0);
-                     break;
-                  case 4:
-                     force(var0, var1, 6.3, 2.4, 16.0F, 0.9, 0);
-                     var0.safeUntil = var1.tickCount + 3;
-                     break;
-                  case 5:
-                     force(var0, var1, 7.4, 5.1, 17.0F, 1.68, 0);
-                     break;
-                  case 6:
-                     force(var0, var1, 6.8, 6.8, 9.0F, 0.1, 2);
-                     break;
-                  case 7:
-                     force(var0, var1, 14.0, 3.7, 15.0F, 1.24, 0);
-               }
-
-               Luffy.at(var1, var3 < 3 ? "lf_punch" : (var4 ? "sung_gate" : "sung_crash"), 0.82F, 0.94F);
-            }
-
-            if (var2 == 14 && var3 == 6) {
-               force(var0, var1, 7.0, 7.0, 8.0F, 1.31, 0);
-            }
-            break;
-         case DASH:
-            if (var2 >= 2 && var2 <= 6) {
-               Sung.swept(var0, var1, var2 < 5 ? 1.65 : 2.8, 0.92, 6.5F + (float)var3 * 0.42F, 0.22);
-            }
-            break;
-         case ULTIMATE:
-            if (var2 == 8 && (var3 == 1 || var3 == 4 || var3 == 6)) {
-               var0.launch(var1, 0.68, var3 == 6 ? 0.19 : 0.04);
-            }
-
-            if (var2 == 13 || var2 == 20 || var2 == 28) {
-               boolean var8 = var2 == 28;
-
-               double var9 = switch (var3) {
-                  case 0 -> 5.75;
-                  case 1 -> 7.1;
-                  case 2 -> 6.8;
-                  case 3 -> 8.5;
-                  case 4 -> 10.0;
-                  case 5 -> 9.0;
-                  case 6 -> 10.6;
-                  default -> var8 ? 27.0 : 12.0;
-               };
-               double var11 = var3 != 3 && var3 != 5 && var3 != 6 && (!var4 || var8) ? (var3 == 4 ? 2.9 : 4.2) : var9;
-               force(
-                  var0,
-                  var1,
-                  var9,
-                  var11,
-                  var8 ? (float)(17 + var3) : 7.0F + (float)var3 * 0.27F,
-                  var8 ? 1.24 + 0.115 * (double)var3 : 0.035,
-                  var8 ? 0 : ((var3 != 2 || var2 != 13) && (var3 != 6 || var2 != 20) ? 1 : 2)
-               );
-               Luffy.at(var1, var8 ? (var4 ? "sung_storm" : "sung_crash") : "sung_impact_heavy", var8 ? 1.0F : 0.7F, 1.17F - (float)var2 * 0.012F);
-            }
-      }
-
+   static boolean sound(ServerPlayer p, String cue, float vol) {
+      int f = Combat.current(p);
+      if (!is(f)) return false;
+      GarouArt.cue(p, f, cue, vol);
       return true;
+   }
+
+   static boolean step(Combat c, ServerPlayer p, int t) {
+      if (c.move == Denji.Move.SIGNATURE && mem(c).clone != null) {
+         echo(c, p, mem(c), t);
+         return true;
+      }
+      return GarouArt.step(c, p, t);
    }
 
    static final class Memory {
@@ -781,6 +644,7 @@ public final class Garou {
       int stack;
       int lastReward = -100;
       int echo;
+      int lastKey = -1, lastSeen = -100, lastSight = -100;
       Combat clone;
    }
 }

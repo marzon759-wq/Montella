@@ -85,7 +85,7 @@ final class HitSound {
             OWED.merge(who.getId(), new Owed(who, dead, now), (a, b) -> new Owed(a.who, a.dead || b.dead, a.tick));
          } else if (FIST.matcher(name).matches() && fighterNear(at, 4)) {
             event.setSound(null);
-         } else if (FALL.matcher(name).matches() && Wang.is(form(owner(at, name.startsWith("entity.player"), 2)))) {
+         } else if (FALL.matcher(name).matches() && Wang.live(form(owner(at, name.startsWith("entity.player"), 2)))) {
             event.setSound(null); // Wang Ling's landings have their own sound
          }
       }

@@ -23,6 +23,7 @@ public final class Release {
    }
 
    public static int length(int var0) {
+      if (Garou.is(var0)) return GarouArt.RITE[var0 - 90];
       if (Wang.is(var0)) return Wang.RITE[var0 - 63];
       if (Sung.is(var0)) return 36;
       if (Jin.is(var0)) return 36;
@@ -34,6 +35,7 @@ public final class Release {
    }
 
    public static int reveal(int var0) {
+      if (Garou.is(var0)) return GarouArt.REVEAL[var0 - 90];
       if (Wang.is(var0)) return Wang.REVEAL[var0 - 63];
       if (Sung.is(var0)) return 22;
       if (Jin.is(var0)) return 22;
@@ -45,6 +47,6 @@ public final class Release {
    }
 
    public static String clip(int var0) {
-      return var0 >= 11 && var0 <= 24 || Wang.is(var0) ? "shift_" + var0 : "shift";
+      return var0 >= 11 && var0 <= 24 || Wang.live(var0) ? "shift_" + var0 : "shift";
    }
 }

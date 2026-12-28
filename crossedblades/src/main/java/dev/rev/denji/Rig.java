@@ -179,7 +179,7 @@ final class Rig implements GeoAnimatable {
          }
 
          this.wasAir = var3;
-         if (Wang.is(this.style)) return wang(var1, var2, var3);
+         if (Wang.live(this.style)) return wang(var1, var2, var3);
          if (var2.isEmpty()) {
             if (this.time - (float)this.flinchTick < 8.0F) {
                return "hurt";
@@ -203,6 +203,10 @@ final class Rig implements GeoAnimatable {
       if (air && speed > 0.62 && this.time - this.flinchTick < 9 && now.isEmpty()) thrown = e.tickCount;
       if (thrown > 0 && (!air || !now.isEmpty() || e.tickCount - thrown > 60)) { if (!air) heavy = thrown; thrown = -100; }
       if (!now.isEmpty()) return now;
+      if (Garou.is(this.style)) {
+         if (thrown > 0 && e.horizontalCollision || GarouFX.walled(e)) { if (this.time - this.wall > 15) this.wall = e.tickCount; thrown = -100; }
+         if (this.time - this.wall < 14) return "wall";
+      }
       if (thrown > 0) return "tumble";
       if (this.time - this.landTick < 14 && (heavy > this.landTick - 62 && heavy > 0 || hard == this.landTick)) return "land2";
       if (this.landTick == e.tickCount && lastFall < -0.72) { hard = this.landTick; return "land2"; }
@@ -210,10 +214,12 @@ final class Rig implements GeoAnimatable {
       if (this.time - this.flinchTick < 8) return blows % 3 == 0 ? "hurt3" : blows % 3 == 1 ? "hurt" : "hurt2";
       return this.time - this.landTick < 7 ? "land" : now;
    }
+   private int wall = -100;
    private int seen = -1, heavy = -100, hard = -100;
    private double lastFall;
 
    float reactionAge(String var1) {
+      if (var1.equals("wall")) return this.time - (float)this.wall;
       if (var1.equals("tumble")) return Math.max(0, this.time - (float)this.flinchTick) % 14;
       if (var1.equals("hurt2") || var1.equals("hurt3")) return this.time - (float)this.flinchTick;
       return this.time - (float)(var1.equals("hurt") ? this.flinchTick : this.landTick);
@@ -265,7 +271,7 @@ final class Rig implements GeoAnimatable {
          if (n > 0) var3 = "punch_" + (n + 1);
       }
 
-      if (Wang.is(this.style) && !this.preview && !var1.onGround() && !var1.isInWaterOrBubble() && !var1.isPassenger() && (var11 ? var1.getDeltaMovement().y < 0 && var1.fallDistance > 2.5F || var1.isFallFlying() : var1.tickCount - this.airTicks > 6)) var12 = "float";
+      if (Wang.live(this.style) && !this.preview && !var1.onGround() && !var1.isInWaterOrBubble() && !var1.isPassenger() && (var11 ? var1.getDeltaMovement().y < 0 && var1.fallDistance > 2.5F || var1.isFallFlying() : var1.tickCount - this.airTicks > 6)) var12 = "float";
       this.clip = this.active ? var3 : (var13 ? "rev_" : "") + var12;
       if (var3.equals("execution") && (var2 == 1 || var2 >= 31 && var2 <= 33)) {
          this.clip = "execution_" + var2;
@@ -360,7 +366,7 @@ final class Rig implements GeoAnimatable {
                            ? RawAnimation.begin().thenPlayAndHold(var1xx)
                            : RawAnimation.begin().thenLoop(var1xx)
                   );
-               var0.getController().transitionLength(Wang.is(var1x.style) && !var1x.preview ? 0 : var1x.active ? 1 : 2);
+               var0.getController().transitionLength(Wang.live(var1x.style) && !var1x.preview ? 0 : var1x.active ? 1 : 2);
                return var0.setAndContinue(var3);
             }
          );
@@ -421,7 +427,7 @@ final class Rig implements GeoAnimatable {
    private static final class Model extends GeoModel<Rig> {
       @Override
       public void setCustomAnimations(Rig rig, long id, software.bernie.geckolib.core.animation.AnimationState<Rig> state) {
-         if (Wang.is(rig.style) && !rig.preview) rig.flow(this.getAnimationProcessor().getRegisteredBones());
+         if (Wang.live(rig.style) && !rig.preview) rig.flow(this.getAnimationProcessor().getRegisteredBones());
       }
 
       public ResourceLocation getModelResource(Rig var1) {
@@ -496,6 +502,7 @@ final class Rig implements GeoAnimatable {
             }
 
             if (var3.getName().equals("head") && !var2.active) {
+               if (!var7 && !var2.preview && Garou.is(var2.style)) GarouFX.note(var1, var3);
                var1.pushPose();
                var1.translate(0.0, 1.65, 0.0);
                var1.mulPose(Axis.YP.rotationDegrees(-var2.yaw));
@@ -503,6 +510,9 @@ final class Rig implements GeoAnimatable {
                var1.translate(0.0, -1.65, 0.0);
                super.renderRecursively(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14);
                var1.popPose();
+            } else if (!var7 && !var2.preview && !var2.active && Garou.is(var2.style)) {
+               GarouFX.note(var1, var3);
+               super.renderRecursively(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14);
             } else if (!var7 && !var2.preview && Luffy.is(var2.style)) {
                var1.pushPose();
                LuffyView.Backup back = LuffyFX.before(var1, var3);

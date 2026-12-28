@@ -92,6 +92,7 @@ final class WangLens {
    static void lines(Vec3 at, float how, int ticks) { if (far(at) < 40) { heart = at; set(LINES, how, ticks); } }
    /** the frame of ink: two ticks, never twice in a row, and not at all for those who have turned effects down */
    static void ink(Vec3 at, int color, int ticks) {
+      if (garou() && !GarouTune.flash()) return;
       if (far(at) > 30 || clock - lastInk < 14 || MC.options.screenEffectScale().get() < 0.5) return;
       lastInk = clock;
       if (hold[TINT] <= 0) tint = color;
@@ -100,7 +101,10 @@ final class WangLens {
       set(INK, 1, ticks);
       set(LINES, 0.85F, ticks + 2);
    }
+   /** his own switches, while he is Garou */
+   private static boolean garou() { Client.View v = Client.local(); return v != null && Garou.is(v.form()); }
    static void jolt(Vec3 at, float power) {
+      if (garou() && !GarouTune.shake()) return;
       if (far(at) > 60) return;
       Jolt j = new Jolt();
       j.at = at; j.power = power;
@@ -120,6 +124,7 @@ final class WangLens {
    static double reach(Client.View v, float t) {
       Denji.Move m = v.packet().move();
       int f = v.form();
+      if (Garou.is(f) || m == Denji.Move.SHIFT && Garou.is(v.packet().target())) return hunter(v, m, f, t);
       switch (m) {
          case SHIFT -> { int to = Wang.is(v.packet().target()) ? v.packet().target() : f, at = Wang.REVEAL[to - 63]; return -9 * Math.pow(Math.min(1, t / at), 1.6) * (t < at ? 1 : 0) + 11 * Math.exp(-Math.max(0, t - at) * 0.28) * (t >= at ? 1 : 0); }
          case EXECUTION -> { double q = 0; for (int b : Wang.BEATS[f - 63]) q += -4 * wave(t, b - 7, b) + (t >= b ? 6 * Math.exp(-(t - b) * 0.4) : 0); return Mth.clamp(q, -8, 10) + 3 * Math.min(1, t / 6) * Mth.clamp((Wang.FINISH[f - 63] - t) / 8, 0, 1); }
@@ -129,6 +134,29 @@ final class WangLens {
          case SIGNATURE -> { return f == 63 ? -5 * wave(t, 6, 21) + 7 * wave(t, 20, 28) : 3 * wave(t, 4, 20); }
          case SLASH5, COUNTER, LUNGE -> { return -2 * wave(t, 0, 8) + 4 * wave(t, 6, 14); }
          default -> { return m.dodge() ? 4 * wave(t, 0, 10) : 0; }
+      }
+   }
+
+   private static double hunter(Client.View v, Denji.Move m, int f, float t) {
+      if (!GarouTune.shake()) return 0;
+      int i = Math.max(0, f - 90);
+      if (m == Denji.Move.SHIFT) { int to = Garou.is(v.packet().target()) ? v.packet().target() - 90 : i, at = GarouArt.REVEAL[to]; return t < at ? -(5 + 0.8 * to) * Math.pow(t / at, 1.7) : (7 + to) * Math.exp(-(t - at) * 0.26); }
+      if (m == Denji.Move.EXECUTION) {
+         double q = 0;
+         int[] b = GarouArt.BEATS[i];
+         for (int k = 0; k < b.length; k++) { boolean last = k == b.length - 1; double w = last ? 1 : k > 0 && b[k] - b[k - 1] < 5 ? 0.35 : 0.6; q += w * (-4 * wave(t, b[k] - 6, b[k]) + (t >= b[k] ? 6 * Math.exp(-(t - b[k]) * 0.45) : 0)); }
+         if (f == 97) q += -7 * wave(t, 76, 98) + 10 * wave(t, 97, 114);
+         return Mth.clamp(q, -8, 10) + 3 * Math.min(1, t / 6) * Mth.clamp((GarouArt.FINISH[i] - t) / 8, 0, 1);
+      }
+      if (m.dodge()) return 4 * wave(t, 0, 10);
+      double heavy = f == 95 ? 1.6 : 1;
+      switch (m) {
+         case DASH -> { return (f == 96 ? 10 : 7) * wave(t, 0, 13); }
+         case ULTIMATE -> { return f == 97 ? -8 * wave(t, 2, 22) + 10 * wave(t, 21, 38) : -3 * wave(t, 0, 10) + 7 * wave(t, GarouArt.ULTIMATE[i][GarouArt.ULTIMATE[i].length - 1] - 1, GarouArt.ULTIMATE[i][GarouArt.ULTIMATE[i].length - 1] + 9); }
+         case SMASH -> { return heavy * (-4 * wave(t, 0, 13) + 5 * wave(t, 12, 20)); }
+         case SIGNATURE, BURST -> { return 3 * wave(t, 4, 20); }
+         case SLASH5, COUNTER, LUNGE, WAVE -> { return heavy * (-2 * wave(t, 0, 8) + 4 * wave(t, 6, 15)); }
+         default -> { return 0; }
       }
    }
 

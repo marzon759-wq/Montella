@@ -348,7 +348,7 @@ public final class Client {
          if (MC.level.getEntity(e.getKey()) instanceof LivingEntity l) {
             Denji.State p = e.getValue().packet();
             float t = e.getValue().raw(0);
-            Strike.watch(l, p.form(), t < (p.move() == Denji.Move.SHIFT && Wang.is(p.target()) ? Release.length(p.target()) : Wang.length(p.form(), p.move())) ? p.move().name().toLowerCase(java.util.Locale.ROOT) : "", t, p.target());
+            Strike.watch(l, p.form(), t < (p.move() == Denji.Move.SHIFT && Wang.live(p.target()) ? Release.length(p.target()) : Wang.length(p.form(), p.move())) ? p.move().name().toLowerCase(java.util.Locale.ROOT) : "", t, p.target());
          }
       }
 
@@ -578,7 +578,7 @@ public final class Client {
          float var2 = (float)var0.getPartialTick();
          float var3 = var1.age(var2);
          String var5 = var1.move(var2);
-         if (Wang.is(var1.form()) || Wang.is(var1.packet.target())) {
+         if (Wang.live(var1.form()) || Wang.live(var1.packet.target())) {
             // the ground answers him, not his own shoulders: see WangLens.camera
             var0.setRoll(var0.getRoll() + WangLens.lean(var1.packet.move(), var3));
             return;
@@ -659,7 +659,7 @@ public final class Client {
          float var2 = (float)var0.getPartialTick();
          float var3 = var1.age(var2);
          String var6 = var1.move(var2);
-         if (Wang.is(var1.form()) || Wang.is(var1.packet.target())) {
+         if (Wang.live(var1.form()) || Wang.live(var1.packet.target())) {
             var0.setFOV(var0.getFOV() * (1.0 + 0.01 * WangLens.reach(var1, var3) * (Double)MC.options.screenEffectScale().get()));
             return;
          }
@@ -724,7 +724,7 @@ public final class Client {
          int var7 = 0xFF000000 | Finale.color(var4);
          Font var8 = MC.font;
          float var9 = var1.raw(0.0F);
-         boolean var10 = var1.packet.move() == Denji.Move.EXECUTION && var9 < (Wang.is(var4) ? Wang.length(var4, Denji.Move.EXECUTION) : 44);
+         boolean var10 = var1.packet.move() == Denji.Move.EXECUTION && var9 < (Wang.live(var4) ? Wang.length(var4, Denji.Move.EXECUTION) : 44);
          String var11 = name(Denji.Key.EXECUTION) + "  " + Component.translatable("finale.denji." + var4).getString();
          String var12 = var6 > 0 ? (var6 + 19) / 20 + "s" : (MC.player.isCreative() ? "∞" : "70");
          if (var10) {
@@ -745,10 +745,10 @@ public final class Client {
          int var17 = var13 - 14;
          var0.fill(var14, 14, -6, 16, -11910318);
          if (var10) {
-            var0.fill(var14, 14, var14 + (int)((float)var17 * var9 / (Wang.is(var4) ? Wang.length(var4, Denji.Move.EXECUTION) : 44)), 16, var7);
+            var0.fill(var14, 14, var14 + (int)((float)var17 * var9 / (Wang.live(var4) ? Wang.length(var4, Denji.Move.EXECUTION) : 44)), 16, var7);
 
             for (int var21 : Finale.beats(var4)) {
-               int var22 = var14 + var17 * var21 / (Wang.is(var4) ? Wang.length(var4, Denji.Move.EXECUTION) : 44);
+               int var22 = var14 + var17 * var21 / (Wang.live(var4) ? Wang.length(var4, Denji.Move.EXECUTION) : 44);
                var0.fill(var22, 13, var22 + (var21 == Finale.end(var4) ? 3 : 1), 17, var9 >= (float)var21 ? -1 : -7830372);
             }
          } else {
@@ -893,7 +893,7 @@ public final class Client {
          } else if (this.packet.move() == Denji.Move.SHIFT) {
             return this.age(var1) < (float)Release.length(this.packet.target()) ? Release.clip(this.packet.target()) : "";
          } else {
-            return this.raw(var1) < (float)Wang.length(this.form(), this.packet.move()) ? CombatBar.clip(this.form(), this.packet.move(), this.raw(var1)) : "";
+            return this.raw(var1) < (float)Wang.length(this.form(), this.packet.move()) ? GarouFX.clip(this, CombatBar.clip(this.form(), this.packet.move(), this.raw(var1))) : "";
          }
       }
 

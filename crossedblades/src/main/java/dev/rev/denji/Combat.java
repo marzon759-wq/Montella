@@ -745,7 +745,7 @@ public final class Combat {
                && (var1.onGround() || var1.getAbilities().flying || Flow.aloft(this, var1))) {
                if (this.move == Denji.Move.IDLE
                   || this.move == Denji.Move.GUARD
-                  || this.move.clip.startsWith("slash") && this.age >= contactTime(this.move) + 1) {
+                  || this.move.clip.startsWith("slash") && this.age >= this.touch() + 1) {
                   Denji.Move var16 = var2 == Denji.Key.DODGE ? Denji.Move.DODGE_BACK : Denji.Move.valueOf(var2.name());
                   this.readyAt[var14] = var1.tickCount + CombatBar.cooldown(this.form, var16);
                   this.counterUntil = -1;
@@ -753,13 +753,13 @@ public final class Combat {
                }
             }
          } else {
-            if (var2 == Denji.Key.GUARD && Ichigo.armed(this.form) && this.move.clip.startsWith("slash") && this.age >= contactTime(this.move) + 1) {
+            if (var2 == Denji.Key.GUARD && Ichigo.armed(this.form) && this.move.clip.startsWith("slash") && this.age >= this.touch() + 1) {
                this.move = Denji.Move.IDLE;
                this.queued = false;
             }
 
             if (this.move.clip.startsWith("slash")
-               && this.age >= contactTime(this.move) + 2
+               && this.age >= this.touch() + 2
                && (
                   var2 == Denji.Key.DASH
                      || var2 == Denji.Key.SMASH
@@ -1121,6 +1121,11 @@ public final class Combat {
       }
 
       int when = contactTime(c.move);
+      if (Garou.is(c.form)) {
+         for (int b : GarouArt.beats(c.form, c.move)) if (b > c.age) return faces(p, at) ? b - c.age : -1;
+         return -1;
+      }
+
       if (when < 0) {
          when = switch (c.move) {
             case HOOK, DASH -> 5;
@@ -1150,7 +1155,7 @@ public final class Combat {
 
    /** his blade is out at this very moment */
    boolean mid(int slack) {
-      return Math.abs(this.age - contactTime(this.move)) <= slack;
+      return this.off() <= slack;
    }
 
    /** two blades want the same place: true = neither gets it */
@@ -1177,6 +1182,7 @@ public final class Combat {
       p.setDeltaMovement(way.scale(-0.42).add(0.0, 0.12, 0.0));
       p.hurtMarked = true;
       this.sync(p);
+      GarouArt.clashed(this, p, p.position().lerp(r.position(), 0.5).add(0.0, 1.25, 0.0), way);
       r.crossed();
       return true;
    }
@@ -1259,6 +1265,21 @@ public final class Combat {
       return best;
    }
 
+   /** when the first blow of this move lands in this body */
+   int touch() {
+      if (!Garou.is(this.form)) return contactTime(this.move);
+      int[] b = GarouArt.cut(this.move) >= 0 || this.move == Denji.Move.SMASH || this.move == Denji.Move.LUNGE ? GarouArt.beats(this.form, this.move) : null;
+      return b == null ? -100 : b[0];
+   }
+
+   /** how far from the nearest blow he is */
+   int off() {
+      if (!Garou.is(this.form)) return Math.abs(this.age - contactTime(this.move));
+      int best = 100;
+      if (this.touch() > 0) for (int b : GarouArt.beats(this.form, this.move)) best = Math.min(best, Math.abs(this.age - b));
+      return best;
+   }
+
    static int contactTime(Denji.Move var0) {
       return switch (var0) {
          case SLASH1, SLASH2 -> 4;
@@ -1272,7 +1293,7 @@ public final class Combat {
    }
 
    int moveDuration() {
-      return this.move == Denji.Move.SHIFT ? Release.length(this.target) : this.move == Denji.Move.EXECUTION ? (Wang.is(this.form) ? Wang.length(this.form, this.move) : Math.min(44, Finale.end(this.form) + 9)) : Wang.length(this.form, this.move);
+      return this.move == Denji.Move.SHIFT ? Release.length(this.target) : this.move == Denji.Move.EXECUTION ? (Wang.live(this.form) ? Wang.length(this.form, this.move) : Math.min(44, Finale.end(this.form) + 9)) : Wang.length(this.form, this.move);
    }
 
    void begin(ServerPlayer var1, Denji.Move var2) {
@@ -1443,7 +1464,7 @@ public final class Combat {
 
    @SubscribeEvent
    public static void avoid(LivingAttackEvent var0) {
-      if (Jin.wall(var0) || Wang.avoid(var0)) return;
+      if (Jin.wall(var0) || Wang.avoid(var0) || GarouArt.avoid(var0)) return;
       if (var0.getEntity() instanceof ServerPlayer var1 && !(var0.getAmount() <= 0.0F) && !var0.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
          Combat var8 = players.get(var1);
          if (var8 != null && Ichigo.armed(var8.form) && var8.bound != 0) {
@@ -1857,6 +1878,7 @@ public final class Combat {
       }
 
       Wang.pulse(this, var1);
+      GarouArt.pulse(this, var1);
 
       if (this.thrownAt >= 0) {
          int air = var1.tickCount - this.thrownAt;
@@ -1905,7 +1927,7 @@ public final class Combat {
       if (this.move != Denji.Move.IDLE) {
          int var9 = ++this.age;
          if (this.move.clip.startsWith("slash") && this.chase == null) {
-            Flow.close(this, var1, var9, contactTime(this.move));
+            Flow.close(this, var1, var9, this.touch());
          }
 
          if (this.chase != null && Flow.hunt(this, var1)) {
@@ -4077,8 +4099,8 @@ public final class Combat {
          && var1.tickCount >= this.clashUntil
          && var2.tickCount >= var3.clashUntil
          && !Saga.busy(var1)
-         && Math.abs(this.age - contactTime(this.move)) <= 1
-         && Math.abs(var3.age - contactTime(var3.move)) <= 2) {
+         && this.off() <= 1
+         && var3.off() <= 2) {
          this.clashUntil = var1.tickCount + 15;
          var3.clashUntil = var2.tickCount + 15;
          Vec3 var4 = var2.position().subtract(var1.position()).multiply(1.0, 0.0, 1.0).normalize();
@@ -4103,6 +4125,7 @@ public final class Combat {
             var7.setDeltaMovement(var4.scale(var7 == var1 ? -0.54 : 0.54).add(0.0, 0.22, 0.0));
             var7.hurtMarked = true;
             var8.sync(var7);
+            GarouArt.clashed(var8, var7, var5, var4);
          }
 
          return true;

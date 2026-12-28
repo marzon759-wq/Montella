@@ -83,10 +83,11 @@ final class CineFX {
    private static MultiBufferSource.BufferSource canvas() {
       java.util.LinkedHashMap<RenderType, BufferBuilder> m = new java.util.LinkedHashMap<>();
       for (RenderType t : new RenderType[]{SMOKE, CRACK, IchigoFX.Paint.PEN, SILHOUETTE, EMBER, FIRE, GLOW, RING, STREAK, FLARE}) {
-         if (t == IchigoFX.Paint.PEN) for (RenderType w : WangFX.DARK) m.put(w, new BufferBuilder(1 << 14));
+         if (t == IchigoFX.Paint.PEN) { for (RenderType w : WangFX.DARK) m.put(w, new BufferBuilder(1 << 14)); for (RenderType w : GarouFX.DARK) m.put(w, new BufferBuilder(1 << 14)); }
          m.put(t, new BufferBuilder(1 << 16));
       }
       for (RenderType w : WangFX.LIGHT) m.put(w, new BufferBuilder(1 << 14));
+      for (RenderType w : GarouFX.LIGHT) m.put(w, new BufferBuilder(1 << 14));
       return MultiBufferSource.immediateWithBuffers(m, new BufferBuilder(1 << 12));
    }
 
@@ -1151,7 +1152,7 @@ final class CineFX {
       Vec3 eye = e.getCamera().getPosition();
       MultiBufferSource.BufferSource out = MC.renderBuffers().bufferSource();
       float partial = e.getPartialTick();
-      boolean wang = MC.player != null && Client.local() != null && Wang.is(Client.local().form());
+      boolean wang = MC.player != null && Client.local() != null && Wang.live(Client.local().form());
       Vec3 sight = wang ? MC.player.getPosition(partial).add(0, 1.2, 0).subtract(eye) : Vec3.ZERO;
       for (Chunk c : chunks) {
          Vec3 p = c.o.lerp(c.p, partial);

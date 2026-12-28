@@ -65,6 +65,7 @@ public final class Destruction {
    }
 
    /** may this fighter break the world here at all */
+   private static boolean garou(LivingEntity who) { return who instanceof ServerPlayer p && Combat.players.get(p) != null && Garou.is(Combat.players.get(p).form); }
    static boolean permitted(LivingEntity who, ServerLevel level) {
       if (who instanceof ServerPlayer p) return allowed(p, level);
       GameRules rules = level.getGameRules();
@@ -111,6 +112,7 @@ public final class Destruction {
       if (!permitted(who, level) || !Double.isFinite(at.x + at.y + at.z)) return 0;
       Vec3 n = way.lengthSqr() < 1.0E-6 ? new Vec3(0, -1, 0) : way.normalize();
       radius = Math.min(radius, 11);
+      if (garou(who)) { double k = GarouTune.earth(); if (k <= 0.02) return 0; radius *= k; depth *= k; }
       java.util.List<BlockPos> gone = new ArrayList<>();
       if (n.y < -0.7 && crater) bowl(level, at, radius, Math.min(depth, 4.2), gone);
       else tunnel(level, at, radius, depth, n, gone);

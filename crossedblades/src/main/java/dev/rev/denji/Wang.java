@@ -82,6 +82,8 @@ final class Wang {
    }
 
    static boolean is(int f) { return f >= 63 && f <= 68; }
+   /** those whose whole fight is choreographed on the server, tick by tick */
+   static boolean live(int f) { return is(f) || Garou.is(f); }
    static int color(int f) { return COLORS[f - 63]; }
    static int length(int f) { return SIZES[f - 63]; }
    static float power(int f) { return POWER[f - 63]; }
@@ -91,6 +93,7 @@ final class Wang {
 
    /** how long a move of his is; for everybody else what it always was */
    static int length(int form, Denji.Move m) {
+      if (Garou.is(form)) return GarouArt.length(form, m);
       if (!is(form)) return m.length;
       if (m == Denji.Move.EXECUTION) return FINISH[form - 63];
       if (m == Denji.Move.DASH && form == 67) return 40;
@@ -109,7 +112,7 @@ final class Wang {
       };
    }
    /** the second blow finds whom the first one found, and closes the distance the first one made */
-   private static void second(Combat c, ServerPlayer p, Denji.Move m, int t) {
+   static void second(Combat c, ServerPlayer p, Denji.Move m, int t) {
       int at = second(c.form, m);
       if (at == 0) return;
       Vec3 w = way(p);
@@ -214,7 +217,7 @@ final class Wang {
       JOBS.computeIfAbsent(l, x -> new ArrayList<>()).add(j);
    }
 
-   private static void later(Combat c, ServerPlayer p, int ticks, Runnable r) {
+   static void later(Combat c, ServerPlayer p, int ticks, Runnable r) {
       job(p.serverLevel(), t -> {
          if (!present(c, p)) return true;
          if (t < ticks) return false;
@@ -223,7 +226,7 @@ final class Wang {
       });
    }
 
-   private static boolean present(Combat c, ServerPlayer p) { return Garou.acting(c, p) || p.isAlive() && !p.isRemoved() && Combat.players.get(p) == c && (is(c.form) || Garou.is(c.form)); }
+   static boolean present(Combat c, ServerPlayer p) { return Garou.acting(c, p) || p.isAlive() && !p.isRemoved() && Combat.players.get(p) == c && (is(c.form) || Garou.is(c.form)); }
 
    @SubscribeEvent
    public static void world(TickEvent.LevelTickEvent e) {
@@ -269,7 +272,7 @@ final class Wang {
    static void fx(LivingEntity by, int target, Vec3 at, Vec3 dir, int code, int data) {
       Denji.NET.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> by), new Denji.Impact(by.getId(), target, at, dir, code, data));
    }
-   private static void fx(ServerPlayer p, LivingEntity v, int code, int data) { fx(p, v.getId(), v.position(), Vec3.ZERO, code, data); }
+   static void fx(ServerPlayer p, LivingEntity v, int code, int data) { fx(p, v.getId(), v.position(), Vec3.ZERO, code, data); }
 
    static void snd(LivingEntity e, String n, float vol, float pitch) { snd(e.level(), e.position().add(0, 1, 0), n, vol, pitch); }
    static void snd(net.minecraft.world.level.Level l, Vec3 at, String n, float vol, float pitch) {
@@ -307,45 +310,45 @@ final class Wang {
    }
 
    // ------------------------------------------------------------------ hands, feet, places
-   private static Vec3 flat(Vec3 v) { return v.multiply(1, 0, 1); }
-   private static Vec3 way(ServerPlayer p) { return Vec3.directionFromRotation(0, p.getYRot()); }
-   private static Vec3 right(Vec3 w) { return new Vec3(-w.z, 0, w.x); }
-   private static Vec3 mid(LivingEntity v) { return v.position().add(0, v.getBbHeight() * 0.55, 0); }
-   private static Vec3 to(LivingEntity a, LivingEntity b) { Vec3 d = flat(b.position().subtract(a.position())); return d.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, a.getYRot()) : d.normalize(); }
-   private static Vec3 point(ServerPlayer p, double range) {
+   static Vec3 flat(Vec3 v) { return v.multiply(1, 0, 1); }
+   static Vec3 way(ServerPlayer p) { return Vec3.directionFromRotation(0, p.getYRot()); }
+   static Vec3 right(Vec3 w) { return new Vec3(-w.z, 0, w.x); }
+   static Vec3 mid(LivingEntity v) { return v.position().add(0, v.getBbHeight() * 0.55, 0); }
+   static Vec3 to(LivingEntity a, LivingEntity b) { Vec3 d = flat(b.position().subtract(a.position())); return d.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, a.getYRot()) : d.normalize(); }
+   static Vec3 point(ServerPlayer p, double range) {
       Vec3 a = p.getEyePosition();
       return p.level().clip(new ClipContext(a, a.add(p.getLookAngle().scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
    }
-   private static Vec3 floor(ServerLevel l, Vec3 at, double deep) {
+   static Vec3 floor(ServerLevel l, Vec3 at, double deep) {
       BlockHitResult h = l.clip(new ClipContext(at.add(0, 0.6, 0), at.add(0, -deep, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
       return h.getType() == HitResult.Type.BLOCK ? h.getLocation() : at;
    }
 
-   private static void push(LivingEntity e, Vec3 v) {
+   static void push(LivingEntity e, Vec3 v) {
       e.setDeltaMovement(v);
       e.hasImpulse = true;
       e.hurtMarked = true;
       if (v.y > -0.4) e.fallDistance = 0;
    }
    /** 0 = a mountain, 1 = a feather */
-   private static double light(LivingEntity v) {
+   static double light(LivingEntity v) {
       if (v.isPassenger()) return 0;
       return Mth.clamp((1 - v.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)) / Math.max(1, v.getBbWidth() * 0.7), 0, 1);
    }
-   private static boolean movable(LivingEntity v) { return light(v) > 0.05 && !Combat.elusive(v) && !still(v); }
-   private static void shove(LivingEntity v, Vec3 d) { if (movable(v)) push(v, d.scale(Math.max(0.35, light(v)))); }
+   static boolean movable(LivingEntity v) { return light(v) > 0.05 && !Combat.elusive(v) && !still(v); }
+   static void shove(LivingEntity v, Vec3 d) { if (movable(v)) push(v, d.scale(Math.max(0.35, light(v)))); }
 
-   private static LivingEntity prey(Combat c, ServerPlayer p, double range) {
+   static LivingEntity prey(Combat c, ServerPlayer p, double range) {
       for (int id : new int[]{c.lockId, c.acquire(p)})
          if (id >= 0 && p.level().getEntity(id) instanceof LivingEntity l && p.distanceToSqr(l) <= range * range && c.valid(p, l)) return l;
       return c.ahead(p, range);
    }
-   private static Vec3 spot(Combat c, ServerPlayer p, double range) {
+   static Vec3 spot(Combat c, ServerPlayer p, double range) {
       LivingEntity v = prey(c, p, range);
       return v != null ? v.position() : floor(p.serverLevel(), point(p, range), 14);
    }
    /** everyone before him: how far, how wide, how much of the circle */
-   private static List<LivingEntity> front(Combat c, ServerPlayer p, double range, double wide, double cos) {
+   static List<LivingEntity> front(Combat c, ServerPlayer p, double range, double wide, double cos) {
       Vec3 w = way(p);
       List<LivingEntity> r = c.nearby(p, range + 1);
       r.removeIf(v -> {
@@ -356,16 +359,16 @@ final class Wang {
       r.sort(java.util.Comparator.comparingDouble(p::distanceToSqr));
       return r;
    }
-   private static List<LivingEntity> round(Combat c, ServerPlayer p, Vec3 at, double range) {
+   static List<LivingEntity> round(Combat c, ServerPlayer p, Vec3 at, double range) {
       return p.level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(range, Math.max(3, range * 0.7), range), v -> flat(v.position().subtract(at)).length() <= range + v.getBbWidth() * 0.5 && enemy(c, p, v));
    }
    /** as Combat.valid, only that he need not be in sight: what is thrown or sealed is still his */
-   private static boolean enemy(Combat c, ServerPlayer p, LivingEntity v) {
+   static boolean enemy(Combat c, ServerPlayer p, LivingEntity v) {
       if (v == p || !v.isAlive() || v.isSpectator() || Shade.friendly(p, v) || v instanceof Ally || v instanceof net.minecraft.world.entity.decoration.ArmorStand || p.isAlliedTo(v)) return false;
       if (v instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame()) return false;
       return !(v instanceof Player q) || p.canHarmPlayer(q) && !q.isCreative();
    }
-   private static List<LivingEntity> along(Combat c, ServerPlayer p, Vec3 a, Vec3 b, double wide) {
+   static List<LivingEntity> along(Combat c, ServerPlayer p, Vec3 a, Vec3 b, double wide) {
       return p.level().getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(wide + 1), v -> {
          AABB x = v.getBoundingBox().inflate(wide);
          return (x.contains(a) || x.clip(a, b).isPresent()) && enemy(c, p, v);
@@ -403,7 +406,7 @@ final class Wang {
    }
 
    /** a blow after which he flies: the last of him is left for the place where he comes down */
-   private static boolean send(Combat c, ServerPlayer p, LivingEntity v, float dmg, Vec3 dir, double speed, int ticks, float crash, double crater) {
+   static boolean send(Combat c, ServerPlayer p, LivingEntity v, float dmg, Vec3 dir, double speed, int ticks, float crash, double crater) {
       if (!(v instanceof Player) && !still(v) && movable(v)) {
          float k = Ichigo.multiplier(c.form), left = v.getHealth();
          if (left > 2 && dmg * k >= left) dmg = (left - 1) / k;
@@ -418,7 +421,7 @@ final class Wang {
       return true;
    }
 
-   private static final Map<UUID, Object> FLUNG = new HashMap<>();
+   static final Map<UUID, Object> FLUNG = new HashMap<>();
 
    /** he flies, through whatever stands there, and leaves a hole where he ends */
    static void fling(Combat c, ServerPlayer p, LivingEntity v, Vec3 dir, double speed0, int ticks0, float dmg, double crater) {
@@ -465,7 +468,7 @@ final class Wang {
       });
    }
 
-   private static void crash(Combat c, ServerPlayer p, LivingEntity v, Vec3 at, float dmg, double crater) {
+   static void crash(Combat c, ServerPlayer p, LivingEntity v, Vec3 at, float dmg, double crater) {
       push(v, new Vec3(0, 0.3, 0));
       if (dmg > 0) hit(c, p, v, dmg);
       if (v instanceof Rival r) r.landed(p);
@@ -473,7 +476,7 @@ final class Wang {
    }
 
    /** the earth answers: a bowl, a ring that runs out, whoever stands near is lifted off his feet */
-   private static void ground(Combat c, ServerPlayer p, Vec3 at, double crater, LivingEntity but, float dmg) {
+   static void ground(Combat c, ServerPlayer p, Vec3 at, double crater, LivingEntity but, float dmg) {
       if (crater <= 0) return;
       ServerLevel l = p.serverLevel();
       if (crater >= 1.6) Destruction.carve(p, l, at, crater, crater * 0.42, new Vec3(0, -1, 0), true);
@@ -485,7 +488,7 @@ final class Wang {
       }
    }
 
-   private static void root(ServerPlayer p, LivingEntity v, int ticks) {
+   static void root(ServerPlayer p, LivingEntity v, int ticks) {
       Combat.slow(p, v, ticks, 6);
       if (v instanceof Mob m) m.getNavigation().stop();
       if (v instanceof Rival r) r.stagger(Math.min(12, ticks));
@@ -493,7 +496,7 @@ final class Wang {
    }
 
    /** he hangs where you want him */
-   private static void hold(LivingEntity v, Vec3 at) {
+   static void hold(LivingEntity v, Vec3 at) {
       if (!movable(v)) return;
       Vec3 d = at.subtract(v.position());
       double top = v instanceof Player ? 1.1 : 2.6;
@@ -533,9 +536,9 @@ final class Wang {
       snd(l, at, "blink", 0.8F, 1);
       return true;
    }
-   private static boolean behind(ServerPlayer p, LivingEntity v, double far) { return blink(p, v.position().add(to(p, v).scale(far + v.getBbWidth() * 0.5)), v); }
+   static boolean behind(ServerPlayer p, LivingEntity v, double far) { return blink(p, v.position().add(to(p, v).scale(far + v.getBbWidth() * 0.5)), v); }
 
-   private static void hover(ServerPlayer p, double y) {
+   static void hover(ServerPlayer p, double y) {
       push(p, new Vec3(p.getDeltaMovement().x * 0.5, y, p.getDeltaMovement().z * 0.5));
       p.fallDistance = 0;
       Combat c = Combat.players.get(p);
@@ -592,7 +595,7 @@ final class Wang {
       return true;
    }
 
-   private static void thaw(Halt h) {
+   static void thaw(Halt h) {
       HALTS.remove(h.who.getUUID());
       LivingEntity v = h.who;
       if (v.isRemoved() || !v.isAlive()) return;
@@ -604,7 +607,7 @@ final class Wang {
          return;
       }
       fx(p, v, THAW, h.count);
-      if (h.debt > 0 && is(c.form)) {
+      if (h.debt > 0 && (is(c.form) || Garou.is(c.form))) {
          // everything that was done to him happens now, at once
          float d = Math.min(h.debt, v instanceof Player ? 60 : 200);
          if (h.after != null && !(v instanceof Player) && v.getHealth() > 2) d = Math.min(d, (v.getHealth() - 1) / Ichigo.multiplier(c.form));
@@ -614,10 +617,10 @@ final class Wang {
          }
       }
    }
-   private static void resume(ServerPlayer p) { for (Halt h : List.copyOf(HALTS.values())) if (h.by.equals(p.getUUID())) thaw(h); for (Pin q : PINS) q.until = 0; }
+   static void resume(ServerPlayer p) { for (Halt h : List.copyOf(HALTS.values())) if (h.by.equals(p.getUUID())) thaw(h); for (Pin q : PINS) q.until = 0; }
 
    /** the whole world round a place */
-   private static List<LivingEntity> halt(Combat c, ServerPlayer p, Vec3 at, double range, int ticks) {
+   static List<LivingEntity> halt(Combat c, ServerPlayer p, Vec3 at, double range, int ticks) {
       List<LivingEntity> r = new ArrayList<>();
       for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(range), v -> v != p && v.isAlive() && v.distanceToSqr(at) < range * range && !(v instanceof Player q && !enemy(c, p, q)) && !p.isAlliedTo(v)))
          if (r.size() < 80 && freeze(c, p, v, ticks)) r.add(v);
@@ -654,22 +657,22 @@ final class Wang {
    }
 
    /** his own fire, not the world's: a little every half second, and it goes out by itself */
-   private static void burn(Combat c, ServerPlayer p, LivingEntity v, int ticks) {
+   static void burn(Combat c, ServerPlayer p, LivingEntity v, int ticks) {
       fx(p, v, HUNT, ticks);
       job(p.serverLevel(), t -> { if (!v.isAlive() || t > ticks || !present(c, p)) return true; if (t % 10 == 5) hit(c, p, v, 1); return false; });
    }
 
-   private static void lazy(ServerPlayer p, LivingEntity v, int ticks) {
+   static void lazy(ServerPlayer p, LivingEntity v, int ticks) {
       if (v instanceof Player) { Combat.slow(p, v, ticks, 3); v.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, ticks, 2, false, false)); return; }
       Long old = SLOWED.put(v.getUUID(), p.level().getGameTime() + ticks);
       if (old == null || old - p.level().getGameTime() < 4) fx(p, v, SLOW, ticks + 6);
    }
 
    // ------------------------------------------------------------------ things that fly on their own
-   private interface Met { /** true = it goes on */ boolean at(LivingEntity v, Vec3 where); }
+   interface Met { /** true = it goes on */ boolean at(LivingEntity v, Vec3 where); }
 
    /** straight on; kind: 0 air, 1 silence, 2 crescent, 3 burning crescent, 4 strip of paper */
-   private static void bolt(Combat c, ServerPlayer p, Vec3 from, Vec3 dir, double speed, int ticks, double wide, int kind, Met met, Consumer<Vec3> end) {
+   static void bolt(Combat c, ServerPlayer p, Vec3 from, Vec3 dir, double speed, int ticks, double wide, int kind, Met met, Consumer<Vec3> end) {
       Vec3 d = dir.normalize().scale(speed);
       Set<Integer> seen = new HashSet<>();
       ServerLevel l = p.serverLevel();
@@ -687,13 +690,13 @@ final class Wang {
    }
 
    /** after him, wherever he goes; kind: 0 paper, 1 the wooden sword, 2 a sword of light, 3 a chain */
-   private static void seek(Combat c, ServerPlayer p, Vec3 from, LivingEntity v, int ticks, int kind, Runnable there) {
+   static void seek(Combat c, ServerPlayer p, Vec3 from, LivingEntity v, int ticks, int kind, Runnable there) {
       fx(p, v.getId(), from, Vec3.ZERO, SWORD, ticks | kind << 8);
       later(c, p, ticks, () -> { if (v.isAlive() && v.level() == p.level()) there.run(); });
    }
 
    /** what flies at him turns round and goes home */
-   private static int reflect(Combat c, ServerPlayer p, double range) {
+   static int reflect(Combat c, ServerPlayer p, double range) {
       int n = 0;
       for (Projectile x : p.level().getEntitiesOfClass(Projectile.class, p.getBoundingBox().inflate(range), x -> x.getOwner() != p && x.isAlive() && x.getDeltaMovement().lengthSqr() > 0.01)) {
          Vec3 at = x.position();
@@ -795,12 +798,12 @@ final class Wang {
    }
 
    /** what a foe has stuck to him */
-   private static void mark(Combat c, ServerPlayer p, LivingEntity v, int n) {
+   static void mark(Combat c, ServerPlayer p, LivingEntity v, int n) {
       int k = Math.min(8, body(c).marks.merge(v.getUUID(), n, Integer::sum));
       body(c).marks.put(v.getUUID(), k);
       fx(p, v, CHARM, k);
    }
-   private static boolean tear(Combat c, ServerPlayer p, LivingEntity v) {
+   static boolean tear(Combat c, ServerPlayer p, LivingEntity v) {
       Integer k = body(c).marks.remove(v.getUUID());
       if (k == null || !v.isAlive()) return false;
       fx(p, v, BLAST, k);
@@ -808,11 +811,11 @@ final class Wang {
       if (hit(c, p, v, 3.2F * k)) shove(v, to(p, v).scale(0.25 + 0.06 * k).add(0, 0.25 + 0.05 * k, 0));
       return true;
    }
-   private static void tearAll(Combat c, ServerPlayer p, double range) {
+   static void tearAll(Combat c, ServerPlayer p, double range) {
       for (UUID id : List.copyOf(body(c).marks.keySet())) if (p.serverLevel().getEntity(id) instanceof LivingEntity v && v.distanceToSqr(p) < range * range) tear(c, p, v);
    }
 
-   private static void field(Combat c, ServerPlayer p, Supplier<Vec3> at, double range, int ticks, int kind, java.util.function.BiConsumer<LivingEntity, Integer> each, Runnable end) {
+   static void field(Combat c, ServerPlayer p, Supplier<Vec3> at, double range, int ticks, int kind, java.util.function.BiConsumer<LivingEntity, Integer> each, Runnable end) {
       fx(p, -1, at.get(), new Vec3(range, 0, 0), FIELD, ticks | kind << 12);
       job(p.serverLevel(), t -> {
          if (!present(c, p)) return true;
@@ -824,8 +827,8 @@ final class Wang {
    }
 
    // ------------------------------------------------------------------ the clockwork
-   private static boolean hot(int t, int... at) { for (int a : at) if (a == t) return true; return false; }
-   private static LivingEntity first(List<LivingEntity> l) { return l.isEmpty() ? null : l.get(0); }
+   static boolean hot(int t, int... at) { for (int a : at) if (a == t) return true; return false; }
+   static LivingEntity first(List<LivingEntity> l) { return l.isEmpty() ? null : l.get(0); }
 
    /** every tick he is who he is, whatever he does */
    static void pulse(Combat c, ServerPlayer p) {
@@ -868,7 +871,7 @@ final class Wang {
       return true;
    }
 
-   private static void slip(Combat c, ServerPlayer p, Body b, int t) {
+   static void slip(Combat c, ServerPlayer p, Body b, int t) {
       if (b.stand) return;
       if (c.form == 68) {
          if (t == 1) blink(p, p.position().add(c.facing.scale(5.5)), null);
@@ -882,7 +885,7 @@ final class Wang {
    }
 
    // ------------------------------------------------------------------ the seal gives way
-   private static void rite(Combat c, ServerPlayer p, int t) {
+   static void rite(Combat c, ServerPlayer p, int t) {
       int f = c.target;
       if (!is(f)) return;
       int at = REVEAL[f - 63];
@@ -907,7 +910,7 @@ final class Wang {
    }
 
    // ================================================================== 63: his hands stay in his pockets
-   private static void calm(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
+   static void calm(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
       Vec3 w = way(p);
       switch (m) {
          case SLASH1 -> { if (t == 4) { LivingEntity v = first(front(c, p, 4.4, 1.6, 0.1)); if (v != null && hit(c, p, v, 7)) { fx(p, v.getId(), mid(v), w, FLICK, 0); shove(v, w.scale(0.12).add(0, 0.04, 0)); } } }
@@ -989,19 +992,19 @@ final class Wang {
       }
    }
 
-   private static Vec3 aim(Combat c, ServerPlayer p, double range) {
+   static Vec3 aim(Combat c, ServerPlayer p, double range) {
       LivingEntity v = prey(c, p, range);
       return v == null ? p.getLookAngle() : mid(v).subtract(p.getEyePosition().add(0, -0.3, 0)).normalize();
    }
 
-   private static void palm(Combat c, ServerPlayer p, Vec3 at, double r, float dmg, double crater) {
+   static void palm(Combat c, ServerPlayer p, Vec3 at, double r, float dmg, double crater) {
       snd(p.level(), at, "palm", 2, 0.7F);
       for (LivingEntity v : round(c, p, at, r)) if (hit(c, p, v, dmg)) shove(v, flat(v.position().subtract(at)).normalize().scale(0.35).add(0, 0.65, 0));
       ground(c, p, at, crater, null, 0);
    }
 
    /** the crack that runs through the earth and throws up whoever stands on it */
-   private static void fissure(Combat c, ServerPlayer p, Vec3 from, Vec3 d, int far, double wide, double deep, float dmg, double up, boolean open) {
+   static void fissure(Combat c, ServerPlayer p, Vec3 from, Vec3 d, int far, double wide, double deep, float dmg, double up, boolean open) {
       ServerLevel l = p.serverLevel();
       Set<Integer> seen = new HashSet<>();
       Vec3[] at = {floor(l, from, 3)};
@@ -1025,7 +1028,7 @@ final class Wang {
    }
 
    // ================================================================== 64: paper and cinnabar
-   private static void seals(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
+   static void seals(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
       Vec3 w = way(p);
       switch (m) {
          case SLASH1 -> { if (t == 4) { LivingEntity v = first(front(c, p, 4.6, 1.7, 0.05)); if (v != null && hit(c, p, v, 6)) { mark(c, p, v, 1); snd(v, "charm", 0.8F, 1); } } }
@@ -1110,7 +1113,7 @@ final class Wang {
    }
 
    /** for a while he has neither breath nor art */
-   private static void hush(ServerPlayer p, LivingEntity v) {
+   static void hush(ServerPlayer p, LivingEntity v) {
       fx(p, v, MARK, 60);
       if (v instanceof ServerPlayer q) {
          Combat o = Combat.players.get(q);
@@ -1127,7 +1130,7 @@ final class Wang {
    }
 
    // ================================================================== 65: Jingke
-   private static void wood(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
+   static void wood(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
       Vec3 w = way(p);
       ServerLevel l = p.serverLevel();
       switch (m) {
@@ -1200,14 +1203,14 @@ final class Wang {
    }
 
    /** the cut is made; only afterwards does the world notice */
-   private static void line(Combat c, ServerPlayer p, Vec3 a, Vec3 d, double far, double wide, int wait, float dmg, double force) {
+   static void line(Combat c, ServerPlayer p, Vec3 a, Vec3 d, double far, double wide, int wait, float dmg, double force) {
       List<LivingEntity> hit = along(c, p, a, a.add(d.scale(far)), wide);
       fx(p, -1, a, d.scale(far), LINE, wait << 8);
       for (LivingEntity v : hit) root(p, v, wait + 2);
       later(c, p, wait, () -> { snd(p, "sheath", 0.8F, 1.1F); for (LivingEntity v : hit) if (v.isAlive() && hit(c, p, v, dmg)) shove(v, d.scale(force).add(0, force * 0.42, 0)); });
    }
 
-   private static void shield(Combat c, ServerPlayer p, Body b, int kind, int n) {
+   static void shield(Combat c, ServerPlayer p, Body b, int kind, int n) {
       b.ward = kind;
       b.charges = n;
       b.wardUntil = p.tickCount + 110;
@@ -1221,7 +1224,7 @@ final class Wang {
    }
 
    // ================================================================== 66: nothing holds it back
-   private static void loose(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
+   static void loose(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
       Vec3 w = way(p);
       ServerLevel l = p.serverLevel();
       switch (m) {
@@ -1277,7 +1280,7 @@ final class Wang {
    }
 
    // ================================================================== 67: a sky full of swords
-   private static void swords(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
+   static void swords(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
       Vec3 w = way(p);
       ServerLevel l = p.serverLevel();
       switch (m) {
@@ -1328,7 +1331,7 @@ final class Wang {
    }
 
    // ================================================================== 68: the world does as he says
-   private static void king(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
+   static void king(Combat c, ServerPlayer p, Body b, Denji.Move m, int t) {
       Vec3 w = way(p);
       ServerLevel l = p.serverLevel();
       switch (m) {
@@ -1415,13 +1418,13 @@ final class Wang {
    }
 
    // ================================================================== Ç
-   private static LivingEntity mark(Combat c, ServerPlayer p) { return p.level().getEntity(c.target) instanceof LivingEntity v && v.getUUID().equals(c.finishId) && v.isAlive() && v.distanceToSqr(p) < 6400 ? v : null; }
+   static LivingEntity mark(Combat c, ServerPlayer p) { return p.level().getEntity(c.target) instanceof LivingEntity v && v.getUUID().equals(c.finishId) && v.isAlive() && v.distanceToSqr(p) < 6400 ? v : null; }
    /** until the last blow he is left his last breath */
-   private static boolean chip(Combat c, ServerPlayer p, LivingEntity v, float dmg) {
+   static boolean chip(Combat c, ServerPlayer p, LivingEntity v, float dmg) {
       if (!(v instanceof Player) && !still(v)) dmg = Math.min(dmg, Math.max(0.1F, (v.getHealth() - 1) / Ichigo.multiplier(c.form)));
       return hit(c, p, v, dmg);
    }
-   private static void over(Combat c, ServerPlayer p) {
+   static void over(Combat c, ServerPlayer p) {
       resume(p);
       c.move = Denji.Move.IDLE;
       c.age = 0;
@@ -1430,7 +1433,7 @@ final class Wang {
       c.sync(p);
    }
    /** he found the gap */
-   private static boolean slipped(Combat c, ServerPlayer p, LivingEntity v) {
+   static boolean slipped(Combat c, ServerPlayer p, LivingEntity v) {
       if (v instanceof Rival r && p.getRandom().nextFloat() < r.reads(Script.FINISHER)) {
          FLUNG.remove(v.getUUID());
          r.answered(p, p.getRandom().nextBoolean() ? 1 : -1);
@@ -1441,7 +1444,7 @@ final class Wang {
       return true;
    }
 
-   private static void finish(Combat c, ServerPlayer p, Body b, int t) {
+   static void finish(Combat c, ServerPlayer p, Body b, int t) {
       int f = c.form, end = BEATS[f - 63][BEATS[f - 63].length - 1];
       LivingEntity v = mark(c, p);
       if (v == null && t < end) { over(c, p); return; }

@@ -87,7 +87,8 @@ final class LuffyFX {
 
    static void end() { open = null; }
 
-   private static Vec3 world(Matrix4f pose, float x, float y, float z) {
+   static boolean viewed() { return viewed; }
+   static Vec3 world(Matrix4f pose, float x, float y, float z) {
       Vector3f q = VIEW.transformPosition(pose.transformPosition(x, y, z, new Vector3f()));
       return MC.gameRenderer.getMainCamera().getPosition().add(q.x, q.y, q.z);
    }
