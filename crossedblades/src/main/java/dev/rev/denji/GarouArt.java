@@ -352,9 +352,17 @@ final class GarouArt {
    }
 
    /** every tick, whatever he does */
+   /** a server that forbids flying throws out whoever hangs in the air for four seconds: being held up by him, or by his own wings, is not flying */
+   private static final java.lang.reflect.Field ALOFT = net.minecraftforge.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.server.network.ServerGamePacketListenerImpl.class, "f_9737_");
+   private static void aloft(LivingEntity e) {
+      if (e instanceof ServerPlayer p) try { ALOFT.setInt(p.connection, 0); } catch (IllegalAccessException x) { throw new IllegalStateException(x); }
+   }
+
    static void pulse(Combat c, ServerPlayer p) {
       if (Garou.is(c.form)) speaks = c.form;
       if (!Garou.is(c.form)) return;
+      if (c.move != Denji.Move.IDLE) { aloft(p); aloft(Wang.mark(c, p)); }
+      else if (c.form == 96) aloft(p);
       Mind m = mind(c);
       if (c.form == 92) { if (m.wild > 0 && p.tickCount % 12 == 0 && p.tickCount - p.getLastHurtMobTimestamp() > 100) { m.wild -= 2; if (m.wild % 20 < 2) Wang.fx(p, -1, p.position(), Wang.way(p), WILD, m.wild); } } else m.wild = 0;
       if (c.form == 96 && !p.onGround() && !p.isCrouching() && !p.isFallFlying() && !p.getAbilities().flying && !p.isInWaterOrBubble() && c.thrownAt < 0 && c.move == Denji.Move.IDLE && p.getDeltaMovement().y < -0.24) {

@@ -209,6 +209,18 @@ public final class Stage {
                cue(10, () -> MC.setScreen(new Sheet(Integer.parseInt(a[1]), a.length > 2 ? Integer.parseInt(a[2]) : -1)));
                cue(30, () -> photo("sheet_" + a[1] + (a.length > 2 ? "_" + a[2] : "")));
                cue(5, () -> MC.setScreen(null));
+            } else if (a[0].equals("menu")) {
+               // menu.<garou form>: his form menu, before and after each of its three switches has been clicked
+               int f = Integer.parseInt(a[1]);
+               cue(20, () -> server(p -> { place(p, id, ""); become(p, f); }));
+               cue(40, () -> {
+                  try { var q = Client.View.class.getDeclaredField("packet"); q.setAccessible(true); for (var k : FormScreen.class.getDeclaredConstructors()) { k.setAccessible(true); MC.setScreen((FormScreen)k.newInstance(q.get(Client.local()))); } }
+                  catch (Exception x) { log("menu " + x); }
+               });
+               cue(20, () -> photo("menu_" + f + "_0"));
+               cue(5, () -> { FormScreen m = (FormScreen)MC.screen; log("switches " + GarouTune.level() + GarouTune.shake() + GarouTune.flash()); for (int u : new int[]{170, 230, 275}) log("click " + m.mouseClicked(m.left + u * m.scale, m.top + 221 * m.scale, 0)); log("switches " + GarouTune.level() + GarouTune.shake() + GarouTune.flash()); });
+               cue(10, () -> photo("menu_" + f + "_1"));
+               cue(5, () -> { FormScreen m = (FormScreen)MC.screen; for (int u : new int[]{170, 170, 170, 230, 275}) m.mouseClicked(m.left + u * m.scale, m.top + 221 * m.scale, 0); log("switches " + GarouTune.level() + GarouTune.shake() + GarouTune.flash()); MC.setScreen(null); });
             } else if (a[0].equals("rite")) {
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> place(p, id, "")));
@@ -526,6 +538,7 @@ public final class Stage {
                      p.setInvulnerable(true);
                      LivingEntity v = foe(p, "husk", 3.2);
                      v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); v.setHealth(1000);
+                     if (v instanceof Mob live) { live.setNoAi(false); live.goalSelector.removeAllGoals(g -> true); live.targetSelector.removeAllGoals(g -> true); }
                      victim = v.getId(); from[0] = v.position();
                      Ichigo.progress(p).putInt("GarouTechnique", form << 8 | move.ordinal());
                      Ichigo.progress(p).putIntArray("GarouTechniques", new int[]{form << 8 | move.ordinal()});

@@ -30,18 +30,21 @@ public final class GarouTune {
       ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, CLIENT, "denji-client.toml");
       ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, COMMON, "denji-common.toml");
    }
-   static int level() { return CLIENT.isLoaded() ? LEVEL.get() : 2; }
+   /** what was chosen in the menu counts at once; the file may be read again a moment later with what stood there before */
+   private static Integer level;
+   private static Boolean shake, flash;
+   static int level() { return level != null ? level : CLIENT.isLoaded() ? LEVEL.get() : 2; }
    static float power() { return switch (level()) { case 0 -> 0.35F; case 1 -> 0.65F; case 2 -> 1; default -> 1.5F; }; }
-   static boolean shake() { return !CLIENT.isLoaded() || SHAKE.get(); }
-   static boolean flash() { return !CLIENT.isLoaded() || FLASH.get(); }
+   static boolean shake() { return shake != null ? shake : !CLIENT.isLoaded() || SHAKE.get(); }
+   static boolean flash() { return flash != null ? flash : !CLIENT.isLoaded() || FLASH.get(); }
    static double earth() { return COMMON.isLoaded() ? EARTH.get() : 1; }
 
    /** the three switches in the form menu */
    static void turn(int which) {
       if (!CLIENT.isLoaded()) return;
-      if (which == 0) LEVEL.set((LEVEL.get() + 1) % 4);
-      if (which == 1) SHAKE.set(!SHAKE.get());
-      if (which == 2) FLASH.set(!FLASH.get());
+      if (which == 0) LEVEL.set(level = (level() + 1) % 4);
+      if (which == 1) SHAKE.set(shake = !shake());
+      if (which == 2) FLASH.set(flash = !flash());
       CLIENT.save();
    }
 }
