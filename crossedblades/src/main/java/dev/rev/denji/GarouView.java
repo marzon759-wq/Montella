@@ -1,5 +1,7 @@
 package dev.rev.denji;
 
+import java.util.Map;
+import java.util.WeakHashMap;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -135,24 +137,44 @@ final class GarouView {
       var9.popPose();
    }
 
+   static float size(int f) { return switch (f) { case 94 -> 1.04F; case 95 -> 1.18F; case 96 -> 1.12F; case 97 -> 1.06F; default -> 1.0F; }; }
+
    static void draw(LivingEntity var0, int var1, String var2, float var3, float var4, PoseStack var5, MultiBufferSource var6, int var7) {
-      float var8 = switch (var1) {
-         case 94 -> 1.04F;
-         case 95 -> 1.18F;
-         case 96 -> 1.12F;
-         case 97 -> 1.06F;
-         default -> 1.0F;
-      };
+      float var8 = size(var1);
       var5.pushPose();
 
       try {
          GarouFX.begin(var0, var1, var4);
          var5.scale(var8, var8, var8);
          Client.rig(var0, var1).render(var0, var1, var2, var3, var4, var5, var6, var7);
+         GarouFX.end();
+         change(var0, var1, var2, var3, var4, var5, var6, var7, var8);
       } finally {
          GarouFX.end();
          var5.popPose();
       }
+   }
+
+   // while he changes there are two bodies in one place: the one he had is eaten away as the next grows over it
+   private static final Map<LivingEntity, Integer> FORMER = new WeakHashMap<>();
+   private static final Map<LivingEntity, Rig[]> SECOND = new WeakHashMap<>();
+   private static void change(LivingEntity e, int f, String clip, float age, float partial, PoseStack pose, MultiBufferSource out, int light, float size) {
+      if (!clip.startsWith("shift_")) { FORMER.put(e, f); SECOND.remove(e); return; }
+      int to = Integer.parseInt(clip.substring(6));
+      if (!Garou.is(to)) return;
+      int was = f != to ? f : FORMER.getOrDefault(e, to);
+      if (was == to || !Garou.is(was)) return;
+      float at = GarouArt.REVEAL[to - 90], k = f != to ? (age - at + 15) / 15 : 1 - (age - at) / 9;
+      if (k <= 0.02F || k > 1.05F) return;
+      int other = f != to ? to : was;
+      Rig[] r = SECOND.computeIfAbsent(e, x -> new Rig[8]);
+      if (r[other - 90] == null) r[other - 90] = new Rig(Rig.styleFor(other));
+      Rig rig = r[other - 90];
+      float grow = (size(other) / size - 1) * k + 1.012F;
+      pose.pushPose();
+      pose.scale(grow, grow, grow);
+      rig.gone = Math.max(0.02F, 1 - k);
+      try { rig.render(e, other, clip, age, partial, pose, out, light); } finally { pose.popPose(); }
    }
 
    // three switches under the picture of him: how much is painted, whether it shakes, whether it flashes

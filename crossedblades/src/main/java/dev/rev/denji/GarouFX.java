@@ -40,6 +40,8 @@ final class GarouFX {
    static final Map<LivingEntity, Integer> copies = new WeakHashMap<>();
    private static final Map<LivingEntity, long[]> echoes = new WeakHashMap<>();
    private static final Map<Integer, Long> clashes = new HashMap<>(), walls = new HashMap<>();
+   /** how far the beast in him has come out: the server counts, everyone sees it */
+   private static final Map<Integer, Integer> rage = new HashMap<>();
    static boolean walled(LivingEntity e) { Long at = walls.get(e.getId()); return at != null && e.level().getGameTime() - at < 3; }
 
    private GarouFX() {}
@@ -239,7 +241,8 @@ final class GarouFX {
             for (int i = 0; i < 5; i++) { double o = (i - 2) * 0.085 * k; strip(b, CineFX.STREAK, p, (i == 2 ? 0.045F : 0.026F) * k, 0, 1, i == 2 ? c[3] : c[2], a * (i == 2 ? 1 : 0.8F), (v, d, s, q) -> v.add(s.scale(o * q)).subtract(d.scale(Math.abs(o) * 1.6))); }
          }
          default -> { // the night sky, seen through the place where his hand has been
-            strip(b, SKY, p, 0.33F * k, 0.2F + t * 0.004F, 0.2F + l * 0.13F + t * 0.004F, 0xFFFFFF, a, null);
+            strip(b, SKY, p, 0.27F * k, 0.2F + t * 0.004F, 0.2F + l * 0.13F + t * 0.004F, 0xFFFFFF, a * 0.8F, null);
+            strip(b, VORTEX, p, 0.24F * k, 0.1F - t * 0.03F, 0.1F + l * 0.3F - t * 0.03F, c[1], a * 0.55F, null);
             for (int i = -1; i <= 1; i += 2) { double o = i * 0.27 * k; strip(b, CineFX.STREAK, p, 0.045F * k, 0, 1, c[i < 0 ? 1 : 2], a, (v, d, s, q) -> v.add(s.scale(o * Math.pow(q, 0.7)))); }
             strip(b, CineFX.STREAK, p, 0.022F * k, 0, 1, c[3], a * 0.8F, null);
          }
@@ -258,7 +261,8 @@ final class GarouFX {
          float at = e.tickCount + b.partial, out = 1 - sat((t - run) / 6);
          // the tail burns down towards the hand
          List<Vec3> p = smooth(q.between(limb, Math.max(from, at - 6.5F * (0.4F + 0.6F * out)), from + run), sub);
-         if (p.size() > 1) paint(b, f, p, size, out, t, c);
+         // drawn longer than it was, the way a pencil exaggerates: the young end stays on the knuckles
+         if (p.size() > 1) { Vec3 tip = p.get(p.size() - 1); double wide = limb < 2 || limb > 3 && limb < 6 ? 1.35 : 0.55; for (int i = 0; i < p.size() - 1; i++) { Vec3 o = p.get(i).subtract(tip); p.set(i, tip.add(o.scale(1 + wide * Math.min(1, 1.1 / (0.3 + o.length()))))); } paint(b, f, p, size * (limb > 5 ? 1 : 0.72F), out, t, c); }
       }, () -> {
          if (++k[0] > run || own(e)) return;
          Trace q = TRACES.get(e);
@@ -419,7 +423,7 @@ final class GarouFX {
       CineFX.add(life, (b, t) -> ball(b, at.apply(b.partial), Mth.lerp(ease(t / life), from, to), alpha * (1 - sat((t - life * 0.45) / (life * 0.55))), t * 0.01F, c));
    }
    private static void galaxy(java.util.function.Function<Float, Vec3> at, Vec3 nor, float size, int life, float spin, float alpha) {
-      CineFX.add(life, (b, t) -> { float in = ease(t / (life * 0.3)), a = alpha * in * sat((life - t) / (life * 0.4)); Vec3 p = at.apply(b.partial); b.disc(HUSH, p, nor, size * in * 1.1F, 0, 0x05030F, a * 0.5F); b.disc(GALAXY, p, nor, size * in, t * spin, 0xFFFFFF, a); b.disc(GALAXY, p.add(nor.normalize().scale(0.04)), nor, size * in * 0.7F, t * spin * 1.4F, 0xB8C0FF, a * 0.6F); });
+      CineFX.add(life, (b, t) -> { float in = ease(t / (life * 0.3)), a = alpha * in * sat((life - t) / (life * 0.4)); Vec3 p = at.apply(b.partial); b.disc(HUSH, p, nor, size * in * 1.1F, 0, 0x05030F, a * 0.72F); float dim = size > 3 ? 0.42F : size > 1.7F ? 0.6F : 0.78F; b.disc(GALAXY, p, nor, size * in, t * spin, 0xC9BEFF, a * dim); b.disc(GALAXY, p.add(nor.normalize().scale(0.04)), nor, size * in * 0.7F, t * spin * 1.4F, 0x7C86FF, a * dim * 0.55F); });
    }
    /** a hole here and a hole there: through it one sees another sky */
    private static void gate(java.util.function.Function<Float, Vec3> at, Vec3 nor, float size, int life, int[] c) {
@@ -743,6 +747,7 @@ final class GarouFX {
          case GarouArt.PERFECT -> slip(a, at, way, f, c);
          case GarouArt.DEFLECT -> { Vec3 x = perp(way), y = way.cross(x); double q = k * 2.1; Vec3 o = x.scale(Math.cos(q)).add(y.scale(Math.sin(q))); fan(POOL, WATER, at.subtract(way.scale(0.7)), way, o, -1.25, 1.35, 0.7F, 1.15F, 0.35F, 11, c, 1); drops(at, o, 0.35, 9, c); CineFX.add(9, (b, t) -> b.disc(CineFX.RING, at, way, 0.2F + 0.9F * ease(t / 9), 0, c[3], 1 - t / 9)); }
          case GarouArt.GATE -> portal(a, v, at, way, k, c);
+         case GarouArt.WILD -> { if (a != null) { rage.put(a.getId(), k); if (k >= 40) { WangLens.ripple(mid(a, 1), 2.4F, 0.3F, 10); smoke(a.position().add(0, 0.6, 0), 0.5, 5, pal(92)[0], 0.6F, 26, 0.5F, 0.03); } } }
          case GarouArt.ADAPT -> { if (a != null && !own(a)) { LivingEntity who = a; float q = 0.3F + 0.04F * k; CineFX.add(12, (b, t) -> { float z = Math.min(1, t / 2) * sat((12 - t) / 7); Vec3 p = mid(who, b.partial); b.board(CineFX.RING, p, 1.1F - 0.4F * ease(t / 8), 0, c[2], z * q); b.board(CineFX.RING, p, 1.35F - 0.5F * ease(t / 8), 0, c[1], z * q); }); } }
          case GarouArt.BEAM -> beam(a, at, d, c);
          case GarouArt.NUKE -> nova(at, (k & 255) / 10F, k >> 8, c);
@@ -1215,6 +1220,12 @@ final class GarouFX {
       switch (f) {
          case 90 -> { if (v < 0.03 && t % 58 == 0) { Vec3 h = limb(e, EYE, e.getEyePosition()), w = Vec3.directionFromRotation(0, e.yHeadRot); for (int i = 0; i < 2; i++) CineFX.puff(h.add(0, -0.14, 0), w.scale(0.022 + 0.01 * i).add(0, 0.004, 0), 0.07F, 0.012F, 20, 0xDDE8EE, 0.22F); } }
          case 91 -> { if (t % 9 == 0) smoke(e.position().add(0, 0.15, 0), 0.25, 1, c[0], 0.3F, 20, 0.45F, 0.012); }
+         case 92 -> {
+            int w = rage.getOrDefault(e.getId(), 0);
+            if (w >= 20 && t % (w >= 60 ? 6 : 12) == 0) smoke(m.add(CineFX.ball().scale(0.35)), 0.2, 1, c[0], 0.3F + w * 0.003F, 22, 0.35F + w * 0.003F, 0.035);
+            if (w >= 40 && v > 0.12 && t % 4 == 0) for (int i = 0; i < 2; i++) stroke(e, 92, i, 5, 0.16F + w * 0.002F, c);
+            if (w >= 60 && t % 40 < 20 && t % 10 == 0) { Vec3 h = limb(e, EYE, e.getEyePosition()); CineFX.puff(h.add(0, -0.2, 0), Vec3.directionFromRotation(0, e.yHeadRot).scale(0.05), 0.12F, 0.014F, 18, 0xE8E0DC, 0.4F); }
+         }
          case 93 -> { if (t % 34 == 0) { Vec3 p = limb(e, t % 68 == 0 ? RIGHT : LEFT, null); if (p != null) { int l = t % 68 == 0 ? RIGHT : LEFT; CineFX.add(24, (b, k) -> { Vec3 h = limb(e, l, null); if (h == null || own(e)) return; float a = Math.min(1, k / 6) * sat((24 - k) / 8); List<Vec3> s = new ArrayList<>(); for (int i = 0; i <= 16; i++) { double an = i * 0.55 + k * 0.28; s.add(h.add(Math.cos(an) * 0.17, 0.42 - i * 0.034, Math.sin(an) * 0.17)); } strip(b, WATER, s, 0.045F, 0, 1, c[1], a, null); strip(b, CineFX.STREAK, s, 0.016F, 0, 1, c[2], a, null); }); } } }
          case 94 -> { if (t % 13 == 0) { Vec3 p = limb(e, CineFX.R.nextInt(4), null); if (p != null) zap(p, p.lerp(m, 0.55).add(CineFX.ball().scale(0.2)), 0.075F, 5, c); } }
          case 96 -> { if (!e.onGround() && t % 11 == 0) feathers(m, new Vec3(0, -0.02, 0), 0.7, 1.4, 28, c); if (!e.onGround() && v > 0.3 && t % 5 == 0) for (int i = WING; i <= WING2; i++) stroke(e, 96, i, 5, 0.45F, c); }
@@ -1263,5 +1274,5 @@ final class GarouFX {
       for (Map.Entry<LivingEntity, Trace> e : List.copyOf(TRACES.entrySet())) if (e.getKey().tickCount - e.getValue().seen <= 2 && Garou.is(e.getValue().form)) live(e.getKey(), e.getValue());
       if (time % 40 == 0) { clashes.values().removeIf(x -> time - x > 20); walls.values().removeIf(x -> time - x > 20); echoes.values().removeIf(x -> x[1] < time); }
    }
-   static void reset() { TRACES.clear(); BOLTS.clear(); RAYS.clear(); echoes.clear(); clashes.clear(); walls.clear(); copies.clear(); open = null; }
+   static void reset() { TRACES.clear(); BOLTS.clear(); RAYS.clear(); echoes.clear(); clashes.clear(); walls.clear(); rage.clear(); copies.clear(); open = null; }
 }

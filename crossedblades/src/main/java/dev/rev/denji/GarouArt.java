@@ -1,6 +1,7 @@
 package dev.rev.denji;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,7 +39,7 @@ final class GarouArt {
    static final int[][] FLURRY = {{4, 6, 8, 10, 12, 14, 17, 21}, {4, 6, 8, 10, 13, 15, 17, 21}, {4, 6, 8, 10, 12, 14, 17, 21}, {4, 7, 10, 13, 16, 20}, {3, 5, 7, 9, 11, 13, 15, 17, 21}, {5, 9, 14, 20}, {4, 6, 8, 10, 12, 14, 17, 21}, {4, 7, 10, 13, 16, 21}};
    static final int[][] ULTIMATE = {{8, 11, 14, 17, 20, 23, 26, 33}, {8, 12, 16, 20, 24, 32}, {8, 11, 14, 17, 20, 23, 31}, {12, 16, 20, 32}, {8, 10, 12, 14, 16, 19, 21, 23, 25, 32}, {13, 20, 29}, {14, 17, 20, 23, 33}, {22, 24, 26, 28, 30, 32, 34}};
 
-   static final int ART = 210, GUARD = 211, BREAK = 212, CATCH = 213, PERFECT = 214, DEFLECT = 215, GATE = 216, ADAPT = 217, BEAM = 218, NUKE = 219, STAR = 220, VOLLEY = 221, CLASH = 222;
+   static final int WILD = 223, ART = 210, GUARD = 211, BREAK = 212, CATCH = 213, PERFECT = 214, DEFLECT = 215, GATE = 216, ADAPT = 217, BEAM = 218, NUKE = 219, STAR = 220, VOLLEY = 221, CLASH = 222;
 
    static int length(int f, Denji.Move m) {
       return switch (m) {
@@ -100,6 +101,7 @@ final class GarouArt {
    // ------------------------------------------------------------------ what is heard
    /** two or three layers for a blow that lands: flesh, weight, and what is his own */
    static void contact(Combat c, LivingEntity v, int how) {
+      speaks = c.form;
       int n = c.age + v.getId();
       switch (c.form) {
          case 90 -> { snd(v, n % 2 == 0 ? "lf_punch" : "wang_hit2", 0.6F, 1.25F); if (how >= 2) snd(v, "wang_palm", 0.45F + 0.15F * how, 1.2F); }
@@ -114,6 +116,7 @@ final class GarouArt {
    }
    /** the moves are heard when something happens in them (see step); only what has no tick of its own is here */
    static void cue(ServerPlayer p, int f, String n, float vol) {
+      if (Garou.is(f)) speaks = f;
       switch (n) {
          case "guard" -> snd(p, f == 90 ? "wang_whoosh" : f >= 95 ? "wang_stomp" : "sung_swift", 0.35F * vol, 1.3F);
          case "deflect", "parry" -> { snd(p, "wang_stop", 0.8F * vol, f == 95 ? 0.8F : f == 90 ? 1.35F : 1.1F); if (f == 90) snd(p, "wang_palm", 0.5F, 1.5F); if (f >= 95) snd(p, "wang_heavy", 0.4F, 1.3F); }
@@ -139,7 +142,28 @@ final class GarouArt {
    static Mind mind(Combat c) { return MINDS.computeIfAbsent(c, x -> new Mind()); }
 
    static void art(Combat c, ServerPlayer p, LivingEntity v, Vec3 at, Vec3 dir, int phase) { Wang.fx(p, v == null ? -1 : v.getId(), at, dir, ART, c.move.ordinal() << 8 | phase); }
-   private static void snd(LivingEntity e, String n, float vol, float pitch) { Luffy.at(e, n, vol, pitch * (0.96F + e.getRandom().nextFloat() * 0.08F)); }
+   /** every form speaks with its own things: the same event is water for one, stone for another and starlight for the last */
+   private static final List<Map<String, String>> VOICE = new ArrayList<>();
+   private static int speaks = 90;
+   static {
+      for (String form : new String[]{
+         "palm tide,gust water,whoosh water,hit jab,hit2 jab,punch jab,heavy blow,stop turn,dodge water,step scrape,charge swell,sky tide",
+         "hit jab,hit2 rend,heavy blow,bones bone,cut claw,whoosh swing,air swing,step scrape,roar howl,dodge swing,stop turn,gust claw",
+         "cut claw,hit rend,hit2 rend,bones bone,heavy blow,whoosh claw,roar howl,step scrape,pierce rend,dodge claw,stop turn,gust vortex,punch rend",
+         "gust spin,hit2 drill,hit jab,heavy drill,hole vortex,whoosh spin,step scrape,stop turn,dodge spin,roar howl,punch jab",
+         "hit jab,hit2 void,heavy void,cut spark,swift spark,crack void,blink afterimage,dodge afterimage,thunder void,stop turn,step afterimage,punch jab,pierce spark",
+         "heavy hammer,hammer hammer,hit hammer,hit2 hammer,bones bone,stomp quake,fissure quake,step tread,gust swing,whoosh swing,stop turn,dodge tread,roar howl",
+         "gust flap,heavy blow,hit jab,hit2 blow,punch jab,bones bone,whoosh flap,stop turn,dodge flap,step flap,roar howl,stomp quake",
+         "hit star,hit2 star,heavy star,portal gate,sky nova,cutspace ray,charge swell,blink gate,whoosh swing,stop turn,dodge gate,dao swell,hole vortex"}) {
+         Map<String, String> m = new HashMap<>();
+         for (String q : form.split(",")) m.put(q.substring(0, q.indexOf(' ')), "garou_" + q.substring(q.indexOf(' ') + 1));
+         VOICE.add(m);
+      }
+   }
+   static final String[] SOUNDS = Arrays.stream("swing jab blow bone scrape turn strain heart water tide claw rend growl howl spin drill vortex spark void afterimage quake hammer tread flap dive star gate swell ray nova".split(" ")).map(x -> "garou_" + x).toArray(String[]::new);
+   private static void snd(LivingEntity e, String n, float vol, float pitch) {
+      n = VOICE.get(speaks - 90).getOrDefault(n.substring(n.indexOf('_') + 1), n);
+      Luffy.at(e, n, vol, Math.max(0.55F, 0.55F * pitch + 0.45F) * (0.96F + e.getRandom().nextFloat() * 0.08F)); }
    private static boolean hot(int t, int... at) { for (int a : at) if (a == t) return true; return false; }
    private static int which(int t, int[] at) { for (int i = 0; i < at.length; i++) if (at[i] == t) return i; return -1; }
    private static LivingEntity first(List<LivingEntity> l) { return l.isEmpty() ? null : l.get(0); }
@@ -182,7 +206,7 @@ final class GarouArt {
       if (c.form == 92) k += m.wild * 0.0025F;
       if (!Wang.hit(c, p, v, dmg * k)) return false;
       m.prey = v;
-      if (c.form == 92 && Garou.mem(c).clone == null) { m.wild = Math.min(100, m.wild + 3 + weight); if (p.getHealth() < p.getMaxHealth()) p.heal(0.12F + m.wild * 0.004F); }
+      if (c.form == 92 && Garou.mem(c).clone == null) { int had = m.wild / 20; m.wild = Math.min(100, m.wild + 3 + weight); if (m.wild / 20 != had) { Wang.fx(p, -1, p.position(), Wang.way(p), WILD, m.wild); if (m.wild >= 60) { speaks = 92; snd(p, "garou_growl", 0.8F, 1); } } if (p.getHealth() < p.getMaxHealth()) p.heal(0.12F + m.wild * 0.004F); }
       return true;
    }
    private static boolean winding(Combat o) { int t = o.touch(); return t > 0 ? o.age < t && o.age > 0 : (o.move == Denji.Move.WAVE || o.move == Denji.Move.CROSS || o.move == Denji.Move.ULTIMATE || o.move == Denji.Move.SIGNATURE) && o.age < 9; }
@@ -329,9 +353,10 @@ final class GarouArt {
 
    /** every tick, whatever he does */
    static void pulse(Combat c, ServerPlayer p) {
+      if (Garou.is(c.form)) speaks = c.form;
       if (!Garou.is(c.form)) return;
       Mind m = mind(c);
-      if (c.form == 92) { if (m.wild > 0 && p.tickCount % 12 == 0 && p.tickCount - p.getLastHurtMobTimestamp() > 100) m.wild -= 2; } else m.wild = 0;
+      if (c.form == 92) { if (m.wild > 0 && p.tickCount % 12 == 0 && p.tickCount - p.getLastHurtMobTimestamp() > 100) { m.wild -= 2; if (m.wild % 20 < 2) Wang.fx(p, -1, p.position(), Wang.way(p), WILD, m.wild); } } else m.wild = 0;
       if (c.form == 96 && !p.onGround() && !p.isCrouching() && !p.isFallFlying() && !p.getAbilities().flying && !p.isInWaterOrBubble() && c.thrownAt < 0 && c.move == Denji.Move.IDLE && p.getDeltaMovement().y < -0.24) {
          // the wings carry what falls
          Vec3 d = p.getDeltaMovement();
@@ -372,6 +397,7 @@ final class GarouArt {
    }
 
    private static void whoosh(ServerPlayer p, int f, Denji.Move m, int n) {
+      if (n % 3 == 2 && p.onGround() && f < 96) snd(p, "garou_scrape", 0.3F, f == 95 ? 0.6F : 1);
       String s = switch (f) { case 90 -> "wang_whoosh"; case 91 -> "lf_air"; case 92 -> "sung_cut"; case 93 -> "wang_gust"; case 94 -> "sung_swift"; case 95 -> "wang_gust"; case 96 -> "wang_gust"; default -> "wang_whoosh"; };
       if (f == 92 && n % 2 == 1 || f == 94 && n % 2 == 0) s = "wang_whoosh";
       snd(p, s, 0.46F + 0.05F * Math.min(3, n), f == 95 ? 0.72F : f == 94 ? 1.45F : 1.05F + 0.09F * (n % 4));
@@ -395,6 +421,12 @@ final class GarouArt {
       int f = c.target;
       if (!Garou.is(f)) return;
       int at = REVEAL[f - 90];
+      speaks = f;
+      if (t == 3) snd(p, "garou_strain", 0.8F, f >= 95 ? 0.7F : 1);
+      if (t < at && t % 9 == 4) snd(p, "garou_heart", 0.5F + 0.02F * t, f >= 95 ? 0.7F : 1);
+      if (f == 92 && t == 12 || f == 91 && t == 9 || f == 95 && t == 10) snd(p, "garou_growl", 0.9F, f == 95 ? 0.6F : 1);
+      if (f == 96 && hot(t, 20, 27)) snd(p, "garou_flap", 0.8F, 1);
+      if (f == 97 && t == 6) snd(p, "garou_swell", 1, 1);
       c.safeUntil = Math.max(c.safeUntil, p.tickCount + 40);
       ServerLevel l = p.serverLevel();
       if (t == 1) snd(p, f >= 95 ? "wang_bones" : "wang_charge", 0.9F, f == 97 ? 0.7F : 0.9F);

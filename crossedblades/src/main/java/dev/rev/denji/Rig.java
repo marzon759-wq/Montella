@@ -214,6 +214,32 @@ final class Rig implements GeoAnimatable {
       if (this.time - this.flinchTick < 8) return blows % 3 == 0 ? "hurt3" : blows % 3 == 1 ? "hurt" : "hurt2";
       return this.time - this.landTick < 7 ? "land" : now;
    }
+   /** how much of him is not there (0 whole, 1 nothing) */
+   float gone;
+   private static final ResourceLocation NOISE = new ResourceLocation("denji", "textures/fx/garou_noise.png");
+   private record Faded(com.mojang.blaze3d.vertex.VertexConsumer to, float a) implements com.mojang.blaze3d.vertex.VertexConsumer {
+      public com.mojang.blaze3d.vertex.VertexConsumer vertex(double x, double y, double z) { to.vertex(x, y, z); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer color(int r, int g, int b, int o) { to.color(r, g, b, (int)(255 * a)); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer uv(float u, float v) { to.uv(u, v); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer overlayCoords(int u, int v) { to.overlayCoords(u, v); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer uv2(int u, int v) { to.uv2(u, v); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer normal(float x, float y, float z) { to.normal(x, y, z); return this; }
+      public void endVertex() { to.endVertex(); }
+      public void defaultColor(int r, int g, int b, int o) { to.defaultColor(r, g, b, o); }
+      public void unsetDefaultColor() { to.unsetDefaultColor(); }
+   }
+   private static final ResourceLocation COSMOS = new ResourceLocation("denji", "textures/fx/garou_cosmos.png"), GALAXY = new ResourceLocation("denji", "textures/fx/garou_skin.png");
+   private record Starred(com.mojang.blaze3d.vertex.VertexConsumer to, float wide, float r, float g, float b) implements com.mojang.blaze3d.vertex.VertexConsumer {
+      public com.mojang.blaze3d.vertex.VertexConsumer vertex(double x, double y, double z) { to.vertex(x, y, z); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer color(int q, int w, int e, int o) { to.color((int)(255 * r), (int)(255 * g), (int)(255 * b), 255); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer uv(float u, float v) { to.uv(u * wide, v * wide); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer overlayCoords(int u, int v) { to.overlayCoords(0, 10); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer uv2(int u, int v) { to.uv2(u, v); return this; }
+      public com.mojang.blaze3d.vertex.VertexConsumer normal(float x, float y, float z) { to.normal(x, y, z); return this; }
+      public void endVertex() { to.endVertex(); }
+      public void defaultColor(int q, int w, int e, int o) { to.defaultColor(q, w, e, o); }
+      public void unsetDefaultColor() { to.unsetDefaultColor(); }
+   }
    private int wall = -100;
    private int seen = -1, heavy = -100, hard = -100;
    private double lastFall;
@@ -302,7 +328,21 @@ final class Rig implements GeoAnimatable {
 
       var6.scale(0.957F, 0.957F, 0.957F);
       var6.translate(-0.5, -0.51, -0.5);
-      this.renderer.render(var6, this, var7, RenderType.entityCutoutNoCull(this.texture), null, var8);
+      if (this.gone > 0) {
+         // a body on its way in or out: the noise eats it away texel by texel, so one skin grows over the other
+         float left = this.gone;
+         this.renderer.render(var6, this, var7, RenderType.dragonExplosionAlpha(NOISE), new Faded(var7.getBuffer(RenderType.dragonExplosionAlpha(NOISE)), left), var8);
+         this.renderer.render(var6, this, var7, RenderType.entityDecal(this.texture), null, var8);
+      } else
+         this.renderer.render(var6, this, var7, RenderType.entityCutoutNoCull(this.texture), null, var8);
+      // the sky he carries: two depths of stars that drift against each other over the skin itself
+      if (this.style == 97 && this.gone <= 0) for (int i = 0; i < 2; i++) {
+         float run = this.time * (i == 0 ? 0.0021F : -0.0034F);
+         ResourceLocation sky = i == 0 ? COSMOS : GALAXY;
+         RenderType t = RenderType.energySwirl(sky, run % 1, (run * 0.62F) % 1);
+         float beat = 0.82F + 0.18F * Mth.sin(this.time * 0.07F + i * 2.1F);
+         this.renderer.render(var6, this, var7, t, new Starred(var7.getBuffer(t), i == 0 ? 1.7F : 4.0F, beat, i == 0 ? beat * 0.86F : beat, beat), 15728880);
+      }
       var6.popPose();
       if (!this.preview) {
          this.trails.finish(var6, var7);
@@ -510,7 +550,7 @@ final class Rig implements GeoAnimatable {
                var1.translate(0.0, -1.65, 0.0);
                super.renderRecursively(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14);
                var1.popPose();
-            } else if (!var7 && !var2.preview && !var2.active && Garou.is(var2.style)) {
+            } else if (!var7 && !var2.preview && Garou.is(var2.style)) {
                GarouFX.note(var1, var3);
                super.renderRecursively(var1, var2, var3, var4, var5, var6, var7, var8, var9, var10, var11, var12, var13, var14);
             } else if (!var7 && !var2.preview && Luffy.is(var2.style)) {

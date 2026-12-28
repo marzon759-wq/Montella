@@ -18,10 +18,10 @@ final class StageDuo {
    @SubscribeEvent
    static void commands(RegisterCommandsEvent e) {
       e.getDispatcher().register(Commands.literal("duo")
-         .then(Commands.literal("form").then(Commands.argument("who", EntityArgument.player()).then(Commands.argument("f", IntegerArgumentType.integer(1, 90)).executes(c -> {
+         .then(Commands.literal("form").then(Commands.argument("who", EntityArgument.player()).then(Commands.argument("f", IntegerArgumentType.integer(1, 97)).executes(c -> {
             ServerPlayer p = EntityArgument.getPlayer(c, "who");
             Combat k = Combat.players.computeIfAbsent(p, x -> new Combat());
-            Ichigo.progress(p).putInt("CrossedBladesLinks", 510);
+            Ichigo.progress(p).putInt("CrossedBladesLinks", 1022);
             k.clearAction();
             k.bound = Wang.is(IntegerArgumentType.getInteger(c, "f")) ? 8 : Garou.is(IntegerArgumentType.getInteger(c, "f")) ? 9 : 7;
             Jin.shift(k, p, IntegerArgumentType.getInteger(c, "f"));

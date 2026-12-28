@@ -76,8 +76,9 @@ final class Wang {
       + "roar thunder bones gravity lift tick halt resume rewind cutspace shatter portal hole dao charge rite0 rite1 rite2 rite3 rite4 rite5").split(" ")).map(s -> "wang_" + s).toArray(String[]::new);
 
    static String[] append(String[] a) {
-      String[] b = Arrays.copyOf(a, a.length + FX.length);
+      String[] b = Arrays.copyOf(a, a.length + FX.length + GarouArt.SOUNDS.length);
       System.arraycopy(FX, 0, b, a.length, FX.length);
+      System.arraycopy(GarouArt.SOUNDS, 0, b, a.length + FX.length, GarouArt.SOUNDS.length);
       return b;
    }
 

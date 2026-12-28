@@ -121,7 +121,7 @@ public final class Stage {
    }
 
    private static void become(ServerPlayer p, int form) {
-      Ichigo.progress(p).putInt("CrossedBladesLinks", 510);
+      Ichigo.progress(p).putInt("CrossedBladesLinks", 1022);
       Combat c = combat(p);
       call(c, "clearAction", new Class[0]);
       set(c, "bound", form <= 3 ? 1 : form <= 24 ? 2 : form <= 33 ? 3 : form <= 49 ? 4 : form <= 59 ? 5 : form <= 62 ? 6 : Wang.is(form) ? 8 : Garou.is(form) ? 9 : 7);
@@ -212,7 +212,7 @@ public final class Stage {
             } else if (a[0].equals("rite")) {
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> place(p, id, "")));
-               cue(60, () -> server(p -> become(p, f <= 3 ? f - 1 : f <= 24 ? (f == 11 ? 12 : 11) : Garou.is(f) ? (f == 90 ? 91 : f - 1) : Wang.is(f) ? (f == 63 ? 64 : f - 1) : f == 41 ? 42 : f > 41 ? 41 : 31)));
+               cue(60, () -> server(p -> become(p, f <= 3 ? f - 1 : f <= 24 ? (f == 11 ? 12 : 11) : Garou.is(f) ? (f == 90 ? 91 : f - 1) : Wang.is(f) ? (f == 63 ? 64 : f == 90 ? 91 : f - 1) : f == 41 ? 42 : f > 41 ? 41 : 31)));
                cue(30, () -> {
                   roll("rite_" + f, 6);
                   server(p -> {
@@ -225,7 +225,7 @@ public final class Stage {
             } else if (a[0].equals("reelrite")) {
                // reelrite.<form>.<place>: the change into a form as one film with its sounds
                int f = Integer.parseInt(a[1]);
-               cue(20, () -> { StageReel.chase = -1; StageReel.chased = false; server(p -> { place(p, Integer.parseInt(a[2]), ""); become(p, f == 63 ? 64 : f - 1); }); });
+               cue(20, () -> { StageReel.chase = -1; StageReel.chased = false; server(p -> { place(p, Integer.parseInt(a[2]), ""); become(p, f == 63 ? 64 : f == 90 ? 91 : f - 1); }); });
                cue(60, () -> settle = 1500);
                cue(20, () -> { MC.gui.getChat().clearMessages(true); MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); MC.player.setXRot(-6); StageReel.start(String.format("%02d_rite_%d", id, f)); });
                cue(12, () -> server(p -> { Combat c = combat(p); set(c, "nextForm", f); call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, Denji.Move.SHIFT); }));
@@ -473,6 +473,7 @@ public final class Stage {
                   : "slash1+slash2+slash3+slash4+slash5+counter+smash+lunge+flurry+dash+wave+cross+burst+signature" + (f == 16 || f == 15 || f == 22 || f == 24 ? "+cero" : "") + (f == 18 || f >= 23 ? "+ultimate" : "") + (f > 30 ? "+grip" : "");
                String[] mv = list.split("[+]");
                Vec3[] home = new Vec3[2];
+               cue(1, () -> cmd("gamerule denjiTerrainDamage false"));
                cue(20, () -> server(p -> { place(p, Integer.parseInt(a[3]), ""); become(p, f); p.getInventory().setItem(0, f == 1 ? new net.minecraft.world.item.ItemStack(Relics.POCHITA.get()) : net.minecraft.world.item.ItemStack.EMPTY); }));
                cue(60, () -> settle = 1500);
                cue(5, () -> server(p -> {
@@ -507,6 +508,37 @@ public final class Stage {
                   cue(Wang.length(f, move) + 3, () -> {});
                }
                cue(8, () -> { StageReel.stop(); MC.setCameraEntity(MC.player); MC.options.hideGui = false; });
+            } else if (a[0].equals("copy")) {
+               // copy.<garou form>.<form-MOVE+form-MOVE...>: what he has learned from others, each once, with what it did to the one before him
+               int f = Integer.parseInt(a[1]);
+               cue(20, () -> server(p -> { place(p, 5, ""); become(p, f); p.getInventory().clearContent(); }));
+               cue(60, () -> settle = 1500);
+               cue(5, () -> { MC.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); StageReel.start(String.format("%02d_copy_%d", id, f)); });
+               for (String m : a[2].split("[+]")) {
+                  int form = Integer.parseInt(m.substring(0, m.indexOf('-')));
+                  Denji.Move move = Denji.Move.valueOf(m.substring(m.indexOf('-') + 1));
+                  float[] was = {0, 0};
+                  Vec3[] from = {null};
+                  cue(4, () -> server(p -> {
+                     p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48)).forEach(x -> { if (x != p) x.discard(); });
+                     call(combat(p), "clearAction", new Class[0]);
+                     p.setYRot(0); p.setXRot(0); p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0, 0);
+                     p.setInvulnerable(true);
+                     LivingEntity v = foe(p, "husk", 3.2);
+                     v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); v.setHealth(1000);
+                     victim = v.getId(); from[0] = v.position();
+                     Ichigo.progress(p).putInt("GarouTechnique", form << 8 | move.ordinal());
+                     Ichigo.progress(p).putIntArray("GarouTechniques", new int[]{form << 8 | move.ordinal()});
+                  }));
+                  cue(4, () -> { log("move " + f + " c" + form + "_" + move + " @" + StageReel.at()); server(p -> {
+                     Combat c = combat(p); set(c, "energy", 100); set(c, "blood", 100); set(c, "target", victim);
+                     p.setShiftKeyDown(true);
+                     call(c, "begin", new Class[]{ServerPlayer.class, Denji.Move.class}, p, Denji.Move.SIGNATURE);
+                     p.setShiftKeyDown(false);
+                  }); });
+                  cue(46, () -> server(p -> { if (p.serverLevel().getEntity(victim) instanceof LivingEntity v) log(String.format("copy %d %d %s damage=%.1f pushed=%.1f", f, form, move, 1000 - v.getHealth(), v.position().distanceTo(from[0]))); else log("copy " + form + " " + move + " gone"); }));
+               }
+               cue(8, () -> StageReel.stop());
             } else if (a[0].equals("combo")) {
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> { place(p, id, ""); become(p, f); }));
