@@ -58,7 +58,22 @@ public final class Toll {
       if (!fighter(v) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
       float k = v instanceof Rival ? 0.16F : from == null ? 0.6F : fighter(from) && from instanceof Player ? 0.2F : 0.22F;
       float top = from == null ? 0.4F : c != null && c.move == Denji.Move.ULTIMATE ? 0.12F : Saga.busy(v) ? 0.08F : 0.05F;
-      e.setAmount(Math.min(e.getAmount() * k, v.getMaxHealth() * top));
+      float amount = Math.min(e.getAmount() * k, v.getMaxHealth() * top);
+      e.setAmount(from == null ? amount : wind(v, amount));
+   }
+
+   private static final class Wind { float left = 1; int at; }
+   private static final Map<LivingEntity, Wind> WIND = new WeakHashMap<>();
+   /** a flurry is worth a flurry, not thirty blows: what he can lose in a short time is bounded, and what goes beyond it only grazes */
+   private static float wind(LivingEntity v, float amount) {
+      Wind w = WIND.computeIfAbsent(v, x -> new Wind());
+      float pool = v.getMaxHealth() * 0.13F;
+      if (v.tickCount < w.at) w.left = 1;
+      w.left = Math.min(1, w.left + (v.tickCount - w.at) * 0.0095F);
+      w.at = v.tickCount;
+      float full = Math.min(amount, w.left * pool);
+      w.left -= full / pool;
+      return full + (amount - full) * 0.12F;
    }
 
    private static float finisher(Combat c, ServerPlayer p, LivingEntity v, float raw) {

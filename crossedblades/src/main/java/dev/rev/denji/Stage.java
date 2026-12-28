@@ -212,15 +212,18 @@ public final class Stage {
             } else if (a[0].equals("menu")) {
                // menu.<form>: the form menu, before and after each of its three switches has been clicked
                int f = Integer.parseInt(a[1]);
-               cue(20, () -> server(p -> { place(p, id, ""); become(p, f); }));
-               cue(40, () -> {
+               cue(20, () -> server(p -> { place(p, id, ""); p.setGameMode(GameType.SURVIVAL); Trials.grant(p, false); become(p, f); for (Trials.Kind k : Trials.Kind.values()) if (k != Trials.Kind.REBIRTH) Trials.did(p, k, 5); }));
+               cue(20, () -> settle = 1500);
+               cue(60, () -> {
                   try { var q = Client.View.class.getDeclaredField("packet"); q.setAccessible(true); for (var k : FormScreen.class.getDeclaredConstructors()) { k.setAccessible(true); MC.setScreen((FormScreen)k.newInstance(q.get(Client.local()))); } }
                   catch (Exception x) { log("menu " + x); }
                });
                cue(20, () -> photo("menu_" + f + "_0"));
+               if (Garou.is(f)) {
                cue(5, () -> { FormScreen m = (FormScreen)MC.screen; log("switches " + GarouTune.level() + GarouTune.shake() + GarouTune.flash()); for (int u : new int[]{170, 230, 275}) log("click " + m.mouseClicked(m.left + u * m.scale, m.top + 221 * m.scale, 0)); log("switches " + GarouTune.level() + GarouTune.shake() + GarouTune.flash()); });
                cue(10, () -> photo("menu_" + f + "_1"));
                cue(5, () -> { FormScreen m = (FormScreen)MC.screen; for (int u : new int[]{170, 170, 170, 230, 275}) m.mouseClicked(m.left + u * m.scale, m.top + 221 * m.scale, 0); log("switches " + GarouTune.level() + GarouTune.shake() + GarouTune.flash()); MC.setScreen(null); });
+               } else cue(5, () -> MC.setScreen(null));
             } else if (a[0].equals("rite")) {
                int f = Integer.parseInt(a[1]);
                cue(20, () -> server(p -> place(p, id, "")));
