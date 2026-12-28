@@ -344,7 +344,7 @@ final class GarouArt {
    /** every tick, whatever he does */
    /** a server that forbids flying throws out whoever hangs in the air for four seconds: being held up by him, or by his own wings, is not flying */
    private static final java.lang.reflect.Field ALOFT = net.minecraftforge.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.server.network.ServerGamePacketListenerImpl.class, "f_9737_");
-   private static void aloft(LivingEntity e) {
+   static void aloft(LivingEntity e) {
       if (e instanceof ServerPlayer p) try { ALOFT.setInt(p.connection, 0); } catch (IllegalAccessException x) { throw new IllegalStateException(x); }
    }
 

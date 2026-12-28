@@ -1738,6 +1738,11 @@ public final class Combat {
             }
 
             if (var3.form != 0) {
+               if (var3.move != Denji.Move.IDLE) {
+                  // nobody is thrown off a server that forbids flying for being in the middle of a blow, or of taking one
+                  GarouArt.aloft(var1);
+                  if (var1.level().getEntity(var3.target) instanceof ServerPlayer held) GarouArt.aloft(held);
+               }
                var3.update(var1);
             }
 

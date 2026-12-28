@@ -292,6 +292,8 @@ public final class Trials {
       if (f != null && c.move == Denji.Move.IDLE && !Saga.busy(p) && !p.isPassenger() && !p.isFallFlying() && p.tickCount >= c.parriedUntil && c.thrownAt < 0) { TURN.remove(p.getUUID()); turn(p, c, f); }
       Vec3 was = STOOD.put(p.getUUID(), p.position());
       if (was == null) { send(p, c.bound); return; }
+      // whatever changed it, the menu never shows yesterday's state
+      if (p.tickCount % 20 == 0 && !java.util.Objects.equals(KNOWN.get(p.getUUID()), state(p, c.bound))) send(p, c.bound);
       double d = p.position().subtract(was).horizontalDistance();
       if (p.onGround() && p.isSprinting() && d < 2) {
          double ran = RAN.merge(p.getUUID(), d, Double::sum);
@@ -424,8 +426,11 @@ public final class Trials {
          return out;
       }
    }
+   private static final Map<UUID, Integer> KNOWN = new HashMap<>();
+   private static int state(ServerPlayer p, int bound) { return (bound * 31 + rank(p, bound)) * 31 + java.util.Arrays.hashCode(tag(p, bound).getIntArray("steps")); }
    static void send(ServerPlayer p, int bound) {
       SENT.put(p.getUUID(), p.tickCount);
+      KNOWN.put(p.getUUID(), state(p, bound));
       int f = next(bound, rank(p, bound));
       Denji.NET.send(PacketDistributor.PLAYER.with(() -> p), new Note(bound, f, f == 0 ? new int[0] : java.util.Arrays.copyOf(tag(p, bound).getIntArray("steps"), OF.get(f).length)));
    }
