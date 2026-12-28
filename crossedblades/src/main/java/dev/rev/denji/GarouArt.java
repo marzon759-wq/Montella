@@ -102,17 +102,7 @@ final class GarouArt {
    /** two or three layers for a blow that lands: flesh, weight, and what is his own */
    static void contact(Combat c, LivingEntity v, int how) {
       speaks = c.form;
-      int n = c.age + v.getId();
-      switch (c.form) {
-         case 90 -> { snd(v, n % 2 == 0 ? "lf_punch" : "wang_hit2", 0.6F, 1.25F); if (how >= 2) snd(v, "wang_palm", 0.45F + 0.15F * how, 1.2F); }
-         case 91 -> { snd(v, n % 2 == 0 ? "wang_hit" : "wang_hit2", 0.75F, 0.95F); if (how >= 3) { snd(v, "wang_heavy", 0.7F, 1.15F); snd(v, "wang_bones", 0.5F, 1.2F); } }
-         case 92 -> { snd(v, "sung_hit", 0.7F, 1.05F); if (how >= 2) snd(v, "wang_hit", 0.6F, 0.9F); if (how >= 3) snd(v, "sung_pierce", 0.55F, 0.85F); }
-         case 93 -> { snd(v, "wang_hit2", 0.75F, 1.1F); if (how >= 3) { snd(v, "wang_heavy", 0.75F, 1.05F); snd(v, "wang_gust", 0.5F, 1.4F); } }
-         case 94 -> { snd(v, "wang_hit", 0.7F, 1.35F); if (how >= 3) { snd(v, "wang_heavy", 0.85F, 1.2F); snd(v, "wang_crack", 0.45F, 1.4F); } }
-         case 95 -> { snd(v, "lf_hammer", 0.8F, 0.85F); snd(v, "wang_heavy", 0.6F + 0.15F * how, 0.82F); if (how >= 3) snd(v, "wang_bones", 0.6F, 0.75F); }
-         case 96 -> { snd(v, n % 2 == 0 ? "lf_punch" : "wang_hit", 0.75F, 0.95F); if (how >= 3) snd(v, "wang_heavy", 0.85F, 1); }
-         default -> { snd(v, "wang_hit", 0.65F, 0.8F); if (how >= 2) snd(v, "wang_heavy", 0.6F, 0.85F); if (how >= 3) snd(v, "wang_gravity", 0.45F, 1.5F); }
-      }
+      Audio30.contact(c, v, how);
    }
    /** the moves are heard when something happens in them (see step); only what has no tick of its own is here */
    static void cue(ServerPlayer p, int f, String n, float vol) {

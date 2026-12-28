@@ -1374,6 +1374,7 @@ public final class Combat {
       Luffy.began(this, var1, var2);
       Jin.began(this, var1, var2);
       Sung.began(this, var1, var2);
+      Audio30.begin(this, var1, var2);
    }
 
    void launch(ServerPlayer var1, double var2, double var4) {
@@ -1831,6 +1832,7 @@ public final class Combat {
          }
 
          finishCue(p, form, 1);
+         if (kind == 0) Audio30.finish(this, p);
       }
 
       this.sync(p);
@@ -3810,6 +3812,7 @@ public final class Combat {
          && var0.distanceToSqr(var3) <= 576.0) {
          var2.lockId = var1;
          var2.lockUUID = var3.getUUID();
+         Audio30.lock(var0);
          var2.obscured = 0;
          Denji.NET.send(PacketDistributor.PLAYER.with(() -> var0), new Denji.Marked(var1));
       } else if (var2 != null && var2.lockId >= 0) {

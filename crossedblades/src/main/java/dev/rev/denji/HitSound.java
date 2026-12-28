@@ -31,7 +31,7 @@ final class HitSound {
    private static final Pattern HURT = Pattern.compile("entity\\.(player|generic)\\.(hurt.*|death)");
    private static final Pattern FIST = Pattern.compile("entity\\.player\\.attack\\..+");
    private static final Pattern FALL = Pattern.compile("entity\\.(player|generic)\\.(small_fall|big_fall)");
-   private static final Pattern IMPACT = Pattern.compile("(.+_)?(hit|impact_heavy|parry|deflect|guard|smash|crash|hammer|punch|hilt|wall|barrage|pierce|clash|break)");
+   private static final Pattern IMPACT = Pattern.compile("(.+_)?(hit|impact_heavy|parry|deflect|guard|smash|crash|hammer|punch|hilt|wall|barrage|pierce|clash|break|flick|tap|woodhit|steelhit|hit2|bones|cutspace)");
 
    private record Heard(Vec3 at, int tick) {}
    private record Owed(LivingEntity who, boolean dead, int tick) {}
@@ -116,11 +116,11 @@ final class HitSound {
       Entity by = source == null ? null : source.getEntity();
       int form = form(by) != 0 ? form(by) : form(o.who);
       boolean blow = by != null;
-      String sound = Luffy.is(form) ? (o.dead ? "lf_hammer" : "lf_punch")
+      String sound = Audio30.fallback(Luffy.is(form) ? (o.dead ? "lf_hammer" : "lf_punch")
          : Sung.rig(form) ? (o.dead ? "sung_impact_heavy" : "sung_hit")
          : !blow || form < 4 ? (o.dead ? "impact_heavy" : "hit")
          : Nine.is(form) ? (o.dead ? "aizen_impact_heavy" : "aizen_hit")
-         : o.dead ? "ichi_impact_heavy" : "ichi_hit";
+         : o.dead ? "ichi_impact_heavy" : "ichi_hit", form, o.dead);
       // burning, drowning and the like tick on and on: only a dull thud
       float volume = o.dead ? 0.85F : blow ? 0.75F : 0.42F;
       var random = o.who.getRandom();

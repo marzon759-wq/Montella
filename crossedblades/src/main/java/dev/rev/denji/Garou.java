@@ -359,6 +359,7 @@ public final class Garou {
 
    static void damage(LivingDamageEvent var0) {
       if (!(var0.getAmount() <= 0.0F) && var0.getSource().getEntity() instanceof LivingEntity var1 && var1 != var0.getEntity()) {
+         Audio30.hurt(var0.getEntity(), var0.getAmount());
          if (var1 instanceof ServerPlayer var12 && is(Combat.current(var12)) && !(var0.getEntity() instanceof ArmorStand)) {
             var0.setAmount(var0.getAmount() * (1.0F + 0.012F * (float)tier(xp(var12))));
             Combat var3 = Combat.players.get(var12);

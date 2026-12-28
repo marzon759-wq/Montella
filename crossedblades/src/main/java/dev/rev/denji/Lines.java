@@ -1,7 +1,7 @@
 package dev.rev.denji;
 
 final class Lines {
-   static final String[] SOUNDS = Wang.append(Sung.append(Jin.append(Luffy.append(VoiceMix.extend(new String[]{
+   static final String[] SOUNDS = AudioIndex.extend(Wang.append(Sung.append(Jin.append(Luffy.append(VoiceMix.extend(new String[]{
       "v6_d_start",
       "v6_d_wake",
       "v6_d_counter",
@@ -55,7 +55,7 @@ final class Lines {
       "v5_i_last",
       "v5_d_taunt",
       "v5_i_taunt"
-   })))));
+   }))))));
 
    private Lines() {
    }

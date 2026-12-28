@@ -245,11 +245,11 @@ final class Luffy {
    }
 
    static boolean isVoice(String var0) {
-      return var0 != null && var0.startsWith("lf_v_");
+      return var0 != null && var0.startsWith("lf_v_") || AudioIndex.voice(var0);
    }
 
    static int length(String var0) {
-      return StrawSounds.ticks(var0);
+      return StrawSounds.ticks(var0) | AudioIndex.length(var0);
    }
 
    static String choose(String var0) {
@@ -268,6 +268,7 @@ final class Luffy {
    }
 
    static void at(LivingEntity var0, String var1, float var2, float var3) {
+      var2 = Audio30.mix(var0, var1, var2);
       if (!var0.isSilent()) {
          var0.level()
             .playSound(

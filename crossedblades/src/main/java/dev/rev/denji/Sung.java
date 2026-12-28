@@ -429,6 +429,7 @@ final class Sung {
    }
 
    static boolean step(Combat var0, ServerPlayer var1, int var2) {
+      Audio30.frame(var0, var1, var2);
       if (Garou.is(var0.form)) return Garou.step(var0, var1, var2);
       if (Wang.intercept(var0, var1, var2)) return true;
       int var3 = var0.form;

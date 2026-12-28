@@ -1,0 +1,9 @@
+Crossed Blades • 30.0.0 • Forge 1.20.1
+Bu sürüm Garou ile Sung Jin-Woo için Japonca replikler ve dövüş sesleri içerir. Denji, Ichigo, Aizen ve Luffy için V29 kayıtları korundu.
+Wang Ling, Jin Mu-Won, Ayna Muhafızı ve gölge askerler için yeni konuşma eklenmedi. Igris ve Tusk adlarını söyleyen kişi Sung Jin-Woo.
+Ses ayarlarında replikler Ses/Konuşma (Voice), saldırılar Oyuncular (Players) kanalını kullanır. Altyazılar Türkçe ve İngilizce. Kopya tekniklerde rakibin repliği tetiklenmez.
+Replik listesi, kullanım anları ve kaynak bağlantıları cb30-replikler.tsv dosyasında. Garou kayıtları World Vocals tarafından derlenmiş müziksiz kesitlerden ve Anime Characters Database Japonca konuşma arşivinden alındı. Sung Jin-Woo replikleri de bu arşivdendir. Bu kayıtlara ilişkin yeniden dağıtım izni doğrulanmadı. Bunlar kod lisansına dahil değildir.
+Yeni dövüş efektleri • 効果音ラボ / Sound Effect Lab, Killy
+https://soundeffect-lab.info/sound/battle/
+https://soundeffect-lab.info/agreement/
+Efektler, oyunun içine yerleştirilmek üzere kesildi, seviyelendi ve bazıları V29 sesleriyle katmanlandı. cb30-efektler.tsv içinde @ ile başlayanlar V29 sesleridir. Sesler bağımsız ses paketi olarak dağıtılamaz.

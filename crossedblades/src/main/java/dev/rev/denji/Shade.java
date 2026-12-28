@@ -199,6 +199,7 @@ public final class Shade extends PathfinderMob {
             var4.play("rise");
             var0.teleportTo(var0.serverLevel(), var5.x, var5.y, var5.z, var0.getYRot(), var0.getXRot());
             var0.setDeltaMovement(Vec3.ZERO);
+            Audio30.exchange(var0);
             Luffy.at(var0, "sung_gate", 0.85F, 1.27F);
             Luffy.at(var4, "sung_swift", 0.74F, 0.92F);
             return true;
@@ -276,6 +277,7 @@ public final class Shade extends PathfinderMob {
             var23.discard();
          }
 
+         Audio30.summon(var0, var1, var4);
          var1.displayClientMessage(Component.translatable("sung.placed", new Object[]{Component.translatable(var4 == 0 ? "sung.squad" : "sung.form." + var4), var5, var3}), true);
       } else {
          var1.displayClientMessage(Component.translatable("sung.room"), true);
@@ -295,6 +297,7 @@ public final class Shade extends PathfinderMob {
          var3.cool = 0;
          var3.special = var3.tickCount + var3.slot * 2;
          var3.heal(6.0F);
+         Audio30.order(var0, var1);
       }
    }
 
@@ -497,7 +500,7 @@ public final class Shade extends PathfinderMob {
    }
 
    void cue(String var1, float var2, float var3) {
-      Luffy.at(this, "sung_" + var1, var2, var3);
+      Audio30.shadow(this, "sung_" + var1, var2, var3, this.kind());
    }
 
    void strike(Combat var1, int var2, int var3) {
