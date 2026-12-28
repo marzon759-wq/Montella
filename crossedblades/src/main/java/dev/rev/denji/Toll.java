@@ -56,8 +56,8 @@ public final class Toll {
          return;
       }
       if (!fighter(v) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-      float k = v instanceof Rival ? 0.42F : from == null ? 0.6F : fighter(from) && from instanceof Player ? 0.38F : 0.4F;
-      float top = from == null ? 0.4F : c != null && c.move == Denji.Move.ULTIMATE ? 0.2F : Saga.busy(v) ? 0.16F : 0.11F;
+      float k = v instanceof Rival ? 0.2F : from == null ? 0.6F : fighter(from) && from instanceof Player ? 0.25F : 0.3F;
+      float top = from == null ? 0.4F : c != null && c.move == Denji.Move.ULTIMATE ? 0.14F : Saga.busy(v) ? 0.1F : 0.06F;
       e.setAmount(Math.min(e.getAmount() * k, v.getMaxHealth() * top));
    }
 

@@ -321,23 +321,19 @@ public final class RuinFX {
       s.scale(w, y, w);
    }
 
-   @SubscribeEvent(priority = EventPriority.LOWEST)
+   @SubscribeEvent(priority = EventPriority.LOW)
    public static void before(RenderLivingEvent.Pre<?, ?> e) {
-      if (e.isCanceled() || !JELLY.containsKey(e.getEntity()) && (SHEETS.isEmpty() || !e.getEntity().onGround())) return;
-      e.getPoseStack().pushPose();
+      // the finisher's own light draws him a second time, inside the first
+      if (e.isCanceled() || Cinema.lit || !JELLY.containsKey(e.getEntity()) && (SHEETS.isEmpty() || !e.getEntity().onGround())) return;
+      // no push of our own: whoever is drawn is drawn between the dispatcher's push and pop, and a Post does not come for every Pre
       squash(e.getEntity(), e.getPoseStack(), e.getPartialTick());
-      PUSHED.add(e.getEntity().getId());
    }
-   private static final Set<Integer> PUSHED = new HashSet<>();
-   @SubscribeEvent(priority = EventPriority.HIGHEST)
-   public static void after(RenderLivingEvent.Post<?, ?> e) { if (PUSHED.remove(e.getEntity().getId())) e.getPoseStack().popPose(); }
 
    // ------------------------------------------------------------------ time
 
    @SubscribeEvent
    public static void tick(TickEvent.ClientTickEvent e) {
       if (e.phase != TickEvent.Phase.END || MC.isPaused()) return;
-      PUSHED.clear();
       if (MC.level == null) { PIECES.clear(); SHEETS.clear(); JELLY.clear(); return; }
       JELLY.values().removeIf(j -> ++j[0] > 24);
       SHEETS.removeIf(s -> ++s.age >= s.life);
