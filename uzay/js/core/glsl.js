@@ -23,6 +23,6 @@ vec3 applyFog(vec3 col,vec3 wp,vec3 cam){
  float h=clamp(exp(-max(cam.y+v.y*d*.5,0.)*.0016),.12,1.);
  float f=1.-exp(-d*dens*h);
  float s=pow(max(dot(v,uSunDir),0.),8.);
- vec3 fc=uFogColor*(1.-uNight*.94)*mix(vec3(1.),uSunColor*.35+.4,s*.8)+uFlash*uFogColor*1.5;
+ vec3 fc=uFogColor*(1.-uNight*.94)*mix(vec3(1.),max(uSunColor*.35+.4,vec3(1.)),s*.8)+uFlash*uFogColor*1.5;
  return mix(col,fc,f);}
 `;

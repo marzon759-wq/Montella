@@ -50,7 +50,7 @@ export function createScreens(ctx, hud, horizon) {
       return h('div', null, h('div', { class: 'poster' },
         h('h1', null, h('span', { text: 'Sonsuz' }), h('span', { text: 'Ufuk' })), horizon(),
         h('p', { class: 'lede', text: 'On yedi dünya, beş yıldız sistemi, tek bir gemi.' }),
-        h('div', { class: 'go' }, primary(res ? 'Devam et' : 'Yolculuğa başla', () => start(res), 'play'), res && plain('Yeni yolculuk', () => start(false))),
+        h('div', { class: 'go' }, primary(res ? 'Devam et' : 'Yolculuğa başla', () => start(res), 'play'), res && plain('Yeni yolculuk', (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.querySelector('span').textContent = 'Kayıt silinsin mi?'; return; } ctx.missions.reset?.(); hud.resetLog(); start(false); })),
         h('div', { class: 'more' }, B('Sistem seç', () => open('map', 'systems'), { c: 'link' }), B('Nasıl oynanır', () => open('help'), { c: 'link' }), B('Ayarlar', () => open('settings'), { c: 'link' }))));
     },
     pause() {
@@ -151,7 +151,8 @@ export function createScreens(ctx, hud, horizon) {
       missions() {
         const c = ctx.missions?.current, all = arr(ctx.missions?.list); if (!all.length && !c) return [none('Görevler yolculuk başlayınca burada görünür.')];
         const isDone = (m) => !!(m.done || m.completed || m.status === 'done' || (m !== c && m.progress >= 1)), order = [...all].sort((a, b) => (b === c || b.id === c?.id) - (a === c || a.id === c?.id) || isDone(a) - isDone(b));
-        return [h('div', { class: 'miss' }, (order.length ? order : [c]).map((m) => { const on = m === c || (c?.id != null && m.id === c.id), dn = isDone(m), p = Math.min(1, dn ? 1 : m.progress || 0), bar = h('i'); bar.style.transform = `scaleX(${p})`; return h('section', { class: (on ? 'cur' : '') + (dn ? ' done' : '') }, h('div', null, h('h3', { text: m.title }), dn && icon('check', 20)), h('p', { text: m.desc }), on && h('u', null, bar)); }))];
+        const x = ctx.missions?.stats, km = (v) => v >= 1e6 ? `${nf(v / 1e6, 1)} milyon km` : `${nf(v, v < 10 ? 1 : 0)} km`;
+        return [x && h('div', { class: 'tally' }, dl([['Rütbe', x.rank], ['Uzayda yol', km(x.spaceKm || 0)], ['Yüzeyde yol', km(x.surfaceKm || 0)], ['İniş', nf(x.landings || 0)], ['Tarama', nf(x.scans || 0)]])), h('div', { class: 'miss' }, (order.length ? order : [c]).map((m) => { const on = m === c || (c?.id != null && m.id === c.id), dn = isDone(m), p = Math.min(1, dn ? 1 : m.progress || 0), bar = h('i'); bar.style.transform = `scaleX(${p})`; return h('section', { class: (on ? 'cur' : '') + (dn ? ' done' : '') }, h('div', null, h('h3', { text: m.title }), dn && icon('check', 20)), h('p', { text: m.desc }), on && m.hint && h('p', { class: 'tip', text: m.hint }), on && h('u', null, bar)); }))].filter(Boolean);
       },
       bodies() {
         const ids = Object.keys(BODIES); return [h('p', { class: 'dim count', text: `${seen.size} / ${ids.length} gök cismi ziyaret edildi` }), h('div', { class: 'grid' }, ids.map((id) => { const d = BODIES[id], y = seen.has(id), e = h('section', { class: 'bodyc' + (y ? '' : ' no') }, h('i', null, pic(d, Math.round(58 / Math.max(.42, FILL(d))))), h('div', null, h('h3', { text: d.name }), h('p', { text: y ? d.facts.note : 'Henüz gidilmedi' }))); return e; }))];

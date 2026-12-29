@@ -84,7 +84,7 @@ function groundCanvas() {
     const u = x / S * 2 - 1, v = y / S * 2 - 1, q = Math.hypot(u, v);
     put(x, y, Math.pow(1 - sm(0, .97, q), 1.35));
     { // bot: taban + topuk, enine dişler
-      const w = v < .1 ? .36 - Math.abs(v + .42) * .1 : .27, inS = 1 - sm(w - .05, w, Math.abs(u + (v < 0 ? .03 : 0))), ends = sm(-.93, -.8, v + u * u * .9) * (1 - sm(.8, .93, v + u * u * .5)); const lug = .42 + .58 * sm(-.1, .25, Math.sin(v * 38)); const rim = 1 - sm(0, .1, Math.abs(Math.abs(u) - w)); put(x + S, y, Math.max(inS * ends * lug * .9, rim * ends * .35)); }
+      const w = v < .1 ? .36 - Math.abs(v + .42) * .1 : .27, inS = 1 - sm(w - .05, w, Math.abs(u + (v < 0 ? .03 : 0))), ends = sm(-.93, -.8, v + u * u * .9) * (1 - sm(.8, .93, v + u * u * .5)); const lug = .68 + .32 * sm(-.1, .25, Math.sin(v * 38)); const rim = 1 - sm(0, .1, Math.abs(Math.abs(u) - w)); put(x + S, y, Math.max(inS * ends * lug * .9, rim * ends * .35)); }
     { const e = 1 - sm(.62, .9, Math.abs(u)); put(x, y + S, e * (.35 + .6 * sm(-.2, .5, Math.sin(y / S * Math.PI * 2 * 9 + Math.abs(u) * 2)))); }
     { const a = Math.atan2(v, u), k = noise3(Math.cos(a) * 5 + 9, Math.sin(a) * 5 + 9, 1) * .6 + noise3(Math.cos(a) * 14 + 30, Math.sin(a) * 14 + 30, 2) * .4; put(x + S, y + S, (1 - sm(.05, .35 + k * .75, q)) * (.55 + .45 * noise3(u * 14 + 30, v * 14 + 30, 4)) * (1 - sm(.85, .98, q))); }
   }
@@ -121,12 +121,12 @@ export function uber(env, tex, layer, envMap, dust) {
       #ifdef USE_MAP
        g=texture2D(map,vLp.xz*.37+vLp.y*.21).g;
       #endif
-      gDust=clamp(uDustK*(smoothstep(.25,.95,up)*(.35+1.3*(g-.4))+.75*exp(-max(vLp.y,0.)*3.2)*(.4+g*.6)),0.,.94);
+      gDust=(1.+min(vM.w,0.))*clamp(uDustK*(smoothstep(.25,.95,up)*(.35+1.3*(g-.4))+.75*exp(-max(vLp.y,0.)*3.2)*(.4+g*.6)),0.,.94);
       diffuseColor.rgb=mix(diffuseColor.rgb,uDustC*(.75+.35*g),gDust);}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(vM.y*(1.25-.35*diffuseColor.a*sampledDiffuseColor.g),.05,1.),.95,gDust);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=vM.x*(1.-gDust);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance+=vColor.rgb*vM.w*(1.-gDust*.6)*(.82+.18*sin(uTime*1.3+vLp.x*1.7+vLp.y*2.3));${layer === 'ice' ? `
+      totalEmissiveRadiance+=vColor.rgb*max(vM.w,0.)*(1.-gDust*.6)*(.82+.18*sin(uTime*1.3+vLp.x*1.7+vLp.y*2.3));${layer === 'ice' ? `
       {vec3 V=normalize(vViewPosition),L=normalize((viewMatrix*vec4(uSunDir,0.)).xyz);float nv=clamp(abs(dot(normal,V)),0.,1.);
       float back=pow(clamp(dot(V,-L)*.5+.5,0.,1.),3.);
       totalEmissiveRadiance+=diffuseColor.rgb*(uSunColor*(.05+.3*back*(1.-nv*.5))+uAmbient*.25)*(1.-uNight)*(.55+.45*nv);}` : ''}`);
@@ -179,7 +179,7 @@ export class Kit {
   sph(r, mat, x = 0, y = 0, z = 0, sy = 1, seg = 16, th0 = 0, thL = Math.PI, o) { const g = new THREE.SphereGeometry(r, seg, Math.max(4, Math.round(seg * .6)), 0, Math.PI * 2, th0, thL); if (sy !== 1) { g.scale(1, sy, 1); g.computeVertexNormals(); } this._place(g, mat, x, y, z, 0, 0, 0, o); }
   tor(R, r, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, a = 6, b = 24, arc = Math.PI * 2, o) { this._place(new THREE.TorusGeometry(R, r, a, b, arc), mat, x, y, z, rx, ry, rz, o); }
   lathe(pts, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, seg = 20, o) { this._place(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), seg), mat, x, y, z, rx, ry, rz, o); }
-  strut(a, b, r, mat, r2 = r, seg = 7, o) { const A = V(...a), B = V(...b), d = B.clone().sub(A), l = d.length(); if (l < 1e-4) return; const g = new THREE.CylinderGeometry(r2, r, l, seg, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.multiplyScalar(1 / l))); g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); this.add(g, mat, o); }
+  strut(a, b, r, mat, r2 = r, seg = 7, o) { const A = V(...a), B = V(...b), d = B.clone().sub(A), l = d.length(); if (l < 1e-4) return; const g = new THREE.CylinderGeometry(r2, r, l, seg, 1, seg < 5); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.multiplyScalar(1 / l))); g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); this.add(g, mat, o); }
   tube(pts, r, mat, seg = 16, rad = 6, o) { this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p))), seg, r, rad), mat, o); }
   // Çokgen prizma: noktalar [x,z], y0..y1
   prism(pts, y0, y1, mat, o, top = 1) { const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); this.add(g, mat, o); }
@@ -190,7 +190,7 @@ export class Kit {
     if (fn) g.computeVertexNormals(); this._place(g, [tint, m, r, 0, gl], x, y, z, rx, ry, rz, { layer: 'decal', uv: 'keep' });
   }
   // Kaya: rastgele düzlemlerle yontulmuş küre + gürültü
-  rock(R, mat, x = 0, y = 0, z = 0, { sx = 1, sy = .8, sz = 1, det = 3, cuts = 9, rough = .16, layer = 'rock', col, seed = this.rand(0, 99), ry = this.rand(0, 6.28), rx = 0, rz = 0, pits = 0, freq = 1.6, soft = 0 } = {}) {
+  rock(R, mat, x = 0, y = 0, z = 0, { sx = 1, sy = .8, sz = 1, det = 3, cuts = 9, rough = .16, layer = 'rock', col, seed = this.rand(0, 99), ry = this.rand(0, 6.28), rx = 0, rz = 0, pits = 0, freq = 1.6, soft = 0, flat = false } = {}) {
     const g = new THREE.IcosahedronGeometry(1, det + 1), p = g.attributes.position, pl = []; for (let i = 0; i < cuts; i++) pl.push([V(this.rand(-1, 1), this.rand(-1, 1), this.rand(-1, 1)).normalize(), this.rand(.62, .92)]);
     const key = new Map();
     for (let i = 0; i < p.count; i++) { v0.fromBufferAttribute(p, i).normalize(); let d = 1; for (const [q, k] of pl) { const t = v0.dot(q); if (t > .01) d = Math.min(d, k / t); } if (soft) d = d * (1 - soft) + .85 * soft;
@@ -199,7 +199,7 @@ export class Kit {
     // eklemli düzgün normaller
     const acc = new Map(), k3 = (i) => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`; g.computeVertexNormals(); const n = g.attributes.normal;
     for (let i = 0; i < p.count; i++) { const k = k3(i); key.set(i, k); const a = acc.get(k) || acc.set(k, V()).get(k); a.x += n.getX(i); a.y += n.getY(i); a.z += n.getZ(i); }
-    for (let i = 0; i < p.count; i++) { const a = v1.copy(acc.get(key.get(i))).normalize(), f = .35; n.setXYZ(i, n.getX(i) * f + a.x * (1 - f), n.getY(i) * f + a.y * (1 - f), n.getZ(i) * f + a.z * (1 - f)); }
+    for (let i = 0; i < p.count; i++) { const a = v1.copy(acc.get(key.get(i))).normalize(), f = flat ? 1 : .35; n.setXYZ(i, n.getX(i) * f + a.x * (1 - f), n.getY(i) * f + a.y * (1 - f), n.getZ(i) * f + a.z * (1 - f)); }
     const sd = seed; this._place(g, mat, x, y, z, rx, ry, rz, { layer, col: col || ((a, b, c) => { const t = .72 + .55 * fbm3(a.x * 1.3 + sd, a.y * 1.3, a.z * 1.3, 3); c.multiplyScalar(t * (.7 + .3 * Math.min(1, Math.max(0, a.y / (R * .5) + .4)))); }) });
   }
   // Uçlu altıgen kristal

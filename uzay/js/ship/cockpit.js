@@ -14,7 +14,7 @@ export function createCockpit() {
   const N = 14, X = (i) => -1 + i / N * 2, prof = (x) => { const c = 1 - x * x; return { z: -.72 - c * .2, y: -.415 + c * .022 - Math.abs(x) * .03 }; };
   for (let i = 0; i < N; i++) { const p = prof(X(i)), q = prof(X(i + 1)), x0 = X(i) * .78, x1 = X(i + 1) * .78;
     quad([x0, p.y - .012, p.z - .1], [x1, q.y - .012, q.z - .1], [x1, q.y, q.z], [x0, p.y, p.z]); quad([x0, p.y, p.z], [x1, q.y, q.z], [x1, q.y - .006, q.z + .002], [x0, p.y - .006, p.z + .002], 4); quad([x0, p.y - .006, p.z + .002], [x1, q.y - .006, q.z + .002], [x1, q.y - .3, q.z + .16], [x0, p.y - .3, p.z + .16]); }
-  const scr = (x0, x1, k) => { const f = (x, d) => { const p = prof(x / .78); return [x, p.y - .032 - d * .12, p.z + .012 + d * .062]; }; quad(f(x0, 1), f(x1, 1), f(x1, 0), f(x0, 0), k); };
+  const scr = (x0, x1, k) => { const f = (x, d) => { const p = prof(x / .78); return [x, p.y - .026 - d * .12, p.z + .04 + d * .062]; }; quad(f(x0, 1), f(x1, 1), f(x1, 0), f(x0, 0), k); };
   scr(-.075, .075, 1); scr(-.215, -.09, 2); scr(.09, .215, 3); scr(-.45, -.24, 2); scr(.24, .45, 3);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(at, 3));
   const u = { uRot: { value: new THREE.Matrix3() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(.01, .012, .018) }, uT: { value: 0 }, uAtt: { value: new THREE.Vector2() }, uSpd: { value: 0 }, uX: { value: 1 } };

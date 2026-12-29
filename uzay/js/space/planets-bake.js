@@ -84,7 +84,7 @@ void surf(vec3 p,out vec3 c,out float h){vec2 k=vec2(0);vec3 w=p+warp3(p*3.,5)*.
  vec3 base=mix(${hx(0x9c5834)},${hx(0xd2a67c)},sat(.45+n2*.9+m.g*.6));
  c=mix(base,${hx(0x3e2c26)},dk*.85)*(.92+n*.38);
  float st=fb(vec3(p.x,p.y*3.,p.z)*14.,4);c*=1.+st*.18;
- c=mix(c,${hx(0xc98e63)},vo*.35);c=mix(c,mix(${hx(0x6d3520)},${hx(0x8f5a3a)},fl),cy*.6);c=mix(c,${hx(0xd8a57c)},min(k.x,1.)*.14);
+ c=mix(c,${hx(0xc98e63)},vo*.35);c=mix(c,mix(${hx(0x6d3520)},${hx(0x8f5a3a)},fl)*.72,cy*.8);c=mix(c,${hx(0xd8a57c)},min(k.x,1.)*.14);
  float cap=p.y+n*.035+fb(p*20.,4)*.02,cs=-p.y+n*.05+fb(p*18.+4.,4)*.025;float sp=sin(atan(p.z,p.x)*2.+(1.-abs(p.y))*150.+n*5.);
  float ic=max(ss(.966,.976,cap)*(.72+.28*ss(-.75,.1,sp)),ss(.972,.985,cs));c=mix(c,${hx(0xf2ece6)},ic);h+=ic*.003;}`,
   io: /* glsl */`
@@ -176,18 +176,18 @@ void surf(vec3 p,out vec3 c,out float h){float n=fb(p*6.,6),n2=fb(p*2.4+14.,5),n
  float a=acos(clamp(p.z,-1.,1.));float ld=fb(w*2.7+21.,6)+.17*ga(a-1.12,.28)-.3*ga(a,.62)-.05;float rg=ridge(p*12.,5);
  h=ld>0.?.0006+ld*.012+rg*.009*ss(.02,.25,ld):ld*.012;
  float ice=ss(1.3,1.48,a+n*.3+max(ld,0.)*.5+n3*.08);
- vec3 rock=mix(${hx(0x4a3440)},${hx(0x8a6a60)},sat(n+.5)),veg=mix(${hx(0x2c1c28)},${hx(0x4a2c34)},sat(n3+.5));
+ vec3 rock=mix(${hx(0x4a3440)},${hx(0x8a6a60)},sat(n+.5)),veg=mix(${hx(0x2a2028)},${hx(0x46323c)},sat(n3+.5));
  c=mix(veg,rock,ss(-.05,.4,n2+rg*.2-ga(a-1.,.25)*.3));c*=.9+n3*.4;c=mix(c,vec3(.8,.84,.88),ss(.55,.95,rg*ss(.05,.3,ld)+a*.16));
- if(ld<0.){c=mix(${hx(0x061c2c)},${hx(0x0c3a4c)},ss(-.3,.3,n2));c=mix(c,${hx(0x1f8088)},ss(-.09,0.,ld)*.6);float fl=ss(1.05,1.36,a+n*.25);vec2 v=fl>0.?vor(p*24.+n):vec2(0.,1.);c=mix(c,vec3(.62,.72,.78),fl*ss(.06,.16,v.y-v.x)*ss(.75-fl*.75,.95-fl*.6,hash13(floor(p*24.))+.35));}
+ if(ld<0.){c=mix(${hx(0x061c2c)},${hx(0x0c3a4c)},ss(-.3,.3,n2));c=mix(c,${hx(0x1a5f70)},ss(-.05,0.,ld)*.45);float fl=ss(1.05,1.36,a+n*.25);vec2 v=fl>0.?vor(p*24.+n):vec2(0.,1.);c=mix(c,vec3(.62,.72,.78),fl*ss(.06,.16,v.y-v.x)*ss(.75-fl*.75,.95-fl*.6,hash13(floor(p*24.))+.35));}
  vec3 ic=mix(vec3(.6,.74,.84),vec3(.88,.92,.95),sat(n+.6));float ck=ss(.05,0.,abs(gn(w*6.+3.)))+ss(.06,0.,abs(gn(w*15.+8.)))*.6;ic=mix(ic,vec3(.16,.4,.52),sat(ck)*.6);
  c=mix(c,ic,ice);if(ld<0.)h=mix(h,.0012+n*.002-sat(ck)*.0012,ice);}
 float aux(vec3 p,vec4 a){vec3 q=p;float an=acos(clamp(p.z,-1.,1.)),sp=0.;
  // yıldız altı noktasında kalıcı dev bulut örtüsü
- q=rotA(q,vec3(0,0,1),3.4*exp(-an*1.7));
+ q=rotA(q,vec3(0,0,1),1.5*exp(-an*1.7));
  for(int i=0;i<9;i++){float fi=float(i),ph=fi*.698+hash11(fi)*.4,A=1.38+.3*hash11(fi+4.);vec3 C=vec3(sin(A)*cos(ph),sin(A)*sin(ph),cos(A));float s=C.y>0.?1.:-1.,r=.12+.12*hash11(fi*3.);vec3 d=p-C;float l=length(d)/r;if(l>3.)continue;q=rotA(q,C,-s*4.8*exp(-l*1.2));
   vec3 e=normalize(cross(vec3(0,1,0),C)),nn=cross(C,e);float g=atan(dot(d,nn),dot(d,e))*s;float arm=.5+.5*cos(g*2.+log(l+.06)*4.6+fi);sp+=pow(arm,2.5)*ss(.05,.3,l)*exp(-l*l*.5)*1.1-ga(l,.08)*.6;}
- q=curl(q,2.,.2,vec3(5.));q=curl(q,5.,.2,vec3(15.));q=curl(q,12.,.15,vec3(2.));float b=fb(q*3.+2.,7),hi=fb(q*12.+3.,5);
- float x=b*1.1-.12+.34*ga(an,.4)*(1.+1.2*sin(atan(p.y,p.x)*3.+an*9.)*ss(.06,.3,an))-.12*ga(an-.8,.2)+.18*ga(an-1.5,.2)+sp*.45+hi*.32;return sat(ss(.02,.6,x)*(.85+hi*.5)+ss(.75,1.,1.-abs(gn(q*30.)))*.18*ss(-.3,.1,x));}`,
+ q=curl(q,2.,.08,vec3(5.));q=curl(q,5.,.16,vec3(15.));q=curl(q,12.,.15,vec3(2.));float b=fb(q*3.+2.,7),hi=fb(q*12.+3.,5);
+ float x=b*1.1-.12+.5*ga(an,.42)*(1.+.7*sin(atan(p.y,p.x)*3.+an*10.)*ss(.06,.3,an))-.12*ga(an-.8,.2)+.18*ga(an-1.5,.2)+sp*.45+hi*.32;return sat(ss(.02,.6,x)*(.85+hi*.5)+ss(.75,1.,1.-abs(gn(q*30.)))*.18*ss(-.3,.1,x));}`,
   venus: /* glsl */`
 void surf(vec3 p,out vec3 c,out float h){float la=asin(clamp(p.y,-1.,1.)),al=abs(la);vec3 q=rotA(p,vec3(0,1,0),al*1.9+ss(.7,1.5,al)*2.4);
  float lo=atan(q.x,q.z);q=curl(q,1.6,.16,vec3(2.));q=curl(q,3.6,.16,vec3(9.));q=curl(q,8.,.12,vec3(19.));q=curl(q,19.,.1,vec3(29.));
@@ -224,7 +224,7 @@ void surf(vec3 p,out vec3 c,out float h){vec3 G=ll(-22.,0.);vec3 q=p;
  h=(dot(c,vec3(.4))-.25)*.007+s1*.001+in_*.0015;}
 float aux(vec3 p,vec4 a){return ss(.0,.35,fb(p*8.,4));}`,
   saturn: /* glsl */`
-vec3 sb(float d){vec3 a=${hx(0xf2dfb0)},b=${hx(0xdcb878)},e=${hx(0xc49a5e)},f=${hx(0xf8ecca)};vec3 c=mix(b,a,.5+.5*sin(d*.36+.6));c=mix(c,f,ga(d,7.5)*.85);c=mix(c,e,(ga(d-13.,3.5)+ga(d+15.,4.))*.55);c=mix(c,e,(ga(d-33.,2.5)+ga(d+36.,3.)+ga(d-47.,2.)*.8)*.45);c=mix(c,${hx(0xb9a883)},ss(48.,70.,abs(d))*.6);return c;}
+vec3 sb(float d){vec3 a=${hx(0xf2dfb0)},b=${hx(0xdcb878)},e=${hx(0xc49a5e)},f=${hx(0xf8ecca)};vec3 c=mix(b,a,.5+.34*sin(d*.36+.6)+.16*sin(d*.83+2.));c=mix(c,f,ga(d,7.5)*.85);c=mix(c,e,(ga(d-13.,3.5)+ga(d+15.,4.))*.55);c=mix(c,e,(ga(d-33.,2.5)+ga(d+36.,3.)+ga(d-47.,2.)*.8)*.45);c=mix(c,${hx(0xb9a883)},ss(48.,70.,abs(d))*.6);return c;}
 void surf(vec3 p,out vec3 c,out float h){float la0=degrees(asin(clamp(p.y,-1.,1.)));vec3 q=p;float dl=0.;
  for(int i=0;i<10;i++){float fi=float(i);float la=(34.+24.*hash11(fi))*(mod(fi,2.)<.5?1.:-1.);vec3 o=ll(la,fi*137.5);q=vort(q,o,.04+.03*hash11(fi*2.),3.);dl+=ga(length(p-o),.012+.01*hash11(fi*5.));}
  float tb=.32+.4*ss(28.,44.,abs(la0));q=curl(q,4.,.05*tb,vec3(1.));q=curl(q,9.,.14*tb,vec3(7.));q=curl(q,20.,.18*tb,vec3(17.));q=curl(q,42.,.15*tb,vec3(3.));

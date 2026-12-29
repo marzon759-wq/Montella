@@ -18,16 +18,16 @@ const LOOK = {
   pluto: { fam: 'rock', lean: .62, tilt: 12, front: -6, bump: 1.7, det: [.18, .12, .3], rock: [.3, .05, 1.4, .3], sun: 1.15, atm: { H: .012, top: .08, beta: [.012, .018, .034], ext: [.012, .018, .03], mie: [.03, .05, .095], g: .8, lay: [.035, .004, .03], layc: [.25, .45, .9] } },
   trappist1b: { fam: 'rock', front: 0, bump: 1.5, det: [.26, .2, .1], rock: [.15, .1, 1.3, .8], sun: 1.8 },
   earth: { fam: 'earth', lean: 1.5, front: -28, bump: 1.5, det: [.2, .14, 0], ear: [1, 1.9, 1], sun: 1.9, atm: { H: .0095, top: .062, beta: [.16, .39, .98], ext: [.075, .175, .43], mie: [.07, .07, .07], g: .78, aur: [.93, .014, .8, .012], aurc: [.1, 1, .4] } },
-  trappist1e: { fam: 'earth', front: 0, bump: 1.5, det: [.2, .14, 0], ear: [.0, 0, 1], sun: 2.0, atm: { H: .011, top: .07, beta: [.42, .40, .62], ext: [.12, .19, .38], mie: [.2, .17, .15], g: .74, aur: [.86, .03, 1.4, .014], aurc: [.2, .9, .7] } },
+  trappist1e: { fam: 'earth', front: 0, bump: 1.5, det: [.2, .14, 0], ear: [.0, 0, 1], sun: 2.0, atm: { H: .011, top: .07, beta: [.30, .27, .42], ext: [.10, .17, .34], mie: [.10, .08, .07], g: .74, aur: [.88, .02, .8, .014], aurc: [.2, .9, .7] } },
   venus: { fam: 'gas', front: 0, bump: 1.4, det: [.02, .5, 0], gas: [.05, 2, .9, .02], sun: 1.2, haze: 0xf4dcae, atm: { H: .011, top: .066, beta: [.34, .30, .22], ext: [.10, .15, .3], mie: [.4, .34, .22], g: .7, lay: [.036, .006, .10], layc: [.8, .72, .55] }, flash: .5 },
   titan: { fam: 'gas', front: 0, bump: .8, det: [.004, .3, 0], gas: [.02, 2, .4, .012], sun: 1.45, haze: 0xc98a34, atm: { H: .02, top: .15, beta: [.5, .27, .075], ext: [.2, .32, .62], mie: [.34, .2, .07], g: .6, lay: [.092, .007, .11], layc: [.32, .42, 1.1] } },
   jupiter: { fam: 'gas', front: 0, bump: 1.3, det: [.022, 1, 0], gas: [.045, 17, .9, .05], sun: 1.35, obl: .935, haze: 0xb79a78, flash: 2.4, transit: true, atm: { H: .0042, top: .026, beta: [.17, .17, .2], ext: [.09, .13, .22], mie: [.18, .15, .1], g: .65, aur: [.955, .009, 2.2, .006], aurc: [.35, .4, 1.1] } },
   saturn: { fam: 'gas', front: 0, bump: 1, det: [.012, .8, 0], gas: [.05, 14, .8, .03], sun: 1.35, obl: .902, haze: 0xc8aa74, atm: { H: .005, top: .03, beta: [.2, .18, .15], ext: [.08, .12, .2], mie: [.18, .15, .1], g: .65, aur: [.965, .008, 1.6, .007], aurc: [.5, .35, 1] } },
   uranus: { fam: 'gas', front: 0, bump: .8, det: [.008, .6, 0], gas: [.03, 9, .6, .015], sun: 1.15, obl: .977, haze: 0x8fd0d8, atm: { H: .006, top: .036, beta: [.13, .26, .32], ext: [.12, .08, .06], mie: [.08, .13, .15], g: .6 } },
   neptune: { fam: 'gas', lean: 2.9, front: 10, bump: 1.3, det: [.014, .9, 0], gas: [.06, 8, .9, .035], sun: 1.45, obl: .983, haze: 0x3f74d8, atm: { H: .006, top: .036, beta: [.09, .2, .5], ext: [.12, .1, .07], mie: [.06, .1, .2], g: .65 } },
-  hd189733b: { fam: 'gas', front: 0, bump: 1.4, det: [.022, 1, 0], gas: [.09, 9, .9, .05], sun: 1.6, haze: 0x2c62d0, flash: 1.6, hot: [.16, .45], plume: 3, atm: { H: .009, top: .055, beta: [.10, .24, .72], ext: [.10, .14, .26], mie: [.12, .14, .22], g: .7 } },
+  hd189733b: { fam: 'gas', front: 0, bump: 1.4, det: [.022, 1, 0], gas: [.09, 9, .9, .05], sun: 2.5, haze: 0x2c62d0, flash: 1.6, hot: [.16, .45], plume: 3, atm: { H: .009, top: .055, beta: [.05, .12, .40], ext: [.08, .11, .20], mie: [.07, .08, .14], g: .7 } },
 };
-const STAR = { sun: [1, .97, .92], trappist1: [1, .74, .56], hd189733: [1, .84, .66] };
+const STAR = { sun: [1, .97, .92], trappist1: [1, .8, .66], hd189733: [1, .84, .66] };
 
 // Satürn'ün gerçek halka bölgeleri / Uranüs'ün ince halkaları (gezegen yarıçapı biriminde): r=optik kalınlık/3, g=parlaklık, b=toz
 function ringTexture(id, r0, r1) {
@@ -56,7 +56,7 @@ const D = Math.PI / 180, UP = V3(0, 1, 0);
 export function createPlanets(ctx, system) {
   const group = new THREE.Group(), bodies = [], items = [], r = ctx.renderer, q = ctx.quality.detail, trash = [];
   const keep = (o) => (trash.push(o), o);
-  const geo = [[20, 14], [72, 48], q ? [256, 160] : [160, 100]].map(([a, b]) => keep(new THREE.SphereGeometry(1, a, b)));
+  const geo = [[20, 14], [96, 64], q ? [224, 140] : [160, 100]].map(([a, b]) => keep(new THREE.SphereGeometry(1, a, b)));
   const shellGeo = keep(new THREE.SphereGeometry(1, 64, 40));
   const white = keep(new THREE.WebGLCubeRenderTarget(1)).texture; // pişmeden önceki boş küp
   const HI = [384, 512, 768][q], LO = [64, 96, 128][q], TILE = [128, 192, 256][q];
@@ -156,7 +156,7 @@ export function createPlanets(ctx, system) {
   function pick() {
     let best = null, s = 0; for (const it of items) if (!it.level && (!best || it.size > s)) { best = it; s = it.size; }
     const near = items.reduce((a, b) => (b.size > a.size ? b : a), items[0]);
-    if (near && near.level < 2 && near.size > .16) return begin(near, 2);
+    if (near && near.level === 1 && near.size > .16) return begin(near, 2); // önce kaba harita, hemen ardından ayrıntılısı
     if (best) return begin(best, 1);
     freeMats();
     // uzaklaşılan cisimlerin büyük haritalarını bırak (aynı anda en çok 2)
@@ -177,7 +177,7 @@ export function createPlanets(ctx, system) {
     for (const it of items) {
       it.u.uTime.value += dt; orient(it, dt); if (it.shine !== undefined && it.sh0 === undefined) it.sh0 = it.u.uShC.value.clone(); if (it.sh0) it.u.uShC.value.copy(it.sh0).multiplyScalar(it.shine);
       if (it.k.fam === 'earth') it.u.uEar.value.x = it.k.ear[0] * it.u.uTime.value * -.0016;
-      const l = it.size > .22 ? 2 : it.size > .02 ? 1 : 0; if (l !== it.lod) { it.lod = l; it.mesh.geometry = geo[l]; }
+      const l = it.size > .45 ? 2 : it.size > .02 ? 1 : 0; if (l !== it.lod) { it.lod = l; it.mesh.geometry = geo[l]; }
       if (it.shell) it.shell.visible = it.size > .004; if (it.ring) it.ring.visible = it.size > .0015; if (it.plume) it.plume.visible = it.size > .01;
     }
     pump([26000, 52000, 131072][q]);

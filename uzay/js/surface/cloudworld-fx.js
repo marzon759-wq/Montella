@@ -107,7 +107,7 @@ export function createGems({ mode, count, box, size, seed = 9, sunDir, sunColor,
       c=c*vec3(1.1,1.35,1.7)+vec3(.03,.05,.08);float tw=pow(max(sin(uT*(5.+vI.x*9.)+vI.y*40.),0.),14.);c+=mix(vec3(1.,.8,.6),vec3(.6,.85,1.3),vI.z)*tw*9.;`,
     glass: `float fr=pow(1.-abs(dot(V,N)),2.);vec3 hot=mix(vec3(2.6,.55,.08),vec3(5.5,2.1,.5),vI.z*vI.z);vec3 c=hot*(.35+fr*1.5)+uSky*.25;
       vec3 R=reflect(V,N);c+=uSunC*pow(max(dot(R,uSun),0.),60.)*9.;`,
-    hail: `float d=max(dot(N,uSun),0.);vec3 al=mix(vec3(.93,.9,.84),vec3(.6,.66,.74),vI.x*.7);vec3 c=al*(uSunC*(d*.42+pow(max(dot(reflect(V,N),uSun),0.),30.)*.6)+mix(uGr,uSky,N.y*.5+.5)*.7);`,
+    hail: `float d=max(dot(N,uSun),0.);vec3 al=mix(vec3(.93,.9,.84),vec3(.6,.66,.74),vI.x*.7);vec3 c=al*(uSunC*(d*.42+pow(max(dot(reflect(V,N),uSun),0.),30.)*.6)+mix(uGr,uSky,N.y*.5+.5)*1.7+.06);`,
   }[mode];
   const st = { diamond: 'vec3(1.)', glass: 'vec3(.16,.16,2.6)', hail: 'vec3(1.,.86,1.)' }[mode];
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, side: mode === 'hail' ? THREE.FrontSide : THREE.DoubleSide,
@@ -164,4 +164,17 @@ export function createMarkers(vol, items, colorHex) {
     m.position.copy(it.position); m.renderOrder = 8; m.frustumCulled = false; group.add(m); list.push([it, m, u]);
   }
   return { group, update(dt, t) { for (const [it, m, u] of list) { m.position.copy(it.position); u.uT.value = t % 1000; u.uDone.value += ((it.scanned ? 1 : 0) - u.uDone.value) * Math.min(1, dt * 3); } }, dispose() { g.dispose(); list.forEach(([, m]) => m.material.dispose()); } };
+}
+
+// ---------- Uçarken tarama ----------
+// HUD ve denetimler dünya nesnesinin nearItem / scanProgress alanlarını okur. Bir kez basmak yeter; menzilden çıkınca iptal olur.
+export function updateScan(ctx, world, dt, p) {
+  let best = null, bd = 1e9;
+  for (const i of world.items) { const d = i.position.distanceTo(p) - i.radius; if (d < 1500 && !i.scanned && d < bd) { bd = d; best = i; } }
+  const cur = world.nearItem; if (!(world.scanProgress > 0 && cur && !cur.scanned && cur.position.distanceTo(p) - cur.radius < 2400)) { if (cur !== best) world.scanProgress = 0; world.nearItem = best; }
+  const it = world.nearItem, inp = ctx.input; if (!it) { world.scanProgress = 0; return; }
+  if (world.scanProgress > 0 || inp.pressed?.('scan') || inp.held?.has('scan')) {
+    world.scanProgress = Math.min(1, world.scanProgress + dt / 2.1);
+    if (world.scanProgress >= 1) { it.scanned = true; world.scanProgress = 0; world.nearItem = null; ctx.bus.emit('scan', { item: it }); }
+  }
 }

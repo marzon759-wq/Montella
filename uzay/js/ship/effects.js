@@ -61,7 +61,7 @@ void main(){vec3 p=fract(aS.xyz-uOff)-.5;float d=length(p);mat3 R=mat3(viewMatri
  vec4 A=projectionMatrix*vec4(a,1.),B=projectionMatrix*vec4(b,1.);vec2 sa=A.xy/A.w/uPx,sb=B.xy/B.w/uPx,e=sb-sa;float l=length(e);e=l>.01?e/l:vec2(1.,0.);
  float w=uW*(.6+aS.w*.8);vec4 c=position.x<.5?A:B;c.xy+=(vec2(-e.y,e.x)*position.y*w+e*(position.x*2.-1.)*w)*uPx*c.w;gl_Position=c;
  vA=uA*(.25+.75*aS.w)*smoothstep(.5,.34,d)*smoothstep(.03,.12,d)*min(1.,14./(l+6.)+.22);vQ=vec2(position.x,position.y);}`,
-    fragmentShader: `uniform vec3 uCol;varying float vA;varying vec2 vQ;void main(){float f=1.-vQ.y*vQ.y;gl_FragColor=vec4(uCol*vA*f*smoothstep(0.,.25,vQ.x)*smoothstep(1.,.7,vQ.x),1.);}` });
+    fragmentShader: `uniform vec3 uCol;varying float vA;varying vec2 vQ;void main(){float f=max(0.,1.-vQ.y*vQ.y);gl_FragColor=vec4(uCol*vA*f*smoothstep(0.,.25,vQ.x)*smoothstep(1.,.7,vQ.x),1.);}` });
   const mesh = new THREE.Mesh(quadStrip([110, 200, 340][quality.detail], 4, 9), m); mesh.frustumCulled = false; mesh.renderOrder = 15; return { mesh, u };
 }
 
@@ -97,17 +97,17 @@ export function createPlasma(quality) {
 void main(){float s=vS.x,l=vS.z;vec3 N=normalize(vN),W=normalize(vV);float nv=abs(dot(N,W)),rim=1.-nv;vec2 e=vec2(cos(vS.y),sin(vS.y));
  float f=fbm(vec3(e*3.2,s*5.-uT*7.),${[2, 3, 4][quality.detail]}),st=vnoise(vec3(e*11.,s*2.6-uT*9.));
  float front=exp(-s*7.),tail=smoothstep(1.,.25,s);
- vec3 hot=mix(vec3(1.,.20,.10),vec3(1.,.62,.30),front);vec3 col=mix(hot,vec3(1.,.16,.42),l*.75*(1.-front*.6));
+ vec3 hot=mix(vec3(1.,.20,.10),vec3(1.,.62,.30),front);vec3 col=mix(hot,vec3(1.,.17,.26),l*.7*(1.-front*.6));
  float str=smoothstep(.35,.9,f*.7+st*.5);
  float I=(pow(rim,2.4)*(.9+front*2.2)+front*front*.35)*(.35+str*1.5)+str*str*.42*tail;
- I*=tail*mix(1.35,.75,l)*smoothstep(0.,.35,uE)*(.35+uE*1.0);
+ I*=smoothstep(0.,mix(.3,.5,l),nv)*tail*mix(1.05,.55,l)*smoothstep(0.,.35,uE)*(.35+uE*1.0);
  col=mix(col,vec3(1.3,1.05,.85),clamp(front*rim*1.1*(1.-l*.5),0.,1.));gl_FragColor=vec4(col*uTint*I*1.35,1.);}` });
   const shell = new THREE.Mesh(g, m); shell.frustumCulled = false; shell.renderOrder = 22;
   const sm = new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: u, vertexShader: `attribute vec4 aS;uniform float uE,uT;varying vec2 vQ;varying float vA;varying float vH;
 void main(){float k=fract(aS.x+uT*(.9+aS.y*1.5));float a=aS.z*6.2832,r=mix(1.2,5.6,sqrt(aS.w));vec3 p=vec3(cos(a)*r,sin(a)*r*.75,-5.+k*48.);p.xy*=1.+k*.45;p.xy+=vec2(sin(uT*9.+aS.x*40.),cos(uT*8.+aS.y*40.))*.35*k;
  vec4 A=modelViewMatrix*vec4(p,1.),B=modelViewMatrix*vec4(p+vec3(cos(a)*.12,sin(a)*.12,1.)*(1.2+aS.y*3.2),1.);vec4 c=position.x<.5?A:B;vec2 e=(B.xy-A.xy);e=length(e)>1e-5?normalize(e):vec2(1.,0.);
  c.xy+=vec2(-e.y,e.x)*position.y*length(modelMatrix[0].xyz)*(.022+.03*aS.w);gl_Position=projectionMatrix*c;vQ=position.xy;vH=aS.y;vA=smoothstep(0.,.08,k)*pow(1.-k,1.6)*smoothstep(aS.x*.6,aS.x*.6+.3,uE);}`,
-    fragmentShader: `varying vec2 vQ;varying float vA,vH;void main(){gl_FragColor=vec4(mix(vec3(6.,1.9,.4),vec3(8.,4.6,2.),vH)*vA*(1.-vQ.y*vQ.y)*(1.-vQ.x)*smoothstep(0.,.1,vQ.x),1.);}` });
+    fragmentShader: `varying vec2 vQ;varying float vA,vH;void main(){gl_FragColor=vec4(mix(vec3(6.,1.9,.4),vec3(8.,4.6,2.),vH)*vA*max(0.,1.-vQ.y*vQ.y)*max(0.,1.-vQ.x)*smoothstep(0.,.1,vQ.x),1.);}` });
   const sparks = new THREE.Mesh(quadStrip([50, 90, 150][quality.detail], 4, 31), sm); sparks.frustumCulled = false; sparks.renderOrder = 23;
   group.add(shell, sparks); group.visible = false; return { group, u };
 }
@@ -119,7 +119,7 @@ export function createTrails() {
   const g = new THREE.BufferGeometry(), B = (k, a, s) => { const b = new THREE.BufferAttribute(a, s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }, aP = B('position', pos, 3), aD = B('aDir', dir, 3), aI = B('aI', inf, 3); g.setIndex(idx);
   const u = { uRel: { value: V() }, uCol: { value: new THREE.Color(1, 1, 1) } };
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u, vertexShader: `attribute vec3 aDir,aI;uniform vec3 uRel;varying vec3 vI;void main(){vec3 p=position+uRel;vec3 s=cross(aDir,p);float l=length(s);s=l>1e-4?s/l:vec3(0.);p+=s*aI.x*(.10+aI.y*1.5);vI=aI;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*p,1.);}`,
-    fragmentShader: `uniform vec3 uCol;varying vec3 vI;void main(){float e=1.-vI.x*vI.x;gl_FragColor=vec4(uCol,e*e*vI.z*(1.-vI.y)*smoothstep(0.,.03,vI.y));}` });
+    fragmentShader: `uniform vec3 uCol;varying vec3 vI;void main(){float e=max(0.,1.-vI.x*vI.x);gl_FragColor=vec4(uCol,e*e*vI.z*max(0.,1.-vI.y)*smoothstep(0.,.03,vI.y));}` });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 18; mesh.visible = false; let acc = 0, live = false;
   return { mesh, u, reset() { live = false; A.fill(0); },
     // tips: iki dünya konumu; strength 0..1

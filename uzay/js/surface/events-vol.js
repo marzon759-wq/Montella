@@ -20,7 +20,7 @@ float dens(vec3 p){float h=p.y-uBase.y,y=h/uH;if(y<-.03)return 0.;float yy=max(y
 float dens(vec3 p){vec2 q=p.xz-uBase.xz;float y=(p.y-uBase.y)/uH;if(y<0.||y>1.08)return 0.;float r=length(q),x=r/uR;if(x>1.05)return 0.;
  vec2 u=q/max(r,1.);float env=1.-x*x,e=y-env;
  float f=texture(uN3,vec3(u*1.15+.5,x*.32-uTime*.012)).r,g=texture(uN3,vec3(u*3.1,x*.55+y*.2-uTime*.02)).g;float fi=smoothstep(.36,.78,f*.6+g*.5);fi*=fi;
- float can=exp(-e*e*(e>0.?900.:70.));float in_=step(e,0.)*(.05+.07*(1.-y));
+ float can=exp(-e*e*(e>0.?260.:45.));float in_=step(e,0.)*(.05+.07*(1.-y));
  float j=exp(-pow(x/(.018+.1*y*y+.05*y),2.))*(1.-smoothstep(.75,1.,y));
  float fall=smoothstep(.55,1.,x)*exp(-e*e*30.)*.5;return ((can*(.55+.45*y)+in_+fall)*(.12+1.7*fi)+j*1.7*(.5+f))*uGrow;}`,
 };
@@ -30,7 +30,7 @@ const axis = (c, rw) => /* glsl */`float hv=max(dot(rd.xz,rd.xz),1e-4),tc=dot(uB
  rw=rw*rw-dd;if(rw<=0.)discard;rw=sqrt(rw/hv);t0=max(t0,tc-rw);t1=min(t1,tc+rw);if(t1<=t0)discard;`;
 const AXIS = { devil: axis('vec2(sin(yy*4.2+uTime*.45),cos(yy*3.3+uTime*.36))*uR*1.5*yy+uLean*uH*yy*yy', 'uR*max(mix(3.7,0.,smoothstep(0.,.1,yy)),1.35*(.3+.55*sqrt(yy)+1.1*yy*yy*yy)+.1)'), ash: axis('uLean*uH*yy*yy', 'uR*1.45*(.2+.95*pow(yy,.72)+smoothstep(.55,.9,yy)*1.3)') };
 export function createVolume(fx, kind) {
-  fx.need3(); const N = { devil: [16, 24, 34], ash: [16, 24, 34], umbrella: [14, 20, 28] }[kind][fx.detail], F = (v) => ({ value: v });
+  fx.need3(); const N = { devil: [16, 24, 34], ash: [16, 24, 34], umbrella: [20, 28, 36] }[kind][fx.detail], F = (v) => ({ value: v });
   const u = { ...fx.env.u, uN3: fx.sN3, uMin: F(new THREE.Vector3()), uMax: F(new THREE.Vector3()), uBase: F(new THREE.Vector3()), uLean: F(new THREE.Vector2()), uCol: F(new THREE.Color()), uHotP: F(new THREE.Vector4(0, 0, 0, 1)), uH: F(100), uR: F(10), uGrow: F(1), uRise: F(20), uK: F(0), uSig: F(.05), uLit: F(0), uShL: F(10) };
   const m = new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.FrontSide,

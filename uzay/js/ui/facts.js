@@ -47,6 +47,6 @@ export const ORBIT = {
   trappist1b: '1,7 milyon km', trappist1e: '4,4 milyon km', hd189733b: '4,7 milyon km',
 };
 export const HAZARD = {
-  heat: 'Aşırı sıcak', cold: 'Aşırı soğuk', radiation: 'Işınım yükseliyor', acid: 'Asit', lava: 'Lav çok yakın', dust: 'Görüş kapanıyor', pressure: 'Basınç çok yüksek', wind: 'Şiddetli rüzgâr', impact: 'Çarpma tehlikesi', electric: 'Yıldırım tehlikesi', lightning: 'Yıldırım tehlikesi',
+  heat: 'Aşırı sıcak', cold: 'Aşırı soğuk', radiation: 'Işınım yükseliyor', acid: 'Asit', lava: 'Lav çok yakın', dust: 'Görüş kapanıyor', pressure: 'Basınç çok yüksek', wind: 'Şiddetli rüzgâr', impact: 'Çarpma tehlikesi', hail: 'Dolu gövdeyi dövüyor', glass: 'Erimiş cam savruluyor', storm: 'Girdaba yaklaşıyorsun', electric: 'Yıldırım tehlikesi', lightning: 'Yıldırım tehlikesi',
 };
 export const LANDWORD = { surface: 'Yüzeye inilir', clouds: 'Bulutların içinde uçulur', star: 'Işık küresinin üstünde uçulur' };

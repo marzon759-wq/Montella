@@ -9,7 +9,7 @@ import { createLiquid } from './terrain-liquid.js';
 // Yürünebilir sonsuz zemin: iç içe geçmiş toroidal yükseklik katmanları (clipmap) + CDLOD düğümleri.
 // Yükseklikler CPU'da hesaplanır, dokuya yüklenir; tek örneklenmiş çizim çağrısıyla 11 km'ye kadar çatlaksız ağ.
 const LV = 10, S0 = .5;
-const CFG = [{ T: 128, B: 8, march: 14, grow: 1.62 }, { T: 160, B: 10, march: 20, grow: 1.45 }, { T: 192, B: 12, march: 26, grow: 1.35 }];
+const CFG = [{ T: 128, B: 8, march: 14, grow: 1.62 }, { T: 144, B: 9, march: 20, grow: 1.45 }, { T: 192, B: 12, march: 26, grow: 1.35 }];
 
 export function createTerrain(ctx, env, body) {
   const R = ctx.renderer, det = clamp(ctx.quality.detail | 0, 0, 2), { T, B, march, grow } = CFG[det], RAD = T / 2 - 2 * B - 6, H = T / 2, sf = body.surface;
@@ -31,10 +31,12 @@ export function createTerrain(ctx, env, body) {
   const tD0 = detTex(0), tD1 = detTex(bio.kind);
   // ---- ortak uniform'lar ----
   const pal = sf.palette.map((c) => new THREE.Color(c)), mid = pal[1], cSky = new THREE.Color(sf.skyTop ?? 0x0a0c12);
-  const u = { tH: { value: tH }, tS: { value: tS }, tQ: { value: rtQ.texture }, tD0: { value: tD0 }, tD1: { value: tD1 }, uCtr: { value: new THREE.Vector2() }, uCaster: { value: new THREE.Vector4(0, -1e4, 0, .5) },
+  const u = { tH: { value: tH }, tS: { value: tS }, tQ: { value: rtQ.texture }, tD0: { value: tD0 }, tD1: { value: tD1 }, uCtr: { value: new THREE.Vector2() }, uMinL: { value: 0 }, uCaster: { value: new THREE.Vector4(0, -1e4, 0, .5) },
     uBounce: { value: mid.clone().multiplyScalar(airless ? .035 : .07) }, uSky: { value: new THREE.Color(airless ? 0x0b0d12 : 0x000000).multiplyScalar(airless ? .8 : 0) },
     uP0: { value: pal[0] }, uP1: { value: pal[1] }, uP2: { value: pal[2] }, uLiq: { value: level }, uSkyTop: { value: cSky }, uWind: { value: new THREE.Vector2(env.wind.x, env.wind.z) } };
-  const defs = `#define TEX ${T}\n#define LV ${LV}\n#define S0 ${S0.toFixed(3)}\n#define RAD ${RAD.toFixed(1)}\n#define MOR0 ${(RAD / 2 + B + 1).toFixed(1)}\n#define DET ${det}\n#define DAMP ${airless ? '.5' : '.6'}\n${airless ? '#define AIRLESS\n' : ''}#define ${body.id.toUpperCase()}\n#define BIO_${sf.biome.toUpperCase()}\n${sf.liquid ? `#define LIQ_${sf.liquid.kind.toUpperCase()}\n` : ''}`;
+  const clr = Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, -1, 0)); let clrRef = null;
+  Object.assign(u, { uClr: { value: clr }, uLmp: { value: new THREE.Vector4(0, 0, 0, 0) }, uLmd: { value: new THREE.Vector4(0, 0, -1, .9) }, uLmc: { value: new THREE.Color(1, 1, 1) } });
+  const defs = `#define LAMPK 1.1\n#define TEX ${T}\n#define LV ${LV}\n#define S0 ${S0.toFixed(3)}\n#define RAD ${RAD.toFixed(1)}\n#define MOR0 ${(RAD / 2 + B + 1).toFixed(1)}\n#define DET ${det}\n#define DAMP ${airless ? '.5' : bio.kind === 4 ? '.36' : '.6'}\n${airless ? '#define AIRLESS\n' : ''}#define ${body.id.toUpperCase()}\n#define BIO_${sf.biome.toUpperCase()}\n${sf.liquid ? `#define LIQ_${sf.liquid.kind.toUpperCase()}\n` : ''}`;
   const DET = /* glsl */`uniform sampler2D tD0,tD1;uniform vec3 uP0,uP1,uP2;uniform float uLiq;
     vec4 dtl(sampler2D t,vec2 p,float w){float c=cos(w*2.3),s=sin(w*2.3);vec4 v=texture2D(t,vec2(c*p.x-s*p.y,s*p.x+c*p.y)/w+w*.37);v.yz=vec2(c*v.y+s*v.z,-s*v.y+c*v.z);return v;}
     #define D0(w) dtl(tD0,p.xz,w)
@@ -90,12 +92,12 @@ export function createTerrain(ctx, env, body) {
      vec3 col=shade(alb,N,V,sh,ao,ro,sp);
      if(tr>0.)col+=alb*uSunColor*sh*tr*.35*pow(max(dot(-V,uSunDir),0.),3.);
      if(spk>0.&&dist<34.){vec2 c=floor(p.xz*75.);vec3 r=hash33(vec3(c,3.))-.5;vec3 hv=normalize(uSunDir+V+1e-4);float g=smoothstep(.988,.9995,dot(normalize(N+r*1.3),hv));col+=uSunColor*g*sh*spk*3.*(1.-smoothstep(8.,34.,dist));}
-     col+=em;
+     col+=alb*lampLight(vW,N)*ao+em;
      gl_FragColor=vec4(applyFog(col,vW,cameraPosition),1.);
     }`, { defines: `#define LIQY ${level.toFixed(2)}\n` });
   const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh);
   // ---- gölge/AO geçişi ----
-  const hz = own(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: `${defs}#define SSTEP ${march}\n#define SGROW ${grow.toFixed(2)}\n${CLIP}${HORIZON_FS}`, depthTest: false, depthWrite: false, uniforms: { tH: u.tH, uCtr: u.uCtr, uL: { value: 0 }, uO: { value: new THREE.Vector2() }, uSun: env.u.uSunDir, uPen: { value: +bio.pen } } }));
+  const hz = own(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: `${defs}#define SSTEP ${march}\n#define SGROW ${grow.toFixed(2)}\n${CLIP}${HORIZON_FS}`, depthTest: false, depthWrite: false, uniforms: { tH: u.tH, uCtr: u.uCtr, uMinL: u.uMinL, uL: { value: 0 }, uO: { value: new THREE.Vector2() }, uSun: env.u.uSunDir, uPen: { value: +bio.pen } } }));
   const horizon = (l) => { hz.uniforms.uL.value = l; hz.uniforms.uO.value.set(cx[l] - H, cz[l] - H); pass(hz, rtQ, l); };
 
   // ---- katman güncelleme ----
@@ -133,7 +135,7 @@ export function createTerrain(ctx, env, body) {
       recenter(l, gx, gz); dirty[l] = 1; done++;
     }
     minL = 0; for (let l = 0; l < LV; l++) { const s = S0 * (1 << l); if (!ok[l] || Math.abs(px / s - cx[l]) > 5.5 || Math.abs(pz / s - cz[l]) > 5.5) minL = l + 1; }
-    if (minL >= LV) minL = LV - 1;
+    if (minL >= LV) minL = LV - 1; u.uMinL.value = minL;
     if (first) { for (let l = 0; l < LV; l++) horizon(l); dirty.fill(0); todo = 0; first = false; lastSun.copy(env.u.uSunDir.value); return; }
     if (lastSun.distanceToSquared(env.u.uSunDir.value) > 1e-6) { lastSun.copy(env.u.uSunDir.value); todo = LV; }
     let n = 0; for (let l = 0; l < LV && n < 2; l++) if (dirty[l]) { horizon(l); dirty[l] = 0; n++; }
@@ -178,7 +180,11 @@ export function createTerrain(ctx, env, body) {
     setShadowCaster(p, r = .55) { u.uCaster.value.set(p.x, p.y, p.z, r); },
     // büyük kayalardan dışarı iter (isteğe bağlı fizik); dokunuldu mu döndürür
     collide: props.collide, uniforms: u,
-    update(dt, t, p) { if (p) refresh(p.x, p.z, 3); u.uWind.value.set(env.wind.x, env.wind.z); props.update(dt, t); liquid?.update(dt, t); },
+    update(dt, t, p) { if (p) refresh(p.x, p.z, minL > 1 ? 9 : 3); u.uWind.value.set(env.wind.x, env.wind.z);
+      // yer imlerinin açıklıkları (sonradan gelir) ve kask/araç feneri
+      if (env.clear && env.clear !== clrRef) { clrRef = env.clear; clr.forEach((v, i) => { const c = clrRef[i]; c ? v.set(c.x, c.z, c.r, 0) : v.set(0, 0, -1, 0); }); }
+      const L = env.lamp; if (L && L.pos) { u.uLmp.value.set(L.pos.x, L.pos.y, L.pos.z, L.intensity || 0); u.uLmd.value.set(L.dir.x, L.dir.y, L.dir.z, Math.min(L.cos ?? .9, .995)); if (L.color) u.uLmc.value.copy(L.color); } else u.uLmp.value.w = 0;
+      props.update(dt, t); liquid?.update(dt, t); },
     dispose() { trash.forEach((o) => o.dispose()); },
   };
 }

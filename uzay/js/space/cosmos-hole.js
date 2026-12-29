@@ -41,7 +41,7 @@ vec4 disk(vec3 h,vec3 v,float ord){
  float I=pow(RIN/r,2.05)*(.16+1.9*den*den)*edge;
  float sl=min(1./max(abs(normalize(v).y),.18),2.6);
  vec3 c=bb(T*g*1.12)*I*pow(g,2.3)*uGain*(.6+.4*sl);
- c/=1.+dot(c,vec3(.3,.5,.2))*.09;
+ c/=1.+dot(c,vec3(.3,.5,.2))*.17;
  float al=clamp(edge*(.25+.85*den)*(.7+.3*sl),0.,.97);
  return vec4(c,al);}
 void main(){

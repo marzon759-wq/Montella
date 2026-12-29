@@ -184,7 +184,7 @@ export function createInput(ctx) {
     const sp = mode === 'space', auto = sp && !!ctx.ship?.autopilotActive, near = ex?.nearItem || state.surface?.cloud?.nearItem;
     cls(act.land, 'show', sp && state.canLand && !state.warping && !auto);
     cls(act.go, 'show', sp && state.target && !auto && !state.warping && state.target !== state.near); cls(act.stop, 'show', auto && !state.warping);
-    cls(act.scan, 'show', !sp && near && !near.scanned); cls(act.scan, 'busy', (ex?.scanProgress ?? 0) > 0);
+    cls(act.scan, 'show', !sp && near && !near.scanned); cls(act.scan, 'busy', (ex?.scanProgress || state.surface?.cloud?.scanProgress || 0) > 0);
     if (ex) {
       const f = ex.fuel ?? 1; sty(ring, 'stroke-dashoffset', (1 - Math.min(1, Math.max(0, f))).toFixed(2)); cls(jet, 'low', f < .2);
       txt(B.vehicle.lastChild, ex.mode === 'rover' ? 'Araçtan in' : 'Araç'); cls(B.lamp, 'lit', ex.lamp ?? ex.lampOn);

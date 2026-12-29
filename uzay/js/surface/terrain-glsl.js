@@ -2,11 +2,11 @@
 // CLIP: yükseklik katmanlarından (toroidal dizi doku) zemin yüksekliği; CPU ağıyla birebir aynı üçgenleme.
 export const CLIP = /* glsl */`
 precision highp sampler2DArray;
-uniform sampler2DArray tH;uniform vec2 uCtr;
+uniform sampler2DArray tH;uniform vec2 uCtr;uniform int uMinL;
 float lvS(int l){return S0*exp2(float(l));}
 float hTex(int l,ivec2 i){return texelFetch(tH,ivec3((i+TEX*4096)%TEX,l),0).r;}
 // düzey ve biçim geçişi (Chebyshev uzaklığı)
-int lodAt(vec2 p,out float k){float d=max(abs(p.x-uCtr.x),abs(p.y-uCtr.y));int l=0;float s=S0;for(int i=0;i<LV-1;i++){if(d<RAD*s)break;l++;s*=2.;}
+int lodAt(vec2 p,out float k){float d=max(abs(p.x-uCtr.x),abs(p.y-uCtr.y));int l=0;float s=S0;for(int i=0;i<LV-1;i++){if(l>=uMinL&&d<RAD*s)break;l++;s*=2.;}
  k=l==LV-1?0.:clamp((d/s-MOR0)/(RAD-MOR0),0.,1.);return l;}
 float tri(int l,vec2 p){p/=lvS(l);vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);float a=hTex(l,i),d=hTex(l,i+1);
  return f.x>f.y?mix(a,hTex(l,i+ivec2(1,0)),f.x)+f.y*(d-hTex(l,i+ivec2(1,0))):mix(a,hTex(l,i+ivec2(0,1)),f.y)+f.x*(d-hTex(l,i+ivec2(0,1)));}
@@ -23,6 +23,8 @@ vec4 shadAt(vec2 p,int l,float k){vec4 a=textureLod(tQ,vec3(sUv(p,l),float(l)),0
 `;
 // SHADE: ortak aydınlatma
 export const SHADE = /* glsl */`
+uniform vec4 uLmp,uLmd;uniform vec3 uLmc;
+vec3 lampLight(vec3 p,vec3 N){if(uLmp.w<.004)return vec3(0.);vec3 d=uLmp.xyz-p;float r=length(d);d/=max(r,.01);float c=dot(-d,uLmd.xyz);return uLmc*uLmp.w*smoothstep(uLmd.w,mix(uLmd.w,1.,.6),c)*max(dot(N,d)*.85+.15,0.)*LAMPK/(1.+r*r*.018);}
 uniform vec4 uCaster;uniform vec3 uBounce,uSky;
 float casterShadow(vec3 p){vec3 d=uCaster.xyz-p;float t=dot(d,uSunDir);if(t<-uCaster.w)return 1.;float r=length(d-uSunDir*t),R=uCaster.w,w=.12+max(t,0.)*.05;return 1.-.85*(1.-smoothstep(R*(1.-w)-.05,R*(1.+w)+.02,r));}
 vec3 shade(vec3 alb,vec3 N,vec3 V,float sh,float ao,float ro,float sp){
@@ -30,7 +32,7 @@ vec3 shade(vec3 alb,vec3 N,vec3 V,float sh,float ao,float ro,float sp){
 #ifdef AIRLESS
  float g=1.-c;dif=mix(nl,nl*1.5/(nl+nv+.12),.5)*(.36+.55*exp(-g*9.)+.62*exp(-g*1.1));
 #endif
- vec3 H=normalize(uSunDir+V+1e-4);float a=max(ro*ro,.012),nh=max(dot(N,H),0.),q=nh*nh*(a*a-1.)+1.,D=a*a/(3.14159*q*q),F=sp+(1.-sp)*pow(1.-max(dot(H,V),0.),5.);
+ vec3 H=normalize(uSunDir+V+1e-4);float a=max(ro*ro,.012),nh=max(dot(N,H),0.),q=nh*nh*(a*a-1.)+1.,D=a*a/(3.14159*q*q),F=sp+(1.-sp)*pow(1.-max(dot(H,V),0.),5.)*(1.-ro*.92);
  float vis=.25/mix(max(nl,.05)*max(nv,.05)+.02,1.,a);
  vec3 L=uSunColor*sh,amb=uAmbient*(.75+.45*N.y)*1.5+uSky*(.6+.4*N.y);
  vec3 bnc=uBounce*uSunColor*max(uSunDir.y,0.)*(1.-.6*N.y);
@@ -62,7 +64,7 @@ void main(){float e=1./512.;vec2 a=H(vUv);float x=H(vUv+vec2(e,0)).x-H(vUv-vec2(
 // Gölge/AO geçişi: her düzey için yükseklik dokusunda güneşe doğru yürür
 export const HORIZON_FS = /* glsl */`
 precision highp float;uniform int uL;uniform ivec2 uO;uniform vec3 uSun;uniform float uPen;
-int pick(vec2 p,int mn){float d=max(abs(p.x-uCtr.x),abs(p.y-uCtr.y));int l=0;float s=S0;for(int i=0;i<LV-1;i++){if(l>=mn&&d<(float(TEX)*.5-7.)*s)break;l++;s*=2.;}return l;}
+int pick(vec2 p,int mn){float d=max(abs(p.x-uCtr.x),abs(p.y-uCtr.y));int l=0;float s=S0;for(int i=0;i<LV-1;i++){if(l>=mn&&l>=uMinL&&d<(float(TEX)*.5-7.)*s)break;l++;s*=2.;}return l;}
 float bil(vec2 p,int mn){int l=pick(p,mn);p/=lvS(l);vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);return mix(mix(hTex(l,i),hTex(l,i+ivec2(1,0)),f.x),mix(hTex(l,i+ivec2(0,1)),hTex(l,i+1),f.x),f.y);}
 void main(){ivec2 t=ivec2(gl_FragCoord.xy),i=uO+((t-uO)%TEX+TEX)%TEX;float s=lvS(uL),h=hTex(uL,i);vec2 p=vec2(i)*s;
  float sh=1.,c=length(uSun.xz),tn=uSun.y/max(c,.02);vec2 d=c>.001?uSun.xz/c:vec2(1,0);
@@ -85,7 +87,7 @@ export const MATERIAL = {
   terran: { kind: 4, pen: '.03', glsl: `
    vec4 a=D1(2.2),b=D1(17.),c=D0(160.),d=D0(1300.),r=D0(9.);
    float n=c.a+.5*b.a+.4*d.a,hh=p.y+90.*(d.a-.4)+60.*(c.a-.4);
-   vec3 gs=mix(vec3(.034,.066,.012),vec3(.105,.115,.035),smoothstep(.45,.95,n+.25*a.a));gs*=.62+.75*a.a+.3*(b.a-.4);
+   vec3 gs=mix(vec3(.034,.066,.012),vec3(.105,.115,.035),smoothstep(.45,.95,n+.25*a.a));vec4 q=D1(.55);float nr=1.-smoothstep(8.,40.,dist);gs*=(.62+.75*a.a+.3*(b.a-.4))*mix(1.,.45+q.a*.8+q.r*3.,nr);
    vec3 fl=mix(vec3(.018,.04,.014),vec3(.035,.062,.02),b.a);float far=smoothstep(250.,1100.,dist);
    gs=mix(gs,fl,S.z*mix(.35,.92,far)*(1.-smoothstep(330.,430.,hh)));
    vec3 al=mix(gs,vec3(.13,.115,.062),smoothstep(230.,460.,hh));
@@ -105,10 +107,10 @@ export const MATERIAL = {
    vec4 a=D1(2.4),b=D0(11.),c=D0(120.),d=D0(1100.),e=D0(430.);
    float n=d.a*.9+.5*c.a+.25*(b.a-.4);
    vec3 y=mix(vec3(.62,.42,.045),vec3(.82,.76,.4),smoothstep(.42,.78,n));y=mix(y,vec3(.36,.12,.03),smoothstep(.55,.72,e.a+.25*(c.a-.4))*.8);y=mix(y,vec3(.34,.36,.1),smoothstep(.5,.3,d.a+.3*(e.a-.4))*.5);
-   y=mix(y,vec3(.86,.85,.78),smoothstep(.56,.7,c.a+.35*(d.a-.4))*.75);y*=.72+.55*b.a;
+   y=mix(y,vec3(.86,.85,.78),smoothstep(.62,.78,c.a+.35*(d.a-.4))*.5);y*=.72+.55*b.a;
    float dk=clamp(S.z,0.,1.);y=mix(y,vec3(.035,.022,.014)*(1.+2.*b.a),smoothstep(.45,.95,dk+.35*(c.a-.42)));y=mix(y,vec3(.42,.09,.02),smoothstep(.12,.42,dk+.3*(c.a-.4))*(1.-smoothstep(.45,.75,dk))*.75);
    vec3 rk=mix(vec3(.2,.13,.06),vec3(.6,.48,.24),c.a)*(.7+.7*b.a)*(.8+.3*strata(p,.03,1.));alb=mix(y,rk,max(smoothstep(.12,.35,slope),S.w*.45));
-   gr=G(a)*.5+G(b)*.5+G(c)*.42+G(e)*.3*S.w;alb*=vec3(.62,.58,.5);ro=.85;sp=.03;lavaGlow(p.y-uLiq,b,em);` },
+   gr=G(a)*.5+G(b)*.5+G(c)*.42+G(e)*.3*S.w;alb*=vec3(.6,.52,.36);ro=.85;sp=.03;lavaGlow(p.y-uLiq,b,em);` },
   ice: { kind: 2, pen: '.012', glsl: `
    vec4 a=D1(5.2),b=D1(47.),r=D0(1.7),c=D0(140.),d=D0(1200.),e=D0(15.);float ck=1.-smoothstep(.02,.16,a.a);
 #if defined(EUROPA)
@@ -127,7 +129,7 @@ export const MATERIAL = {
    ` },
   dunes: { kind: 3, pen: '.08', glsl: `
    vec4 a=D1(2.9),b=D0(3.1),c=D0(26.),d=D0(260.),f=D1(21.);float dn=clamp(S.z*1.3,0.,1.),cl=smoothstep(.2,.42,slope)*S.w;
-   vec3 flr=mix(uP1*.85,uP2,.2+.7*d.a+.4*(c.a-.45))*(.75+.45*b.a);vec3 sand=mix(uP0*.85,uP1*.7,.35+.5*a.a);alb=mix(flr,sand,dn);alb=mix(alb,mix(uP0,uP2*1.1,strata(p,.05,1.)),cl);
+   vec3 flr=mix(uP1*.85,uP2,.2+.7*d.a+.4*(c.a-.45))*(.75+.45*b.a);vec3 sand=mix(uP0*.85,uP1*.7,.35+.5*a.a);alb=mix(flr,sand,dn);alb=mix(alb,mix(uP0,uP2*1.1,strata(p,.05,1.)),cl);alb=mix(vec3(dot(alb,vec3(.3,.6,.1))),alb,.72)*1.05;
    float sh=p.y-uLiq,wet=1.-smoothstep(.2,1.9,sh+1.2*(c.a-.45));alb*=1.-.62*wet;
    gr=G(a)*(.25+.95*dn)+G(f)*.4*dn+G(b)*.5*(1.-dn)*(1.-.7*wet)+G(c)*.35+G(d)*.3*S.w;ro=mix(.9,.22,wet);sp=mix(.02,.05,wet);` },
   lava: { kind: 2, pen: '.02', glsl: `
@@ -138,7 +140,7 @@ export const MATERIAL = {
    gr=G(a)*.9+G(b)*.4*fadeN+G(r)*.4+G(c)*.45+G(e)*.5;ro=.5;sp=.05;lavaGlow(hl,e,em);` },
   alien: { kind: 4, pen: '.04', glsl: `
    vec4 a=D1(2.3),b=D1(19.),c=D0(170.),d=D0(1200.),r=D0(8.);
-   float n=c.a+.4*b.a;vec3 gs=mix(vec3(.045,.016,.05),vec3(.16,.045,.09),smoothstep(.4,.85,n));gs=mix(gs,vec3(.02,.028,.05),smoothstep(.5,.62,d.a)*.7);gs*=.6+.8*a.a;
+   float n=c.a+.4*b.a;vec3 gs=mix(vec3(.045,.016,.05),vec3(.16,.045,.09),smoothstep(.4,.85,n));gs=mix(gs,vec3(.02,.028,.05),smoothstep(.5,.62,d.a)*.7);vec4 q=D1(.6);gs*=(.6+.8*a.a)*mix(1.,.45+q.a*.8+q.r*3.,1.-smoothstep(8.,40.,dist));
    vec3 so=mix(vec3(.16,.1,.1),vec3(.33,.22,.2),b.a)*(.75+.4*a.a);alb=mix(so,gs,clamp(S.z*1.3*(.4+1.2*b.a),0.,1.));
    vec3 rk=mix(uP0*1.1,uP2*.62,.15+.65*strata(p,.055,1.)*(.5+c.a))*(.7+.7*r.a);float rs=smoothstep(.16,.32,slope+.14*(r.a-.42));alb=mix(alb,rk,rs);
    float sn=smoothstep(520.,700.,p.y+160.*(c.a-.4))*(1.-smoothstep(.3,.5,slope));alb=mix(alb,vec3(.7,.66,.72),sn);

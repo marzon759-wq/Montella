@@ -93,7 +93,7 @@ export function createExplorer(ctx, env, body, terrain, landmarks) {
     } else if (grounded && !blockLiquid(nx + dx * 1.2, nz + dz * 1.2)) safe.copy(pos);
     if (shipObj) { const a = push(nx, nz, SHIP.x, SHIP.z, SHIP.yaw, 3.4, 1.9); nx = a[0]; nz = a[1]; }
     if (pos.y < rover.state.position.y + 2.2) { const a = push(nx, nz, rover.state.position.x, rover.state.position.z, rover.state.yaw, 1.3, 1.75); nx = a[0]; nz = a[1]; }
-    pos.x = nx; pos.z = nz;
+    pos.x = nx; pos.z = nz; terrain.collide?.(pos, .35);
     const fy = floorAt(pos.x, pos.z), wasG = grounded; vel.y -= G * dt; pos.y += vel.y * dt;
     if (wasG) { // zemine yapış (düşük kütleçekimde tepe aşınca kısa süre havalanır)
       const stick = (low ? .10 : .26) + sp * dt * 1.25; if (pos.y - fy < stick || pos.y <= fy) { pos.y = fy; vel.y = 0; } else { grounded = false; apex = pos.y; airT = 0; vel.y = Math.max(vel.y, -.2); } }
@@ -144,7 +144,7 @@ export function createExplorer(ctx, env, body, terrain, landmarks) {
   }
   function drive(dt) {
     const b = input.held.has('brake') || input.held.has('jump') ? 1 : 0; rover.update(dt, clamp(input.move.y, -1, 1), clamp(input.move.x, -1, 1), b, roverBlock); settle = 3; roverFx(dt);
-    const st = rover.state; pos.copy(st.position); vel.copy(st.velocity); api.speed = Math.abs(st.speed); fuel = Math.min(1, fuel + dt * .3); heading = st.yaw; api.altitude = st.airTime > .1 ? Math.max(0, pos.y - terrain.heightAt(pos.x, pos.z)) : 0; grounded = st.grounded > .2; gear.uDirt.value = Math.min(.95, gear.uDirt.value + api.speed * dt * .0004); breath = damp(breath, .1, 1, dt);
+    const st = rover.state; if (Math.abs(st.speed) > .5 && terrain.collide?.(st.position, .7)) { st.velocity.x *= .9; st.velocity.z *= .9; } pos.copy(st.position); vel.copy(st.velocity); api.speed = Math.abs(st.speed); fuel = Math.min(1, fuel + dt * .3); heading = st.yaw; api.altitude = st.airTime > .1 ? Math.max(0, pos.y - terrain.heightAt(pos.x, pos.z)) : 0; grounded = st.grounded > .2; gear.uDirt.value = Math.min(.95, gear.uDirt.value + api.speed * dt * .0004); breath = damp(breath, .1, 1, dt);
     // kamera yönü aracı izler; bakış girişi varsa bekler
     if (lookIdle > 1.1 && api.cameraMode !== 'cine') { api.yaw = dampA(api.yaw, st.yaw, 1.1 + api.speed * .09, dt); api.pitch = damp(api.pitch, .02, .8, dt); } else api.yaw += st.yawRate * dt * .85;
   }
@@ -169,7 +169,7 @@ export function createExplorer(ctx, env, body, terrain, landmarks) {
 
   // ---- tarama
   function scan(dt) {
-    let best = null, bd = 1e9; for (const it of landmarks?.items || []) { const d = Math.hypot(it.position.x - pos.x, it.position.z - pos.z) - (it.radius || 1); if (d < 12 && d < bd && Math.abs(it.position.y - pos.y) < 40 + (it.radius || 1)) { bd = d; best = it; } }
+    let best = null, bd = 1e9; for (const it of landmarks?.items || []) { const d = Math.hypot(it.position.x - pos.x, it.position.z - pos.z) - (it.radius || 1); if (d > 12 || Math.abs(it.position.y - pos.y) > 40 + (it.radius || 1)) continue; const ix = it.position.x - pos.x, iz = it.position.z - pos.z, f = (-ix * Math.sin(api.yaw) - iz * Math.cos(api.yaw)) / (Math.hypot(ix, iz) + .01), q = Math.max(d, 0) + 3 - f * 7 + (it.scanned ? 6 : 0); if (q < bd) { bd = q; best = it; } }
     if (best !== api.nearItem && !(scanning && api.nearItem && landmarks.items.includes(api.nearItem) && Math.hypot(api.nearItem.position.x - pos.x, api.nearItem.position.z - pos.z) < api.nearItem.radius + 14)) { api.nearItem = best; api.scanProgress = 0; scanning = false; }
     const it = api.nearItem; let fin = false; if (it && !it.scanned && (input.pressed('scan') || input.held.has('scan'))) scanning = true; if (!it || it.scanned) scanning = false;
     if (scanning) { api.scanProgress = Math.min(1, api.scanProgress + dt / 2.1); if (api.scanProgress >= 1) { it.scanned = true; fin = true; scanning = false; bus.emit('scan', { item: it }); } } else if (!it?.scanned) api.scanProgress = Math.max(0, api.scanProgress - dt); else api.scanProgress = 1;
@@ -223,7 +223,7 @@ export function createExplorer(ctx, env, body, terrain, landmarks) {
   function update(dt) {
     if (!isFinite(pos.x + pos.y + pos.z)) { pos.set(0, terrain.heightAt(0, 0), 0); vel.set(0, 0, 0); }
     dt = Math.min(dt, .066); alarmT -= dt; const u = env.u, sun = u.uSunColor.value;
-    gear.uBounce.value.copy(pal[1]).lerp(pal[2], .35).multiply(sun).multiplyScalar(.14 * smooth(-.02, .5, u.uSunDir.value.y));
+    gear.uBounce.value.copy(pal[1]).lerp(pal[2], .35).multiply(sun).multiplyScalar(.14 * smooth(-.02, .5, u.uSunDir.value.y)); if (env.lamp) { const k = env.lamp.intensity * .035; gear.uBounce.value.r += pal[1].r * k; gear.uBounce.value.g += pal[1].g * k; gear.uBounce.value.b += pal[1].b * k; }
     if (dt > 0) {
       if (input.pressed('vehicle')) vehicle(); if (input.pressed('camera')) { blend(); api.cameraMode = MODES[(MODES.indexOf(api.cameraMode) + 1) % 3]; camS.orbit = 0; }
       if (input.pressed('lamp')) { lampOn = !lampOn; lampUser = true; } if (!lampUser) lampOn = u.uNight.value > .55; else if (u.uNight.value < .3 && !lampOn) lampUser = false;

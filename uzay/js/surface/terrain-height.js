@@ -132,7 +132,7 @@ const B = {
       const foot = sm(260, 900, r) * (1 - m); h += foot * max(0, fb(x, z, 820, 5, s, .42) + .15) * 60;
       // göl/deniz
       const l = 1.1 * bump(x, z, -230, -470, 420) + .9 * bump(x, z, -900, -900, 620) + sm(.2, .55, gn(x / 3600 + 12.3, z / 3600 - 4)) * sm(700, 1500, r); h -= min(1.3, l) * 34 * (1 - m * .8);
-      F.a = sm(-.05, .3, fb(x, z, 330, 3, s) + .28 * sm(120, 500, r) - .1 + m * .3); F.b = m; return h;
+      F.a = sm(-.05, .3, fb(x, z, 330, 3, s) + .28 * sm(120, 500, r) - .1 + m * .3 + .7 * bump(x, z, 125, -150, 85) + .7 * bump(x, z, -150, -95, 75)); F.b = m; return h;
     };
   },
   desert(id, rel) {
@@ -244,5 +244,5 @@ export function createHeight(body) {
   let h0 = raw(0, 0, 0); h0 = max(h0, lv + 4);
   const calm = S.liquid ? 50 : 26, out = calm + 70;
   // Doğuş alanı yumuşak, kuru ve güvenli
-  return (x, z, s) => { const h = raw(x, z, s), r2 = x * x + z * z; if (r2 > out * out) return h; const f = sm(calm * .6, out, sqrt(r2)); return h0 + (h - h0) * (.16 + .84 * f); };
+  return (x, z, s) => { const h = raw(x, z, s), r2 = x * x + z * z; if (r2 > out * out) return h; const f = sm(calm * .6, out, sqrt(r2)); if (S.biome === 'dunes') F.a *= f; return h0 + (h - h0) * (.16 + .84 * f); };
 }

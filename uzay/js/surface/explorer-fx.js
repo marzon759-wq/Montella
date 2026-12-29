@@ -29,7 +29,7 @@ export function createDust(ctx, env, body, g) {
       float n=vnoise(c*2.1+vS*40.)*.65+vnoise(c*5.3+vS*90.)*.35;float d=(1.-r);d*=d;float a=d*smoothstep(.12,.75,n+d*.45)*vA;
       bool liq=vK>.5&&vK<1.5,gas=vK>1.5;
       vec3 vd=normalize(vW-cameraPosition);float ph=.55+.9*pow(max(dot(vd,uSunDir),0.),4.);
-      vec3 L=uSunColor*(.10+.24*ph)*smoothstep(-.05,.12,uSunDir.y)*(1.-.35*c.y*-1.*uSunDir.y)+uAmbient*.55+vec3(.0015);
+      vec3 L=uSunColor*(uDrag<.01?.17+.32*ph:.10+.24*ph)*smoothstep(-.05,.12,uSunDir.y)*(1.-.35*c.y*-1.*uSunDir.y)+uAmbient*.55+vec3(.0015);
       vec3 alb=liq?uLiq:gas?vec3(.85,.9,1.):uDust1;vec3 col=alb*L;if(liq&&uGlow>.5)col=uLiq*(.3+vA);
       a*=liq?.8:gas?.16:(uDrag<.01?.62:.42)*uAmt;col=applyFog(col,vW,cameraPosition);gl_FragColor=vec4(col*a,a);}` });
   const points = new THREE.Points(geo, mat); points.frustumCulled = false; points.renderOrder = 6;
@@ -50,7 +50,7 @@ const lay = (m, x, y, z, n, yaw, w, l) => { _z.set(Math.sin(yaw), 0, Math.cos(ya
 export function createTracks(ctx, env, body) {
   const NP = 256, NT = [260, 520, 700][ctx.quality.detail], pal = body.surface.palette, plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), info = new THREE.InstancedBufferAttribute(new Float32Array((NP + NT) * 4), 4);
   plane.setAttribute('aInfo', info);
-  const soft = { ice: .55, terran: .3, alien: .4, volcanic: .6, lava: .5 }[body.surface.biome] || .85, u = { ...env.u, uHead: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(NP, NT) }, uAlb: { value: lin(pal[1]) }, uDeep: { value: soft } };
+  const soft = { ice: .55, terran: .3, alien: .4, volcanic: .6, lava: .5 }[body.surface.biome] || 1.1, u = { ...env.u, uHead: { value: new THREE.Vector2() }, uSize: { value: new THREE.Vector2(NP, NT) }, uAlb: { value: lin(pal[1]) }, uDeep: { value: soft } };
   const mat = new THREE.ShaderMaterial({ uniforms: u, ...PRE, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
     vertexShader: `attribute vec4 aInfo;uniform vec2 uHead,uSize;varying vec2 vU;varying vec3 vW,vX,vY,vZ;varying float vK,vF,vS;${BIAS}
     void main(){vU=uv*2.-1.;vK=aInfo.x;vS=aInfo.z;float age=vK<.5?(uHead.x-aInfo.y)/uSize.x:(uHead.y-aInfo.y)/uSize.y;vF=aInfo.w*(1.-smoothstep(.8,1.,age));
@@ -96,7 +96,7 @@ export function createLamp(ctx, env, body, terrain) {
   for (const m of [pool, cone]) { m.frustumCulled = false; m.renderOrder = 5; group.add(m); }
   const up = new THREE.Vector3(0, 1, 0), t = new THREE.Vector3();
   return { group, spot, update(dt, on, rover) {
-    L.intensity += ((on ? 1 : 0) - L.intensity) * (1 - Math.exp(-9 * dt)); if (L.intensity < .004) L.intensity = 0; const I = L.intensity; ug.uI.value = I * (rover ? 1.8 : 1); spot.intensity = I * (rover ? 150 : 70); pool.visible = cone.visible = I > 0; if (!I) return;
+    L.intensity += ((on ? 1 : 0) - L.intensity) * (1 - Math.exp(-9 * dt)); if (L.intensity < .004) L.intensity = 0; const I = L.intensity; ug.uI.value = I * (rover ? 1.2 : .4); spot.intensity = I * (rover ? 150 : 70); pool.visible = cone.visible = I > 0; if (!I) return;
     spot.position.copy(L.pos); spot.target.position.copy(L.pos).addScaledVector(L.dir, 10); spot.updateMatrixWorld(); spot.target.updateMatrixWorld();
     const len = rover ? 20 : 11, r = len * .4; cone.position.copy(L.pos); cone.quaternion.setFromUnitVectors(up, t.copy(L.dir).negate()); cone.scale.set(r, len, r);
     const h = Math.hypot(L.dir.x, L.dir.z) || 1, fx = L.dir.x / h, fz = L.dir.z / h; let i = 0;
@@ -125,10 +125,10 @@ export function createScanFx(env) {
       float ln(float x,float w){float f=max(fwidth(x),1e-4);return 1.-smoothstep(w,w+f*1.4,abs(fract(x+.5)-.5));}
       void main(){vec3 c=mix(vec3(.10,.62,1.),vec3(.25,1.,.55),uDone);float a=0.;float sy=mix(-.85,.95,uP);
         if(vK<.5){vec3 n=normalize(vO);float fr=pow(1.-abs(dot(n,normalize(cameraPosition-vW))),2.);float lon=atan(n.x,n.z+1e-5)/6.2832*24.,lat=n.y*9.;float g=max(ln(lon,.012)*smoothstep(.99,.9,abs(n.y)),ln(lat,.014));
-          float dy=n.y-sy,tr=exp(-max(-dy,0.)*4.5)*step(dy,.0)+exp(-abs(dy)*46.)*2.2;a=g*(.10+tr*.85)+fr*(.05+tr*.35)+uDone*(g*.7+fr*.8);}
+          float dy=n.y-sy,tr=exp(-max(-dy,0.)*4.5)*step(dy,.0)+exp(-abs(dy)*46.)*2.2;a=g*(.10+tr*.85)+fr*(.05+tr*.35)+uDone*(g*.35+fr*.4);}
         else if(vK<1.5){vec2 q=vO.xz*uR;float r=length(vO.xz),g=max(ln(q.x*1.6,.02),ln(q.y*1.6,.02));a=(g*.34+.05+smoothstep(.93,1.,r)*1.1)*(1.-uDone);}
         else{float s=.5+.5*vnoise(vec2(atan(vO.x,vO.z+1e-5)*9.,uTime*7.));a=(.035+.09*s)*(1.-vL*.75)*(1.-uDone);}
-        a*=.88+.12*sin(uTime*47.+vW.y*18.);gl_FragColor=vec4(c*a*uI*2.1,1.);}` }));
+        a*=.88+.12*sin(uTime*47.+vW.y*18.);gl_FragColor=vec4(c*a*uI*1.25,1.);}` }));
   mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false; let item = null, fade = 0, done = 0;
   return { mesh, update(dt, it, prog, from, fin) { if (fin) done = 1; if (it) item = it; const act = it ? 1 : 0; done = Math.max(0, done - dt * 1.1); fade += ((act || done > 0 ? 1 : 0) - fade) * (1 - Math.exp(-8 * dt)); mesh.visible = fade > .01 && !!item; if (!mesh.visible) return; const r = Math.max(1, item.radius || 1) * 1.12; u.uC.value.copy(item.position); u.uR.value = r * (1 + (done > 0 ? (1 - done) * .35 : 0)); u.uA.value.copy(from); if (prog > 0) u.uP.value = prog; u.uDone.value = done > 0 ? done : 0; u.uI.value = fade * (done > 0 ? .3 + done : 1); }, dispose() { geo.dispose(); mesh.material.dispose(); } };
 }
@@ -136,9 +136,9 @@ export function createScanFx(env) {
 export function createVisor(env) {
   const g = new THREE.PlaneGeometry(2, 2), u = { ...env.u, uOn: { value: 0 }, uBreath: { value: 0 }, uSun2: { value: new THREE.Vector3() }, uAsp: { value: .5 } };
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, ...PRE, depthTest: false, vertexShader: 'varying vec2 vU;void main(){vU=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 vU;uniform float uOn,uBreath,uAsp;uniform vec3 uSun2;${NOISE}${ENV}void main(){vec2 p=vU*vec2(1.,.985);float r=pow(pow(abs(p.x),4.)+pow(abs(p.y+.0),4.),.25);r+=.05*(1.-p.y)*p.x*p.x;
-      float rim=smoothstep(.965,1.05,r),sh=smoothstep(.62,1.02,r);vec3 col=vec3(0.);float a=sh*sh*.42+rim*.56;
-      float ln=smoothstep(.955,.975,r)*(1.-smoothstep(.985,1.01,r));float lit=(uAmbient.r+uAmbient.g+uAmbient.b)*.12+dot(uSunColor,vec3(.03))*max(uSunDir.y,0.);col+=vec3(1.,.62,.22)*ln*(.05+lit)*(.6+.4*p.y);
+    fragmentShader: `varying vec2 vU;uniform float uOn,uBreath,uAsp;uniform vec3 uSun2;${NOISE}${ENV}void main(){vec2 p=vU*vec2(.93,.95);float r=pow(pow(abs(p.x),4.)+pow(abs(p.y+.0),4.),.25);r+=.05*(1.-p.y)*p.x*p.x;
+      float rim=smoothstep(.965,1.05,r),sh=smoothstep(.62,1.02,r);vec3 col=vec3(0.);float a=sh*sh*.34+rim*.5;
+      float ln=smoothstep(.966,.978,r)*(1.-smoothstep(.982,.996,r));float lit=(uAmbient.r+uAmbient.g+uAmbient.b)*.12+dot(uSunColor,vec3(.03))*max(uSunDir.y,0.);col+=vec3(1.,.62,.22)*ln*(.025+lit*.6)*(.6+.4*p.y);
       vec2 s=uSun2.xy;float on=uSun2.z;vec2 q=(vU-s)*vec2(uAsp,1.);float st=pow(vnoise(vec2(atan(q.x,q.y+1e-4)*14.,2.)),3.);col+=uSunColor*on*(.05*exp(-dot(q,q)*5.)+.025*st*exp(-length(q)*2.));
       vec2 m=(vU+s*.55)*vec2(uAsp,1.);float gh=smoothstep(.17,.15,length(m))*(.4+.6*smoothstep(.05,.16,length(m)));col+=vec3(.9,.55,.2)*dot(uSunColor,vec3(.01))*gh*on;
       float dirt=smoothstep(.62,.95,vnoise(vU*vec2(uAsp,1.)*7.)*.6+vnoise(vU*vec2(uAsp,1.)*31.)*.4);col+=uSunColor*dirt*on*.02;

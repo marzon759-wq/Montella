@@ -59,17 +59,21 @@ export function createHud(ctx) {
   const root = h('div', { class: 'hud' }, veil, banner, layer, hz, bar, info, compass, ret, hzT, card, hint, toasts, warp, title);
   ui.append(root);
 
-  const hud = { show, update, toast, log, get photo() { return photo; }, setPhoto, dispose() { subs.forEach((f) => f()); root.remove(); screens.dispose(); } };
+  const hud = { show, update, toast, log, resetLog() { log.bodies = []; log.items = []; log.events = []; saveLog(); }, get photo() { return photo; }, setPhoto, dispose() { subs.forEach((f) => f()); root.remove(); screens.dispose(); } };
   const screens = hud.screens = createScreens(ctx, hud, horizon);
 
   // ---- bildirim
   const live = [];
+  const held = [];
+  // Başlık kartı ve ipucu okunurken bildirimler bekler; uyarı ipucunu keser
+  const canToast = (kind) => mode === 'menu' || !titleEnd && state.mode !== 'entry' && !state.warping && (!hintEnd || kind === 'warn');
   function toast(text, kind) {
-    if (!text) return; if (live.length && live[live.length - 1].text === text) { live[live.length - 1].end = clock + 3.6; return; }
+    if (!text) return; if (!canToast(kind)) { if (!held.some((x) => x[0] === text)) held.push([text, kind]); if (held.length > 3) held.shift(); return; }
+    if (hintEnd) endHint(); if (live.length && live[live.length - 1].text === text) { live[live.length - 1].end = clock + 3.6; return; }
     const e = h('div', { class: 'toast' + (kind ? ' ' + String(kind).replace(/[^a-z]/gi, '') : ''), text }); toasts.append(e); live.push({ e, text, end: clock + 2.6 + Math.min(4, text.length * .035) });
     while (live.length > 3) live.shift().e.remove();
   }
-  function say(name, text, sec) { txt(ct, name); txt(cs, text); cls(card, 'on', true); cardEnd = clock + sec; }
+  function say(name, text, sec) { txt(ct, name); txt(cs, text); cls(card, 'on', true); cardEnd = clock + sec; endHint(); }
   function showTitle({ k, name, stats = [], text = '', sec = 5.2, small }) {
     txt(kick, k); txt(big, name); txt(tnote, text); cls(title, 'small', small);
     sty(big, '--n', String(Math.max(6, name.length)));
@@ -83,7 +87,7 @@ export function createHud(ctx) {
     bus.on('toast', (e) => toast(e?.text ?? e, e?.kind)),
     bus.on('surface:enter', ({ body }) => {
       note(body.id); const f = body.facts || {}, st = body.land === 'star';
-      evMark = null; live2.clear(); bannerEnd = 0;
+      evMark = null; live2.clear(); bannerEnd = 0; waiting = null; cls(banner, 'on', false);
       showTitle({ k: f.type, name: body.name, stats: [['Sıcaklık', body.surface ? tempText(body.surface.tempC) : body.clouds ? tempText(body.clouds.tempC) : f.temp?.split(' (')[0]], ['Yer çekimi', f.gravity], [st ? 'Dönüş' : 'Bir gün', f.day]], text: f.note });
       if (!store.get('ipucu.' + body.land)) { store.set('ipucu.' + body.land, 1); hintNext = body.land === 'surface' ? 'Solda başparmağınla yürü, sağda sürükleyip etrafına bak. Çubuğu sonuna dek itersen koşarsın.' : 'Solda yönünü ver, sağdaki itki koluyla hızını ayarla.'; }
     }),
@@ -95,7 +99,7 @@ export function createHud(ctx) {
     bus.on('event:start', (e) => {
       const n = e?.name; if (!n) return; const id = state.body?.id; live2.set(n, clock);
       if (!log.events.some((x) => x.id === n && x.body === id)) { log.events.push({ id: n, body: id }); saveLog(); }
-      txt(bt, EVENTS[n] || n); txt(bs, science(n, id)); cls(banner, 'on', true); bannerEnd = Math.max(clock, titleEnd) + 8.5;
+      waiting = { n, id, t: Math.max(clock, titleEnd) };
       const p = V3(e.position); evMark = p ? { p, n, end: clock + 45 } : null;
     }),
     bus.on('event:end', (e) => { live2.delete(e?.name); if (evMark?.n === e?.name) evMark = null; }),
@@ -104,7 +108,9 @@ export function createHud(ctx) {
     bus.on('mission:start', (e) => { const m = e?.mission; if (m?.title && state.mode !== 'menu') toast(`Yeni görev: ${m.title}`); }),
     bus.on('ui:tap', pick), bus.on('menu', () => { lastSys = null; }), bus.on('resize', measure),
   ];
-  let lastSys = null, hintNext = '';
+  let lastSys = null, hintNext = '', waiting = null;
+  bus.on('ending', () => { hintNext = ''; endHint(); });
+  const endHint = () => { if (hintEnd) { hintEnd = 0; cls(hint, 'on', false); } };
   function measure() { W = innerWidth; H = innerHeight; portrait = H > W; }
 
   // Uzayda bir cisme dokun: hedef seç
@@ -141,13 +147,17 @@ export function createHud(ctx) {
     const inp = ctx.input;
     if (inp.pressed?.('menu')) { if (photo) setPhoto(false); else screens.escape(); }
     if (inp.pressed?.('map')) screens.toggle('map'); if (inp.pressed?.('codex')) screens.toggle('codex'); if (inp.pressed?.('photo')) setPhoto(!photo);
+    if (held.length && !live.length && canToast(held[0][1])) toast(...held.shift());
     for (let i = live.length; i--;) if (clock > live[i].end) { live[i].e.remove(); live.splice(i, 1); }
     if (mode === 'menu') return;
 
-    if (titleEnd && clock >= titleEnd) { titleEnd = 0; cls(title, 'on', false); cls(ui, 'cine', false); if (hintNext) { txt(hint, hintNext); cls(hint, 'on', true); hintEnd = clock + 7.5; hintNext = ''; } }
+    if (titleEnd && clock >= titleEnd) { titleEnd = 0; cls(title, 'on', false); cls(ui, 'cine', false); if (hintNext) { txt(hint, hintNext); cls(hint, 'on', true); if (waiting) waiting.t = clock; hintEnd = clock + 7.5; hintNext = ''; } }
+    // Aynı anda tek uzun metin okunur: olay bandı bilgi kartını bekler
+    if (waiting && clock - waiting.t > 12) waiting = null;
+    if (waiting && !titleEnd && !cardEnd && !bannerEnd && !(hintEnd && clock < hintEnd - 3)) { txt(bt, EVENTS[waiting.n] || waiting.n); txt(bs, science(waiting.n, waiting.id)); cls(banner, 'on', true); bannerEnd = clock + 8; waiting = null; endHint(); }
     if (bannerEnd && clock > bannerEnd) { bannerEnd = 0; cls(banner, 'on', false); }
     if (cardEnd && clock > cardEnd) { cardEnd = 0; cls(card, 'on', false); }
-    if (hintEnd && clock > hintEnd) { hintEnd = 0; cls(hint, 'on', false); }
+    if (hintEnd && (cardEnd || clock > hintEnd)) endHint();
 
     // sıçrama ve iniş yazıları
     const w = state.warping ? 'w' : mode === 'entry' ? 'e' : '';
@@ -162,7 +172,7 @@ export function createHud(ctx) {
   let warpTo = null; subs.push(bus.on('warp:start', (e) => { warpTo = e?.system; }));
 
   const cell = (i, k, val) => { const c = cells[i]; cls(c.e, 'off', !val); if (val) { txt(c.k, k); txt(c.val, val); } };
-  const speedText = (u) => { const m = u * .02; return m < 1 ? `${nf(Math.round(m * 1000 / 5) * 5)} bin km/sn` : `${nf(m, 1)} milyon km/sn`; };
+  const speedText = (u) => { const c = u * 20000 / 299792.458; return c < 1 ? `${nf(Math.round(u * 20))} bin km/sn` : `${nf(c, c < 10 ? 1 : 0)} × ışık hızı`; };
 
   function mission() {
     const m = ctx.missions?.current; cls(misn, 'on', !!m?.title); if (!m?.title) return;
@@ -188,7 +198,7 @@ export function createHud(ctx) {
       const d = cam.distanceTo(t.position), q = project(t.position), r = radiusPx(t), pad = 10;
       const mk = `${t === near && state.canLand ? 'İniş menzilinde' : dist(ship?.position ? ship.position.distanceTo(t.position) - t.radius : d)}`;
       if (q && q.x > pad && q.x < W - pad && q.y > 60 && q.y < H - pad) {
-        if (r < H * .42) { boxOn = true; const z = Math.round(Math.max(34, r * 2 + 18) / 2) * 2; sty(box, 'width', z + 'px'); sty(box, 'height', z + 'px'); pos(box, q.x - z / 2, q.y - z / 2); cls(box, 'left', q.x + z / 2 > W - 150); txt(tn, t.def.name); if (tick) txt(td, mk); placed.push(q.x + z / 2 + 50, q.y, z / 2 + 60); }
+        if (r < H * .42) { boxOn = true; const z = Math.round(Math.max(34, r * 2 + 18) / 2) * 2; sty(box, 'width', z + 'px'); sty(box, 'height', z + 'px'); pos(box, q.x - z / 2, q.y - z / 2); cls(box, 'left', q.x + z / 2 > W - 150); cls(box, 'bare', t === near && r > 60); txt(tn, t.def.name); if (tick) txt(td, mk); placed.push(q.x + z / 2 + 50, q.y, z / 2 + 60); }
       } else if (r < H) {
         arrowOn = true; v.set(t.position.x, t.position.y, t.position.z).applyMatrix4(ctx.camera.matrixWorldInverse);
         const l = Math.hypot(v.x, v.y) || 1, x = v.x / l, y = -v.y / l, x0 = 34, x1 = W - 34, y0 = portrait ? 230 : 96, y1 = H - (portrait ? 385 : 100), cx = W / 2, cy = (y0 + y1) / 2;
@@ -223,7 +233,7 @@ export function createHud(ctx) {
       const temp = b.kind === 'star' ? b.facts?.temp?.split(' (')[0] : tempText(at.tempC ?? 0);
       if (ex) { cell(0, 'Sıcaklık', temp); cell(1, 'Yer çekimi', b.facts?.gravity); cell(2, 'Basınç', pres(at.pressure)); cell(3, 'Rüzgâr', wind > .4 ? `${nf(wind)} m/sn` : ''); }
       else { cell(0, 'Hız', `${nf(Math.round((ctx.ship?.speed || 0) * 3.6 / 10) * 10)} km/sa`); cell(1, 'Yükseklik', metres(Math.max(0, p.y - (cl?.floorY || 0)))); cell(2, 'Sıcaklık', temp); cell(3, 'Rüzgâr', wind > .4 ? `${nf(wind * 3.6)} km/sa` : ''); }
-      cls(vitals, 'on', !!vi);
+      cls(vitals, 'on', !!vi); txt(suit.e.firstChild, ex ? 'Giysi' : 'Gövde');
       if (vi) for (const [g, a] of [[suit, vi.suit], [oxy, vi.oxygen]]) { const q = Math.min(1, Math.max(0, a ?? 1)); sty(g.i, 'transform', `scaleX(${q.toFixed(2)})`); txt(g.p, '%' + Math.round(q * 100)); cls(g.e, 'low', q < .3); }
       mission();
       const hd = cl?.hazard || S.events?.hazard, lv = Math.min(1, Math.max(0, hd?.level || 0)); sty(hz, 'opacity', (lv < .05 ? 0 : .25 + lv * .75).toFixed(2));

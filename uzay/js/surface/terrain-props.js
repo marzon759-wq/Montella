@@ -8,9 +8,9 @@ import { rng, seedOf, clamp } from '../core/util.js';
 // dens: a + b*maskeA + c*maskeB; amt: adet çarpanı; round: yuvarlaklık; col: kaya rengi karışımı
 const ROCK = {
   cratered: { d: [.42, .9, .15], amt: 1, cuts: 7, tone: [.75, 1.05], big: .8 }, volcanic: { d: [.4, 0, .6], amt: .8, cuts: 11, tone: [.35, .9], big: .4, flat: .5 },
-  terran: { d: [.2, .1, .5], amt: .6, cuts: 8, tone: [.7, 1.1], big: .5 }, desert: { d: [.75, -1.1, .3], amt: 1.1, cuts: 10, tone: [.5, 1], big: .8, flat: .8 },
+  terran: { d: [.25, .1, .5], amt: .4, cuts: 8, tone: [.7, 1.1], big: .5 }, desert: { d: [.75, -1.1, .3], amt: 1.1, cuts: 10, tone: [.5, 1], big: .8, flat: .8 },
   sulfur: { d: [.3, .3, .6], amt: .7, cuts: 9, tone: [.5, 1], big: .5 }, ice: { d: [.3, .35, .55], amt: .8, cuts: 12, tone: [.8, 1.1], big: .9 },
-  dunes: { d: [.95, -1.6, .2], amt: 1.2, cuts: 0, tone: [.6, 1.1], big: .15, flat: .75 }, lava: { d: [.55, .3, .3], amt: 1, cuts: 11, tone: [.5, 1.2], big: .9 },
+  dunes: { d: [.95, -1.6, .2], amt: .85, cuts: 0, tone: [.6, 1.1], big: .1, flat: .75 }, lava: { d: [.55, .3, .3], amt: 1, cuts: 11, tone: [.5, 1.2], big: .9 },
   alien: { d: [.25, 0, .4], amt: .6, cuts: 6, tone: [.7, 1.2], big: .5 },
 };
 
@@ -42,7 +42,7 @@ const conifer = (seed) => { const r = rng(seed), g = [coneRing(r, -.04, .5, .028
 const coniferSet = (seed) => { const r = rng(seed), g = []; for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(), d = i ? .9 + r() * .9 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, h = .7 + r() * .45; g.push(coneRing(r, .05, h * .62, .22, 4, .1, 0, x, z), coneRing(r, h * .38, h, .14, 4, .1, 0, x, z)); } return mergeGeometries(g); };
 const fan = (seed) => { // kırmızı güneş altında geniş, koyu ışık toplayıcı diskler
   const r = rng(seed), g = [coneRing(r, -.05, .95, .035, 5, .05, 1, 0, 0, .012)];
-  for (let i = 0; i < 5; i++) { const t = i / 4, R = .36 * (1 - t * .55) * (.85 + r() * .3), y = .34 + t * .6, seg = 11, P = [0, y - .05, 0], N = [0, 1, 0], C = [0, .25, y], I = [], a0 = r() * 6, ox = (r() - .5) * .12, oz = (r() - .5) * .12; for (let k = 0; k < seg; k++) { const a = a0 + k / seg * 6.283, q = R * (1 + (k % 2 ? -.14 : .08)); P.push(ox + Math.cos(a) * q * .55, y - .012, oz + Math.sin(a) * q * .55, ox + Math.cos(a) * q, y + (k % 2 ? .035 : .0), oz + Math.sin(a) * q); N.push(-Math.cos(a) * .25, .95, -Math.sin(a) * .25, Math.cos(a) * .2, .95, Math.sin(a) * .2); C.push(0, .55, y, 0, 1, y); } for (let k = 0; k < seg; k++) { const a = 1 + k * 2, b = 1 + (k + 1) % seg * 2; I.push(0, b, a, a, b, a + 1, b, b + 1, a + 1); } g.push(part(P, N, C, I)); }
+  for (let i = 0; i < 5; i++) { const t = i / 4, R = .36 * (1 - t * .55) * (.85 + r() * .3), y = .34 + t * .6, seg = 8, P = [0, y - .05, 0], N = [0, 1, 0], C = [0, .25, y], I = [], a0 = r() * 6, ox = (r() - .5) * .12, oz = (r() - .5) * .12; for (let k = 0; k < seg; k++) { const a = a0 + k / seg * 6.283, q = R * (1 + (k % 2 ? -.14 : .08)); P.push(ox + Math.cos(a) * q * .55, y - .012, oz + Math.sin(a) * q * .55, ox + Math.cos(a) * q, y + (k % 2 ? .035 : .0), oz + Math.sin(a) * q); N.push(-Math.cos(a) * .25, .95, -Math.sin(a) * .25, Math.cos(a) * .2, .95, Math.sin(a) * .2); C.push(0, .55, y, 0, 1, y); } for (let k = 0; k < seg; k++) { const a = 1 + k * 2, b = 1 + (k + 1) % seg * 2; I.push(0, b, a, a, b, a + 1, b, b + 1, a + 1); } g.push(part(P, N, C, I)); }
   return mergeGeometries(g);
 };
 const fanSet = (seed) => { const r = rng(seed), g = []; for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(), d = i ? .8 + r() * .9 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, h = .6 + r() * .5; g.push(coneRing(r, h * .66, h * .5, .34, 6, .1, 0, x, z), coneRing(r, h, h * .86, .2, 5, .1, 0, x, z)); } return mergeGeometries(g); };
@@ -58,7 +58,8 @@ export function createProps(kit, heightAt) {
   const { body, det, level, raw, F, own, group, NOISE, ENV, CLIP, SURF, SHADE, DET, LG, SUNP, SUNV, mat } = kit, bio = body.surface.biome, rk = ROCK[bio] || ROCK.cratered, seed = seedOf(body.id), solid = [], q = [0, 1, 2][det];
   const pick = (a) => a[q];
   const inst = (src, n, sd, fixed) => { const g = own(new THREE.InstancedBufferGeometry()); g.index = src.index; for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); const r = rng(sd), a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = r(); fixed?.(a); g.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; return { g, a }; };
-  const PLACE = /* glsl */`attribute vec4 aR;uniform vec4 uL;uniform vec3 uDn;
+  const PLACE = /* glsl */`attribute vec4 aR;uniform vec4 uL;uniform vec3 uDn;uniform vec4 uClr[24];
+    bool cleared(vec2 w,float m){for(int i=0;i<24;i++){vec2 d=w-uClr[i].xy;float r=uClr[i].z+m;if(uClr[i].z>0.&&dot(d,d)<r*r)return true;}return false;}
     vec2 spot(){return (aR.xy+floor(uCtr/uL.x-aR.xy+.5))*uL.x;}`;
   const add = (geo, m, o = {}) => { const x = new THREE.Mesh(geo, m); x.frustumCulled = false; x.receiveShadow = true; Object.assign(x, o); group.add(x); return x; };
   const depth = (vs, un) => { const d = own(new THREE.ShaderMaterial({ vertexShader: kit.defs + '#define DEPTHP\n' + vs, fragmentShader: '#include <common>\n#include <packing>\nvarying vec2 vZ;void main(){gl_FragColor=packDepthToRGBA(vZ.x/vZ.y*.5+.5);}', uniforms: Object.assign({}, kit.u, kit.env.u, un), side: THREE.DoubleSide })); return d; };
@@ -80,7 +81,7 @@ export function createProps(kit, heightAt) {
   // ---- kayalar ----
   const RV = `${HEAD}varying vec3 vW,vN;varying vec4 vI;varying vec2 vQ;
     void main(){vec2 w=spot();float k;int l=lodAt(w,k);vec4 S=surfAt(w,l,k),Q=shadAt(w,l,k);float slope=1.-sqrt(max(1.-dot(S.xy,S.xy),.0)),dn=uDn.x+uDn.y*S.z+uDn.z*S.w,d=length(w-uCtr);
-     float y=ground(w),sz=mix(uL.y,uL.z,aR.z*aR.z*aR.z*aR.z);if(dn<aR.w||slope>.34||y<${(level - .3).toFixed(2)}||(sz>.35&&dot(w,w)<484.))sz=0.;
+     float y=ground(w),sz=mix(uL.y,uL.z,aR.z*aR.z*aR.z*aR.z);if(dn<aR.w||slope>.34||y<${(level - .3).toFixed(2)}||(sz>.35&&dot(w,w)<484.)||cleared(w,sz))sz=0.;
      sz*=1.-smoothstep(uL.x*.36,uL.x*.485,d);
      float a=aR.w*251.,t=(fract(aR.w*37.)-.5)*.9;mat3 M=mat3(cos(a),0,sin(a),0,1,0,-sin(a),0,cos(a))*mat3(1,0,0,0,cos(t),sin(t),0,-sin(t),cos(t));
      #ifdef ARCH
@@ -110,45 +111,45 @@ export function createProps(kit, heightAt) {
      #ifdef BIO_DESERT
       alb=mix(alb*.72,uP2*.62,smoothstep(.45,.95,N.y)*.55);
      #endif
-     float b=smoothstep(-.05,.5,vI.y),ao=vQ.y*vQ.y*mix(.3,1.,b)*(.72+.28*N.y);alb*=mix(.72,1.,b)*.92;
+     float b=smoothstep(-.05,.5,vI.y),ao=vQ.y*vQ.y*mix(.3,1.,b)*(.72+.28*N.y);alb*=mix(.8,1.12,b);
      float sd=vQ.x*casterShadow(vW);if(sd>.01)sd*=sunMap(dist);
-     vec3 col=shade(clamp(alb,0.,.9),N,V,sd,ao,ro,sp)+em;gl_FragColor=vec4(applyFog(col,vW,cameraPosition),1.);}`;
+     vec3 col=shade(clamp(alb,0.,.9),N,V,sd,ao,ro,sp)+em;col+=alb*lampLight(vW,N)*ao;gl_FragColor=vec4(applyFog(col,vW,cameraPosition),1.);}`;
   const rocks = (geos, n, tile, s0, s1, sink, o = {}) => geos.forEach((g0, i) => {
     const c = Math.max(1, Math.round(n / geos.length)), { g, a } = inst(g0, c, seed + i * 77 + tile, o.fixed), un = { uL: { value: new THREE.Vector4(tile, s0, s1, sink) }, uDn: { value: new THREE.Vector3(...(o.d || rk.d)) }, uTone: { value: new THREE.Vector2(...rk.tone) } }, defines = `${o.arch ? '#define ARCH\n' : ''}#define FACET ${(o.facet ?? (rk.cuts ? .45 : .0)).toFixed(2)}\n`;
     const x = add(g, mat(RV, RF, { uniforms: un, defines })); if (o.cast) { x.castShadow = true; x.customDepthMaterial = depth((o.arch ? '#define ARCH\n' : '') + RV, un); } if (o.solid) solid.push({ a, tile, s0, s1, sink, g0, d: o.d || rk.d });
   });
   const sh = (d, c, octa) => Array.from({ length: c }, (_, i) => own(sculpt(d, seed + d * 100 + i * 13, rk.cuts, rk.flat || 1, octa)));
-  rocks(sh(0, 2, true), pick([380, 760, 1200]) * rk.amt, 46, .035, bio === 'dunes' ? .2 : .3, .12);
-  rocks(sh(1, 3), pick([90, 170, 260]) * rk.amt, 210, .3, bio === 'dunes' ? 1 : 2.3, .18, { cast: det > 0, solid: true });
+  rocks(sh(0, 2, true), pick([360, 560, 1100]) * rk.amt, 46, .035, bio === 'dunes' ? .2 : .3, .12);
+  rocks(sh(1, 3), pick([140, 190, 380]) * rk.amt, 210, .3, bio === 'dunes' ? 1 : 2.3, .18, { cast: det > 0, solid: true });
   rocks(sh(3, 2), pick([30, 50, 84]) * rk.big, 1500, 2.4, bio === 'ice' ? 17 : 13, .2, { cast: det > 0, solid: true });
   if (bio === 'alien') rocks([own(arch(seed))], 5, 4200, 34, 70, -.12, { arch: true, d: [2, 0, 0], facet: .25, cast: false, fixed(a) { a.set([.955, .925, .75, .2, .05, .81, .95, .43]); } });
 
   // ---- bitki örtüsü ----
   const veg = bio === 'terran' || bio === 'alien';
   if (veg) {
-    const al = bio === 'alien', wind = /* glsl */`uniform vec2 uWind;vec2 sway(vec2 w,float h){float s=length(uWind)+.4;vec2 d=uWind/s;float g=vnoise(w*.06-d*uTime*(.5+s*.11));float f=vnoise(w*.9+uTime*1.9);return d*(g*g*1.3+.12*(f-.5))*min(s*.13,1.2)*h;}`;
-    const GC = al ? /* glsl */`vec3 leaf(float n,float t,float r){return mix(mix(vec3(.06,.016,.055),vec3(.3,.07,.13),t),vec3(.03,.035,.09),step(.72,r)*.8)*(.7+.6*n);}` : /* glsl */`vec3 leaf(float n,float t,float r){vec3 c=mix(vec3(.05,.1,.014),vec3(.2,.21,.05),smoothstep(.35,.85,n+.3*(r-.5)));return c*mix(.4,1.35,t);}`;
+    const al = bio === 'alien', wind = /* glsl */`uniform float uTime;uniform vec2 uWind;vec2 sway(vec2 w,float h){float s=length(uWind)+.4;vec2 d=uWind/s;float g=vnoise(w*.06-d*uTime*(.5+s*.11));float f=vnoise(w*.9+uTime*1.9);return d*(g*g*1.3+.12*(f-.5))*min(s*.13,1.2)*h;}`;
+    const GC = al ? /* glsl */`vec3 leaf(float n,float t,float r){return mix(mix(vec3(.06,.016,.055),vec3(.2,.05,.1),t),vec3(.03,.035,.09),step(.72,r)*.8)*(.7+.6*n);}` : /* glsl */`vec3 leaf(float n,float t,float r){vec3 c=mix(vec3(.04,.082,.012),vec3(.135,.15,.04),smoothstep(.35,.85,n+.3*(r-.5)));return c*mix(.5,1.,t);}`;
     const VF = `${LG}${NOISE}${ENV}${CLIP}${SURF}${SHADE}${SUNP}varying vec3 vW,vN,vC;varying vec3 vQ;
       void main(){vec3 V=cameraPosition-vW;float dist=length(V);V/=max(dist,1e-3);vec3 N=normalize(vN);float sd=vQ.x*casterShadow(vW);if(sd>.01)sd*=sunMap(dist);
-       vec3 col=shade(vC,N,V,sd,vQ.y,.75,.02);float th=pow(max(dot(-V,uSunDir),0.),4.);col+=vC*uSunColor*sd*vQ.z*(.18+1.5*th);gl_FragColor=vec4(applyFog(col,vW,cameraPosition),1.);}`;
-    const GV = `${HEAD}${DET}${wind}${GC}uniform float uTime;attribute vec3 aC;varying vec3 vW,vN,vC;varying vec3 vQ;
+       vec3 col=shade(vC,N,V,sd,vQ.y,.75,.02);col+=vC*lampLight(vW,N);float th=pow(max(dot(-V,uSunDir),0.),4.);col+=vC*uSunColor*sd*vQ.z*(.18+1.5*th);gl_FragColor=vec4(applyFog(col,vW,cameraPosition),1.);}`;
+    const GV = `${HEAD}${DET.replace(/float strata[\s\S]*$/, '')}${wind}${GC}attribute vec3 aC;varying vec3 vW,vN,vC;varying vec3 vQ;
       void main(){vec2 w=spot();float k;int l=lodAt(w,k);vec4 S=surfAt(w,l,k),Q=shadAt(w,l,k);float slope=1.-sqrt(max(1.-dot(S.xy,S.xy),0.)),d=length(w-uCtr),y=ground(w);vec3 p=vec3(w.x,y,w.y);
-       float n=dtl(tD0,w,160.).a+.5*dtl(tD1,w,17.).a,pt=vnoise(w*.22);float sz=mix(uL.y,uL.z,aR.z*.6+.4*pt)*step(aR.w,${al ? '.12+S.z*1.1*pt*1.4' : '.35+pt*.9'});
-       if(slope>.2||y<${(level + 1.6).toFixed(2)}||y>380.)sz=0.;sz*=1.-smoothstep(uL.x*.33,uL.x*.49,d);float wd=1.+d*.05,a=aR.w*97.;
+       float n=dtl(tD0,w,160.).a+.5*dtl(tD1,w,17.).a,pt=vnoise(w*.22);float sz=mix(uL.y,uL.z,aR.z*.6+.4*pt)*step(aR.w,${al ? '.25+S.z*1.1+pt*.4' : '.5+pt*.9'});
+       if(slope>.2||y<${(level + 1.6).toFixed(2)}||y>380.||cleared(w,0.))sz=0.;sz*=1.-smoothstep(uL.x*.33,uL.x*.49,d);float wd=1.+d*.05,a=aR.w*97.;
        vec3 o=vec3(position.x*cos(a)-position.z*sin(a),position.y,position.x*sin(a)+position.z*cos(a));o.xz*=wd;o*=sz;o.xz+=sway(w,aC.z*sz*1.1)*aC.z;
        vec3 W=vec3(w.x,y,w.y)+o,WN=normalize(vec3(S.x*1.2,1.,S.y*1.2)+vec3(normal.x*cos(a)-normal.z*sin(a),0,normal.x*sin(a)+normal.z*cos(a))*.55);vW=W;vN=WN;vC=leaf(n,aC.y,aR.z);vQ=vec3(Q.x,Q.y*mix(.45,1.,aC.y),aC.y);${END}}`;
-    const T = pick([44, 60, 80]), un = { uL: { value: new THREE.Vector4(T, al ? .22 : .16, al ? .75 : .5, 0) }, uDn: { value: new THREE.Vector3() } };
-    add(inst(own(tuft(al ? 4 : 5, al ? .035 : .022, seed)), pick([1500, 2900, 6500]), seed + 5).g, mat(GV, VF, { uniforms: un, side: THREE.DoubleSide }));
-    const TV = `${HEAD}${wind}uniform float uTime;attribute vec3 aC;varying vec3 vW,vN,vC;varying vec3 vQ;
+    const T = pick([17, 23, 36]), un = { uL: { value: new THREE.Vector4(T, al ? .12 : .09, al ? .42 : .27, 0) }, uDn: { value: new THREE.Vector3() } };
+    add(inst(own(tuft(4, al ? .05 : .034, seed)), pick([1300, 1550, 5000]), seed + 5).g, mat(GV, VF, { uniforms: un, side: THREE.DoubleSide }));
+    const TV = `${HEAD}${wind}attribute vec3 aC;varying vec3 vW,vN,vC;varying vec3 vQ;
       void main(){vec2 w=spot();float k;int l=lodAt(w,k);vec4 S=surfAt(w,l,k),Q=shadAt(w,l,k);float slope=1.-sqrt(max(1.-dot(S.xy,S.xy),0.)),d=length(w-uCtr),y=ground(w),sz=mix(uL.y,uL.z,aR.z);
-       if(S.z*uDn.x+uDn.y<aR.w||slope>.3||y<${(level + 2.2).toFixed(2)}||y>390.+60.*aR.z||dot(w,w)<1600.)sz=0.;
+       if(S.z*uDn.x+uDn.y<aR.w||slope>.3||y<${(level + 2.2).toFixed(2)}||y>390.+60.*aR.z||dot(w,w)<1600.||cleared(w,sz*.25))sz=0.;
        sz*=(1.-smoothstep(uL.x*.4,uL.x*.49,d))*smoothstep(uL.w*.8,uL.w,d+.01);float a=aR.w*97.,b=1.+.35*(fract(aR.w*13.)-.5);
        vec3 o=vec3(position.x*cos(a)-position.z*sin(a),0,position.x*sin(a)+position.z*cos(a))*sz*b;o.y=position.y*sz;o.xz+=sway(w,aC.z*aC.z)*sz*.045;
        vec3 W=vec3(w.x,y+bend(w)-.02*sz,w.y)+o,WN=normalize(vec3(normal.x*cos(a)-normal.z*sin(a),normal.y,normal.x*sin(a)+normal.z*cos(a)));vW=W;vN=WN;
        vec3 lf=${al ? 'mix(vec3(.035,.012,.045),vec3(.13,.03,.075),fract(aR.w*31.))' : 'mix(vec3(.014,.034,.012),vec3(.045,.068,.02),fract(aR.w*31.))'};vC=mix(lf*(.35+.9*aC.y),${al ? 'vec3(.05,.03,.04)' : 'vec3(.07,.05,.035)'},aC.x);${al ? 'vC+=vec3(.16,.03,.07)*step(.95,aC.y)*(1.-aC.x)*.5;' : ''}vQ=vec3(Q.x,Q.y*mix(.35,1.,aC.y),(1.-aC.x)*aC.y*${al ? '1.3' : '.8'});${END}}`;
     const near = 250, tree = (g0, n, tile, a, b, hide, dn, cast) => { const un = { uL: { value: new THREE.Vector4(tile, a, b, hide) }, uDn: { value: new THREE.Vector3(...dn, 0) } }, x = add(inst(own(g0), n, seed + n, null).g, mat(TV, VF, { uniforms: un, side: THREE.DoubleSide })); if (cast) { x.castShadow = true; x.customDepthMaterial = depth(TV, un); } };
-    if (al) { tree(fan(seed), pick([60, 110, 180]), near * 2.04, 3, 11, 0, [.9, .02], det > 0); tree(fanSet(seed), pick([260, 520, 900]), 2600, 7, 13, near, [1, .03], false); }
-    else { tree(conifer(seed), pick([90, 170, 300]), near * 2.04, 7, 21, 0, [1.05, .05], det > 0); tree(coniferSet(seed), pick([420, 800, 1400]), 3200, 13, 24, near, [1.1, .02], false); }
+    if (al) { tree(fan(seed), pick([50, 80, 170]), near * 2.04, 3, 11, 0, [.9, .02], det > 0); tree(fanSet(seed), pick([200, 280, 800]), 2600, 7, 13, near, [1, .03], false); }
+    else { tree(conifer(seed), pick([110, 150, 420]), near * 2.04, 7, 21, 0, [1.05, .05], det > 0); tree(coniferSet(seed), pick([240, 270, 1000]), 3200, 13, 24, near, [1.1, .02], false); }
   }
 
   const slopeAt = (x, z) => { const e = 1, a = (heightAt(x + e, z) - heightAt(x - e, z)) / 2, b = (heightAt(x, z + e) - heightAt(x, z - e)) / 2; return 1 - 1 / Math.sqrt(1 + a * a + b * b); };
@@ -160,7 +161,7 @@ export function createProps(kit, heightAt) {
       for (const L of solid) for (let i = 0; i < L.a.length; i += 4) {
         const a = L.a, wx = (a[i] + Math.floor(pos.x / L.tile - a[i] + .5)) * L.tile, wz = (a[i + 1] + Math.floor(pos.z / L.tile - a[i + 1] + .5)) * L.tile, s = L.s0 + (L.s1 - L.s0) * a[i + 2] ** 4, dx = pos.x - wx, dz = pos.z - wz, R = s * .82 + r, d2 = dx * dx + dz * dz;
         if (d2 > R * R || (s > .35 && wx * wx + wz * wz < 484)) continue;
-        raw(wx, wz, 0); const dn = L.d[0] + L.d[1] * F.a + L.d[2] * F.b; if (dn < a[i + 3]) continue;
+        if (kit.env.clear?.some((c) => Math.hypot(wx - c.x, wz - c.z) < c.r + s)) continue; raw(wx, wz, 0); const dn = L.d[0] + L.d[1] * F.a + L.d[2] * F.b; if (dn < a[i + 3]) continue;
         const y = heightAt(wx, wz); if (y < level - .3 || pos.y > y + s * .85 || slopeAt(wx, wz) > .34) continue;
         const d = Math.sqrt(d2) || 1e-3, m = (R - d) / d; pos.x += dx * m; pos.z += dz * m; hit = true;
       }

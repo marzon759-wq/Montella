@@ -87,7 +87,7 @@ export function createEvents(ctx, env, body, terrain) {
   }
   if (K.cone) {
     const L = K.lava.u; L.uOrg.value.copy(K.v); L.uFl.value.set(K.cone.ventR, cc.H / cc.R * 1.35, 1, K.v.y + 2);
-    if (cc.ice) { L.uHot.value = 0; L.uCol.value.setHex(id === 'titan' ? 0xcaa882 : 0xe8eef6); L.uFl.value.z = 0; tint(K.puff, L.uCol.value, .8); } else { L.uHot.value = 1; L.uCov.value = .15; L.uCol.value.setRGB(.05, .04, .035); }
+    if (cc.ice) { L.uHot.value = 0; L.uCol.value.setHex(id === 'titan' ? 0xcaa882 : 0xe8eef6); L.uFl.value.z = 0; tint(K.puff, L.uCol.value, id === 'titan' ? 2.2 : .9); } else { L.uHot.value = 1; L.uCov.value = .15; L.uCol.value.setRGB(.05, .04, .035); }
     const v = Math.sqrt(2 * g * cc.jet), t = 2 * v / g; L.uV.value.set(v * .45, v, .17, g); L.uL.value.set(t * .8, t * 1.25, 1e6, 0); L.uPu.value = .45; L.uS.value.set(cc.d * .0022, 0, cc.ice ? .03 : .11, t * .55);
     if (K.ash) { const a = K.ash.u; a.uBase.value.copy(K.v); a.uH.value = id === 'venus' ? 620 : 1150; a.uR.value = id === 'venus' ? 150 : 250; a.uLean.value.copy(windDir).multiplyScalar(.28); a.uCol.value.setRGB(.17, .135, .115); a.uSig.value = .024; a.uShL.value = a.uR.value * .3; a.uHotP.value.set(5, 1.1, .12, a.uR.value * .4); a.uRise.value = 26; const H = a.uH.value, r = a.uR.value * 2.6; K.ash.box(K.v.x + windDir.x * H * .14, K.v.y, K.v.z + windDir.y * H * .14, r, H * 1.05, H * .1); }
   }
@@ -116,7 +116,7 @@ export function createEvents(ctx, env, body, terrain) {
   function impact(x, z, size) {
     const y = fx.hAt(x, z), d = Math.hypot(x - player.x, z - player.z), v = Math.sqrt(g * size * 5.5), e = ej.u, p = puff.u, n = Math.min(26, 2 * v / g * 1.3);
     crater.place(x, z, size * 6, .1 + d * .0012); crater.u.uM.value = 0; crater.u.uCr.value = 1 / 6; tint(crater, pal[1], .62); crater.u.uK.value = 1; crater.visible = true; crater.u.uGlow.value.setRGB(2, 1.7, 1.3);
-    e.uOrg.value.set(x, y + .5, z); e.uV.value.set(v * .35, v * 1.25, .95, g); e.uL.value.set(n * .5, n, 1e6, .22); e.uSh.value = .75; e.uS.value.set(.035 + size * .0045, .5, .07, .9); e.uFl.value.set(0, 0, 0, y - 6); tint(e, pal[1], 1.2); e.uDrag.value = air || id === 'mars' ? .12 : 0; e.uHot.value = .25;
+    e.uOrg.value.set(x, y + .5, z); e.uV.value.set(v * .35, v * 1.45, .85, g); e.uL.value.set(n * .5, n, 1e6, .22); e.uSh.value = .75; e.uS.value.set(.07 + size * .009, .5, .07, .9); e.uFl.value.set(0, 0, 0, y - 6); tint(e, pal[2], .85); e.uDrag.value = air || id === 'mars' ? .12 : 0; e.uHot.value = .25;
     p.uOrg.value.set(x, y + 1, z); p.uV.value.set(v * .08, v * .62, 1.15, g * (air ? .25 : 1)); p.uL.value.set(n * .4, n * .8, 1e6, .15); p.uSh.value = .5; p.uS.value.set(size * .55, 2.4, 0, 1); p.uFl.value.set(0, 0, 1, y - 3); p.uDrag.value = id === 'mars' ? .5 : .02; tint(p, pal[2], .85); p.uCov.value = 1;
     hit = { t: T, x, y, z, size, d }; const power = clamp(size / 26 * (1.25 - d / 900), .15, 1);
     bus.emit('impact', { distance: d, power }); addShake(d < 200 ? .25 : .1, .25);
@@ -170,7 +170,7 @@ export function createEvents(ctx, env, body, terrain) {
     acidrain: { dur: 48, uses: ['wx', 'veil'], // virga: yere varmadan buharlaşır; oyuncu yalnızca yukarıdaki çizgileri görür
       start() { precip({ box: [90, 46, 90], p: [.03, 2.6, .4, 0], q: [1.2, .5, 1, 0], col: 0xffe0a0, n: 1 }); veil.u.uCol.value.setRGB(.5, .5, .4); }, update(s, dt) { const k = env01(s, 9, 9); fall(k * .6, 7, 5, dt, 0); mistVeil(k * .22, .12, dt); dustT = Math.max(dustT, k * .035); env.overcast = k * .5; addHz('acid', k * .55); }, end() { dry(); env.overcast = 0; } },
     methanerain: { dur: 58, uses: ['wx', 'hop', 'veil'], // iri damla, 1,6 m/s
-      start() { precip({ box: [22, 12, 22], p: [.011, .07, .06, 1.2], q: [2.6, .75, 0, 0], col: 0xe0b070, splash: [.95, .3], n: .55 }); veil.u.uCol.value.copy(U.uFogColor.value).multiplyScalar(.7); }, update(s, dt) { const k = env01(s, 9, 10); fall(k, 1.6, .5, dt, 1); mistVeil(k * .22, .06, dt); dustT = Math.max(dustT, k * .05); env.overcast = k; addHz('cold', k * .4); }, end() { dry(); env.overcast = 0; } },
+      start() { precip({ box: [22, 12, 22], p: [.014, .09, .06, 1.6], q: [3, .75, 0, 0], col: 0xffdca0, splash: [.95, .3], n: .55 }); veil.u.uCol.value.copy(U.uFogColor.value).multiplyScalar(.7); }, update(s, dt) { const k = env01(s, 9, 10); fall(k, 1.6, .5, dt, 1); mistVeil(k * .22, .06, dt); dustT = Math.max(dustT, k * .05); env.overcast = k; addHz('cold', k * .4); }, end() { dry(); env.overcast = 0; } },
     nitrogensnow: { dur: 58, uses: ['wx'], start() { precip({ box: [28, 16, 28], p: [.011, 0, .8, 3.2], q: [2.4, .9, 0, 0], col: 0xf4f8ff, n: 1 }); }, update(s, dt) { const k = env01(s, 10, 10); fall(k, .42, .5, dt, 0); dustT = Math.max(dustT, k * .25); addHz('cold', k * .5); }, end: dry },
 
     volcano: { dur: 66, uses: ['cone'], start(s) { s.pos = K.v; s.b = 14; s.q = 0; bus.emit('quake', { power: .5 }); addShake(.45, 3); },
@@ -218,7 +218,7 @@ export function createEvents(ctx, env, body, terrain) {
         glows.set(5, ctx.camera.position.x + d.x * 9000, ctx.camera.position.y + d.y * 9000, ctx.camera.position.z + d.z * 9000, 7600, (red ? 3.4 : 1.6) * (q + pre), (red ? .9 : 1.45) * (q + pre), (red ? .4 : 1.5) * (q + pre), .55); doFlash(k * .28 * p); dustHop(2, k * .9); addHz('radiation', k * (.55 + .45 * vis)); if (s.age > 5 && !s.x) { s.x = 1; ctx.fx.flash = Math.max(ctx.fx.flash, .5 * vis); if (has('aurora')) later(8, () => trigger('aurora')); } },
       end() { hop.visible = false; glows.off(5); } },
 
-    aurora: { dur: 85, uses: [], light: 1, start(s) { if (id === 'earth' && U.uNight.value < .5) ctx.state.surface?.sky?.seekTo?.(.87, 7); /* gündüzse gece bekletilmeden getirilir */ const u = aur.u; u.uYaw.value = Math.atan2(-fwd.x, -fwd.z); if (id === 'trappist1e') { u.uCA.value.setRGB(1, .16, .2); u.uCB.value.setRGB(.85, .12, .75); u.uCC.value.setRGB(1, .5, .25); } }, update(s) { const n = id === 'earth' ? smooth(.25, .85, U.uNight.value) : .55 + .45 * U.uNight.value; aur.u.uK.value = env01(s, 9, 14) * n * 1.15; aur.visible = true; }, end() { aur.visible = false; } },
+    aurora: { dur: 85, uses: [], light: 1, start(s) { if (id === 'earth' && U.uNight.value < .5) ctx.state.surface?.sky?.seekTo?.(.87, 7); /* gündüzse gece bekletilmeden getirilir */ const u = aur.u; u.uYaw.value = Math.atan2(-fwd.x, -fwd.z); if (id === 'trappist1e') { u.uCA.value.setRGB(1, .07, .13); u.uCB.value.setRGB(.7, .05, .6); u.uCC.value.setRGB(1, .5, .25); } }, update(s) { const n = id === 'earth' ? smooth(.25, .85, U.uNight.value) : 1.8 - .7 * U.uNight.value; aur.u.uK.value = env01(s, 9, 14) * n * 1.15; aur.visible = true; }, end() { aur.visible = false; } },
     heathaze: { dur: 40, uses: [], light: 1, update(s) { const k = env01(s, 6, 8); heatT = Math.max(heatT, k * .95); addHz('heat', k * .7); } },
     eclipse: { dur: 40, uses: [], light: 1 }, bluesunset: { dur: 40, uses: [], light: 1 },
   };

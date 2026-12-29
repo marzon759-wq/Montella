@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { NOISE } from '../core/glsl.js';
 import { clamp, damp, smooth, rng, seedOf } from '../core/util.js';
 import { createVolume, screenQuad, RAY } from './cloudworld-vol.js';
-import { createBolt, createStreaks, createGems, createAurora, createMarkers } from './cloudworld-fx.js';
+import { createBolt, createStreaks, createGems, createAurora, createMarkers, updateScan } from './cloudworld-fx.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Dünya başına görünüm. ref: güneşe doğru; stretch: rüzgâr yönünde (x) uzama; cover: örtü; tower: kule gücü; soft: yumuşaklık; haze: pus (1/m)
@@ -249,9 +249,9 @@ export function createGasWorld(ctx, env, body) {
 
   const o = {
     _dev: { uni, vol, L },
-    group, active, get hazard() { return hazard; }, items, floorY, ceilY, trigger,
+    group, active, get hazard() { return hazard; }, items, nearItem: null, scanProgress: 0, floorY, ceilY, trigger,
     update(dt, t, p) {
-      shipP.copy(p); const cam = ctx.camera.position; ctx.camera.getWorldDirection(dir);
+      shipP.copy(p); updateScan(ctx, o, dt, p); const cam = ctx.camera.position; ctx.camera.getWorldDirection(dir);
       uni.uDrift.value += K.wind * .12 * dt * (on('supersonic') ? 4 : 1);
       // derinlik: aşağı indikçe kararan ve kızaran hava
       const dep = smooth(500, floorY - 100, cam.y), alt = smooth(900, ceilY + 300, cam.y), dk = 1 - dep * .93; dusk = damp(dusk, on('aurora') ? 1 : 0, .6, dt); const day = 1 - dusk * .78; // kutup ışığında akşam karanlığı

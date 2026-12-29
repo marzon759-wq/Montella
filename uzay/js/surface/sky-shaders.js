@@ -2,7 +2,7 @@ import { NOISE } from '../core/glsl.js';
 import { ATMO_GLSL } from './sky-atmo.js';
 import { EQUIRECT } from './sky-bodies.js';
 const FOG = `uniform vec3 uFogColor,uSunDir,uSunColor;uniform float uFlash,uNight,uTime,uDust;
- vec3 fogAt(vec3 v){float s=pow(max(dot(v,uSunDir),0.),8.);return uFogColor*(1.-uNight*.94)*mix(vec3(1.),uSunColor*.35+.4,s*.8)+uFlash*uFogColor*1.5;}`;
+ vec3 fogAt(vec3 v){float s=pow(max(dot(v,uSunDir),0.),8.);return uFogColor*(1.-uNight*.94)*mix(vec3(1.),max(uSunColor*.35+.4,vec3(min(uDust*3.,1.)*1.15)),s*.8)+uFlash*uFogColor*1.5;}`;
 // Tam ekran üçgen: yön, izdüşüm matrisinden; derinlik en uzakta (arazi arkasında kalan pikseller hiç çizilmez)
 export const SKY_VS = `varying vec3 vD;void main(){gl_Position=vec4(position.xy,1.,1.);vD=vec3(position.xy/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);}`;
 export const LUT_FS = `varying vec2 vUv;uniform float uSunY;${ATMO_GLSL}
@@ -94,7 +94,7 @@ export const CLOUD_FS = `varying vec3 vD;${FOG}${NOISE}${LUTS}
   if(far>.03){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float st=(tb-ta)/float(STEPS);float l=clamp(log2(max(ta*.055*uG,1.)),0.,4.);
    float ph=mix(hgf(.55,m)*.50+hgf(-.15,m)*.45,min(hgf(.87,m),16.)*.30,.38);vec3 S=vec3(0.);float tw=0.,ws=0.;
    // kaba adımla ara; buluta değince geri çekilip dörtte bir adımla ince yürü
-   float t=ta+st*(.1+.35*j),fs=max(st*.36,.07);int fine=0;
+   float t=ta+st*(.2+.12*j),fs=max(st*.36,.07);int fine=0;
    for(int i=0;i<STEPS+MORE;i++){if(tr<.02||t>tb)break;vec3 p=d*t;p.y=length(p+vec3(0.,900.,0.))-900.;
     if(fine<=0){if(dens(p,l,0.)>0.){fine=6;t=max(t-st+fs*(.1+.9*j),ta);}else t+=st;continue;}
     float de=dens(p,l,1.);if(de>.001){fine=6;float f=(p.y-H0)/(H1-H0);
@@ -117,7 +117,7 @@ export const MILKY_FS = `varying vec2 vUv;uniform vec3 uTint;uniform float uSeed
  void main(){${EQUIRECT}
   float lat=p.y;float bulge=exp(-pow(length(vec2(lo-.4,la))/.42,2.));float w=fbm(p*2.6+uSeed,5);float b=exp(-pow((lat+(w-.5)*.14)/(.13+.10*bulge),2.));
   float st=fbm(p*9.+w,6),fi=fbm(p*30.,4);float dust=smoothstep(.40,.66,fbm(p*vec3(5.,8.,5.)+w*1.4+uSeed*2.,6))*exp(-pow((lat+.012+(w-.5)*.10)/.085,2.));
-  vec3 c=mix(vec3(.42,.52,.80),vec3(.98,.74,.50),clamp(bulge*1.2+.25*st,0.,1.));float I=b*(.22+.95*bulge)*(.35+1.35*st*st+.35*fi)*(1.-.88*dust);
+  vec3 c=mix(vec3(.42,.52,.80),vec3(.90,.74,.60),clamp(bulge*1.2+.25*st,0.,1.));float I=b*(.22+.34*bulge)*(.35+1.35*st*st+.35*fi)*(1.-.88*dust);
   c=c*I*.62;c+=uTint*(.10*smoothstep(.45,.85,fbm(p*2.2+uSeed*3.,5))+.018);c+=vec3(.75,.22,.30)*smoothstep(.72,.85,fbm(p*11.+3.,4))*b*.22;
   c+=vec3(.8,.85,1.)*step(.9935,hash12(floor(vUv*vec2(1024.,512.))))*.10*(.25+b);gl_FragColor=vec4(sqrt(max(c,0.)),1.);}`;
 export const STAR_VS = `attribute vec4 aS;uniform mat3 uM;uniform float uPxs,uTw,uTime,uVis,uAirK;varying vec3 vC;varying float vS;

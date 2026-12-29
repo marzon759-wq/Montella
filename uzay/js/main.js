@@ -54,8 +54,16 @@ function buildSpace(systemId, nearId) {
   space = { scene, planets, cosmos, objects };
   setCam(.5, 150000, 62);
   const b = state.bodies.find((x) => x.id === (nearId || system.start.near)), star = state.bodies[0];
-  const away = b === star ? new THREE.Vector3(.8, .25, .7).normalize() : tmp.copy(star.position).sub(b.position).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), .95).add(new THREE.Vector3(0, .22, 0)).normalize().clone();
-  ship.setMode('space'); ship.place(away.multiplyScalar(b.radius * (b.def.kind === 'blackhole' ? 7 : b.def.kind === 'pulsar' ? 9 : 3.1) + 30).add(b.position), b.position);
+  const dist = b.radius * (b.def.kind === 'blackhole' ? 7 : b.def.kind === 'pulsar' ? 9 : 3.1) + 30;
+  let spot = null, room = -1; // gündüz tarafında, uydulara en uzak açı
+  for (const a of b === star ? [0] : [.95, -.95, .6, -.6, 1.25, -1.25]) {
+    const p = b === star ? new THREE.Vector3(.8, .25, .7) : new THREE.Vector3().subVectors(star.position, b.position).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
+    if (b !== star) p.y += .22;
+    p.normalize().multiplyScalar(dist).add(b.position);
+    const free = Math.min(...state.bodies.map((o) => o === b ? 1e9 : p.distanceTo(o.position) - o.radius));
+    if (free > room * 1.25) { room = free; spot = p; }
+  }
+  ship.setMode('space'); ship.place(spot, b.position);
   ctx.input.setMode('space');
   ctx.bus.emit('space:enter', { system, near: b });
 }
@@ -100,8 +108,8 @@ const sysOf = (id) => Object.keys(SYSTEMS).find((s) => SYSTEMS[s].bodies.include
 function fadeTo(fn) { pending = fn; transGoal = 1; }
 
 function updateNear() {
-  let best = null, bd = Infinity;
-  for (const b of state.bodies) { const d = ship.position.distanceTo(b.position) - b.radius; if (d < bd) { bd = d; best = b; } }
+  let best = null, bd = Infinity, bs = Infinity; // büyük cisimler daha uzaktan 'en yakın' sayılır
+  for (const b of state.bodies) { const d = ship.position.distanceTo(b.position) - b.radius; const k = d / Math.sqrt(b.radius); if (k < bs) { bs = k; bd = d; best = b; } }
   if (state.near !== best) { state.near = best; ctx.bus.emit('near', best); }
   state.nearDist = bd; state.canLand = !!best?.def.land && bd < best.radius * 1.6 + 60 && !cine;
 }
@@ -116,9 +124,9 @@ function step(dt) {
     if (state.mode === 'menu') {
       const e = state.bodies.find((b) => b.id === 'earth') || state.bodies[0]; menuCam.a += dt * .02;
       ship.object.visible = false;
-      const toSun = tmp2.copy(state.bodies[0].position).sub(e.position).normalize(), a = Math.atan2(toSun.z, toSun.x) + 1.9 + Math.sin(menuCam.a) * .25;
-      camera.position.set(e.position.x + Math.cos(a) * e.radius * 2.35, e.position.y + e.radius * .35, e.position.z + Math.sin(a) * e.radius * 2.35);
-      camera.up.set(0, 1, 0); camera.lookAt(e.position.x, e.position.y - e.radius * (engine.size.h > engine.size.w ? .5 : .15), e.position.z);
+      const toSun = tmp2.copy(state.bodies[0].position).sub(e.position).normalize(), a = Math.atan2(toSun.z, toSun.x) + 1.25 + Math.sin(menuCam.a) * .3, tall = engine.size.h > engine.size.w, D = e.radius * (tall ? 3.5 : 2.6);
+      camera.position.set(e.position.x + Math.cos(a) * D, e.position.y + e.radius * .35, e.position.z + Math.sin(a) * D);
+      camera.up.set(0, 1, 0); camera.lookAt(e.position.x, e.position.y - e.radius * (tall ? .95 : .15), e.position.z);
     } else {
       ship.object.visible = true;
       if (cine?.kind === 'entry') {
@@ -138,8 +146,8 @@ function step(dt) {
   if (surf) {
     const { env } = surf; env.u.uTime.value = t;
     if (surf.explorer) {
-      safe(surf.explorer, 'update', dt, t); const p = surf.explorer.position;
-      safe(surf.terrain, 'update', dt, t, p); safe(surf.events, 'update', dt, t, p); safe(surf.landmarks, 'update', dt, t, p); safe(surf.sky, 'update', dt, t, camera);
+      env.heat = 0; safe(surf.explorer, 'update', dt, t); const lavaHeat = env.heat, p = surf.explorer.position;
+      safe(surf.terrain, 'update', dt, t, p); safe(surf.events, 'update', dt, t, p); env.heat = Math.max(env.heat, lavaHeat); safe(surf.landmarks, 'update', dt, t, p); safe(surf.sky, 'update', dt, t, camera);
     } else {
       safe(ship, 'update', dt, { env, floorY: surf.cloud.floorY, ceilY: surf.cloud.ceilY });
       safe(surf.cloud, 'update', dt, t, ship.position);

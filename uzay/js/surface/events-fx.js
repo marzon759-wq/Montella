@@ -198,7 +198,7 @@ void main(){int i=int(aS.x+.5);vec4 p=uGP[i],c=uGC[i];float on=step(1e-4,c.r+c.g
  vec4 v=viewMatrix*vec4(p.xyz,1.);v.xy+=vQ*p.w;gl_Position=on<.5?vec4(2.,2.,2.,1.):projectionMatrix*v;}`, /* glsl */`
 varying vec2 vQ;varying vec3 vC;varying float vF;
 void main(){float r=length(vQ);if(r>1.)discard;float g=(1.-r)*(1.-r);float s=mix(g*g,g*g*.35+.02*g/(r*r*12.+.02),vF);
- gl_FragColor=vec4(vC*(s+(hash12(gl_FragCoord.xy)-.5)*.004),0.);}`, { uGP: { value: P }, uGC: { value: K } }), 9);
+ gl_FragColor=vec4(vC*(s+(hash12(gl_FragCoord.xy)-.5)*.0012),0.);}`, { uGP: { value: P }, uGC: { value: K } }), 9);
       m.set = (i, x, y, z, size, r, g, b, f = 0) => { P[i].set(x, y, z, size); K[i].set(r, g, b, f); m.visible = K.some((k) => k.x + k.y + k.z > 1e-4); };
       m.off = (i) => m.set(i, 0, 0, 0, 1, 0, 0, 0);
       return m;

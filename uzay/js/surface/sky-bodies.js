@@ -76,7 +76,7 @@ const FS = `varying vec2 vP;uniform vec3 uDir,uRight,uUp,uSun,uLight,uPole,uTran
   #define SS(e,k) smoothstep(e-k-w,e+k+w,r)
   float C=SS(1.27,.03)*(1.-SS(1.515,.015)),B=SS(1.52,.02)*(1.-SS(1.95,.005)),A=SS(2.027,.008)*(1.-SS(2.262,.005))*(1.-.85*smoothstep(.012+w,.003,abs(r-2.214))*clamp(.01/max(w,.001),0.,1.));
   float a=C*(.10+.28*n)+B*(.72+.34*n)+A*(.48+.24*n)+.05*SS(1.95,.01)*(1.-SS(2.03,.01));
-  vec3 c=mix(vec3(.42,.35,.27),vec3(.90,.80,.63),B*.8+A*.55)*(.55+.75*n);return vec4(c,clamp(a,0.,1.));}
+  vec3 c=mix(vec3(.46,.35,.24),vec3(1.05,.86,.60),B*.8+A*.55)*(.55+.75*n);return vec4(c,clamp(a,0.,1.));}
  #endif
  void main(){float r2=dot(vP,vP),r=sqrt(r2);float fw=max(fwidth(r),1e-4);float disc=1.-smoothstep(1.-fw,1.+fw*.4,r);
   vec3 V=-uDir;vec3 n=uRight*vP.x+uUp*vP.y+V*sqrt(max(1.-r2,0.));n=normalize(n);float z=max(dot(n,V),0.);
@@ -112,8 +112,8 @@ const FS = `varying vec2 vP;uniform vec3 uDir,uRight,uUp,uSun,uLight,uPole,uTran
   vec3 o=col*uLight*uGain*uTrans;gl_FragColor=vec4(o+uHaze*al,al*uOcc);}`;
 
 const CFG = {
-  jupiter: { map: 'jupiter', def: { GAS: 1 }, rim: 0xffd2a0, spin: .00055, gain: 1.5, w: 2, pole: [.16, 1, .1] },
-  saturn: { map: 'saturn', def: { GAS: 1, RINGS: 1 }, rim: 0xffe6b0, spin: .0004, gain: 1.35, ext: 2.3, w: 1, pole: [.27, .85, .46] },
+  jupiter: { map: 'jupiter', def: { GAS: 1 }, rim: 0xffd2a0, spin: .00055, gain: 1.0, w: 2, pole: [.16, 1, .1] },
+  saturn: { map: 'saturn', def: { GAS: 1, RINGS: 1 }, rim: 0xffe6b0, spin: .0004, gain: .85, ext: 2.3, w: 1, pole: [.27, .85, .46] },
   earth: { map: 'earth', def: { AIR: 1 }, rim: 0x5aa8ff, spin: .0006, gain: 1.35, ext: 1.32, w: 1, pole: [.36, .93, 0] },
   moon: { map: 'moon', def: {}, rim: 0, spin: 0, gain: 2.2, w: 1, pole: [.1, 1, 0] },
   charon: { map: 'rock', def: {}, rim: 0, spin: 0, gain: 2.4, w: 1, ice: 1, cr: 1, pole: [-.25, 1, .2] },

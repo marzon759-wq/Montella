@@ -80,9 +80,9 @@ void main(){vec3 rd,p;float t;hit(rd,p,t);
  vec3 g=vec3(0.);float al=0.,f=uDet.x,am=1.;
  for(int i=0;i<DOCT;i++){float w=1.-smoothstep(.12,.55,f*fw);if(w<=0.)break;vec4 k=nd(p*f+float(i)*7.3);float rr=mix(1.,.55+abs(k.x)*1.1,uRock.w);g+=k.yzw*(w*am*rr);al+=k.x*w*am;f*=DLAC;am*=.88;}
  #ifdef CRATERS
- float cf=uDet.x*.55;for(int i=0;i<CLEV;i++){float w=(1.-smoothstep(.03,.16,cf*fw))*uDet.w;if(w<=0.)break;vec4 k=crater(p,cf);g+=k.xyz*w*2.4;al-=k.w*w*.5;cf*=3.7;}
+ float cf=uDet.x*.55;for(int i=0;i<CLEV;i++){float w=(1.-smoothstep(.03,.16,cf*fw))*uDet.w;if(w<=0.)break;vec4 k=crater(p,cf);g+=k.xyz*w*4.2;al-=k.w*w*.5;cf*=3.7;}
  #endif
- g*=uDet.y;g-=p*dot(g,p);n=normalize(n-g*(1.-sat(heat*2.)));alb*=clamp(1.+al*uDet.z,.35,1.8);
+ g*=uDet.y*.42;g-=p*dot(g,p);n=normalize(n-g*(1.-sat(heat*2.)));alb*=clamp(1.+al*uDet.z,.35,1.8);
  float m0=dot(p,uSun),nl=dot(n,uSun),nv=max(dot(n,-rd),0.);
  float li=sunlit(mix(nl,m0,.12))*smoothstep(-uPen-.02,uPen+.05,m0);
  #ifdef HSHADOW
@@ -159,7 +159,7 @@ void main(){vec3 rd,p;float t;hit(rd,p,t);float fw=foot(p);
  float ld=pow(mu+.02,.16);
  vec3 col=alb*(sun*li*ld*1.08+uShC*(.5+.5*dot(p,uShD))+.0012);
  #ifdef HOT
- {float an=dot(p,normalize(vec3(uGlow.y,0.,1.)));float ht=smoothstep(-.35,1.,an);float th=exp(-dot(A.rgb,vec3(1.3)));vec3 e=mix(vec3(.10,.012,.006),vec3(1.5,.42,.13),ht*ht)*uGlow.x*th*(.35+1.3*B.a*B.a);col+=e*(.4+.6*ht)*mu;}
+ {float an=dot(p,normalize(vec3(uGlow.y,0.,1.)));float ht=smoothstep(-.35,1.,an);float th=exp(-dot(A.rgb,vec3(1.3)));vec3 e=mix(vec3(.10,.012,.006),vec3(1.5,.42,.13),ht*ht)*uGlow.x*th*(.35+1.3*B.a*B.a)*(1.-.88*smoothstep(-.05,.35,m0))*3.;col+=e*(.4+.6*ht)*mu;}
  #endif
  #ifdef LIGHTNING
  for(int i=0;i<2;i++){vec3 lq=p*(i==0?7.:12.)+float(i)*9.;vec3 c=floor(lq);float tt=uTime*(1.1+float(i)*.5)+hash13(c)*60.;float e=floor(tt);float r=hash13(c+e*1.7);if(r>.94&&m0<.02){float fl=exp(-fract(tt)*6.)*(.45+.55*sin(uTime*60.+r*99.));vec3 o=lq-c-.5-(hash33(c+e)-.5)*.4;col+=vec3(.62,.75,1.)*max(fl,0.)*exp(-dot(o,o)*20.)*(.3+3.*dot(A.rgb,vec3(.33)))*uGlow.z*smoothstep(.02,-.12,m0);}}
@@ -215,7 +215,7 @@ void main(){vec3 rd=vP-uCam;float L=length(rd);rd/=L;
  #else
  float b=dot(vP,rd),d=b*b-dot(vP,vP)+uR*uR;if(d<=0.)discard;d=sqrt(d);float t0=-b-d,t1=-b+d;
  #endif
- t0=max(t0,-L);float dt=(t1-t0)/float(PSTEPS);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.;
+ t0=max(t0,-L);float dt=(t1-t0)/float(PSTEPS);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.5+.25,s=0.;
  for(int i=0;i<PSTEPS;i++){vec3 x=vP+rd*(t0+dt*(float(i)+j));float m=dot(x,uSun);float q=m<0.?smoothstep(.95,1.03,sqrt(max(dot(x,x)-m*m,0.))):1.;s+=dens(x)*(.04+.96*q);}
  s*=dt;float c=max(dot(rd,uSun),0.);
  #if PL==1

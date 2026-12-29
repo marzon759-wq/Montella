@@ -10,8 +10,9 @@ import { LANDMARKS } from './landmarks-data.js';
 export function createLandmarks(ctx, env, body, terrain) {
   const group = new THREE.Group(), defs = LANDMARKS[body.id] || [], u = env.u, pal = body.surface.palette;
   const scannedIds = new Set(ctx.store?.get('scanned', []) || []), tex = makeTextures(ctx.renderer), envRT = makeEnvMap(ctx.renderer, env, body), disposables = [];
-  const dust = { color: new THREE.Color(pal[1]).lerp(new THREE.Color(pal[2]), .25), k: { moon: .22, mercury: .3, venus: .3, mars: .5, titan: .3, io: .3, earth: .12, trappist1e: .1 }[body.id] ?? .2 };
-  const cache = {}, mats = (l) => cache[l] ??= uber(env, tex, l, envRT.texture, dust);
+  const dust = { color: new THREE.Color(pal[1]).lerp(new THREE.Color(pal[2]), .5).lerp(new THREE.Color(0x6a5a40), body.id === 'earth' ? .9 : 0), k: { moon: .22, mercury: .3, venus: .3, mars: .5, titan: .3, io: .3, earth: .12, trappist1e: .1 }[body.id] ?? .2 };
+  { const g = dust.color.r * .3 + dust.color.g * .59 + dust.color.b * .11; if (body.surface.sky === 'thick') dust.color.lerp(new THREE.Color(g, g, g), .3); }
+  const cache = {}, mats = (l) => cache[l] ??= uber(env, tex, l, envRT.texture, l === 'rock' ? { color: dust.color, k: Math.min(.8, dust.k * 2) } : dust);
   const gmat = new THREE.MeshStandardMaterial({ map: tex.ground, vertexColors: true, transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
   const up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   const H = (x, z) => { const h = terrain.heightAt(x, z); return Number.isFinite(h) ? h : 0; };
@@ -32,6 +33,7 @@ export function createLandmarks(ctx, env, body, terrain) {
     best ??= { x: X, z: Z, h: H(X, Z), r: def.r }; placed.push(best); return best;
   }
   const items = defs.map((def) => { const p = site(def); return { id: def.id, name: def.name, info: def.info, kind: def.kind, position: new THREE.Vector3(p.x, p.h, p.z), radius: def.r + (def.b === 'cave' ? 4 : 2.2), scanned: scannedIds.has(def.id), top: 2, def, node: null, marks: null }; });
+  env.clear = placed.map((p) => ({ x: p.x, z: p.z, r: p.r })); // arazi, buralara kaya koymayabilir
   const pub = items.map((it) => ({ id: it.id, name: it.name, info: it.info, kind: it.kind, position: it.position, radius: it.radius, scanned: it.scanned, top: 2 }));
 
   // --- Kurulum ---
@@ -87,13 +89,13 @@ export function createLandmarks(ctx, env, body, terrain) {
   // --- Baca buharı: tek nokta bulutu ---
   let steam = null;
   function makeSteam() {
-    if (!vents.length) return; const per = [22, 40, 64][ctx.quality.detail ?? 1], P = [], S = [], C = [], c = new THREE.Color(); let j = 0;
+    if (!vents.length) return; const per = [26, 48, 80][ctx.quality.detail ?? 1], P = [], S = [], C = [], c = new THREE.Color(); let j = 0;
     for (const v of vents) { c.set(v.color); const m = Math.round(per * v.rate); for (let i = 0; i < m; i++) { P.push(v.wx, v.wy, v.wz); S.push(i / m, (Math.sin(++j * 91.7) * 43758.5) % 1, v.size, v.speed); C.push(c.r, c.g, c.b); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 4)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexColors: true, uniforms: { ...u, uWind: { value: env.wind }, uPx: { value: 400 } },
       vertexShader: `attribute vec4 aS;varying vec3 vC,vW;varying float vA,vR;uniform vec3 uWind;uniform float uPx;${ENV}
-        void main(){float life=1.1+1.6*abs(aS.y);float k=fract(aS.x+uTime/(life*3.));float an=aS.y*40.;vec3 p=position;float h=k*(2.2+3.4*abs(aS.y))*aS.w*(.6+aS.z);p.y+=h;float sp=aS.z*(.25+k*1.5);p.xz+=vec2(cos(an),sin(an))*sp*abs(aS.y)+uWind.xz*k*k*.9;
-        vW=(modelMatrix*vec4(p,1.)).xyz;vec4 e=viewMatrix*vec4(vW,1.);float d=max(-e.z,.1);vA=smoothstep(0.,.08,k)*pow(1.-k,1.6)*.16*smoothstep(.6,2.5,d)*(1.-smoothstep(260.,340.,d));vR=an;vC=color;gl_PointSize=clamp(aS.z*(.7+k*3.2)*uPx/d,1.,220.);gl_Position=projectionMatrix*e;}`,
+        void main(){float life=1.1+1.6*abs(aS.y);float k=fract(aS.x+aS.y*7.3+uTime/(life*3.));float an=aS.y*40.;vec3 p=position;float h=k*(2.2+3.4*abs(aS.y))*aS.w*(.6+aS.z);p.y+=h;float sp=aS.z*(.4+k*2.6);p.xz+=vec2(cos(an),sin(an))*sp*abs(aS.y)+uWind.xz*k*k*.9;
+        vW=(modelMatrix*vec4(p,1.)).xyz;vec4 e=viewMatrix*vec4(vW,1.);float d=max(-e.z,.1);vA=smoothstep(0.,.08,k)*pow(1.-k,1.4)*.1*smoothstep(.6,2.5,d)*(1.-smoothstep(260.,340.,d));vR=an;vC=color;gl_PointSize=clamp(aS.z*(1.5+k*6.)*uPx/d,1.,260.);gl_Position=projectionMatrix*e;}`,
       fragmentShader: `varying vec3 vC,vW;varying float vA,vR;${ENV}${NOISE}
         void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);float a=smoothstep(1.,.1,r)*(.45+.8*vnoise(q*1.8+vR));if(a*vA<.003)discard;vec3 V=normalize(cameraPosition-vW);float f=pow(max(dot(-V,uSunDir),0.),6.);vec3 col=vC*(uSunColor*(.2+.9*f)+uAmbient*.7+.004);gl_FragColor=vec4(applyFog(col,vW,cameraPosition),a*vA);}` });
     steam = new THREE.Points(g, m); steam.frustumCulled = false; steam.renderOrder = 4; disposables.push(g, m); group.add(steam);
@@ -110,7 +112,7 @@ export function createLandmarks(ctx, env, body, terrain) {
       cam.copy(ctx.camera.position); const night = u.uNight.value;
       for (const l in cache) cache[l].envMapIntensity = 1 - night * .95;
       if (steam) { steam.material.uniforms.uPx.value = ctx.engine ? ctx.engine.size.h * .55 : 400; }
-      for (let i = 0; i < items.length; i++) { const it = items[i]; if (pub[i].scanned !== it.scanned) { it.scanned = pub[i].scanned; setBeacon(i); } if (!it.node) continue; const d = cam.distanceTo(it.position), v = d < it.cull; it.node.visible = v; if (it.marks) it.marks.visible = d < 110; const cs = d < 70; if (it.cast !== cs) { it.cast = cs; for (const c of it.node.children) if (c !== holo) c.castShadow = cs; } }
+      for (let i = 0; i < items.length; i++) { const it = items[i]; if (pub[i].scanned !== it.scanned) { it.scanned = pub[i].scanned; setBeacon(i); } if (!it.node) continue; const d = cam.distanceTo(it.position), v = d < it.cull; it.node.visible = v; if (it.marks) it.marks.visible = d < 110; const cs = d < 45; if (it.cast !== cs) { it.cast = cs; for (const c of it.node.children) if (c !== holo) c.castShadow = cs; } }
       if (holo) { holo.rotation.y = t * .22; holo.position.y = 2.35 + Math.sin(t * .8) * .06; }
     },
     dispose() { off?.(); disposables.forEach((x) => x.dispose()); Object.values(cache).forEach((m) => m.dispose()); gmat.dispose(); bmat.dispose(); bg.dispose(); beacons.dispose(); tex.dispose(); envRT.dispose(); },

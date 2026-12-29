@@ -11,7 +11,7 @@ const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swift
 const pg = await b.newPage({ viewport: { width: +opt('w', 390), height: +opt('h', 844) }, deviceScaleFactor: 1, hasTouch: true });
 pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|favicon|404/.test(m.text())) console.log(`[${m.type()}]`, m.text().slice(0, 1500)); }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message, e.stack?.slice(0, 400)));
 pg.setDefaultTimeout(160000);
-await pg.goto(`http://localhost:${srv.address().port}/?manual=1&q=low&${query}`); await pg.waitForFunction('window.__ready');
+await pg.goto(`http://localhost:${srv.address().port}/?manual=1&${query}&q=low`); await pg.waitForFunction('window.__ready');
 let t0 = Date.now(); await pg.evaluate((n) => { for (let i = 0; i < n; i++) __game.step(1 / 30); }, +opt('n', 30));
 const ev = opt('eval'); if (ev) console.log('eval =>', JSON.stringify(await pg.evaluate(ev))); await pg.evaluate((n) => __game.advance(n), +opt('after', 1));
 const info = await pg.evaluate(() => { const g = __game.ctx.renderer.getContext(); g.finish(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); const i = __game.ctx.renderer.info; return { mode: __game.state.mode, calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures }; });

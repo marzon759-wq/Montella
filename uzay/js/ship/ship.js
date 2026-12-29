@@ -66,7 +66,7 @@ export function createShip(ctx) {
     const close = clamp(1 - alt / (R * .3)), far = n.b ? clamp(R * .1, 3.5, 26) + alt * .42 : 900, cap = Math.min(far, 900); axes();
     if (ap && (Math.hypot(mx, my) > .55 || brake)) stopAP(true);
     let boost = input.held.has('boost') && !brake ? 1 : 0, target, rate = 1.6;
-    if (ap) { target = pilot(dt, w, cap); boost = clamp(target / 900) * .55; }
+    if (ap) { target = pilot(dt, w, cap); boost = clamp(target / 900) * .55; if (target < spd) rate = 6; }
     else {
       const agile = 1 - .3 * clamp(spd / 1500);
       wx = damp(wx, my * Math.abs(my) ** .4 * .95 * agile, 4.2, dt); wy = damp(wy, -mx * Math.abs(mx) ** .4 * 1.1 * agile, 4.2, dt);
@@ -108,8 +108,8 @@ export function createShip(ctx) {
     tan.copy(d).applyQuaternion(qi.copy(q).invert()); ang = fwd.angleTo(d);
     look(q2, d, UP); apSpd = damp(apSpd, Math.min(1.15, ang * 1.5 + .02), 3, dt); q.rotateTowards(q2, apSpd * dt); axes();
     wy = damp(wy, clamp(-tan.x * 1.2, -.9, .9), 3, dt); wx = damp(wx, clamp(tan.y * 1.2, -.9, .9), 3, dt);
-    if (apPhase === 1 && (ang < .06 || rem > R)) { const name = ap.def.name; stopAP(false); if (rem <= R) bus.emit('toast', { text: `${name} yörüngesine varıldı` }); return 0; }
-    const v = apPhase ? 0 : Math.min(cap * 3, 2900, rem * 1.1 + R * .02) * lerp(.06, 1, smooth(.8, .985, Math.cos(ang))); return v;
+    if (apPhase === 1 && (ang < .06 || rem > R * 2)) { const name = ap.def.name; stopAP(false); bus.emit('toast', { text: `${name} yörüngesine varıldı` }); return 0; }
+    const v = apPhase ? 0 : Math.min(cap * 3, 2900, rem * .95 + .6) * lerp(.06, 1, smooth(.8, .985, Math.cos(ang))); return v;
   }
 
   // ---- Warp: açık bir yöne hizalan, geril, atla ----
@@ -192,7 +192,7 @@ export function createShip(ctx) {
     const ck = kind === 'cockpit'; oy = ck ? clamp(oy, -1.9, 1.9) : oy > Math.PI ? oy - 2 * Math.PI : oy < -Math.PI ? oy + 2 * Math.PI : oy; op = clamp(op, ck ? -.7 : -1.2, ck ? .9 : 1.2); if (idle > 1.4) { const r = smooth(1.4, 2.6, idle) * 2.4; oy = damp(oy, 0, r, dt); op = damp(op, 0, r, dt); }
     const sz = ctx.engine.size, asp = sz.w / Math.max(1, sz.h), portrait = clamp((1 - asp) / .5), base = mode === 'space' ? 62 : 64, vf = clamp(mode === 'space' ? Math.log10(1 + ship.speed) / 3.45 : (ship.speed - 80) / 520), kick = cineOn ? -6 * ship.entry : vf * 7 + ship.boostAmount * 9 + stretch * 26; camKick = damp(camKick, kick, 2.6, dt || 0); if (snap) camKick = kick; const f = Math.min(base + camKick, 108); if (Math.abs(f - camera.fov) > .02) { camera.fov = f; camera.updateProjectionMatrix(); }
     if (cineOn) { // yandan-arkadan, ufuk ve alev görünsün
-      const k = smooth(.5, 3.6, cineT); const f = lerp(Math.PI / 2 - .05, dip * .9 + .06, k); c.copy(rad).multiplyScalar(-Math.sin(f)).addScaledVector(tan, Math.cos(f)).normalize(); look(q2, c, rad); oy = lerp(0, -.62, k) + Math.sin(cineT * .5) * .06; op = -.03 * k;
+      const k = smooth(.5, 3.6, cineT); const f = lerp(Math.PI / 2 - .05, dip * .9 + .06, k); c.copy(rad).multiplyScalar(-Math.sin(f)).addScaledVector(tan, Math.cos(f)).normalize(); look(q2, c, rad); oy = lerp(0, -.45, k) + Math.sin(cineT * .5) * .06; op = -.03 * k;
       camQ.slerp(q2, 1 - Math.exp(-2.4 * dt));
     } else if (snap) camQ.copy(q); else camQ.slerp(q, 1 - Math.exp(-(w.warping ? 7 : 4.6) * dt));
     ox = damp(ox, ck ? 0 : wy * .9, 2.5, dt || 0);

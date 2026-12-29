@@ -41,7 +41,7 @@ export function createSky(ctx, env, body) {
 
   // ---- Paylaşılan uniform'lar ----
   const V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), C3 = () => ({ value: new THREE.Color(0, 0, 0) });
-  const U = { uSun: { value: sun }, uDisc: C3(), uTop: { value: col(s.skyTop) }, uHor: { value: col(s.skyHorizon ?? s.fogColor) }, uDustCol: { value: col(s.skyHorizon ?? s.fogColor) }, uAur: C3(), uAir: C3(), uSunA: { value: sunA }, uStarVis: { value: 0 }, uDay: { value: 1 }, uHeat: { value: body.id === 'venus' ? 1.5 : vac ? (s.fogDensity > .0001 ? 1 : 0) : .55 }, uPx: { value: .001 }, uLay: { value: body.id === 'pluto' ? .55 : .22 }, uStarM: { value: new THREE.Matrix3() }, uSunH: { value: new THREE.Vector2(0, -1) },
+  const U = { uSun: { value: sun }, uDisc: C3(), uTop: { value: col(s.skyTop) }, uHor: { value: col(s.skyHorizon ?? s.fogColor) }, uDustCol: { value: col(s.skyHorizon ?? s.fogColor) }, uAur: C3(), uAir: C3(), uSunA: { value: sunA }, uStarVis: { value: 0 }, uDay: { value: 1 }, uHeat: { value: body.id === 'venus' ? 1.5 : vac ? (s.fogDensity > .0001 ? 1 : 0) : .55 }, uPx: { value: .001 }, uLay: { value: body.id === 'pluto' ? 1.0 : .22 }, uStarM: { value: new THREE.Matrix3() }, uSunH: { value: new THREE.Vector2(0, -1) },
     uL: { value: new THREE.Vector3(0, 1, 0) }, uLCol: C3(), uZen: C3(), uHaz: C3(), uCirCol: C3(), uCov: { value: new THREE.Vector4(W.cover ?? 0, 5.5, 9, W.cirrus ?? 0) }, uOff: { value: new THREE.Vector2(seedOf(body.id) % 97, 13) }, uG: { value: 1 } };
   const add = (geo, fs, uniforms, order, opt = {}, vs = S.SKY_VS) => { const { pts, ...mo } = opt, m = keep(new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms, depthWrite: false, ...mo })); const o = pts ? new THREE.Points(geo, m) : new THREE.Mesh(geo, m); o.frustumCulled = false; o.renderOrder = order; group.add(o); return o; };
   const premul = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
@@ -94,10 +94,10 @@ export function createSky(ctx, env, body) {
     if (isLut) {
       const lo = 1 - smooth(1, mode === 'dusty' ? 9 : 17, el), tw = 1 - smooth(-7, .5, el), M = mode === 'dusty';
       TG[0] = lerp(1, .92, tw); TG[1] = lerp(lerp(1, M ? .98 : .88, lo), M ? .85 : .72, tw); TG[2] = lerp(lerp(1, M ? 1.1 : 1.0, lo), M ? 1.25 : 1.4, tw);
-      atm.setGain(1 + (M ? 0 : .35) * lo + 3.2 * (1 - smooth(-8, 1, el)), ...TG); if (M) atm.setG(1 - smooth(5, 26, el)); // göz karanlığa alışır: uzun, renkli alacakaranlık
+      atm.setGain(1 + (M ? .15 : mode === 'reddwarf' ? .15 : .55) * lo + 5.2 * (1 - smooth(-8, 1, el)), ...TG); if (M) atm.setG(1 - smooth(5, 26, el)); // göz karanlığa alışır: uzun, renkli alacakaranlık
       atm.trans(c1, .05, Math.max(y, -.01), .82); T.sun.multiply(c1); atm.trans(c2, 2.2, y + .012, .80);
       T.lcol.copy(base).multiply(c2).multiplyScalar(smooth(-2.6, .3, el) * .42);
-      T.lcol.g *= lerp(1, .84, lo); atm.trans(c2, 9, y + .012, .9); T.cir.copy(base).multiply(c2).multiplyScalar(smooth(-5.5, -1.5, el) * .34);
+      T.lcol.g *= lerp(1, .84, lo); atm.trans(c2, 9, y + .012, .9); T.cir.copy(base).multiply(c2).multiplyScalar(smooth(-5.5, -1.5, el) * .34); T.cir.g *= lerp(1, .74, lo); T.cir.b *= lerp(1, .62, lo);
       atm.probe(T.zen, .82, 0, y); atm.probe(c1, .045, 0, y); atm.probe(c2, .06, -.85, y); atm.probe(c3, .10, .8, y);
       T.fog.copy(c1).multiplyScalar(.55).addScaledColor(c2, .45);
       const L = lum(T.fog), k = mode === 'dusty' ? .25 : .30; c3.multiplyScalar(.5).add(T.fog); T.fog.lerp(c1.copy(fogBase).multiplyScalar(L / Math.max(lum(fogBase), .01)), k * smooth(2, 25, el));
@@ -111,7 +111,7 @@ export function createSky(ctx, env, body) {
       T.zen.copy(T.amb);
     }
     // gece tabanı: yıldız + gök ışıması; asla kapkara değil
-    const f = airless ? .016 : .020; T.amb.r += f * night * .55; T.amb.g += f * night * .75; T.amb.b += f * night * 1.25;
+    const f = airless ? .034 : .042; T.amb.r += f * night * .55; T.amb.g += f * night * .75; T.amb.b += f * night * 1.25;
     if (thick) { T.amb.r += .05 * night; T.amb.g += .018 * night; }
     if (isLut) { const w = mode === 'reddwarf' ? 1.3 : .7; T.fog.r += .0030 * night * w; T.fog.g += .0038 * night; T.fog.b += .0068 * night; T.zen.r += .003 * night; T.zen.g += .0045 * night; T.zen.b += .009 * night; }
     if (storm > .01) { const g = storm * .72; for (const k of ['fog', 'amb', 'zen']) { const L = lum(T[k]) * (k === 'fog' ? .52 : .55); T[k].lerp(c1.setRGB(L * .9, L, L * 1.12), g); } T.sun.multiplyScalar(1 - .82 * storm); T.lcol.multiplyScalar(1 - .5 * storm); }
@@ -168,7 +168,7 @@ export function createSky(ctx, env, body) {
     if (isLut) {
       if (Math.abs(sun.y - lutY) > .0007 || first) { lutY = sun.y; lutMat.uniforms.uSunY.value = sun.y; renderTo(R, lutScene, lut); }
       atm.trans(c1, .05, Math.max(sun.y, -.02), mode === 'dusty' ? .55 : .8); c3.copy(col0.copy(base).multiplyScalar(1 / s.sunIntensity)).multiply(c1);
-      const dk2 = mode === 'reddwarf' ? 5.2 : mode === 'dusty' ? 34 : 46; U.uDisc.value.copy(c3).multiplyScalar(dk2 * dim); U.uAur.value.copy(c3).multiplyScalar((mode === 'reddwarf' ? .55 : lerp(2.2, .9, smooth(4, 20, elev))) * smooth(-3, 3, elev) * dim * (1 - storm)); if (mode === 'dusty') U.uAur.value.multiply(col0.setRGB(.32, .82, 1.45).lerp(col1, smooth(5, 25, elev))).multiplyScalar(lerp(1.5, .5, smooth(4, 25, elev)));
+      const dk2 = mode === 'reddwarf' ? 5.2 : mode === 'dusty' ? 34 : 46; U.uDisc.value.copy(c3).multiplyScalar(dk2 * dim * (1 - storm * .97)); U.uAur.value.copy(c3).multiplyScalar((mode === 'reddwarf' ? .55 : lerp(2.2, .9, smooth(4, 20, elev))) * smooth(-3, 3, elev) * dim * (1 - storm)); if (mode === 'dusty') U.uAur.value.multiply(col0.setRGB(.32, .82, 1.45).lerp(col1, smooth(5, 25, elev))).multiplyScalar(lerp(1.5, .5, smooth(4, 25, elev)));
       U.uAir.value.setRGB(.0016, .0024, .0052).multiplyScalar(night * (mode === 'reddwarf' ? 1.5 : 1)); if (mode === 'reddwarf') U.uAir.value.r *= 2; U.uHaz.value.copy(U.uAir.value);
     } else {
       U.uDay.value = thick ? dayK * .95 : dayK; c3.copy(base).multiplyScalar(1 / s.sunIntensity);
@@ -181,7 +181,7 @@ export function createSky(ctx, env, body) {
     for (const b of bodies) {
       b.u.uSun.value.copy(sun); b.u.uSpin.value += b.spinRate * dt; const y = b.dir.y; b.mesh.visible = y > -b.ang * 3 - .02 && dust < .98;
       if (isLut) { atm.trans(b.u.uTrans.value, .05, Math.max(y, 0), .7).multiplyScalar(1 - dust); b.u.uOcc.value = clamp(night * 1.6 - .3) * .96; b.u.uGain.value = b.id === 'moon' ? lerp(.6, .85, night) : lerp(.62, 1.5, night); }
-      else if (thick) { b.u.uTrans.value.setRGB(.13, .075, .03).multiplyScalar(lerp(1, .55, night)); b.u.uHaze.value.copy(U.uHor.value).multiplyScalar(0); b.u.uOcc.value = .06; }
+      else if (thick) { b.u.uTrans.value.setRGB(.13, .075, .03).multiplyScalar(lerp(1, .22, Math.max(night, 1 - dayK))); b.u.uHaze.value.copy(U.uHor.value).multiplyScalar(0); b.u.uOcc.value = .06; }
       else b.u.uTrans.value.setRGB(1, 1, 1).multiplyScalar(1 - dust);
     }
     // parlama
