@@ -181,7 +181,7 @@ export function createLevel(seed) {
 
   // ---- main path ----
   function defaultType() {
-    if (teaching) return 'dal';
+    if (teaching && (season === 0 || chance(0.4))) return 'dal';
     return pick(known(loop() && chance(Math.min(0.4, 0.2 * loop())) ? LOOP_MIX : MIX[seasonId()]));
   }
   function fitType(type, a) {
@@ -192,7 +192,7 @@ export function createLevel(seed) {
     if (type === a.type && (type === 'recine' || type === 'mantar')) return 'dal';
     return type;
   }
-  // One step up. turn: -1..1 of a comfortable gap, rise: 0..1. Options: w, up (exact rise), seeds, row, guard, force.
+  // One step up. turn: -1..1 of a comfortable gap, rise: 0..1. Options: w, up (exact rise), seeds, row, guard, force, near (widest turn).
   function M(turn, rise = 0.5, type = '', o = {}) {
     const a = last(), d = hard(a.y);
     type = o.force ? type : fitType(type || defaultType(), a);
@@ -222,7 +222,7 @@ export function createLevel(seed) {
     if (room < 0.2 && p.moveAmp) { p.moveAmp = 0.15; room = sideRoom(a, p, lerp(0.6, 0.82, d)); }
     room = Math.max(0, room);
     const reach = lerp(0.42, 1.0, d) * (a.type === 'mantar' ? 1.25 : 1);
-    p.theta = a.theta + clamp(turn * reach, shift - room, shift + room);
+    p.theta = a.theta + clamp(clamp(turn * reach, -(o.near || 9), o.near || 9), shift - room, shift + room);
     if (p.moveAmp) p.theta0 = p.theta;
     if (p.y > arenaY(season) - 1.45 || overlaps(p)) S.bad = true;
     S.leaves = type === 'yaprak' ? S.leaves + 1 : 0;
@@ -327,7 +327,7 @@ export function createLevel(seed) {
   function wheel(y0, dir, r = 2.3, seats = 5) {
     if (y0 + r > last().y || y0 + r > cap()) return false;
     const w = 1.5, b = band(y0 - r - 0.6, y0 + r + 0.6);
-    const theta0 = dir > 0 ? b.hi - 0.1 + (r + w / 2) / ORBIT_R : b.lo + 0.1 - (r + w / 2) / ORBIT_R;
+    const theta0 = dir > 0 ? b.hi + 0.14 + (r + w / 2) / ORBIT_R : b.lo - 0.14 - (r + w / 2) / ORBIT_R;
     for (const q of S.near) if (Math.abs(q.y - y0) < r + 1.3 && Math.abs(wrapAngle(q.theta - theta0)) < half(q.w + w) + r / ORBIT_R + amp(q) + 0.08) return false;
     if (!S.path.some((m) => Math.abs(m.y - y0) < r && Math.abs(wrapAngle(m.theta - theta0)) < 1.5)) return false;
     const id = ++S.wheels, speed = dir * lerp(0.5, 0.8, hard(y0)), phase = between(0, TAU);
@@ -422,7 +422,7 @@ export function createLevel(seed) {
       M(dir * 0.2, 0.4, 'dal', { w: 3 });
       M(dir * 0.9, 0.5); M(dir * 0.5, 0.5); M(-dir * 0.8, 0.5); M(-dir * 0.6, 0.5);
       const ms = mains();
-      const a = side(ms[0], -dir, { must: true, strict: true, type: 'dal' });
+      const a = side(ms[0], -dir, { must: true, strict: true, drop: 2.6, type: 'dal' });
       if (!a) return false;
       arc(ms[0], a, 4);
       const b = side(a, -dir, { must: true, w: 2.1 });
@@ -494,10 +494,10 @@ export function createLevel(seed) {
       const dir = sign();
       M(dir * 0.5, 0.4, 'dal');
       M(-dir * 0.8, 0.6, 'dal'); M(-dir * 0.5, 0.7, 'dal'); M(dir * 0.7, 0.6, 'dal');
-      const room = side(mains()[0], dir, { must: true, strict: true, type: 'dal', w: 2.5, far: 0.1, lo: 1.45, hi: 1.7 });
+      const room = side(mains()[0], dir, { must: true, strict: true, drop: 2.6, type: 'dal', w: 2.5, far: 0.1, lo: 1.45, hi: 1.7 });
       if (!room) return false;
       const lid = platform('catlak', room.theta, room.y + 2.05, 2.7);
-      if (lid.y > last().y || overlaps(lid) || !rejoins(lid, 2.5)) return false;
+      if (lid.y > last().y || overlaps(lid) || !rejoins(lid, 4.8)) return false;
       add(lid);
       column(lid.theta, lid.y + 0.8, 2);
       chest(room);
@@ -507,7 +507,7 @@ export function createLevel(seed) {
       const dir = sign();
       M(dir * 0.4, 0.4, 'dal');
       M(-dir * 0.7, 0.6); M(dir * 0.4, 0.6); M(-dir * 0.5, 0.6); M(dir * 0.6, 0.6); M(-dir * 0.4, 0.5);
-      const room = side(mains()[0], dir, { must: true, strict: true, type: 'dal', w: 2.4, far: 0.15, lo: 1.45, hi: 1.7 });
+      const room = side(mains()[0], dir, { must: true, strict: true, drop: 2.6, type: 'dal', w: 2.4, far: 0.15, lo: 1.45, hi: 1.7 });
       if (!room) return false;
       for (const k of [2.1, 4.2]) {
         const lid = platform('catlak', room.theta, room.y + k, 2.4);
@@ -579,7 +579,7 @@ export function createLevel(seed) {
     trampoline: { h: 11, heat: 0, teach: 'yay', run() {      // slam it: the column leads to a golden acorn
       const dir = sign();
       const f = M(dir * 0.5, 0.3, 'yay', { w: 2.4, force: true });
-      strip(4, { turn: 0.6, dir: -dir, type: teaching ? 'dal' : '' });
+      strip(4, { turn: 0.6, dir: -dir, type: '' });
       column(f.theta, f.y + 2, 7, 0.9);
       gold(f.theta, f.y + 9);
       loot(isle(f.theta + dir * 0.75, f.y + 6.6));
@@ -587,7 +587,7 @@ export function createLevel(seed) {
     flowerSky: { h: 13, heat: 1, needs: ['yay', 'fici'], run() {            // flowers up the side; each slam skips floors
       const dir = sign();
       strip(6, { turn: 0.45 });
-      const a = side(mains()[0], dir, { type: 'yay', must: true, strict: true, w: 2 });
+      const a = side(mains()[0], dir, { type: 'yay', must: true, strict: true, drop: 2.6, w: 2 });
       if (!a) return false;
       const b = isle(a.theta + dir * 0.1, a.y + 7.6, 'yay', 2);
       column(a.theta, a.y + 1.6, 5);
@@ -599,7 +599,7 @@ export function createLevel(seed) {
     // -- barrels
     barrelFirst: { h: 13, heat: 0, teach: 'fici', run() {
       const dir = sign();
-      strip(6, { turn: 0.5, type: 'dal' });
+      strip(6, { turn: 0.5 });
       const ms = mains(), y = ms[0].y + 2, theta = beside(y - 1, y + 7, dir, 0.12);
       if (!barrel(theta, y)) return false;
       column(theta, y + 1.6, 7, 1);
@@ -629,7 +629,7 @@ export function createLevel(seed) {
     // -- ferris wheels
     wheelFirst: { h: 13, heat: 1, teach: 'cark', run() {
       const dir = sign();
-      strip(6, { turn: 0.4, type: teaching ? 'dal' : '' });
+      strip(6, { turn: 0.4, type: '' });
       const w = wheel(mains()[2].y + 1.2, dir, 2.3, 5);
       if (!w) return false;
       ring(w.theta, w.y, 1.1, 8);
@@ -661,7 +661,7 @@ export function createLevel(seed) {
     } },
     beeGarden: { h: 12, heat: 2, teach: 'ari', foes: true, run() {
       const dir = sign();
-      for (const t of [0.6, 0.6, -0.7, -0.7, 0.6, 0.6]) M(dir * t, 0.5, teaching ? 'dal' : '', { seeds: t > 0 ? 2 : 0 });
+      for (const t of [0.6, 0.6, -0.7, -0.7, 0.6, 0.6]) M(dir * t, 0.5, '', { seeds: t > 0 ? 2 : 0 });
       const ms = mains();
       const bee = flyer('ari', ms[1].y + 1.4, -dir) || flyer('ari', ms[2].y + 1.4, dir);
       if (!bee) return false;
@@ -670,7 +670,7 @@ export function createLevel(seed) {
     } },
     spitterDuel: { h: 11, heat: 2, teach: 'tukuren', foes: true, run() {     // one on each side, the path runs between
       const dir = sign();
-      for (const t of [0.4, -0.7, 0.7, -0.7, 0.6]) M(dir * t, 0.6, teaching ? 'dal' : '', { seeds: 2 });
+      for (const t of [0.4, -0.7, 0.7, -0.7, 0.6]) M(dir * t, 0.6, '', { seeds: 2 });
       const ms = mains();
       const p = side(ms[1], -dir, { type: 'dal', must: true, w: 1.8, far: 0.2 });
       if (!tenant(p, 'tukuren')) return false;
@@ -681,9 +681,9 @@ export function createLevel(seed) {
     } },
 
     // -- autumn
-    leafBridge: { h: 9, heat: 1, teach: 'yaprak', run() {        // a level row of leaves: keep going
+    leafBridge: { h: 9, clean: true, heat: 1, teach: 'yaprak', run() {        // a level row of leaves: keep going
       const dir = sign(), a = M(-dir * 0.5, 0.5, 'dal', { w: 2.8 });
-      for (let i = 0; i < 4; i++) M(dir * 1.2, 0, 'yaprak', { force: true, w: 2, up: i ? 0.45 : 1.6, seeds: 3 });
+      for (let i = 0; i < 4; i++) M(dir * 1.2, 0, 'yaprak', { force: true, w: 2, up: i ? 0.45 : 1.6, near: 0.76, seeds: 3 });
       M(dir * 0.8, 0.3, 'dal', { w: 2.8 });
       M(-dir * 0.7, 0.5, 'dal');
       loot(side(a, -dir));
@@ -696,7 +696,7 @@ export function createLevel(seed) {
     } },
     owlWatch: { h: 11, heat: 2, teach: 'baykus', foes: true, run() {
       const dir = sign();
-      for (const t of [0.5, -0.7, 0.6, -0.8, 0.7]) M(dir * t, 0.6, teaching ? 'dal' : '', { seeds: 2 });
+      for (const t of [0.5, -0.7, 0.6, -0.8, 0.7]) M(dir * t, 0.6, '', { seeds: 2 });
       const ms = mains();
       const o = flyer('baykus', ms[1].y + 1.6, dir) || flyer('baykus', ms[1].y + 1.6, -dir);
       if (!o) return false;
@@ -705,7 +705,7 @@ export function createLevel(seed) {
     } },
     windHelix: { h: 13, heat: 0, teach: 'ruzgar', run() {
       const dir = sign(), w = 2;
-      strip(6, { turn: 0.45, type: teaching ? 'dal' : '' });
+      strip(6, { turn: 0.45, type: '' });
       const ms = mains(), y = ms[0].y + 0.8, h = ms[5].y - y - 0.8;
       const theta = beside(y, y + h, dir, w / 2 / ORBIT_R - 0.1);
       if (!wind(theta, y, h, w)) return false;
@@ -725,7 +725,7 @@ export function createLevel(seed) {
     } },
     spiderHall: { h: 13, heat: 2, teach: 'orumcek', foes: true, run() {      // straight up between hanging threads
       const dir = sign();
-      strip(6, { turn: 0.4, seeds: 3, type: teaching ? 'dal' : '' });
+      strip(6, { turn: 0.4, seeds: 3, type: '' });
       const ms = mains();
       if (!flyer('orumcek', ms[2].y + 1, dir)) return false;
       if (!teaching) flyer('orumcek', ms[3].y + 1, -dir);
@@ -748,7 +748,7 @@ export function createLevel(seed) {
     cloudLoft: { h: 12, heat: 1, needs: ['bulut', 'kovuk'], run() {          // a private stairway of clouds
       const dir = sign();
       strip(5, { turn: 0.6 });
-      let c = side(mains()[0], dir, { type: 'bulut', must: true, strict: true });
+      let c = side(mains()[0], dir, { type: 'bulut', must: true, strict: true, drop: 2.6 });
       if (!c) return false;
       for (let i = 0; i < 2; i++) { const n = side(c, dir, { type: 'bulut', must: true, lo: 2.2, hi: 2.8, drop: 4.8 }); if (!n) break; arc(c, n, 3); c = n; }
       gold(c.theta + dir * 0.2, c.y + 5.5);
@@ -758,7 +758,7 @@ export function createLevel(seed) {
       const a = M(dir * 0.4, 0.4, 'dal', { w: 2.8 });
       for (const t of [0.7, 0.8, -0.8, 0.8, -0.7, -0.8]) M(dir * t, 0.6, '', { seeds: 2 });
       const end = M(dir * 0.5, 0.5, 'dal', { w: 3, row: 3 });
-      const p = side(a, -dir, { type: 'dal', w: 2, must: true, strict: true });
+      const p = side(a, -dir, { type: 'dal', w: 2, must: true, strict: true, drop: 2.6 });
       if (!p || end.y - p.y < 11.7 || !door(p, end)) return false;
       if (!teaching) { anyFlyer(mains()[3].y + 1, dir); loot(side(mains()[4], dir)); }
     } },
@@ -766,7 +766,7 @@ export function createLevel(seed) {
       const dir = sign();
       strip(8, { turn: 0.5 });
       const ms = mains();
-      const p = side(ms[0], dir, { type: 'dal', w: 1.9, must: true, strict: true });
+      const p = side(ms[0], dir, { type: 'dal', w: 1.9, must: true, strict: true, drop: 2.6 });
       const vault = p && isle(ms[7].theta - dir * 1.05, Math.min(cap() - 1, ms[7].y - 0.3), 'dal', 2.6);
       if (!vault || vault.y - p.y < 11.7 || !door(p, vault)) return false;
       chest(vault);
@@ -789,7 +789,7 @@ export function createLevel(seed) {
     } },
     ghostDrift: { h: 11, heat: 2, teach: 'hayalet', foes: true, run() {
       const dir = sign();
-      for (const t of [0.6, -0.6, 0.7, -0.7, 0.6]) M(dir * t, 0.6, teaching ? 'dal' : '', { seeds: 2 });
+      for (const t of [0.6, -0.6, 0.7, -0.7, 0.6]) M(dir * t, 0.6, '', { seeds: 2 });
       const ms = mains();
       if (!flyer('hayalet', ms[2].y + 1, dir)) return false;
       if (!teaching) flyer('hayalet', ms[3].y + 1, -dir);
@@ -811,11 +811,11 @@ export function createLevel(seed) {
   };
   // First loop: what each season introduces, one at a time.
   const LESSONS = [
-    ['meadow', 'vineFirst', 'crackRoom', 'snailLedge'],
-    ['trampoline', 'beeGarden', 'barrelFirst', 'resinRun', 'spitterDuel', 'launch', 'carousel'],
-    ['leafBridge', 'windHelix', 'owlWatch', 'spiderHall'],
-    ['iceSlalom', 'tunnel', 'penguinLedge', 'cloudStairs', 'thorns'],
-    ['starRun', 'wheelFirst', 'ghostDrift'],
+    ['meadow', 'vineFirst', 'crackRoom', 'launch', 'snailLedge'],
+    ['trampoline', 'beeGarden', 'barrelFirst', 'resinRun', 'spitterDuel'],
+    ['leafBridge', 'windHelix', 'owlWatch', 'spiderHall', 'thorns'],
+    ['iceSlalom', 'tunnel', 'penguinLedge', 'cloudStairs'],
+    ['starRun', 'carousel', 'wheelFirst', 'ghostDrift'],
   ];
 
   function run(name, asLesson) {
@@ -838,7 +838,7 @@ export function createLevel(seed) {
   function finish(P) {
     const ms = mains(), top = last().y;
     for (let i = 0; i < ms.length - 1; i++) {
-      if (ms[i].y < 10 || !chance(teaching ? 0.12 : 0.24)) continue;
+      if (P.clean || ms[i].y < 10 || !chance(teaching ? 0.12 : 0.24)) continue;
       const dir = wrapAngle(ms[i + 1].theta - ms[i].theta) > 0 ? -1 : 1, s = side(ms[i], dir);
       if (s) { arc(ms[i], s, 2); loot(s); }
     }

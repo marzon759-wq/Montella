@@ -426,9 +426,10 @@ test('input: a second finger taps while the first keeps steering; a cancelled to
   assert.equal(input.takeAction(), null);
 });
 
-test('input: actions expire after 150 ms; keys work and do not repeat', (t) => {
+test('input: an old action expires, but survives one slow frame; keys work and do not repeat', (t) => {
   const c = inputWorld(t), { input } = c;
-  c.key('Space'); c.clock += 151; assert.equal(input.takeAction(), null);
+  c.key('Space'); c.clock += 400; assert.equal(input.takeAction(), 'tap', 'slow frame');
+  c.key('Space'); c.clock += 400; input.takeAction(); c.clock += 400; assert.equal(input.takeAction(), null);
   c.key('ArrowDown'); c.clock += 100; assert.equal(input.takeAction(), 'slam');
   c.key('KeyS', { repeat: true }); assert.equal(input.takeAction(), null);
   c.key('ArrowUp'); input.reset(); assert.equal(input.takeAction(), null);

@@ -442,8 +442,8 @@ export function createEngine(ctx, seed = 0) {
       if (n.at !== step) continue;
       const second = sec === 'B' || (lap % 2 === 1 && pass % 4 === 1), inst = second ? song.lead2 : song.lead;
       const midi = n.midi + (second ? song.lead2Shift || 0 : 0), v = 0.62 * strong * vel();
-      note('music', inst, bent(midi), t + human(), v, parts.lead, LOOP[inst] ? n.len * sd : 0);
-      if (pass % 4 === 3 && n.len >= 3 && !song.boss) { const low = voicing(chord, midi - 9, 1)[0]; if (low < midi) note('music', song.lead, bent(low), t + human(), v * 0.42, parts.lead); }
+      note('music', inst, bent(midi), t + human(), v, parts.lead, n.len * sd + (LOOP[inst] ? 0 : 0.55));
+      if (pass % 4 === 3 && n.len >= 3 && !song.boss) { const low = voicing(chord, midi - 9, 1)[0]; if (low < midi) note('music', song.lead, bent(low), t + human(), v * 0.42, parts.lead, n.len * sd + 0.3); }
       if (level === 3 && n.len >= 2) note('music', song.boss ? 'star' : 'celesta', bent(midi) + (midi > 80 ? 0 : 12), t, v * 0.26, parts.lead, 0.4);
     }
     // Bass
@@ -452,7 +452,7 @@ export function createEngine(ctx, seed = 0) {
     if (step % half === 0) for (const m of voicing(chord, song.padLow, Math.min(4, chord.tones.length + 1))) sustain('music', 'pad', bent(m), t, half * sd, 0.55, parts.pad, { a: Math.min(0.5, half * sd * 0.4), r: 0.5 });
     // Chord figure: sparse while calm, running afterwards; fever adds a bright one on top
     const a = song.arps[level === 0 ? 0 : song.boss && phase < 2 ? 0 : 1][step];
-    if (a !== '.') note('music', song.arp, bent(voicing(chord, song.arpLow, +a + 1)[+a]), t + human(), 0.6 * vel() * (step % 4 ? 0.85 : 1), parts.arp, song.boss ? 0.25 : 0.9);
+    if (a !== '.') note('music', song.arp, bent(voicing(chord, song.arpLow, +a + 1)[+a]), t + human(), 0.6 * vel() * (step % 4 ? 0.85 : 1), parts.arp, song.boss ? 0.25 : 0.6);
     if (fever) { const i = [0, 2, 1, 3, 2, 4, 3, 5][(bar * song.steps + step) % 8]; note('music', step % 2 ? 'kalimba' : 'star', bent(voicing(chord, 72, i + 1)[i]), t, step % 2 ? 0.45 : 0.6, parts.arp, 0.2); }
     // Second voice: the nearest chord tone that moves and does not double the melody
     const cr = song.counter.rhythm;
@@ -637,6 +637,7 @@ export function createEngine(ctx, seed = 0) {
       for (let i = 0; i < 2; i++) tone('sawtooth', [[0, f], [0.12, f * 1.42]], t + i * 0.16, 0.16, 0.24 * k, { lp: [1300, 2600], q: 2, hold: 0.07 });
       noise(t, 0.4, 0.3 * k, 400, 1500, { q: 2, attack: 0.25 });
     },
+    bossImpact(d, t, k) { hit('boom', t, 0.5 * k, 1.1); hit('tom', t, 0.35 * k, 0.6); noise(t, 0.3, 0.6 * k, 900, 260, { q: 0.7 }); },
     bossHit(d, t, k) { hit('boom', t, 0.55 * k, 1.5); hit('snare', t, 0.4 * k, 0.7); tone('sawtooth', [[0, 420], [0.08, 560], [0.4, 130]], t, 0.42, 0.42 * k, { lp: [1800, 500], q: 3, hold: 0.18, vib: [19, 120] }); run('marimba', voicing(chordAt(t), 72, 2), t + 0.05, 0.06, 0.34 * k); },
     bossDown(d, t, k) {
       const s = homeSong(), b = 60 + ((s.tonic + 5) % 12) - 5, th = s.penta.includes(4) ? 4 : 3, brass = (iv, at, dur, v) => sustain('sfx', 'brass', b + iv, t + at, dur, v * k, sfxBus, SUNG.brass);
@@ -666,7 +667,7 @@ export function createEngine(ctx, seed = 0) {
     },
     start(d, t, k) { duck(1, t, 0, 0); dull(16000, t, 0); run('kalimba', voicing(chordAt(t), 67, 4), t, 0.075, 0.27 * k); },
   };
-  const SMALL = { land: 9, collect: 9, break: 12, barrierHit: 10 };
+  const SMALL = { land: 9, collect: 9, break: 12, barrierHit: 10, bossImpact: 12 };
 
   return {
     schedule,
@@ -748,7 +749,7 @@ export function createAudio(bus) {
     bossDown() { engine?.setBoss(null, 2.3); thrill = 1; }, death() { engine?.setFever(false); engine?.setBoss(null, 1.2); calm = 1; },
   };
   for (const name of ['land', 'break', 'collect', 'power', 'powerEnd', 'stomp', 'hit', 'shieldBreak', 'season', 'record', 'start', 'death', 'airjump', 'slamStart', 'slamLand', 'mode', 'barrelFire',
-    'chest', 'fever', 'bossStart', 'bossAttack', 'bossHit', 'bossDown', 'barrierHit', 'rescue', 'mission', 'ui']) {
+    'chest', 'fever', 'bossStart', 'bossAttack', 'bossImpact', 'bossHit', 'bossDown', 'barrierHit', 'rescue', 'mission', 'ui']) {
     bus.on(name, (d) => {
       if (name === 'ui') clickAt = wall();
       hear[name]?.(d || {});

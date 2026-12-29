@@ -2,7 +2,7 @@
 // Everything faces +z, y up, about one unit tall. Built with kit.js: smooth normals, painted creases.
 import * as THREE from 'three';
 import { TAU, clamp } from './config.js';
-import { toyMaterial, paint, merge, lump, lathe, taperTube, ball } from './kit.js';
+import { toyMaterial, paint, merge as join, lump, lathe, taperTube, ball } from './kit.js';
 
 // ---- helpers ----
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -16,6 +16,15 @@ function tint(g, fn) {
   const p = g.attributes.position, out = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) fn(p.getX(i), p.getY(i), p.getZ(i)).toArray(out, i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  return g;
+}
+// Merge, and deepen the colours: filmic tone mapping washes pale paint out
+function merge(list) {
+  const g = join(list), a = g.attributes.color.array;
+  for (let i = 0; i < a.length; i += 3) {
+    const l = a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
+    for (let k = 0; k < 3; k++) a[i + k] = Math.max(0, l + (a[i + k] - l) * 1.4) * 0.84;
+  }
   return g;
 }
 // Move vertices, then smooth
@@ -39,7 +48,7 @@ function rbox(w, h, d, r = 0.05, seg = 4) {
   return g;
 }
 const tube = (pts, r0, r1 = r0, seg = 10, sides = 7) => taperTube(pts, (t) => r0 + (r1 - r0) * t, seg, sides);
-const leaf = (len, wide, lo, hi) => paint(shape(ball(1, wide, 0.05, len / 2, 10), (v) => {   // pointed, cupped, along +z from the origin
+const leaf = (len, wide, lo, hi) => paint(shape(ball(1, wide, 0.05, len / 2, 8), (v) => {   // pointed, cupped, along +z from the origin
   const t = v.z / len + 0.5; v.x *= 1.15 - t * 0.9; v.y += Math.abs(v.x) * 0.45 - t * t * len * 0.25; v.z += len / 2;
 }), lo, hi);
 // Curved spike: root at the origin, pointing up
@@ -89,7 +98,7 @@ transformed.z += cos(uT * 3.1 + position.y * 5.0) * 0.06 * hem;`);
 export function eye() {           // unit eyeball looking +z
   const cap = (r, a, c0, c1) => paint(new THREE.SphereGeometry(r, 16, 3, 0, TAU, 0, a).rotateX(Math.PI / 2), c0, c1);
   return merge([
-    paint(new THREE.SphereGeometry(1, 16, 10).rotateX(Math.PI / 2), '#e9e2f2', '#ffffff'),
+    paint(new THREE.SphereGeometry(1, 14, 8).rotateX(Math.PI / 2), '#e9e2f2', '#ffffff'),
     cap(1.02, 0.74, '#7a2c00', '#4a1500'), cap(1.035, 0.64, '#ffb01f', '#e2620a'), cap(1.05, 0.4, '#140a1c', '#140a1c'),
     at(paint(ball(0.17, 1, 1, 0.5, 8), '#ffffff'), -0.27, 0.36, 0.94), at(paint(ball(0.08, 1, 1, 0.5, 6), '#ffffff'), 0.26, -0.24, 1.0),
   ]);
@@ -102,12 +111,12 @@ export const limb = () => tint(lathe([[0, -0.06], [0.7, -0.03], [1, 0.08], [0.92
 
 // ---- seeds and power-ups ----
 export function seed() {          // light: dozens on screen
-  const body = lathe([[0, -0.35], [0.045, -0.3], [0.17, -0.17], [0.215, 0], [0.19, 0.13]], 14, 8);
-  const cap = shape(lathe([[0.2, 0.05], [0.255, 0.08], [0.25, 0.17], [0.16, 0.26], [0, 0.3]], 14, 6), (v) => { const a = Math.atan2(v.x, v.z), k = 1 + Math.sin(a * 7 + v.y * 40) * 0.035; v.x *= k; v.z *= k; });
+  const body = lathe([[0, -0.35], [0.045, -0.3], [0.17, -0.17], [0.215, 0], [0.19, 0.13]], 12, 6);
+  const cap = shape(lathe([[0.2, 0.05], [0.255, 0.08], [0.25, 0.17], [0.16, 0.26], [0, 0.3]], 12, 5), (v) => { const a = Math.atan2(v.x, v.z), k = 1 + Math.sin(a * 7 + v.y * 40) * 0.035; v.x *= k; v.z *= k; });
   return merge([
     tint(body, (x, y) => mix('#fff0a0', '#ffb400', step(-0.36, -0.12, y)).lerp(new THREE.Color('#d97a00'), step(0.02, 0.12, y) * 0.7)),
     tint(cap, (x, y, z) => mix('#a34a00', '#ff9d1c', step(0.05, 0.24, y)).multiplyScalar(0.86 + 0.14 * Math.sin(Math.atan2(x, z) * 7 + y * 40))),
-    paint(tube([[0, 0.27, 0], [0.015, 0.34, 0], [0.06, 0.4, 0]], 0.035, 0.028, 3, 6), '#8a3d00', '#c56a10'),
+    paint(tube([[0, 0.27, 0], [0.015, 0.34, 0], [0.06, 0.4, 0]], 0.035, 0.028, 3, 4), '#8a3d00', '#c56a10'),
   ]);
 }
 function acorn(cLo, cHi, capLo, capHi, seg = 28) {
@@ -139,13 +148,13 @@ export function dandelion() {
     at(leaf(0.42, 0.1, '#3a9c3c', '#a5e86a'), 0.02, -0.7, 0, -0.5, 1.3, 0), at(leaf(0.36, 0.09, '#3a9c3c', '#a5e86a'), 0.0, -0.62, 0, -0.6, -1.5, 0),
     tint(lump(ball(0.13, 1, 0.9, 1, 14), 0.03, 14), (x, y) => mix('#c97a1a', '#ffd469', step(-0.1, 0.1, y))).translate(0, 0.08, 0),
   ];
-  const n = 60, d = V(0, 0, 0), c = V(0, 0.08, 0);
+  const n = 46, d = V(0, 0, 0), c = V(0, 0.08, 0);
   for (let i = 0; i < n; i++) {     // stalks ending in feathery parachutes
     const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996, far = i % 2 ? 0.27 : 0.33;
     d.set(Math.cos(a) * r, y, Math.sin(a) * r);
     parts.push(along(paint(new THREE.CylinderGeometry(0.006, 0.009, far, 3, 1, true), '#9fd8f2').translate(0, far / 2, 0), d, 0, c));
-    for (let k = 0; k < 6; k++) {
-      const g = new THREE.ConeGeometry(0.017, 0.15, 3, 1, true).translate(0, 0.07, 0).rotateZ(0.95).rotateY((k / 6) * TAU);
+    for (let k = 0; k < 5; k++) {
+      const g = new THREE.ConeGeometry(0.017, 0.15, 3, 1, true).translate(0, 0.07, 0).rotateZ(0.95).rotateY((k / 5) * TAU);
       parts.push(along(tint(g, (x, q) => mix('#a5dcff', '#ffffff', q * 14)), d, far, c));
     }
   }
@@ -154,7 +163,7 @@ export function dandelion() {
 export function magnetFlower() {
   const parts = [], red = ['#a30d22', '#ff3a42'];
   for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 7; i++) {
-    const a = ((i + ring * 0.5) / 7) * TAU, g = shape(ball(1, 0.13, 0.24, 0.035, 12), (v) => { v.z += v.y * v.y * (ring ? 2.2 : 1.2) - Math.abs(v.x) * 0.3; });
+    const a = ((i + ring * 0.5) / 7) * TAU, g = shape(ball(1, 0.13, 0.24, 0.035, 9), (v) => { v.z += v.y * v.y * (ring ? 2.2 : 1.2) - Math.abs(v.x) * 0.3; });
     parts.push(tint(g, (x, y) => mix(ring ? '#ff6f95' : '#ff93ae', '#ffe6ea', step(-0.22, 0.2, y))).translate(0, ring ? 0.24 : 0.33, 0).rotateZ(a).translate(0, 0.06, ring ? -0.06 : -0.13));
   }
   parts.push(tint(new THREE.TorusGeometry(0.215, 0.1, 14, 24, Math.PI).rotateZ(Math.PI).translate(0, 0.03, 0.1), (x, y) => mix(red[0], red[1], step(-0.3, 0, y))));
@@ -192,7 +201,7 @@ const WOOD = ['#6f3518', '#c4793a'], GOLD = ['#c06c00', '#ffd84f'];
 export const LID_AT = [0, 0.46, -0.31];
 export function chestBase() {
   const parts = [paint(rbox(1.02, 0.44, 0.62, 0.07).translate(0, 0.25, 0), '#4a200e', '#6b3417')];
-  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) parts.push(paint(rbox(0.96, 0.125, 0.06, 0.028, 3).translate(0, 0.125 + i * 0.135, s * 0.31), WOOD[0], i & 1 ? '#b56a30' : WOOD[1]));
+  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) parts.push(paint(rbox(0.96, 0.125, 0.06, 0.028, 2).translate(0, 0.125 + i * 0.135, s * 0.31), WOOD[0], i & 1 ? '#b56a30' : WOOD[1]));
   for (const x of [-0.46, 0.46]) {
     parts.push(paint(rbox(0.14, 0.5, 0.72, 0.035, 3).translate(x, 0.25, 0), ...GOLD));
     for (const y of [0.12, 0.34]) parts.push(paint(ball(0.032, 1, 1, 0.7, 8).translate(x, y, 0.365), '#ffb300', '#fff6c0'));
@@ -280,8 +289,8 @@ export function owlBody() {
 }
 export function owlWing() {      // hinge at the origin, reaches +x; used twice per side (arm + tip)
   const parts = [paint(taperTube([[-0.05, 0.02, 0], [0.18, 0.06, 0], [0.42, 0, 0]], (t) => 0.13 * (1 - t * 0.35), 9, 10), '#5b3d75', '#8f69a6').scale(1, 1, 0.55)];
-  for (let i = 0; i < 6; i++) parts.push(at(tint(ball(1, 0.065, 0.19, 0.026, 9), (x, y) => mix('#3a2352', '#9a78b4', step(-0.15, 0.12, y))), 0.03 + i * 0.075, -0.13 - Math.sin(i * 0.6) * 0.05, -0.02 + (i & 1) * 0.02, 0, 0, 0.1 + i * 0.12));
-  for (let i = 0; i < 4; i++) parts.push(at(paint(ball(1, 0.06, 0.1, 0.03, 8), '#70508c', '#a988c2'), 0.05 + i * 0.1, -0.05, 0.05, 0, 0, 0.15 + i * 0.1));
+  for (let i = 0; i < 6; i++) parts.push(at(tint(ball(1, 0.065, 0.19, 0.026, 7), (x, y) => mix('#3a2352', '#9a78b4', step(-0.15, 0.12, y))), 0.03 + i * 0.075, -0.13 - Math.sin(i * 0.6) * 0.05, -0.02 + (i & 1) * 0.02, 0, 0, 0.1 + i * 0.12));
+  for (let i = 0; i < 4; i++) parts.push(at(paint(ball(1, 0.06, 0.1, 0.03, 6), '#70508c', '#a988c2'), 0.05 + i * 0.1, -0.05, 0.05, 0, 0, 0.15 + i * 0.1));
   return merge(parts);
 }
 
@@ -323,7 +332,7 @@ export function snailBody() {     // slug foot, neck and head; eyes sit on stalk
 export function snailShell() {    // spiral in the y-z plane around the origin, rolls on x
   const pts = [], n = 26;
   for (let i = 0; i <= n; i++) { const t = i / n, a = -t * 2.35 * TAU - 0.5, r = 0.02 + 0.27 * Math.pow(t, 1.15); pts.push([Math.sin((1 - t) * 1.4) * 0.03, Math.cos(a) * r, Math.sin(a) * r]); }
-  const seg = 84, sides = 14, g = taperTube(pts, (t) => 0.045 + 0.165 * Math.pow(t, 1.1) * (t > 0.96 ? 1.08 : 1), seg, sides);
+  const seg = 72, sides = 11, g = taperTube(pts, (t) => 0.045 + 0.165 * Math.pow(t, 1.1) * (t > 0.96 ? 1.08 : 1), seg, sides);
   const col = new Float32Array(g.attributes.position.count * 3), hi = new THREE.Color('#ffc36b'), lip = new THREE.Color('#fff0d0'), c = new THREE.Color();
   for (let i = 0; i <= seg; i++) for (let j = 0; j <= sides; j++) {
     const t = i / seg;               // painted growth bands

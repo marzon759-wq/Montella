@@ -3,7 +3,7 @@ const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 const ACTION_KEYS = { Space: 'tap', ArrowUp: 'tap', KeyW: 'tap', ArrowDown: 'slam', KeyS: 'slam' };
 const KEY_V = 2.6, KEY_ACC = 22, KEY_STOP = 34;  // rad/s, rad/s²
 const MAX_W = 600;                               // tablets and desktops: don't ask for huge swipes
-const ACTION_MS = 150;                           // an unused action is forgotten after this
+const ACTION_MS = 300;                           // forgotten after this, but always offered to at least one frame
 
 // ---- gestures of one finger: pure, no DOM. Pixels and milliseconds. ----
 export const TAP_MS = 220, TAP_PX = 12, FLICK_MS = 200, FLICK_PX = 45, FLICK_RATIO = 1.6;
@@ -59,7 +59,7 @@ export function endGesture(g, t) {
 export function createInput(element) {
   const fingers = new Map();   // pointerId -> gesture
   const held = new Set();
-  let active = null, pending = 0, keyV = 0, lastT = 0, action = null, actionT = 0;
+  let active = null, pending = 0, keyV = 0, lastT = 0, action = null, actionT = 0, askedT = 0;
   const now = () => performance.now();
   const act = (a) => { if (a) { action = a; actionT = now(); } };
 
@@ -80,7 +80,8 @@ export function createInput(element) {
     },
     // null | 'tap' | 'slam', each reported once.
     takeAction() {
-      const a = action !== null && now() - actionT <= ACTION_MS ? action : null;
+      const t = now(), a = action !== null && (t - actionT <= ACTION_MS || actionT >= askedT) ? action : null;
+      askedT = t;
       action = null;
       return a;
     },

@@ -8,7 +8,7 @@ import { MODELS, bossMaterials, miniBee, tint, at, smooth, sat } from './boss-mo
 
 const R = ORBIT_R, NEAR = 34;
 const v3 = new THREE.Vector3(), m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), scl = new THREE.Vector3(), col = new THREE.Color();
-const OUT = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
+const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';   // includes need their own lines
 const NOISE = `float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }`;
 
@@ -65,7 +65,7 @@ function createBarrier(scene) {
         float line = smoothstep(0.93, 0.99, max(abs(f.x), abs(f.y)) * 2.0) * 0.35;
         float mist = n2(vP.xz * 1.4 + uTime * 0.25);
         float d = distance(vP.xz, uHit.xz), wave = smoothstep(0.5, 0.0, abs(d - uHit.w * 6.0)) * max(0.0, 1.0 - uHit.w * 1.3);
-        float glow = 0.16 + mist * 0.22 + rune * 0.55 + line + wave * 1.3 + smoothstep(5.0, 5.7, r) * 0.35;
+        float glow = 0.24 + mist * 0.3 + rune * 0.55 + line + wave * 1.3 + smoothstep(5.0, 5.7, r) * 0.35;
         float n = n2(vP.xz * 2.6 + 3.0) * 0.7 + (1.0 - (r - 2.9) / 2.8) * 0.3, edge = n - uGone * 1.15;
         if (edge < 0.0) discard;
         float burn = uGone > 0.0 ? smoothstep(0.12, 0.0, edge) : 0.0;
@@ -108,9 +108,9 @@ function createMarks(scene) {
         if (vS.y > 0.5) { if (vPart > 0.5) discard; c = vec3(0.05, 0.02, 0.10); a = smoothstep(1.0, 0.25, r) * vS.x; }
         else {
           float blink = 0.65 + 0.35 * sin(uTime * (10.0 + vS.x * 22.0));
-          c = mix(vec3(1.0, 0.62, 0.08), vec3(1.0, 0.12, 0.10), vS.x) * 1.5;
-          if (vPart > 0.5) a = pow(1.0 - vP.y, 1.7) * (0.25 + 0.35 * vS.x) * blink;
-          else { if (r > 1.0) discard; a = max(smoothstep(0.80, 0.86, r) * smoothstep(1.0, 0.95, r) * blink, smoothstep(vS.x + 0.02, vS.x - 0.04, r) * 0.6); }
+          c = mix(vec3(1.0, 0.42, 0.02), vec3(1.0, 0.05, 0.06), vS.x) * 1.35;
+          if (vPart > 0.5) a = pow(1.0 - vP.y, 1.7) * (0.4 + 0.45 * vS.x) * blink;
+          else { if (r > 1.0) discard; a = max(smoothstep(0.80, 0.86, r) * smoothstep(1.0, 0.95, r) * (0.4 + 0.6 * blink), smoothstep(vS.x + 0.02, vS.x - 0.04, r) * 0.8); }
         }
         if (a < 0.01) discard;
         gl_FragColor = vec4(c, a);
@@ -131,7 +131,7 @@ const GEO = {
   kar: () => tint(lump(ball(0.36, 1, 1, 1, 20), 0.05, 5), (x, y, z, u, v, c) => c.set('#a9cdf2').lerp(col.set('#ffffff'), smooth(-0.35, 0.1, y))),
   buz: () => { const l = [tint(lathe([[0.001, -0.75], [0.09, -0.4], [0.17, -0.05], [0.24, 0.3], [0.2, 0.45], [0.001, 0.5]], 9, 16), (x, y, z, u, v, c) => c.set('#f4feff').lerp(col.set('#58b4f0'), smooth(-0.7, 0.45, y)))]; for (let i = 0; i < 4; i++) l.push(at(paint(lathe([[0.001, -0.35], [0.05, -0.1], [0.08, 0.1], [0.001, 0.16]], 7, 8), '#eafaff', '#78c4f4'), Math.sin(i * 1.7) * 0.2, 0.3, Math.cos(i * 1.7) * 0.2)); return merge(l); },
   tuy: () => { const g = ball(1, 0.15, 0.5, 0.035, 14); return merge([tint(g, (x, y, z, u, v, c) => { c.set('#7a3f9c').lerp(col.set('#ffb45a'), smooth(0.0, -0.5, y)); c.lerp(col.set('#fff0d0'), 0.7 * (1 - smooth(0, 0.03, Math.abs(x)))); }), paint(taperTube([[0, 0.8, 0], [0, 0.45, 0], [0, -0.1, 0.03]], (t) => 0.035 * (1 - t * 0.6), 6, 6), '#fff0d0')]); },
-  gok: () => { const l = [tint(lump(ball(0.34, 1, 1, 1, 18), 0.12, 4), (x, y, z, u, v, c) => c.set('#6a4ad8').lerp(col.set('#ffe98a').multiplyScalar(1.5), smooth(0.05, -0.3, y)))]; for (let i = 0; i < 5; i++) { const a = i * 1.257, g = taperTube([[Math.sin(a) * 0.22, 0, Math.cos(a) * 0.22], [Math.sin(a) * 0.24, 0.5, Math.cos(a) * 0.24], [Math.sin(a + 0.8) * 0.12, 1.15 + (i % 2) * 0.4, Math.cos(a + 0.8) * 0.12]], (t) => 0.16 * (1 - t * 0.9), 10, 7); l.push(tint(g, (x, y, z, u, v, c) => c.set('#fff0a0').lerp(col.set('#ff6ad8'), u).multiplyScalar(1.6))); } return merge(l); },
+  gok: () => { const l = [tint(lump(ball(0.34, 1, 1, 1, 18), 0.12, 4), (x, y, z, u, v, c) => c.set('#6a4ad8').lerp(col.set('#ffe98a').multiplyScalar(1.5), smooth(0.05, -0.3, y)))]; for (let i = 0; i < 5; i++) { const a = i * 1.257, g = taperTube([[Math.sin(a) * 0.22, 0, Math.cos(a) * 0.22], [Math.sin(a) * 0.24, 0.5, Math.cos(a) * 0.24], [Math.sin(a + 0.8) * 0.12, 1.15 + (i % 2) * 0.4, Math.cos(a + 0.8) * 0.12]], (t) => 0.16 * (1 - t * 0.9), 10, 7); l.push(tint(g, (x, y, z, u, v, c) => c.set('#ffc040').lerp(col.set('#e030c0'), smooth(0, 0.7, u)).multiplyScalar(1.15))); } return merge(l); },
   mini: miniBee,
   dalga: () => {                                    // crest across the ring; leans toward +x (its way)
     const l = [tint(taperTube([[-0.1, 0.02, -1.35], [0, 0.08, -0.6], [0.04, 0.1, 0.2], [-0.1, 0.02, 1.35]], () => 0.3, 26, 12), (x, y, z, u, v, c) => c.setScalar(0.62 + 0.38 * smooth(0, 0.35, y)))];
@@ -148,8 +148,8 @@ function createBeam(scene) {
     vertexShader: `uniform float uTime; varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec3 p = position; p.xz *= 1.0 + 0.12 * sin(p.y * 20.0 + uTime * 26.0); vec4 mv = modelViewMatrix * vec4(p, 1.0); vF = abs(normalize(normalMatrix * normal).z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float uTime, uOn; varying vec2 vUv; varying float vF; ${NOISE}
       void main(){ vec2 q = vec2(vUv.x * 12.0, vUv.y * 9.0 + uTime * 13.0); float s = smoothstep(0.62, 0.85, n2(q)), core = pow(vF, 2.0);
-        vec3 c = mix(vec3(0.75, 0.3, 1.0), vec3(0.45, 1.0, 1.0), core) + vec3(1.0, 0.95, 0.6) * s * 1.4; float a = (0.25 + 0.6 * core + s * 0.7) * uOn;
-        gl_FragColor = vec4(c * 1.25, a); ${OUT} }`,
+        vec3 c = mix(vec3(0.45, 0.08, 0.9), vec3(0.08, 0.6, 0.9), core) + vec3(1.0, 0.8, 0.35) * s * 0.9; float a = (0.25 + 0.45 * core + s * 0.6) * uOn;
+        gl_FragColor = vec4(c * 0.75, a); ${OUT} }`,
   });
   const m = new THREE.Mesh(geo, mat); m.visible = false; m.renderOrder = 6; m.frustumCulled = false; scene.add(m);
   const from = new THREE.Vector3(), to = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
@@ -228,21 +228,21 @@ export function createBoss(scene, bus) {
       if (b.state === 'hurt') jx = Math.sin(time * 60) * 0.09 * (1 - sat(b.t * 2));
       const look = clamp(wrapAngle(p.theta - th) * 1.6, -1, 1), yawAmount = model.update(b, time, dt, look) || 0;
       const face = b.state === 'weak' || b.state === 'down' ? 0.25 : yawAmount;
-      model.yaw = damp(model.yaw, b.dir * face, 9, dt);
+      model.yaw = damp(model.yaw, b.dir * face + clamp(wrapAngle(p.theta - th) * 0.7, -1, 1), 9, dt);   // also turns toward the viewer
       const a = th + jx / R; g.position.set(Math.sin(a) * R, base + b.y + b.lift, Math.cos(a) * R); g.rotation.y = a + model.yaw + spin;
       if (b.state === 'intro' || b.state === 'down') g.scale.multiplyScalar(Math.max(0.001, grow));
       else if (b.id === 'ejder') g.scale.setScalar(1);
       if (b.id === 'ejder' && (b.state === 'intro' || b.state === 'down')) g.scale.setScalar(Math.max(0.001, grow));
       const hidden = b.dark > 0.5 && b.state === 'act' && b.step === 0; g.visible = !hidden;
       if (model.world) model.world.visible = b.state !== 'down' || b.t < 1.5;
-      for (const m of [M.skin, M.gloss, M.eye]) { m.emissive.setRGB(1, 0.75, 0.55); m.emissiveIntensity = b.flash * 0.75 + (b.state === 'tele' ? Math.max(0, Math.sin(b.t * 18)) * 0.16 * (b.t / b.dur) : 0); }
+      for (const m of [M.skin, M.gloss, M.eye]) { m.emissive.setRGB(1, 0.6, 0.35); m.emissiveIntensity = b.flash * 0.75 + (b.state === 'tele' ? Math.max(0, Math.sin(b.t * 18)) * 0.09 * (b.t / b.dur) : 0); }
       if (b.state !== 'down' && !hidden) marks.add(th, base, SPECS[b.id].hw * 1.25, 0.5 * (1 - sat((b.y + b.lift) / 12)), 1);
       if (b.markT >= 0) marks.add(b.markTheta, base, SPECS[b.id].hw, sat(b.markT / b.markDur));
       if (b.beamWarn > 0 && !b.beam) marks.add(b.beamTheta, base, 0.6, sat(b.beamWarn));
       if (b.state === 'weak') {
         const y = base + SPECS[b.id].weakTop + (b.id === 'ejder' ? 0.35 : b.id === 'salyangoz' ? 1.0 : 1.05);
-        for (let i = 0; i < 5; i++) { const q = time * 3 + (i / 5) * TAU, dx = Math.cos(q) * 0.85; dazed.put(th + dx / R, R + 0.2 + Math.sin(q) * 0.7, y - 0.1 + Math.sin(q * 2) * 0.08, 1, 1, 1, 0, 0, time * 2 + i); }
-        const left = 1 - b.t / b.dur, k = left < 0.25 && Math.sin(time * 26) < 0 ? 0.75 : 1; arrow.put(th, R + 0.6, y + 0.85 + Math.abs(Math.sin(time * 5)) * 0.35, k, k, k, Math.sin(time * 2) * 0.5);
+        for (let i = 0; i < 5; i++) { const q = time * 3 + (i / 5) * TAU, dx = Math.cos(q) * 0.85; dazed.put(th + dx / R, R + 0.2 + Math.sin(q) * 0.7, y - 0.1 + Math.sin(q * 2) * 0.08, 1, 1, 1, wrapAngle(p.theta - th), 0, time * 2 + i); }
+        const left = 1 - b.t / b.dur, k = left < 0.25 && Math.sin(time * 26) < 0 ? 0.75 : 1; arrow.put(th, R + 0.6, y + 0.85 + Math.abs(Math.sin(time * 5)) * 0.35, k, k, k, wrapAngle(p.theta - th) + Math.sin(time * 2) * 0.4);
       }
       const off = wrapAngle(th - p.theta);
       if (Math.abs(off) > 1.05 && (b.state === 'act' || b.state === 'tele') && (b.kind === 'yuvarlan' || b.kind === 'hamle')) { const s = Math.sign(b.vt) * -1 || Math.sign(off), k = 1 + 0.25 * Math.sin(time * 16); warn.put(p.theta + s * 0.62, R + 1.4, base + 1.1, s * -k, k, k, 0); }

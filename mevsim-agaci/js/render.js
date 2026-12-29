@@ -15,7 +15,9 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 const IN = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777).invert();
 const OUT = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
 export function fromDisplay(hex, max = 1) {
-  const c = new THREE.Color(hex), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const c = new THREE.Color(hex);
+  c.multiplyScalar(Math.min(1, 0.8 / Math.max(c.r, c.g, c.b)));      // scene 1 shows as about 0.8: dim, keep the hue
+  const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   const v = new THREE.Vector3(c.r, c.g, c.b).addScalar(-l).multiplyScalar(1 / SAT).addScalar(l).applyMatrix3(OUT);
   const un = (y) => { y = Math.min(0.97, Math.max(0, y)); const A = 1 - 0.983729 * y, B = 0.0245786 - 0.432951 * y, C = -0.000090537 - 0.238081 * y; return (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A); };
   v.set(un(v.x), un(v.y), un(v.z)).applyMatrix3(IN).multiplyScalar(0.6 / EXPOSURE);

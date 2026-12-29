@@ -140,8 +140,8 @@ function snail(M) {
   // body: a long foot with a frilled edge, rising into a neck
   const foot = taperTube([[0, 0.2, -1.45], [0, 0.27, -0.8], [0, 0.32, 0], [0, 0.4, 0.6], [0, 0.8, 1.0], [0, 1.3, 1.12]], (t) => 0.1 + 0.46 * Math.sin(Math.min(1, t * 1.35 + 0.1) * Math.PI * 0.5) * (t > 0.62 ? 1 - (t - 0.62) * 0.95 : 1), 40, 18);
   { const p = foot.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); if (y < 0.18 && z < 0.95) { p.setX(i, p.getX(i) * (1.2 + 0.1 * Math.sin(z * 13))); p.setY(i, Math.max(0.02, y * 0.5 + 0.02)); } } foot.computeVertexNormals(); }
-  const g1 = C('#f3dcae'), g2 = C('#8fc46a'), g3 = C('#c78a5a');
-  tint(foot, (x, y, z, u, v, c) => { c.copy(g1).lerp(g2, smooth(0.12, 0.65, y + Math.max(0, z - 0.7) * -0.9 + Math.abs(x) * 0.15)).lerp(g3, 0.22 * smooth(0.25, 0.75, noise(x * 7, y * 7, z * 7))); c.multiplyScalar(0.72 + 0.28 * smooth(0, 0.35, y)); });
+  const g1 = C('#f0cf8c'), g2 = C('#5fae3c'), g3 = C('#c78a5a');
+  tint(foot, (x, y, z, u, v, c) => { c.copy(g1).lerp(g2, smooth(0.08, 0.42, y + Math.max(0, z - 0.95) * -0.9 + Math.abs(x) * 0.2)).lerp(g3, 0.22 * smooth(0.25, 0.75, noise(x * 7, y * 7, z * 7))); c.multiplyScalar(0.72 + 0.28 * smooth(0, 0.35, y)); });
   const spots = []; for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, z = -1.1 + (i >> 1) * 0.28; spots.push(at(paint(ball(0.07 + (i % 3) * 0.02, 1, 0.8, 1, 8), '#6aa552', '#7fb95f'), s * (0.3 + 0.13 * Math.sin((z + 1.4) * 1.4)), 0.4 + (i % 3) * 0.05, z)); }
   // royal collar: ermine ring and a red cape falling over the back of the neck
   const ermine = paint(new THREE.TorusGeometry(0.44, 0.15, 12, 30), '#e8dfd2', '#ffffff'); lump(ermine, 0.05, 9); ermine.rotateX(Math.PI / 2 - 0.5);
@@ -166,9 +166,9 @@ function snail(M) {
   const TURN = 2.6, whorl = (side, from, seg) => {
     const pts = []; for (let i = 0; i <= 40; i++) { const t = from + (i / 40) * (1 - from), a = -0.9 + t * TURN * TAU, R = 0.76 * (1 - t) ** 0.95; pts.push([side * 0.2 * smooth(0.1, 0.8, t), Math.sin(a) * -R, Math.cos(a) * R]); }
     const g = taperTube(pts, (u) => { const t = from + u * (1 - from); return 0.52 * (1 - t) ** 0.8 + 0.035; }, seg, 18);
-    const p = g.attributes.position, k1 = C('#c4553a'), k2 = C('#ffb457'), k3 = C('#fff0c4'), k4 = C('#7a2c3c');
+    const p = g.attributes.position, k1 = C('#a82a3c'), k2 = C('#ff8f2e'), k3 = C('#fff0c4'), k4 = C('#7a2c3c');
     if (!side) for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * 1.12);
-    return tint(g, (x, y, z, u, v, c) => { const t = from + u * (1 - from), R = Math.hypot(y, z), edge = 0.5 + 0.5 * Math.sin(t * 95 + Math.sin(v * TAU) * 0.8); c.copy(k1).lerp(k2, smooth(0.15, 0.85, edge)).lerp(k3, 0.75 * smooth(0.25, 0.42, Math.abs(x)) * (1 - t)); c.lerp(k4, 0.5 * smooth(0.55, 1, t)); c.multiplyScalar(0.78 + 0.22 * smooth(0.2, 1.1, R)); });
+    return tint(g, (x, y, z, u, v, c) => { const t = from + u * (1 - from), R = Math.hypot(y, z), edge = 0.5 + 0.5 * Math.sin(t * 120 + Math.sin(v * TAU) * 0.9); c.copy(k1).lerp(k2, smooth(0.15, 0.85, edge)).lerp(k3, 0.55 * smooth(0.6, 1, edge) * (1 - t)); c.lerp(k4, 0.5 * smooth(0.55, 1, t)); c.multiplyScalar(0.78 + 0.22 * smooth(0.2, 1.1, R)); });
   };
   const sh = [whorl(0, 0, 92), whorl(-1, 0.36, 56), whorl(1, 0.36, 56), paint(ball(0.55, 0.9, 1, 1, 14), '#8a3a34')];
   mesh(merge(sh), M.gloss, shell);
@@ -198,7 +198,7 @@ function snail(M) {
       head.rotation.z = Math.sin(time * 5) * 0.28 * daze; head.rotation.x = daze ? 0.25 : Math.sin(time * 2.2) * 0.05 + (b.state === 'hurt' ? -0.4 : 0);
       head.position.y = 1.3 + Math.sin(time * 2.4) * 0.03 - daze * 0.14;
       body.rotation.z = Math.sin(time * 5 + 1) * 0.06 * daze; shell.rotation.z = Math.sin(time * 5) * 0.09 * daze;
-      crownG.position.y = 2.48 + tuck * 0.02 + Math.abs(Math.sin(roll)) * 0.12 * (rolling ? 1 : 0); crownG.rotation.z = daze * 0.35 + Math.sin(time * (rolling ? 13 : 2)) * 0.07;
+      crownG.position.y = 2.48 - tuck * 0.16 + Math.abs(Math.sin(roll)) * 0.12 * (rolling ? 1 : 0); crownG.rotation.z = daze * 0.35 + Math.sin(time * (rolling ? 13 : 2)) * 0.07;
       eyes.update(b, dt, look);
       return rolling || hop || tuck > 0.5 ? 1.35 : 0.95;       // yaw toward the walking direction
     },

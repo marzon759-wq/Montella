@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../js/player.js';
 import { createFight, startFight, stepFight, stepBarrier, resetFight, fighting, beamDistance, SPECS, ATTACKS, INTRO, MIN_TELE } from '../js/boss-rules.js';
+import { createLevel } from '../js/level.js';
 import { ORBIT_R, ARENA_H, BOSSES, GRAVITY, JUMP_V, TAU, arenaY, createBus, makeRng, wrapAngle, clamp } from '../js/config.js';
 
 const DT = 1 / 60;
@@ -135,4 +136,29 @@ test('later loops have more hp; reset clears; every attack telegraphs', () => {
   for (const id of BOSSES) { assert.ok(new Set(SPECS[id].cycle).size >= 2); assert.ok(SPECS[id].cycle.some((k) => ATTACKS[k].weak)); for (const k of SPECS[id].cycle) assert.ok(ATTACKS[k].tele >= MIN_TELE); }
   assert.ok(INTRO >= 1.5);
   b.theta = 0; b.y = 4; b.beamTheta = 0.5; assert.ok(beamDistance(b, 0.5, 0) < 0.01);
+});
+
+test('after a win the seeds and the wind lead to the next season, from any side of the ring', () => {
+  for (const seed of [1, 7, 42]) for (const n of [0, 1, 4]) for (const side of [0, 1.6, 3.1, -2.2]) {
+    const level = createLevel(seed); level.generate(arenaY(n) + 60);
+    const arena = level.arenas.find((a) => a.n === n), bus = createBus(), p = newPlayer(arena.y), b = createFight();
+    p.theta = wrapAngle(arena.exitTheta + side); startFight(b, arena, p, bus);
+    b.state = 'weak'; b.t = 0; b.dur = 9; b.y = 0; b.hp = 1; b.theta = p.theta; p.vy = -5; b.prevVy = -5; b.prevY = SPECS[b.id].weakTop + 0.05; p.y = arena.y + b.prevY - 0.1;
+    const old = new Set(level.items); let exited = false, t = 0;
+    bus.on('land', (e) => { if (e.platform.y >= arena.exitY - 0.01) exited = true; });
+    for (; t < 25 && !exited; t += DT) {
+      stepFight(b, level, p, DT, bus, hurt);
+      assert.equal(arena.state, 'done');
+      // follows the new seeds nearest to the wind's side, knows nothing else
+      const g = level.gadgets.find((o) => o.type === 'ruzgar' && o.y === arena.y && o.w === 8);
+      let goal = p.theta, best = 1e9;
+      for (const i of level.items) { if (old.has(i) || i.type !== 'tohum' || i.taken) continue; const d = Math.hypot(wrapAngle(i.theta - p.theta) * ORBIT_R, i.y - p.y - 0.45); if (d < 0.9) i.taken = true; else if (d < best && i.y < arena.y + 2.1) { best = d; goal = i.theta; } }
+      if (g && (best > 9 || p.y > arena.y + 4)) goal = g.theta;
+      const before = p.y;
+      P.updatePlatforms(level.platforms, t);
+      P.updatePlayer(p, clamp(wrapAngle(goal - p.theta), -1.6 * DT, 1.6 * DT), level.platforms, t, DT, bus, level, null);
+      stepBarrier(level, p, before, bus);
+    }
+    assert.ok(exited, `seed ${seed} arena ${n} side ${side}: at ${(p.y - arena.y).toFixed(1)} of ${(arena.exitY - arena.y).toFixed(1)}`);
+  }
 });

@@ -11,11 +11,11 @@ import { fromDisplay } from './render.js';
 // ---- per-season mood ----
 // sun: [sideways angle, elevation, radius] rad · key/hemi/rim = light intensities · ray = god rays · weather type
 const MOOD = {
-  bahar:    { sun: [0.175, 0.23, 0.050], sunCol: '#fff6d8', glow: '#ffe3b0', glowK: 0.6,  top: '#ffffff', low: '#eeb4d8', far: '#ffe6f2', bark: '#a87862', leafA: '#ff9cc6', leafB: '#ffd3e4', stars: 0,   aurora: 0,   birds: 1,   balloon: 0.5, moon: 0, ray: 0.75, key: 3.1, hemi: 1.75, rim: 2.0, rimCol: '#ffb3d4', below: '#7fae76', type: 0 },
-  yaz:      { sun: [0.18, 0.25, 0.062],  sunCol: '#fff7c0', glow: '#fff0a0', glowK: 0.75, top: '#ffffff', low: '#96d2f4', far: '#fff8d8', bark: '#8f6a48', leafA: '#4fbf55', leafB: '#a5dd55', stars: 0,   aurora: 0,   birds: 1,   balloon: 0,   moon: 0, ray: 0.9,  key: 3.3, hemi: 1.7,  rim: 2.0, rimCol: '#fff0a0', below: '#5fae7c', type: 1 },
-  sonbahar: { sun: [0.17, 0.12, 0.080],  sunCol: '#ffeeb0', glow: '#ffcf70', glowK: 0.85, top: '#ffeccb', low: '#e67c5c', far: '#ffd894', bark: '#85503a', leafA: '#ff8a2a', leafB: '#ffc63e', stars: 0,   aurora: 0,   birds: 1,   balloon: 1,   moon: 0, ray: 1.0,  key: 3.2, hemi: 1.7,  rim: 2.4, rimCol: '#ff9a4a', below: '#b0684a', type: 2 },
-  kis:      { sun: [0.18, 0.16, 0.044],  sunCol: '#ffffff', glow: '#eef6ff', glowK: 0.45, top: '#ffffff', low: '#8db0e4', far: '#e2f2ff', bark: '#77769a', leafA: '#eef7ff', leafB: '#b4d8f4', stars: 0.35, aurora: 1,  birds: 0,   balloon: 0,   moon: 0, ray: 0.45, key: 2.9, hemi: 1.75, rim: 2.0, rimCol: '#8fd0ff', below: '#8fa4d0', type: 3 },
-  yildiz:   { sun: [0.18, 0.23, 0.078],  sunCol: '#fff4d8', glow: '#a77cf4', glowK: 0.5,  top: '#a878ea', low: '#40228a', far: '#7c44b8', bark: '#5a48a8', leafA: '#6fe6f4', leafB: '#f07ae6', stars: 1,   aurora: 0.3, birds: 0,   balloon: 0,   moon: 1, ray: 0.4,  key: 3.3, hemi: 2.7,  rim: 3.4, rimCol: '#ff8af0', below: '#5444ac', type: 4 },
+  bahar:    { sun: [0.175, 0.23, 0.050], sunCol: '#fff6d8', glow: '#ffe3b0', glowK: 0.6,  top: '#ffffff', low: '#eeb4d8', far: '#ffe6f2', bark: '#a87862', leafA: '#ff9cc6', leafB: '#ffd3e4', stars: 0,   aurora: 0,   birds: 1,   balloon: 0.5, moon: 0, ray: 0.75, key: 2.42, hemi: 1.33, rim: 2.0, rimCol: '#ffb3d4', below: '#7fae76', type: 0 },
+  yaz:      { sun: [0.18, 0.25, 0.062],  sunCol: '#fff7c0', glow: '#fff0a0', glowK: 0.75, top: '#ffffff', low: '#96d2f4', far: '#fff8d8', bark: '#8f6a48', leafA: '#4fbf55', leafB: '#a5dd55', stars: 0,   aurora: 0,   birds: 1,   balloon: 0,   moon: 0, ray: 0.9,  key: 2.57, hemi: 1.29,  rim: 2.0, rimCol: '#fff0a0', below: '#5fae7c', type: 1 },
+  sonbahar: { sun: [0.17, 0.12, 0.080],  sunCol: '#ffeeb0', glow: '#ffcf70', glowK: 0.85, top: '#ffeccb', low: '#e67c5c', far: '#ffd894', bark: '#85503a', leafA: '#ff8a2a', leafB: '#ffc63e', stars: 0,   aurora: 0,   birds: 1,   balloon: 1,   moon: 0, ray: 1.0,  key: 2.50, hemi: 1.29,  rim: 2.4, rimCol: '#ff9a4a', below: '#b0684a', type: 2 },
+  kis:      { sun: [0.18, 0.16, 0.044],  sunCol: '#ffffff', glow: '#eef6ff', glowK: 0.45, top: '#ffffff', low: '#8db0e4', far: '#e2f2ff', bark: '#77769a', leafA: '#eef7ff', leafB: '#b4d8f4', stars: 0.35, aurora: 1,  birds: 0,   balloon: 0,   moon: 0, ray: 0.45, key: 2.26, hemi: 1.33, rim: 2.0, rimCol: '#8fd0ff', below: '#8fa4d0', type: 3 },
+  yildiz:   { sun: [0.18, 0.23, 0.078],  sunCol: '#fff4d8', glow: '#a77cf4', glowK: 0.5,  top: '#a878ea', low: '#40228a', far: '#7c44b8', bark: '#5a48a8', leafA: '#6fe6f4', leafB: '#f07ae6', stars: 1,   aurora: 0.3, birds: 0,   balloon: 0,   moon: 1, ray: 0.4,  key: 2.57, hemi: 2.05,  rim: 3.4, rimCol: '#ff8af0', below: '#5444ac', type: 4 },
 };
 const NUMS = ['glowK', 'stars', 'aurora', 'birds', 'balloon', 'moon', 'ray', 'key', 'hemi', 'rim'];
 const COLS = ['hor', 'zen', 'fog', 'glow', 'sunCol', 'top', 'low', 'far'];     // root colours shared by the shaders
@@ -276,7 +276,7 @@ export function createSky(scene, camera) {
     vec3 haze(vec3 c, vec3 v, float dist, float start, float k){ return mix(c, skyCol(v), clamp(max(1.0 - exp(-max(dist - start, 0.0) * k), uFade), 0.0, 1.0)); }`;
 
   // ---- landscapes ----
-  const LAND_AT = [13, 17, 21, 25, 29, 34, 39, 45, 51, 58, 66, 75, 86, 100];
+  const LAND_AT = [2, 8, 13, 17, 21, 25, 29, 34, 39, 45, 51, 58, 66, 75, 86, 100];
   const landUni = { uKind: num() };
   const landMat = shader(/* glsl */`
     uniform float uBase; varying vec3 vW, vN; varying float vH;
@@ -317,7 +317,7 @@ export function createSky(scene, camera) {
     }`, both, landUni);
   const landGeo = SEASONS.map(({ id }) => {
     const fn = HILL[id]; if (!fn) return null;
-    const SEG = 96, p = [], n = [], idx = [], v = new THREE.Vector3(), e = 0.4;
+    const SEG = 78, p = [], n = [], idx = [], v = new THREE.Vector3(), e = 0.4;
     LAND_AT.forEach((r, j) => { for (let i = 0; i <= SEG; i++) {
       const a = i / SEG * TAU, s = Math.sin(a), c = Math.cos(a), y = fn(a, r), dr = (fn(a, r + e) - fn(a, r - e)) / (2 * e), da = (fn(a + 0.01, r) - fn(a - 0.01, r)) / (0.02 * r);
       p.push(s * r, y, c * r); v.set(-dr * s - da * c, 1, -dr * c + da * s).normalize(); n.push(v.x, v.y, v.z);
@@ -402,7 +402,7 @@ export function createSky(scene, camera) {
         float b = texture2D(uGrain, vec2(vL.x * 0.05 + vM.y, vL.y * 0.22 + vM.y)).r + 0.25 * sin(vL.y * 5.0 + vM.y * 9.0); alb = mix(alb, alb.brg * 0.55 + alb * 0.45, smoothstep(0.35, 0.75, b));
         c = haze(lit(alb, n, v), v, dist, 24.0, 0.010);
       } else if (vM.z > 0.0) { c = sqrt(vC) * vM.z; c = haze(c, v, dist, 24.0, 0.016); }
-      else c = haze(lit(alb, n, v), v, dist, 20.0, ${ground ? '0.019' : H ? '0.016' : '0.026'});
+      else c = haze(lit(alb, n, v), v, dist, 20.0, ${ground ? '0.019' : H ? '0.016' : '0.036'});
       ${END('c')}
     }`, both, { uShow: show });
 
@@ -421,7 +421,7 @@ export function createSky(scene, camera) {
 
   // giant neighbour trees: endless trunks with lit windows, balconies, crowns and rope bridges
   {
-    const A = actors(), T = [[0.12, 29, 2.3], [0.66, 38, 3.0], [1.2, 31, 2.5], [1.68, 42, 3.4]], SEG = 40;
+    const A = actors(), T = [[0.15, 33, 1.75], [0.85, 45, 2.5], [1.5, 38, 2.0]], SEG = 40;
     const at = (i, y) => [T[i][0], T[i][1], y, 1];
     for (const off of [0, SEG]) {
       T.forEach(([, , R], i) => {
@@ -436,11 +436,11 @@ export function createSky(scene, camera) {
         for (let b = 0; b < 3; b++) {     // branch with a crown
           const y = -14 + b * 13 + i * 2.7, s = (b + i) % 2 ? 1 : -1, L = R + rand(2.2, 3.4);
           A.add(paint(taperTube([[s * R * 0.6, y - 1.4, -0.4], [s * (R + 1), y - 0.4, -0.7], [s * L, y + 0.6, -0.8]], (t) => 0.55 * (1 - t * 0.55), 6, 7), '#ffffff'), at(i, off), { tint: 1 });
-          for (let c = 0; c < 4; c++) A.add(paint(lump(ball(rand(1.2, 1.9), 1, 0.78, 1, 11), 0.22, 1.4).translate(s * L + rand(-1.3, 1.3), y + 1.2 + rand(-0.5, 0.9), -0.8 + rand(-0.8, 0.8)), '#7c7c7c', '#ffffff'), at(i, off), { tint: 2 + (c + b) % 2 });
+          for (let c = 0; c < 4; c++) A.add(paint(lump(ball(rand(1.2, 1.9), 1, 0.78, 1, 10), 0.22, 1.4).translate(s * L + rand(-1.3, 1.3), y + 1.2 + rand(-0.5, 0.9), -0.8 + rand(-0.8, 0.8)), '#7c7c7c', '#ffffff'), at(i, off), { tint: 2 + (c + b) % 2 });
         }
       });
-      for (let i = 0; i < 4; i++) {       // bridges to the next tree
-        const p = T[i], q = T[(i + 1) % 4], qa = q[0] + (i === 3 ? TAU / 3 : 0), W = ([a, r]) => [Math.sin(a) * r, Math.cos(a) * r], ma = (p[0] + qa) / 2, mr = (p[1] + q[1]) / 2, y = -11 + i * 8;
+      for (let i = 0; i < 3; i++) {       // bridges to the next tree
+        const p = T[i], q = T[(i + 1) % 3], qa = q[0] + (i === 2 ? TAU / 3 : 0), W = ([a, r]) => [Math.sin(a) * r, Math.cos(a) * r], ma = (p[0] + qa) / 2, mr = (p[1] + q[1]) / 2, y = -11 + i * 8;
         const c = W([ma, mr]), loc = ([x, z]) => [(x - c[0]) * Math.cos(ma) - (z - c[1]) * Math.sin(ma), (x - c[0]) * Math.sin(ma) + (z - c[1]) * Math.cos(ma)], a = loc(W(p)), b = loc(W([qa, q[1]])), anchor = [ma, mr, off + y, 1];
         const line = (h, sag, dz) => Array.from({ length: 7 }, (_, k) => { const t = k / 6; return [lerp(a[0], b[0], t), h - sag * 4 * t * (1 - t), lerp(a[1], b[1], t) + dz]; });
         A.add(paint(taperTube(line(0, 1.8, 0), () => 0.42, 20, 6).scale(1, 1, 1), '#8a5f42', '#b98a60'), anchor);
@@ -488,11 +488,11 @@ export function createSky(scene, camera) {
     yaz() {
       const A = actors(), palm = (at, x, z, h, lean) => {
         A.add(paint(taperTube([[x, 0.4, z], [x + lean * 0.4, h * 0.5, z], [x + lean, h, z]], (t) => 0.17 * (1 - t * 0.4), 7, 6), '#8a6040', '#c09868'), at);
-        for (let k = 0; k < 7; k++) { const g = new THREE.PlaneGeometry(1.7, 0.42, 5, 2).translate(0.85, 0, 0).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 1.7; p.setY(i, Math.sin(t * 2.2) * 0.45 - t * t * 0.75 - Math.abs(p.getZ(i)) * 0.5); p.setZ(i, p.getZ(i) * (1.1 - t)); } g.computeVertexNormals(); g.rotateY(k * TAU / 7).translate(x + lean, h, z); A.add(paint(g, '#2f8f3c', '#7ed04c'), at, { kind: 7, phase: k }); }
+        for (let k = 0; k < 7; k++) { const g = new THREE.PlaneGeometry(1.7, 0.42, 4, 2).translate(0.85, 0, 0).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 1.7; p.setY(i, Math.sin(t * 2.2) * 0.45 - t * t * 0.75 - Math.abs(p.getZ(i)) * 0.5); p.setZ(i, p.getZ(i) * (1.1 - t)); } g.computeVertexNormals(); g.rotateY(k * TAU / 7).translate(x + lean, h, z); A.add(paint(g, '#2f8f3c', '#7ed04c'), at, { kind: 7, phase: k }); }
       };
       [[0.25, 31, 1.5], [1.0, 42, 2.4], [1.6, 28, 1.1], [1.95, 52, 2.8]].forEach(([a, r, s], i) => {
         const at = [a, r, -0.35, s];
-        A.add(paint(lathe([[3.7, 0.33], [3.3, 0.42], [2.6, 0.38]], 28, 4), '#e8fbff'), at, { glow: 0.92 }).add(paint(lump(ball(2.8, 1, 0.26, 0.85, 18), 0.25, 0.7), '#e0b878', '#ffe9b4'), at)
+        A.add(paint(lathe([[3.7, 0.33], [3.3, 0.42], [2.6, 0.38]], 28, 4), '#e8fbff'), at, { glow: 0.92 }).add(paint(lump(ball(2.8, 1, 0.26, 0.85, 14), 0.25, 0.7), '#e0b878', '#ffe9b4'), at)
           .add(paint(lump(ball(1.7, 1, 0.55, 0.9, 14), 0.4, 0.9).translate(-0.4, 0.35, 0.3), '#3a8f3a', '#9ada58'), at);
         palm(at, 0.9, -0.5, 2.7, 0.6); palm(at, -1.3, -0.4, 2.1, -0.6); if (i % 2) palm(at, 0.1, 0.4, 3.3, -0.25);
         if (i === 1) for (let k = 0; k < 5; k++) A.add(paint(lathe([[0.62 - k * 0.06, k * 0.75], [0.56 - k * 0.06, k * 0.75 + 0.75]], 14, 1).translate(-0.3, 0.9, -0.2), k % 2 ? '#ffffff' : '#ff5a50'), at);
@@ -500,10 +500,10 @@ export function createSky(scene, camera) {
         if (i === 0) house(A, [a, r, 0.35, s * 0.7], '#fff6e0', '#38b0c8', { w: 1.5 });
       });
       [[0.05, 25, 0.9, '#ff6a5a'], [0.6, 30, 1.25, '#ffffff'], [0.82, 36, 1.5, '#ffd04a'], [1.3, 33, 1.2, '#58c8f0'], [1.42, 46, 1.9, '#ff8ab0'], [1.85, 37, 1.4, '#ffffff']].forEach(([a, r, s, c], i) => {
-        const at = [a, r, 0.05, s], o = { kind: 2, phase: i * 1.7 }, hull = ball(1, 1.5, 0.62, 0.5, 14), p = hull.attributes.position;
+        const at = [a, r, 0.05, s], o = { kind: 2, phase: i * 1.7 }, hull = ball(1, 1.5, 0.62, 0.5, 11), p = hull.attributes.position;
         for (let k = 0; k < p.count; k++) if (p.getY(k) > 0.05) p.setY(k, 0.05 + Math.abs(p.getX(k)) * 0.12);
         hull.computeVertexNormals(); A.add(paint(hull.translate(0, 0.42, 0), '#7a3f2a', '#f0a868'), at, o).add(paint(taperTube([[0, 0.4, 0], [0, 2, 0], [0, 3.6, 0]], () => 0.05, 2, 5), '#8a6248'), at, o);
-        for (const [dir, w, h] of [[1, 1.35, 2.7], [-1, 0.95, 2.1]]) { const g = new THREE.PlaneGeometry(1, 1, 5, 6).translate(0.5, 0.5, 0), q = g.attributes.position; for (let k = 0; k < q.count; k++) { const x = q.getX(k), y = q.getY(k), X = x * (1 - y); q.setXYZ(k, dir * (0.07 + X * w), 0.75 + y * h, -Math.sin(Math.min(1, X * 1.4) * Math.PI * 0.8) * 0.32 * (1 - y * 0.6)); } g.computeVertexNormals(); A.add(paint(g, dir > 0 ? c : '#fff6e6', '#ffffff'), at, o); }
+        for (const [dir, w, h] of [[1, 1.35, 2.7], [-1, 0.95, 2.1]]) { const g = new THREE.PlaneGeometry(1, 1, 4, 4).translate(0.5, 0.5, 0), q = g.attributes.position; for (let k = 0; k < q.count; k++) { const x = q.getX(k), y = q.getY(k), X = x * (1 - y); q.setXYZ(k, dir * (0.07 + X * w), 0.75 + y * h, -Math.sin(Math.min(1, X * 1.4) * Math.PI * 0.8) * 0.32 * (1 - y * 0.6)); } g.computeVertexNormals(); A.add(paint(g, dir > 0 ? c : '#fff6e6', '#ffffff'), at, o); }
       });
       return A;
     },
@@ -529,7 +529,7 @@ export function createSky(scene, camera) {
     yildiz() {
       const A = actors();
       [[0.0, 32, 8, 3.2, '#ff9a6a', 1], [0.55, 40, 26, 4.4, '#58d0e0', 1], [0.95, 25, 44, 1.4, '#ff7ac0', 0], [0.3, 36, 58, 2.7, '#b07aff', 1], [0.75, 30, 72, 2.0, '#ffd070', 0]].forEach(([a, r, y, s, c, ringed], i) => {
-        const at = [a, r, y, s], o = { kind: 6, phase: i * 0.37 }; A.add(paint(ball(1, 1, 1, 1, 26).rotateZ(0.3), c), at, o);
+        const at = [a, r, y, s], o = { kind: 6, phase: i * 0.37 }; A.add(paint(ball(1, 1, 1, 1, 22).rotateZ(0.3), c), at, o);
         if (ringed) for (const [r0, r1, k] of [[1.42, 1.72, '#ffe2b0'], [1.8, 2.15, '#c89aff']]) A.add(paint(new THREE.RingGeometry(r0, r1, 48, 1).rotateX(-Math.PI / 2 + 0.42).rotateZ(0.32 - i * 0.1), k), at, { kind: 4, phase: i * 0.37, glow: 0.62 });
       });
       for (const [a, r, y, s, ph] of [[0.15, 24, 18, 0.95, 0], [0.8, 29, 50, 1.25, 2], [0.5, 34, 80, 1.5, 4]]) {      // whales; x+ = head
@@ -815,26 +815,25 @@ export function createSky(scene, camera) {
     const n = seasonNumber(cameraY), into = Math.max(0, cameraY) - n * SEASON_H, next = t > 0.5;
     const k = (n + (next ? 1 : 0)) % SEASONS.length, h = next ? into - SEASON_H : into;
     let y;
-    if (k === 0) y = h < 14 ? -h + 0 * h : -14 - (h - 14) * 0.38;             // spring starts on the tree's real ground
-    if (k === 0 && h < 0) y = 0;
-    if (k === 0 && n + (next ? 1 : 0) > 0) y = -4 - Math.max(0, h) * 0.3;
-    if (k) y = -7.5 - Math.max(0, h) * 0.2;
+    if (k === 0) y = h < 14 ? -Math.max(0, h) : -14 - (h - 14) * 0.38;             // spring starts on the tree's real ground
+    if (k === 0 && n + (next ? 1 : 0) > 0) y = -8.5 - Math.max(0, h) * 0.25;
+    if (k) y = -8.5 - Math.max(0, h) * 0.2;
     U.uBase.value = cameraY + y - (next ? (1 - t) * 14 : t * 14);
     if (k === 0 && n === 0 && h < 14) U.uBase.value = 0;
     U.uFade.value = clamp(next ? (1 - t) * 2 : t * 2, 0, 1);
     U.uBank.value = clamp((cameraY - 8) / 16, 0, 1) * (k === 4 ? 1 : 0.9);
     land.visible = forest.visible = mark.visible = k < 4;
     if (k < 4) { land.geometry = landGeo[k]; mark.geometry = markGeo[k]; landUni.uKind.value = k; if (forestGeo[k]) forest.geometry = forestGeo[k]; else forest.visible = false; }
-    starShow.value = (a.id === 'yildiz' ? 1 - t : 0) + (b.id === 'yildiz' ? t : 0); star.visible = starShow.value > 0.01;
+    starShow.value = Math.max(0, a.id === 'yildiz' ? 1 - 2 * t : b.id === 'yildiz' ? 2 * t - 1 : 0); star.visible = starShow.value > 0.01;
     birdShow.value = S.birds; balloonShow.value = S.balloon; birds.visible = S.birds > 0.01; balloons.visible = S.balloon > 0.01;
     stars.visible = S.stars > 0.01; comets.visible = S.stars > 0.5; aurora.visible = S.aurora > 0.01;
 
     const F = U.uFog.value; scene.fog.color.setRGB(F.r * F.r, F.g * F.g, F.b * F.b, THREE.LinearSRGBColorSpace);
     const low = scene.userData.tier === 'low', dim = U.uDim.value;            // low has no reflections: a bit more plain light
-    mix(hemi.color, A.ambient, B.ambient, t); mix(hemi.groundColor, A.belowL, B.belowL, t); hemi.intensity = S.hemi * dim * (low ? 1.45 : 1);
-    mix(key.color, A.light, B.light, t); key.intensity = S.key * dim * (low ? 0.92 : 1);
+    mix(hemi.color, A.ambient, B.ambient, t); mix(hemi.groundColor, A.belowL, B.belowL, t); hemi.intensity = S.hemi * dim * (low ? 1.9 : 1);
+    mix(key.color, A.light, B.light, t); key.intensity = S.key * dim * (low ? 1.06 : 1);
     mix(rim.color, A.rimL, B.rimL, t); rim.intensity = S.rim * (1 + 0.3 * mood);
-    U.uKeyC.value.copy(key.color).multiplyScalar(S.key / Math.PI * 0.95); U.uRimC.value.copy(rim.color);
+    U.uKeyC.value.copy(key.color).multiplyScalar(S.key / Math.PI * 1.15); U.uRimC.value.copy(rim.color);
 
     // Shadow box: moves up in whole shadow texels so edges do not crawl.
     const step = 2 * SH_H / key.shadow.mapSize.y / Math.cos(KEY_EL), ty = Math.round((cameraY + 0.9) / step) * step, ka = ang + KEY_AZ;

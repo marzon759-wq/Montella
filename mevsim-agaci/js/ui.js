@@ -121,15 +121,19 @@ function face(colors) {
 }
 
 
-// Small hats on the swatches, by the skin's `acc`
-const ACC = {
-  leaf: '<path d="M27 13C19 4 27-3 38-1 38 8 34 13 27 13Z" fill="#6fcf3f"/>',
-  hat: '<path d="M13 14C14-2 40-2 41 14Z" fill="#ef3e5b"/><path d="M11 13H43" stroke="#fff" stroke-width="6"/><circle cx="27" cy="0" r="4" fill="#fff"/>',
-  moon: '<path d="M30 0C22 1 21 13 31 14 25 18 15 13 17 5 19-1 26-2 30 0Z" fill="#ffd23f"/>',
-  flower: '<g fill="#fff"><circle cx="15" cy="9" r="4"/><circle cx="22" cy="9" r="4"/><circle cx="15" cy="16" r="4"/><circle cx="22" cy="16" r="4"/></g><circle cx="18.5" cy="12.5" r="3.5" fill="#ffd23f"/>',
-  crown: '<path d="M15 14L13 0 21 6 27-3 33 6 41 0 39 14Z" fill="#ffc83d"/>',
+// Small hats on the swatches, by skin id
+const HATS = {
+  kestane: '<path d="M27 13C19 4 27-3 38-1 38 8 34 13 27 13Z" fill="#6fcf3f"/>',
+  kar: '<path d="M13 14C14-2 40-2 41 14Z" fill="#ef3e5b"/><path d="M11 13H43" stroke="#fff" stroke-width="6"/><circle cx="27" cy="0" r="4" fill="#fff"/>',
+  gece: '<path d="M7 21C18 14 36 14 47 21V25C36 19 18 19 7 25Z" fill="#ff3d5e"/>',
+  korsan: '<path d="M7 17C10 5 20 7 27-1 34 7 44 5 47 17Q27 10 7 17Z" fill="#25366e"/><circle cx="27" cy="8" r="3" fill="#fff" stroke-width="2"/>',
+  seftali: '<g fill="#fff"><circle cx="15" cy="9" r="4"/><circle cx="22" cy="9" r="4"/><circle cx="15" cy="16" r="4"/><circle cx="22" cy="16" r="4"/></g><circle cx="18.5" cy="12.5" r="3.5" fill="#ffd23f"/>',
+  ari: '<path class="thin" d="M22 13Q20 4 15 2M32 13Q34 4 39 2"/><circle cx="14" cy="1" r="3.5" fill="#ffcf1f"/><circle cx="40" cy="1" r="3.5" fill="#ffcf1f"/>',
+  yildiz: '<path d="M15 14L13 0 21 6 27-3 33 6 41 0 39 14Z" fill="#ffc83d"/>',
+  viking: '<path d="M12 12C4 12 1 4 4-2 8 4 12 4 16 5ZM42 12C50 12 53 4 50-2 46 4 42 4 38 5Z" fill="#fff4dc"/><path d="M10 18C10-2 44-2 44 18Q27 12 10 18Z" fill="#9fb4c2"/>',
+  astronot: '<path d="M27 3C46 3 53 17 52 32 51 48 42 56 27 56 12 56 3 48 2 32 1 17 8 3 27 3Z" fill="#bfe8ff55"/><path class="hl" d="M10 16Q14 9 21 8"/>',
 };
-const swatch = (s) => face(s?.colors).replace('</svg>', `${ACC[s?.acc] || ''}</svg>`);
+const swatch = (s) => face(s?.colors).replace('</svg>', `${HATS[s?.id] || ''}</svg>`);
 
 const row = (icon, name, text) => `<li>${icon.startsWith('<') ? icon : I[icon]}<div><b>${name}</b><span>${text}</span></div></li>`;
 const list = (...rows) => `<ul>${rows.map((x) => row(...x)).join('')}</ul>`;
@@ -443,6 +447,9 @@ export function createUI(bus) {
     const s = STEPS[tut.step];
     r.tut.innerHTML = `${demo(s[0])}<div><b>${s[1]}</b><span>${s[2]}</span><div class="lv">${STEPS.map((_, i) => `<i class="${i < tut.step ? 'full' : i === tut.step ? 'now' : ''}"></i>`).join('')}</div></div>`;
     r.tut.className = 'tut on'; tut.from = null;
+    // Ignored for ten seconds: move on instead of covering the branches
+    const shown = tut.step;
+    clearTimeout(tut.skip); tut.skip = setTimeout(() => { if (tut.on && tut.step === shown && r.tut.classList.contains('on')) didMove(shown); }, 10000);
     pop(r.tut, [{ transform: 'translateY(30px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320);
   }
   function didMove(i) {
@@ -496,7 +503,7 @@ export function createUI(bus) {
     });
     if (!fresh && hp < last.hp) pop(r.flash, [{ opacity: 1 }, { opacity: 0 }], 420, 'ease-out');
     const alone = hp === 1 && max > 1;
-    if (alone && !(last.hp === 1)) api.showToast('Son kalp!');
+    if (alone && !(last.hp === 1) && !r.versus.classList.contains('on')) api.showToast('Son kalp!');
     r.edge.classList.toggle('last', alone); r.hearts.classList.toggle('last', alone);
     r.hearts.setAttribute('aria-label', `${hp}/${max} kalp`);
     last.hp = hp; last.maxHp = max;

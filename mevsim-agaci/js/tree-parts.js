@@ -33,43 +33,46 @@ function fan(pts, c) {
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-function roundBox(r = 0.14) {
-  const g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3(), h = 0.5 - r;
-  for (let i = 0; i < p.count; i++) {
-    a.fromBufferAttribute(p, i);
-    for (const k of ['x', 'y', 'z']) if (Math.abs(a[k]) < 0.4) a[k] = Math.sign(a[k]) * h;
-    b.copy(a).clampScalar(-h, h); a.sub(b).normalize();
-    n.setXYZ(i, a.x, a.y, a.z); b.addScaledVector(a, r); p.setXYZ(i, b.x, b.y, b.z);
-  }
+// Box with rounded (chamfered, smooth shaded) edges: 24 vertices, 44 triangles
+function roundBox(r = 0.13) {
+  const p = [], n = [], idx = [], h = 0.5, i = 0.5 - r, id = {};
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) [[h, i, i], [i, h, i], [i, i, h]].forEach((q, a) => { id[[sx, sy, sz, a]] = p.length / 3; p.push(q[0] * sx, q[1] * sy, q[2] * sz); const m = [0.18, 0.18, 0.18]; m[a] = 1; n.push(m[0] * sx, m[1] * sy, m[2] * sz); });
+  const tri = (a, b, c) => { const P = (k) => new THREE.Vector3(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]), A = P(a), N = P(b).sub(A).cross(P(c).sub(A)); idx.push(a, ...(N.dot(A.add(P(b)).add(P(c))) > 0 ? [b, c] : [c, b])); };
+  const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) { const at = (u, v) => { const k = [0, 0, 0]; k[a] = s; k[(a + 1) % 3] = u; k[(a + 2) % 3] = v; return id[[...k, a]]; }; quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)); }
+  for (let a = 0; a < 3; a++) for (const u of [-1, 1]) for (const v of [-1, 1]) { const b = (a + 1) % 3, c = (a + 2) % 3, at = (w, f) => { const k = [0, 0, 0]; k[a] = w; k[b] = u; k[c] = v; return id[[...k, f]]; }; quad(at(-1, b), at(1, b), at(1, c), at(-1, c)); }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(id[[x, y, z, 0]], id[[x, y, z, 1]], id[[x, y, z, 2]]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx);
   return g;
 }
 const flat = (g) => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); return g; };
 export function createShapes() {
   const T = THREE, S = {
-    ball: new T.SphereGeometry(1, 14, 9), orb: new T.SphereGeometry(1, 8, 6), bead: new T.SphereGeometry(1, 6, 4),
-    dome: new T.SphereGeometry(1, 16, 6, 0, TAU, 0, Math.PI / 2),
+    ball: new T.SphereGeometry(1, 11, 7), orb: new T.SphereGeometry(1, 7, 4), bead: new T.SphereGeometry(1, 5, 3),
+    dome: new T.SphereGeometry(1, 13, 4, 0, TAU, 0, Math.PI / 2),
     box: new T.BoxGeometry(1, 1, 1), rbox: roundBox(),
-    rod: new T.CylinderGeometry(1, 1, 1, 7, 1, true), stick: new T.CylinderGeometry(0.6, 1, 1, 7, 1, true),
-    drum: lathe([[0, 0], [0.9, 0.0], [1, 0.06], [1, 0.5], [1, 0.94], [0.9, 1], [0, 1]], 16, 10),
-    cone: new T.ConeGeometry(1, 1, 14, 2, true), spike: new T.ConeGeometry(1, 1, 7, 1, true),
-    hoop: new T.TorusGeometry(1, 0.16, 6, 18), loop: new T.TorusGeometry(1, 0.14, 4, 12), arch: new T.TorusGeometry(1, 0.16, 6, 12, Math.PI),
-    disc: new T.CircleGeometry(1, 16), dot: new T.CircleGeometry(1, 8), half: new T.CircleGeometry(1, 12, 0, Math.PI),
-    corbel: lump(lathe([[0, -1], [0.16, -0.94], [0.4, -0.62], [0.8, -0.24], [1, -0.05], [0.96, 0.05], [0, 0.07]], 16, 10), 0.08, 3),
-    moss: lump(new T.SphereGeometry(1, 13, 7), 0.32, 2.4),
-    rock: lump(new T.SphereGeometry(1, 8, 6), 0.22, 1.7),
+    rod: new T.CylinderGeometry(1, 1, 1, 5, 1, true), stick: new T.CylinderGeometry(0.6, 1, 1, 6, 1, true),
+    drum: new T.LatheGeometry([[0, 0], [0.92, 0], [1, 0.05], [1, 0.95], [0.92, 1], [0, 1]].map((q) => new T.Vector2(...q)), 12),
+    cone: new T.ConeGeometry(1, 1, 12, 1, true), spike: new T.ConeGeometry(1, 1, 5, 1, true),
+    hoop: new T.TorusGeometry(1, 0.16, 5, 15), loop: new T.TorusGeometry(1, 0.14, 3, 10), arch: new T.TorusGeometry(1, 0.16, 5, 8, Math.PI),
+    disc: new T.CircleGeometry(1, 14), dot: new T.CircleGeometry(1, 6), half: new T.CircleGeometry(1, 8, 0, Math.PI),
+    corbel: lump(lathe([[0, -1], [0.3, -0.88], [0.56, -0.55], [0.86, -0.24], [1, -0.05], [0.96, 0.05], [0, 0.07]], 15, 8), 0.06, 2.5),
+    moss: lump(new T.SphereGeometry(1, 9, 5), 0.32, 2.4),
+    rock: lump(new T.SphereGeometry(1, 7, 5), 0.22, 1.7),
     leaf: fan([[0, 0, 0], [-0.24, -0.14, 0.01], [-0.36, -0.42, -0.02], [-0.24, -0.76, -0.04], [0, -1, -0.12], [0.24, -0.76, -0.04], [0.36, -0.42, -0.02], [0.24, -0.14, 0.01]], [0, -0.42, 0.12]),
-    flower: fan(Array.from({ length: 20 }, (_, i) => { const a = i / 20 * TAU, k = i % 4, r = [0.42, 0.9, 1.02, 0.9][k]; return [Math.cos(a) * r, Math.sin(a) * r, k ? 0.2 : 0.02]; }), [0, 0, 0]),
+    flower: fan(Array.from({ length: 15 }, (_, i) => { const a = i / 15 * TAU, k = i % 3, r = [0.42, 0.98, 0.98][k]; return [Math.cos(a) * r, Math.sin(a) * r, k ? 0.2 : 0.02]; }), [0, 0, 0]),
     star: fan(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? 0.45 : 1; return [Math.cos(a) * r, Math.sin(a) * r, 0]; }), [0, 0, 0.22]),
-    shingle: sheet(4, 2, (u, v) => { const x = u * 2 - 1, e = 0.72 + 0.28 * Math.sqrt(1 - x * x * 0.96); return [x * 0.56, -e * (1 - v), 0.1 * (1 - x * x) + 0.07 * (1 - v)]; }),
-    straw: sheet(4, 2, (u, v) => { const x = u * 2 - 1; return [x * 0.6 * (1 - 0.15 * (1 - v)), -(1 - v) * (0.8 + 0.25 * noise(u * 9, 3, 1)), 0.12 * (1 - x * x) + 0.05 * (1 - v)]; }),
-    cap: lathe([[0, -0.1], [0.5, -0.14], [0.94, -0.12], [1.02, 0], [0.9, 0.24], [0.5, 0.48], [0, 0.56]], 16, 11),
-    flame: lathe([[0, -0.5], [0.34, -0.42], [0.5, -0.12], [0.3, 0.3], [0.08, 0.75], [0, 1]], 9, 9),
-    pumpkin: (() => { const g = new T.SphereGeometry(1, 30, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 - 0.13 * (0.5 - 0.5 * Math.cos(a * 8)) ** 2; p.setXYZ(i, x * k, y * (0.82 - 0.16 * Math.exp(-(x * x + z * z) * 9)), z * k); } g.computeVertexNormals(); return g; })(),
-    snow: lump(lathe([[0, 1], [0.12, 0.86], [0.34, 0.5], [0.72, 0.2], [1.02, 0.06], [1.04, -0.1], [0.86, -0.1], [0.7, 0]], 20, 14), 0.09, 3.2),
+    shingle: sheet(3, 1, (u, v) => { const x = u * 2 - 1, e = 0.72 + 0.28 * Math.sqrt(1 - x * x * 0.96); return [x * 0.56, -e * (1 - v), 0.1 * (1 - x * x) + 0.07 * (1 - v)]; }),
+    straw: sheet(3, 1, (u, v) => { const x = u * 2 - 1; return [x * 0.6 * (1 - 0.15 * (1 - v)), -(1 - v) * (0.8 + 0.25 * noise(u * 9, 3, 1)), 0.12 * (1 - x * x) + 0.05 * (1 - v)]; }),
+    cap: lathe([[0, -0.1], [0.5, -0.14], [0.94, -0.12], [1.02, 0], [0.9, 0.24], [0.5, 0.48], [0, 0.56]], 12, 8),
+    flame: lathe([[0, -0.5], [0.34, -0.42], [0.5, -0.12], [0.3, 0.3], [0.08, 0.75], [0, 1]], 7, 6),
+    pumpkin: (() => { const g = new T.SphereGeometry(1, 24, 7), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 - 0.13 * (0.5 - 0.5 * Math.cos(a * 8)) ** 2; p.setXYZ(i, x * k, y * (0.82 - 0.16 * Math.exp(-(x * x + z * z) * 9)), z * k); } g.computeVertexNormals(); return g; })(),
+    snow: lump(lathe([[0, 1], [0.12, 0.86], [0.34, 0.5], [0.72, 0.2], [1.02, 0.06], [1.04, -0.1], [0.86, -0.1], [0.7, 0]], 14, 9), 0.09, 3.2),
     crystal: flat(lathe([[0, 0], [0.8, 0.02], [1, 1.5], [0, 2.4]], 6, 3)),
-    cloth: sheet(6, 4, (u, v) => [u - 0.5, v - 1, Math.sin(u * 9) * 0.06 * (1.2 - v)]),
-    curtain: sheet(6, 3, (u, v) => { const w = 0.45 + 0.55 * v * v; return [u * w, v, Math.cos(u * 19) * 0.05]; }),
-    gear: (() => { const s = new T.Shape(); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, r = i % 4 < 2 ? 1 : 0.8; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false }); })(),
+    cloth: sheet(4, 2, (u, v) => [u - 0.5, v - 1, Math.sin(u * 9) * 0.06 * (1.2 - v)]),
+    curtain: sheet(4, 2, (u, v) => { const w = 0.45 + 0.55 * v * v; return [u * w, v, Math.cos(u * 19) * 0.05]; }),
+    gear: (() => { const s = new T.Shape(); for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, r = i % 4 < 2 ? 1 : 0.8; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false }); })(),
   };
   for (const k in S) S[k] = shape(S[k]);
   return S;
@@ -96,8 +99,8 @@ const compose = (m, x, y, z, sx, sy, sz, r) => m.compose(v1.set(x, y, z), qt.set
 // k(shape, x,y,z, size|[sx,sy,sz], bottomColour, topColour, {r:[rx,ry,rz], glow, sway, ph, shade})
 // Local x follows the round trunk, y up, z outward. place = {th, y, r, max}
 export function makePen(S, place, m = new THREE.Matrix4(), anim = null) {
-  const { th, y: y0, r: r0, max = MAX_R } = place;
-  const bend = (v) => { const a = th + v.x / BEND, r = Math.min(max, r0 + v.z); return v.set(Math.sin(a) * r, y0 + v.y, Math.cos(a) * r); };
+  const { th, y: y0, r: r0, max = MAX_R, bend: bw = BEND } = place;
+  const bend = (v) => { const a = th + v.x / bw, r = Math.min(max, r0 + v.z); return v.set(Math.sin(a) * r, y0 + v.y, Math.cos(a) * r); };
   function k(name, x, y, z, s, c0, c1 = c0, o = {}) {
     const p = S[name], A = C(c0), D = C(c1), sh = o.shade ?? 1, base = B.v, arr = typeof s !== 'number';
     if (B.v + p.n > MAX_V) return k;
@@ -108,7 +111,7 @@ export function makePen(S, place, m = new THREE.Matrix4(), anim = null) {
     for (let i = 0; i < p.n; i++) {
       const i3 = i * 3, q = B.v * 4, a3 = B.v * 3, t = p.v[i];
       v1.set(p.pos[i3], p.pos[i3 + 1], p.pos[i3 + 2]).applyMatrix4(m2);
-      const a = th + v1.x / BEND, sn = Math.sin(a), cs = Math.cos(a), r = Math.min(max, r0 + v1.z);
+      const a = th + v1.x / bw, sn = Math.sin(a), cs = Math.cos(a), r = Math.min(max, r0 + v1.z);
       B.pos[a3] = sn * r; B.pos[a3 + 1] = y0 + v1.y; B.pos[a3 + 2] = cs * r;
       v2.set(p.nor[i3], p.nor[i3 + 1], p.nor[i3 + 2]).applyMatrix3(nm).normalize();
       B.nor[q] = (v2.x * cs + v2.z * sn) * 127; B.nor[q + 1] = v2.y * 127; B.nor[q + 2] = (v2.z * cs - v2.x * sn) * 127;
@@ -129,7 +132,7 @@ export function makePen(S, place, m = new THREE.Matrix4(), anim = null) {
     v3.setFromMatrixScale(m); const sc = v3.x;
     const add = (u, w, p) => {
       if (H.v * 3 + 3 > H.pos.length) return;
-      v1.set(x, y, z).applyMatrix4(m); v1.x += u * sc; v1.y += w * sc; const a = th + v1.x / BEND, rr = Math.min(max, r0 + v1.z);
+      v1.set(x, y, z).applyMatrix4(m); v1.x += u * sc; v1.y += w * sc; const a = th + v1.x / bw, rr = Math.min(max, r0 + v1.z);
       H.pos.set([Math.sin(a) * rr, y0 + v1.y, Math.cos(a) * rr], H.v * 3); H.col.set([enc(c.r * p), enc(c.g * p), enc(c.b * p)], H.v * 3); H.v++;
     };
     for (let i = 0; i < n; i++) {
@@ -144,7 +147,7 @@ export function makePen(S, place, m = new THREE.Matrix4(), anim = null) {
   };
   // tube through local points, r = number or function of t
   k.tube = (pts, r, c0, c1 = c0, o = {}) => {
-    const n = o.seg || Math.max(4, pts.length * 3), sides = o.sides || 6, cv = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)));
+    const n = o.seg || Math.max(4, pts.length * 2), sides = o.sides || 5, cv = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)));
     const rad = typeof r === 'number' ? () => r : r, p = [], idx = [], P = new THREE.Vector3(), D = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3();
     for (let i = 0; i <= n; i++) {
       const t = i / n; cv.getPoint(t, P); cv.getTangent(t, D);
@@ -160,11 +163,29 @@ export function makePen(S, place, m = new THREE.Matrix4(), anim = null) {
   k.sheet = (nu, nv, f, c0, c1 = c0, o = {}) => { S._sheet = shape(sheet(nu, nv, f)); return k('_sheet', 0, 0, 0, 1, c0, c1, o); };
   return k;
 }
+// Sort triangles into angular sectors and store them twice in a row: one draw range then covers only the side facing the camera
+export const SECTORS = 16;
+export function sectorIndex(geo, idx, count, pos) {
+  const n = count / 3, sec = new Uint8Array(n), first = new Uint32Array(SECTORS * 2 + 1), out = new Uint16Array(count * 2);
+  for (let t = 0; t < n; t++) { const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, th = Math.atan2(pos[a] + pos[b], pos[a + 2] + pos[b + 2]); sec[t] = Math.floor((th / TAU + 1) * SECTORS) % SECTORS; first[sec[t] + 1]++; }
+  for (let i = 0; i < SECTORS; i++) first[i + 1] += first[i];
+  const fill = first.slice(0, SECTORS);
+  for (let t = 0; t < n; t++) { const k = fill[sec[t]]++ * 3; out[k] = idx[t * 3]; out[k + 1] = idx[t * 3 + 1]; out[k + 2] = idx[t * 3 + 2]; }
+  out.copyWithin(count, 0, count);
+  for (let i = 0; i <= SECTORS; i++) first[SECTORS + i] = n + first[i];
+  geo.setIndex(new THREE.BufferAttribute(out, 1)); geo.userData.first = first;
+}
+// Draw only `half` sectors to each side of angle th
+export function faceCamera(geo, th, half) {
+  const f = geo.userData.first; if (!f) return;
+  const a = (((Math.round(th / TAU * SECTORS) - half) % SECTORS) + SECTORS) % SECTORS;
+  geo.setDrawRange(f[a] * 3, (f[a + half * 2] - f[a]) * 3);
+}
 export function bakeDeco(sphereY, sphereR) {
   const at = (a, n, norm) => new THREE.BufferAttribute(a.slice(0, B.v * n), n, norm), deco = new THREE.BufferGeometry(), glow = new THREE.BufferGeometry();
   deco.setAttribute('position', at(B.pos, 3, false)); deco.setAttribute('normal', at(B.nor, 4, true)); deco.setAttribute('color', at(B.col, 4, true));
   deco.setAttribute('fx', at(B.fx, 4, false)); deco.setAttribute('piv', at(B.piv, 4, false));
-  deco.setIndex(new THREE.BufferAttribute(B.idx.slice(0, B.i), 1));
+  sectorIndex(deco, B.idx, B.i, B.pos);
   glow.setAttribute('position', new THREE.BufferAttribute(H.pos.slice(0, H.v * 3), 3)); glow.setAttribute('color', new THREE.BufferAttribute(H.col.slice(0, H.v * 3), 3, true));
   deco.boundingSphere = glow.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sphereY, 0), sphereR);
   B.v = B.i = H.v = 0; B.piv.fill(0);
@@ -216,7 +237,7 @@ export function createWorld(rng) {
     }
     if (kind === 'bulb') k.halo((x0 + x1) / 2, (y0 + y1) / 2 - sag * 0.6, z + 0.1, Math.abs(x1 - x0) * 0.6, s === 'yildiz' ? '#8f8aff' : '#ffb870', 0.12);
   };
-  const smoke = (k, x, y, z) => { for (let i = 0; i < 4; i++) k.at(x, y, z).anim(ANIM.puff, 0.5, i / 4 + rng() * 0.1)('orb', 0, 0, 0, 0.17, '#cfc6cc', '#fbf7f4'); };
+  const smoke = (k, x, y, z) => { for (let i = 0; i < 4; i++) k.at(x, y, z).anim(ANIM.puff, 0.5, i / 4 + rng() * 0.1)('orb', 0, 0, 0, 0.13, '#b9afb8', '#f0eae8'); };
   // ---- inhabitants (origin = neck height) ----
   const critter = (k, kind = pick(['mouse', 'bunny', 'fox', 'bear', 'hedgehog']), arm = true) => {
     const [c, belly] = { mouse: ['#a39aa8', '#e8dfe6'], bunny: ['#e6d3c0', '#fff6ec'], fox: ['#d8702e', '#fff0de'], bear: ['#8a5a3a', '#d8b08a'], hedgehog: ['#d9b48c', '#f6e4cc'], penguin: ['#3a4668', '#f6f9ff'], cat: ['#5a4a7c', '#d8c8f0'] }[kind], dk = mixHex(c, '#000000', 0.25);
@@ -279,7 +300,7 @@ export function createWorld(rng) {
       if (s === 'kis') k('moss', 0, -h * 1.08 + w * 0.35, 0.13, [w * 1.15, w * 0.16, 0.12], ...SNOW);
       else for (let i = 0; i < 6; i++) { const x = (i - 2.5) * w * 0.4; leaf(k, x, -h * 1.08 + w * 0.62, 0.17, w * 0.6, R(-0.6, 0.6) + Math.PI * (i % 2), pick(st(s).leaf), 0.1); if (i % 2) bloom(k, x, -h * 1.08 + w * 0.55, 0.24, w * 0.27, pick(st(s).bloom), '#ffd46a', s === 'yildiz' ? 0.6 : 0); }
     }
-    k.halo(0, 0, 0.16, w * 3, '#ff9a40', 0.3);
+    k.halo(0, 0, 0.16, w * 3, '#ff9a40', 0.17);
   };
   const doorAt = (k, s, w = 0.26, h = 0.62, c = pick(st(s).door), round = chance(0.4)) => {   // origin = middle of the threshold
     const t = st(s).trim, lt = mixHex(t, '#ffffff', 0.22), y = h - w;
@@ -454,9 +475,9 @@ export function createWorld(rng) {
     icicleShelf: (k) => icicles(k.at(0, 0.3, 0.05)),
     fireHollow: (k, s) => { hollow(k, s, 0.52, 0.5, '#6a2a18', '#ff8a30', 0.7); for (let i = 0; i < 3; i++) k('rod', (i - 1) * 0.14, -0.33, 0.14, [0.05, 0.4, 0.05], '#5a3828', '#8a5a40', { r: [0, 0, 1.2 + i * 0.35] }); for (const [x, q] of [[0, 1], [-0.13, 0.65], [0.14, 0.7]]) k.at(x, -0.24, 0.17).anim(ANIM.breathe, 1, rng())('flame', 0, 0.12 * q, 0, [0.22 * q, 0.3 * q, 0.14], '#ff6a18', '#ffe070', { glow: 1 }); k('rbox', 0, 0.62, 0.2, [1.3, 0.1, 0.32], '#6a4638', '#a87a60'); k('moss', 0, 0.68, 0.2, [0.6, 0.05, 0.14], ...SNOW); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.3, p = k.at(x, 0.56, 0.38).anim(ANIM.swing, 0.1, i * 0.2), c = ['#c04458', '#3f7a68', '#4a78b8', '#d8a83c'][i]; p('orb', 0, -0.14, 0, [0.06, 0.14, 0.045], c); p('orb', 0.05, -0.26, 0, [0.1, 0.055, 0.05], c); p('drum', 0, -0.06, 0, [0.07, 0.06, 0.05], '#ffffff'); } k.halo(0, -0.1, 0.3, 1, '#ff7a28', 0.45); },
     // yildiz
-    observatory: (k, s) => { ledge(k, s, -0.95, 0.95, 0.68, 0.45); const w = 0.68; k('drum', 0, -0.92, 0, [w, 0.95, 0.48], ...st(s).wall[0]); footing(k, w, 0.48, -0.92); for (const y of [-0.05, -0.72]) k.tube([-1.5, -0.75, 0, 0.75, 1.5].map((a) => [Math.sin(a) * w * 1.03, y, Math.cos(a) * 0.5]), 0.045, '#a8823c', '#f0d080', { seg: 12 }); k('dome', 0, 0, 0, [0.7, 0.72, 0.56], '#38509c', '#90b0f0'); for (const a of [-1.1, -0.55, 0.55, 1.1]) k.tube([0, 0.4, 0.8, 1.2, 1.5].map((t) => [Math.sin(a) * Math.cos(t) * 0.71, Math.sin(t) * 0.73, Math.cos(a) * Math.cos(t) * 0.57]), 0.022, '#e0bc68', undefined, { sides: 5, seg: 7 }); k.sheet(2, 6, (u, v) => { const t = 0.15 + v * 1.2, a = (u - 0.5) * 0.5; return [Math.sin(a) * Math.cos(t) * 0.72, Math.sin(t) * 0.74, Math.cos(a) * Math.cos(t) * 0.585]; }, '#ffd070', '#fff0b0', { glow: 0.9 }); const p = k.at(0, 0.3, 0.45, 1, [-0.75, 0, -0.5]); p('drum', 0, -0.1, 0, [0.13, 0.5, 0.13], '#a8823c', '#f0d080'); p('drum', 0, 0.36, 0, [0.17, 0.14, 0.17], '#7a5a28', '#ffe8a0'); doorAt(k.at(-0.22, -0.88, 0.46), s, 0.17, 0.58); windowAt(k.at(0.32, -0.42, 0.43, 1, [0, 0.35, 0]), s, 0.14, { kind: 'arch', who: 'cat' }); for (let i = 0; i < 4; i++) k('star', -0.5 + i * 0.33, 0.88 + (i % 2) * 0.16, 0.3, 0.07, '#ffe97d', undefined, { glow: 1, ph: rng() }); k.halo(0, 0.35, 0.5, 0.9, '#ffd070', 0.25); },
+    observatory: (k, s) => { ledge(k, s, -0.95, 0.95, 0.68, 0.45); const w = 0.68; k('drum', 0, -0.92, 0, [w, 0.95, 0.48], ...st(s).wall[0]); footing(k, w, 0.48, -0.92); for (const y of [-0.05, -0.72]) k.tube([-1.5, -0.75, 0, 0.75, 1.5].map((a) => [Math.sin(a) * w * 1.03, y, Math.cos(a) * 0.5]), 0.045, '#a8823c', '#f0d080', { seg: 12 }); k('dome', 0, 0, 0, [0.7, 0.72, 0.56], '#38509c', '#90b0f0'); for (const a of [-1.1, -0.55, 0.55, 1.1]) k.tube([0, 0.4, 0.8, 1.2, 1.5].map((t) => [Math.sin(a) * Math.cos(t) * 0.71, Math.sin(t) * 0.73, Math.cos(a) * Math.cos(t) * 0.57]), 0.022, '#e0bc68', undefined, { sides: 5, seg: 7 }); k.sheet(2, 6, (u, v) => { const t = 0.15 + v * 1.2, a = (u - 0.5) * 0.5; return [Math.sin(a) * Math.cos(t) * 0.72, Math.sin(t) * 0.74, Math.cos(a) * Math.cos(t) * 0.585]; }, '#ffd070', '#fff0b0', { glow: 0.9 }); const p = k.at(0.02, 0.42, 0.56, 1, [-0.12, 0, -0.75]); p('drum', 0, -0.1, 0, [0.13, 0.5, 0.13], '#a8823c', '#f0d080'); p('drum', 0, 0.36, 0, [0.17, 0.14, 0.17], '#7a5a28', '#ffe8a0'); doorAt(k.at(-0.22, -0.88, 0.46), s, 0.17, 0.58); windowAt(k.at(0.32, -0.42, 0.43, 1, [0, 0.35, 0]), s, 0.14, { kind: 'arch', who: 'cat' }); for (let i = 0; i < 4; i++) k('star', -0.5 + i * 0.33, 0.88 + (i % 2) * 0.16, 0.3, 0.07, '#ffe97d', undefined, { glow: 1, ph: rng() }); k.halo(0, 0.35, 0.5, 0.9, '#ffd070', 0.25); },
     wizardTower: (k, s) => cottage(k, s, { w: 0.55, who: 'cat', win: 'arch', roof: { cols: ['#4a3498', '#8a68e0'], lean: 0.32 }, extra: (q, y, h, w, tip) => { q('star', tip[0], tip[1] + 0.1, 0.1, 0.14, '#ffe97d', undefined, { glow: 1 }); q.halo(tip[0], tip[1] + 0.1, 0.15, 0.5, '#ffe97d', 0.4); for (let i = 0; i < 7; i++) { const t = R(0.1, 0.7), a = R(-1, 1); q('star', Math.sin(a) * w * 1.1 * (1 - t), y + h + t * 1.1, 0.66 * (1 - t) * Math.cos(a) + 0.1, 0.05, '#ffe9a0', undefined, { glow: 0.9 }); } } }),
-    orrery: (k, s) => { k('disc', 0, 0, 0.06, 0.85, '#1c1650', '#3f348c'); k('hoop', 0, 0, 0.08, [0.88, 0.88, 0.5], '#8a6a30', '#f0d080'); for (let i = 0; i < 14; i++) { const a = rng() * TAU, r = Math.sqrt(rng()) * 0.78; k('bead', Math.cos(a) * r, Math.sin(a) * r, 0.08, R(0.012, 0.024), '#e8f4ff', undefined, { glow: 0.95 }); } k('ball', 0, 0, 0.24, 0.17, '#ff9a30', '#ffe88a', { glow: 0.95 }); k.halo(0, 0, 0.42, 0.8, '#ffb040', 0.45); [[0.33, 0.07, '#7df0e0', 0.3], [0.5, 0.1, '#f08ab8', 0.18], [0.7, 0.085, '#8aa8ff', 0.1]].forEach(([r, q, c, v], i) => { k('loop', 0, 0, 0.16, [r, r, 0.07], '#c9a45c'); const p = k.at(0, 0, 0.24).anim(ANIM.spin, v, i * 0.37); p('ball', r, 0, 0, q, mixHex(c, '#200840', 0.4), c); if (i === 1) p('loop', r, 0, 0, [q * 1.6, q * 0.6, 0.2], '#ffe0a0', undefined, { r: [0.5, 0, 0.4] }); }); },
+    orrery: (k0) => { const k = k0.at(0, 0, 0.26); k('disc', 0, 0, 0.06, 0.85, '#1c1650', '#3f348c'); k('hoop', 0, 0, 0.08, [0.88, 0.88, 0.5], '#8a6a30', '#f0d080'); for (let i = 0; i < 14; i++) { const a = rng() * TAU, r = Math.sqrt(rng()) * 0.78; k('bead', Math.cos(a) * r, Math.sin(a) * r, 0.08, R(0.012, 0.024), '#e8f4ff', undefined, { glow: 0.95 }); } k('ball', 0, 0, 0.24, 0.17, '#ff9a30', '#ffe88a', { glow: 0.95 }); k.halo(0, 0, 0.42, 0.8, '#ffb040', 0.45); [[0.33, 0.07, '#7df0e0', 0.3], [0.5, 0.1, '#f08ab8', 0.18], [0.7, 0.085, '#8aa8ff', 0.1]].forEach(([r, q, c, v], i) => { k('loop', 0, 0, 0.16, [r, r, 0.07], '#c9a45c'); const p = k.at(0, 0, 0.24).anim(ANIM.spin, v, i * 0.37); p('ball', r, 0, 0, q, mixHex(c, '#200840', 0.4), c); if (i === 1) p('loop', r, 0, 0, [q * 1.6, q * 0.6, 0.2], '#ffe0a0', undefined, { r: [0.5, 0, 0.4] }); }); },
     portal: (k, s) => { hollow(k, s, 0.62, 0.82, '#2a1a78', '#7a3fe0', 0.8); for (let i = 0; i < 3; i++) { const p = k.at(0, 0, 0.09 + i * 0.03).anim(ANIM.spin, 0.12 + i * 0.1, i * 0.3); for (let j = 0; j < 5; j++) { const a = j / 5 * TAU, r = 0.5 - i * 0.14; p('orb', Math.cos(a) * r, Math.sin(a) * r, 0, [0.16 - i * 0.03, 0.045, 0.015], ['#6ae8ff', '#c07aff', '#ffb0f8'][i], '#ffffff', { glow: 0.95, r: [0, 0, a + 1.9] }); } } k('orb', 0, 0, 0.16, 0.1, '#ffffff', '#c8f8ff', { glow: 1 }); for (const a of [-1, 1]) { k('drum', a * 0.86, -0.95, 0.1, [0.12, 1.4, 0.12], '#4a3f8c', '#8f80d8'); k('rbox', a * 0.86, 0.5, 0.1, [0.32, 0.12, 0.3], '#a8823c', '#f0d080'); k.at(a * 0.86, 0.78, 0.18).anim(ANIM.bob, 0.35, 0.5 + a * 0.2)('crystal', 0, -0.15, 0, [0.09, 0.13, 0.09], '#5ae0ff', '#e0ffff', { glow: 0.7 }); } k.halo(0, 0, 0.3, 1.3, '#8a5aff', 0.45); },
     crystals: (k) => crystalCluster(k), runeStone: (k) => runeStone(k),
     floatCrystals: (k, s) => { ledge(k, s, -0.55, 0.55, 0.55, 0.4); k('hoop', 0, -0.44, 0.28, [0.34, 0.26, 0.5], '#8a6a30', '#f0d080', { r: [Math.PI / 2, 0, 0] }); k('disc', 0, -0.43, 0.28, [0.32, 0.24, 1], '#5ad8ff', '#c0f8ff', { r: [-Math.PI / 2, 0, 0], glow: 0.8 }); [[0, 0.05, 0.16, '#5ac8ff'], [-0.34, 0.3, 0.09, '#d07aff'], [0.36, 0.2, 0.1, '#ff9ae8'], [0.12, 0.62, 0.07, '#8affe0']].forEach(([x, y, q, c], i) => { const p = k.at(x, y, 0.32).anim(ANIM.bob, 0.6, i * 0.27); p('crystal', 0, -q * 1.2, 0, [q, q * 1.1, q], mixHex(c, '#3020a0', 0.4), c, { glow: 0.6 }); p('crystal', 0, -q * 1.2, 0, [q, q * 0.4, q], mixHex(c, '#3020a0', 0.6), mixHex(c, '#3020a0', 0.4), { glow: 0.6, r: [Math.PI, 0, 0] }); }); k.halo(0, 0.05, 0.45, 1, '#6ab0ff', 0.4); },
@@ -489,7 +510,7 @@ export function createWorld(rng) {
     torch(pen, s, th, y) {
       const c = { bahar: ['#ff6a9a', '#ffe0b0'], yaz: ['#ff8a18', '#ffe070'], sonbahar: ['#ff6a18', '#ffd060'], kis: ['#4aa8ff', '#e0f8ff'], yildiz: ['#a04aff', '#a0ffff'] }[s], k = pen(th, y);
       k.tube([[0, -0.2, 0.36], [0, 0, 0.5], [0, 0.12, 0.54]], 0.05, '#3a3038', '#6a5a60'); k('cone', 0, 0.2, 0.55, [0.17, 0.22, 0.15], '#8a6a38', '#4a3a34', { r: [Math.PI, 0, 0] }); k('loop', 0, 0.31, 0.55, [0.16, 0.14, 0.3], '#c9a45c', undefined, { r: [Math.PI / 2, 0, 0] });
-      for (const [x, q, p] of [[0, 1, 0], [-0.07, 0.6, 0.4], [0.07, 0.65, 0.7]]) k.at(x, 0.36, 0.56).anim(ANIM.breathe, 1, p)('flame', 0, 0.14 * q, 0, [0.2 * q, 0.3 * q, 0.17 * q], c[0], c[1], { glow: 1 }); k.halo(0, 0.5, 0.65, 1.15, c[0], 0.5);
+      for (const [x, q, p] of [[0, 1, 0], [-0.07, 0.6, 0.4], [0.07, 0.65, 0.7]]) k.at(x, 0.36, 0.56).anim(ANIM.breathe, 1, p)('flame', 0, 0.14 * q, 0, [0.2 * q, 0.3 * q, 0.17 * q], c[0], c[1], { glow: 1 }); k.halo(0, 0.5, 0.65, 1.0, c[0], 0.3);
     },
     banner(pen, s, th, y, len = 2.2) {
       const k = pen(th, y), c = { bahar: '#a83a62', yaz: '#a8641c', sonbahar: '#7a2a24', kis: '#2f4f8c', yildiz: '#4a2a8c' }[s], g = { bahar: '#ffd0dc', yaz: '#ffd860', sonbahar: '#ffb850', kis: '#d8f0ff', yildiz: '#ffe97d' }[s];
@@ -498,8 +519,8 @@ export function createWorld(rng) {
       cloth(0.94, 0.3, g, len); cloth(0.8, 0.325, c, len - 0.05); EMBLEM[s](k.at(0, -len * 0.45, 0.39, 1.05), g);
     },
     throne(pen, s, th, y) {
-      const k = pen(th, y), b = BARK[s], g = STYLE[s].roof[0], gold = ['#8a6a30', '#f0d080'], h = 2.5, w = 0.78;
-      k('box', 0, h * 0.42, 0.03, [w * 2, h * 0.86, 0.06], '#120a14', '#2c1a28'); k('half', 0, h * 0.84, 0.062, [w, w * 1.1, 1], '#2c1a28', '#4a2a3a'); k('arch', 0, h * 0.84, 0.1, [w * 1.1, w * 1.22, 1.5], mixHex(b, '#000000', 0.2), mixHex(b, '#ffffff', 0.3)); k('arch', 0, h * 0.84, 0.2, [w * 0.98, w * 1.08, 0.5], ...gold);
+      const k = pen(th, y).at(0, 0, 0.13), b = BARK[s], g = STYLE[s].roof[0], gold = ['#8a6a30', '#f0d080'], h = 2.5, w = 0.78;
+      k('box', 0, h * 0.42, 0.2, [w * 2, h * 0.86, 0.04], '#120a14', '#2c1a28'); k('half', 0, h * 0.84, 0.221, [w, w * 1.1, 1], '#2c1a28', '#4a2a3a'); k('arch', 0, h * 0.84, 0.1, [w * 1.1, w * 1.22, 1.5], mixHex(b, '#000000', 0.2), mixHex(b, '#ffffff', 0.3)); k('arch', 0, h * 0.84, 0.2, [w * 0.98, w * 1.08, 0.5], ...gold);
       for (const a of [-1, 1]) { k('rbox', a * w * 1.1, h * 0.42, 0.12, [0.26, h * 0.88, 0.34], mixHex(b, '#000000', 0.35), mixHex(b, '#ffffff', 0.25)); k('rbox', a * w * 1.1, h * 0.86, 0.16, [0.36, 0.14, 0.42], ...gold); }
       k('rbox', 0, 0.38, 0.28, [0.95, 0.2, 0.55], ...g); for (const a of [-1, 1]) { k('rbox', a * 0.46, 0.6, 0.3, [0.16, 0.5, 0.5], ...gold); k('orb', a * 0.46, 0.88, 0.48, 0.1, ...gold); } k('rbox', 0, 1.1, 0.14, [0.9, 1.35, 0.16], ...gold); k('rbox', 0, 1.05, 0.2, [0.68, 1.1, 0.12], ...g); for (let i = 0; i < 5; i++) k('spike', (i - 2) * 0.2, 1.95 - Math.abs(i - 2) * 0.07, 0.16, [0.09, 0.42, 0.07], ...gold);
       EMBLEM[s](k.at(0, 1.2, 0.3, 0.95), '#ffe9a0'); k('rbox', 0, 0.08, 0.26, [1.7, 0.18, 0.7], mixHex(b, '#000000', 0.4), mixHex(b, '#ffffff', 0.12)); k.halo(0, 1.3, 0.35, 1.5, STYLE[s].lamp, 0.22);

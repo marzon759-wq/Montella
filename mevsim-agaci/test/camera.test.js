@@ -88,3 +88,22 @@ test('snap clears everything; menu keeps the bounce between logo and buttons', (
     assert.ok(project(c, 0, 0, ORBIT_R).y > -0.35 && project(c, 0, 4.15, ORBIT_R).y < 0.47);
   }
 });
+
+test('arena view shows floor and barrier, eases in and out, punch is short', () => {
+  for (const aspect of ASPECTS) {
+    const c = fakeCamera(aspect), rig = createCameraRig(c), p = player(), arena = { y: 52 };
+    c.userData = {}; p.y = 52; p.vy = 0; rig.snap(p); rig.setArena(arena);
+    let py = c.position.y;
+    const move = () => { assert.ok(Math.abs(c.position.y - py) < 0.4, `smooth ${c.position.y - py}`); py = c.position.y; };
+    for (let i = 0; i < 120; i++) { rig.update(p, i * DT, DT); move(); }
+    assert.ok(project(c, 0, 52, ORBIT_R).y > -0.95 && project(c, 0, 63, ORBIT_R).y < 1);
+    assert.ok(rig.y >= 52 && rig.y - FALL_LIMIT < 48);
+    if (aspect < 0.6) assert.ok(Math.abs(project(c, 4.2, 53, ORBIT_R).x) < 1);
+    c.userData.punch = 4; rig.update(p, 2, DT); assert.ok(c.fov < 53);
+    for (let i = 0; i < 60; i++) rig.update(p, 2, DT);
+    assert.ok(Math.abs(c.fov - 55) < 0.1);
+    rig.setArena(null); p.y = 60; py = c.position.y;
+    for (let i = 0; i < 180; i++) { p.y += 8 * DT; rig.update(p, i * DT, DT); move(); assert.ok(at(c, p, 0.9).y < 0.95 && at(c, p).y > -1); }
+    assert.ok(rig.y >= p.y - 4);
+  }
+});

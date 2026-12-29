@@ -35,7 +35,10 @@ const V = new THREE.Vector3(), N = new THREE.Vector3(), M = new THREE.Matrix4(),
 function place(g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   return g.applyMatrix4(M.makeRotationFromEuler(new THREE.Euler(rx, ry, rz))).translate(x, y, z);
 }
-const ball = (rx, ry = rx, rz = rx, w = 14, h = 10) => new THREE.SphereGeometry(1, w, h).scale(rx, ry, rz);
+let Q = 1;                      // detail: outfits and props use a little less than the body
+const seg = (n) => Math.max(5, Math.round(n * Q));
+const torus = (R, r, a, b, arc = TAU) => new THREE.TorusGeometry(R, r, Math.max(4, seg(a)), seg(b), arc);
+const ball = (rx, ry = rx, rz = rx, w = 14, h = 10) => new THREE.SphereGeometry(1, seg(w), Math.max(4, Math.round(h * Q))).scale(rx, ry, rz);
 const dome = (rx, ry, rz, w = 20, h = 4) => new THREE.SphereGeometry(1, w, h, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(rx, ry, rz);
 // Smooth normals, also across seams.
 function weld(g) {
@@ -52,17 +55,17 @@ function warp(g, f) {           // f changes V in place
   return weld(g);
 }
 // Box with soft corners (a super-ellipsoid)
-const rbox = (w, h, d, e = 0.32, s = 14) => warp(new THREE.SphereGeometry(1, s, s - 4), (v) => {
+const rbox = (w, h, d, e = 0.32, s = 14) => warp(new THREE.SphereGeometry(1, seg(s) & ~1, Math.max(4, seg(s) - 4) & ~1), (v) => {
   const m = (a) => Math.sign(a) * Math.pow(Math.abs(a), e); v.set(m(v.x) * w / 2, m(v.y) * h / 2, m(v.z) * d / 2);
 });
 // Curved lock of fur: base at the origin, along +Y, bending toward +Z
-const lock = (len, r, bend = 0.3, side = 6, flat = 0.7) => warp(new THREE.CylinderGeometry(1, 1, 1, side, 4).translate(0, 0.5, 0), (v) => {
+const lock = (len, r, bend = 0.3, side = 5, flat = 0.7) => warp(new THREE.CylinderGeometry(1, 1, 1, Math.min(5, side), 3, true).translate(0, 0.5, 0), (v) => {
   const t = clamp(v.y, 0, 1), k = r * Math.pow(1 - t, 0.75) * (0.75 + t * 0.9); v.set(v.x * k, t * len, v.z * k * flat + bend * len * t * t);
 });
-const lathe = (pts, seg = 24, n = 14) => weld(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n).map((q) => q.set(Math.max(0, q.x), q.y)), seg));
-function tube(pts, r, seg = 12, sides = 6) {      // r = number or f(t)
-  const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), g = new THREE.TubeGeometry(curve, seg, 1, sides), c = new THREE.Vector3();
-  return warp(g, (v, i) => { const t = Math.floor(i / (sides + 1)) / seg; curve.getPointAt(t, c); v.sub(c).multiplyScalar(typeof r === 'number' ? r : r(t)).add(c); });
+const lathe = (pts, sides = 24, n = 14) => weld(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(Math.round(n * Q)).map((q) => q.set(Math.max(0, q.x), q.y)), seg(sides)));
+function tube(pts, r, rows = 12, sides = 6) {      // r = number or f(t)
+  const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), g = new THREE.TubeGeometry(curve, rows, 1, sides), c = new THREE.Vector3();
+  return warp(g, (v, i) => { const t = Math.floor(i / (sides + 1)) / rows; curve.getPointAt(t, c); v.sub(c).multiplyScalar(typeof r === 'number' ? r : r(t)).add(c); });
 }
 function star(R, depth = 0.03, inner = 0.48) {
   const s = new THREE.Shape();
@@ -75,11 +78,12 @@ function star(R, depth = 0.03, inner = 0.48) {
 class Builder {
   constructor() { this.a = { position: [], normal: [], color: [], uv: [], aux: [], skinIndex: [], skinWeight: [] }; this.idx = []; this.line = []; this.shell = []; }
   add(g, o) {
-    const { bone = 0, part = P.CLOTH, c = '#ffffff', c2 = c, fur = 0, line = true } = o, A = this.a, base = A.position.length / 3;
+    const { bone = 0, part = P.CLOTH, c = '#ffffff', c2 = c, fur = 0 } = o, A = this.a, base = A.position.length / 3;
     g.computeBoundingBox();
     const { min, max } = g.boundingBox, p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, h = Math.max(1e-5, max.y - min.y);
     // uv in fur-texture tiles: whole numbers around, so the seam closes
     const su = Math.max(1, Math.round((max.x - min.x + max.z - min.z) * 0.5 * Math.PI / 0.4)), sv = Math.max(0.3, h * 1.3 / 0.4);
+    const line = o.line ?? (Q === 1 || Math.max(h, max.x - min.x, max.z - min.z) > 0.09);    // no outline on tiny outfit bits
     C.set(c); C2.set(c2);
     const len = [];
     for (let i = 0; i < p.count; i++) {
@@ -95,7 +99,7 @@ class Builder {
     for (let i = 0; i < ix.length; i += 3) for (let k = 0; k < 3; k++) {
       const q = base + ix[i + k]; this.idx.push(q);
       if (line) this.line.push(q);
-      if (len[ix[i]] + len[ix[i + 1]] + len[ix[i + 2]] > 0.012) this.shell.push(q);
+      if (part !== P.EYE && len[ix[i]] + len[ix[i + 1]] + len[ix[i + 2]] > 0.012) this.shell.push(q);
     }
     g.dispose();
     return this;
@@ -107,7 +111,7 @@ class Builder {
     const out = { main: mk(new THREE.BufferGeometry(), this.idx), line: mk(new THREE.BufferGeometry(), this.line) };
     if (this.shell.length) {
       const s = out.shell = mk(new THREE.InstancedBufferGeometry(), this.shell);
-      s.setAttribute('layer', new THREE.InstancedBufferAttribute(new Float32Array([0.25, 0.5, 0.75, 1]), 1)); s.instanceCount = 4;
+      s.setAttribute('layer', new THREE.InstancedBufferAttribute(new Float32Array([0.33, 0.67, 1]), 1)); s.instanceCount = 3;
     }
     return out;
   }
@@ -140,7 +144,7 @@ float cloth, unlit, glow, gloss;
 float band(float a, float w){ return smoothstep(w, -w, a); }
 float ell(vec2 p, vec2 r){ return length(p / r) - 1.0; }
 float line2(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
-vec3 weave(vec3 c, vec2 p){ return c * (0.93 + 0.07 * sin(p.x * 210.0) * sin(p.y * 210.0)); }
+vec3 weave(vec3 c, vec2 p){ return c * (0.975 + 0.025 * sin(p.x * 210.0) * sin(p.y * 210.0)); }
 vec3 garment(vec3 p){
   vec3 c = kTop.rgb; float a = atan(p.x, p.z);
   if (uPat < 0.5) c = mix(c, kTop2.rgb, band(abs(p.y - 0.035) - 0.012, 0.006));
@@ -195,7 +199,7 @@ vec3 paint(){
     float f = min(ell(vec2(ax - 0.132, p.y - 0.215), vec2(0.112, 0.148)), min(ell(vec2(ax - 0.15, p.y - 0.075), vec2(0.155, 0.115)), ell(vec2(p.x, p.y - 0.09), vec2(0.12, 0.095)))) * 0.12;
     c = mix(c, cDark, band(abs(ax - 0.05 * step(0.02, ax)) - 0.012 - (p.y - 0.4) * 0.12, 0.012) * smoothstep(0.34, 0.4, p.y) * step(0.0, p.z) * 0.6);
     c = mix(c, cBelly, band(f + zig * 0.7, 0.012) * smoothstep(0.0, 0.08, p.z));
-    c = mix(c, vec3(1.0, 0.42, 0.45), band(ell(vec2(ax - 0.232, p.y - 0.085), vec2(0.062, 0.044)), 0.5) * 0.75 * step(0.0, p.z));
+    c = mix(c, vec3(1.0, 0.27, 0.25), band(ell(vec2(ax - 0.232, p.y - 0.085), vec2(0.062, 0.044)), 0.5) * 0.75 * step(0.0, p.z));
     c *= 0.72 + 0.28 * smoothstep(-0.08, 0.06, p.y);
     c = mix(c, cDark * 0.6, band(abs(ax - 0.06) - 0.004, 0.004) * band(abs(p.y - 0.112) - 0.004, 0.004) * step(0.2, p.z));
   } else if (id == 2) {
@@ -225,7 +229,7 @@ vec3 paint(){
   } else if (id == 6) {
     c = mix(cFur, cDark, smoothstep(0.09, 0.17, p.y + zig));
     float i = ell(vec2(ax * 1.0 - p.y * 0.05, p.y - 0.045), vec2(0.05, 0.095));
-    c = mix(c, mix(vec3(0.85, 0.28, 0.33), vec3(1.0, 0.62, 0.62), smoothstep(-0.03, 0.1, p.y)), band(i, 0.12) * step(0.01, p.z));
+    c = mix(c, mix(vec3(0.75, 0.16, 0.18), vec3(1.0, 0.42, 0.40), smoothstep(-0.03, 0.1, p.y)), band(i, 0.12) * step(-0.012, p.z));
   } else if (id == 7) c = eye(p);
   else if (id == 8) {                  // knitted: V stitches along uv; blue channel of the colour = striped
     vec2 k = vFuv * vec2(1.0, 1.0); float st = step(0.5, fract(k.y * 2.5 + 0.1)) * step(0.5, vColor.b);
@@ -239,7 +243,7 @@ vec3 paint(){
   else { c = vColor.rgb; if (id == 10) gloss = 0.75; if (id == 11) { glow = 1.0; unlit = 1.0; } }
   float gold = uFever * (id == 7 ? 0.0 : id < 7 || id > 11 ? 1.0 : 0.25);
   float lum = dot(c, vec3(0.35, 0.5, 0.15));
-  c = mix(c, mix(vec3(1.0, 0.30, 0.02), vec3(1.0, 0.86, 0.32), smoothstep(0.05, 0.75, lum)), gold * 0.85);
+  c = mix(c, mix(vec3(0.85, 0.13, 0.0), vec3(1.0, 0.62, 0.05), smoothstep(0.02, 0.6, lum)), gold * 0.85);
   return c;
 }`;
 
@@ -269,7 +273,7 @@ function heroMaterial(uniforms, shell) {
         outgoingLight = mix(outgoingLight, base * 1.05, unlit);
         outgoingLight = mix(outgoingLight, base * (1.05 + rimF * 0.7), uGlow * (0.8 + 0.2 * sin(uTime * 3.0)) * (1.0 - unlit));
         outgoingLight += base * glow * 1.3;
-        outgoingLight += uFever * (1.0 - unlit) * (base * (0.35 + 0.15 * sin(uTime * 14.0)) + vec3(1.6, 0.75, 0.12) * rimF);
+        outgoingLight += uFever * (1.0 - unlit) * (base * (0.12 + 0.08 * sin(uTime * 14.0)) + vec3(1.7, 0.62, 0.05) * rimF * 0.8);
         outgoingLight = mix(outgoingLight, vec3(1.5, 1.35, 1.25), uFlash * 0.75);
         #include <opaque_fragment>`);
   };
@@ -280,7 +284,7 @@ function lineMaterial(width) {
   const m = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aux;')
-      .replace('#include <begin_vertex>', `vec3 transformed = position + normal * (${width.toFixed(4)} + max(0.0, aux.y) * 0.7);`);
+      .replace('#include <begin_vertex>', `vec3 transformed = position + normal * (${width.toFixed(4)} + max(0.0, aux.y) * 0.95);`);
   };
   m.customProgramCacheKey = () => 'findik2line' + width;
   return m;
@@ -311,6 +315,7 @@ function buildBones() {
   };
   add('body', null, 0, 0.12, 0);
   add('head', 'body', 0, HEAD_Y - 0.12, 0.02);
+  add('hair', 'head', 0, 0, 0);                     // shrunk under hats
   for (const [s, k] of [[1, 'R'], [-1, 'L']]) {     // R = the +X side
     add('arm' + k, 'body', s * 0.15, 0.225, 0.04);
     add('leg' + k, 'body', s * 0.105, 0.0, 0.03);
@@ -336,13 +341,13 @@ const bump = (v, x, y, z, r, a) => a * Math.exp(-((Math.abs(v.x) - x) ** 2 + (v.
 function buildBody() {
   const b = new Builder(), W = '#ffffff', LOCK = { c: '#555555', c2: W };        // locks: root darker
   // torso: pear
-  b.add(warp(ball(0.205, 0.22, 0.18, 24, 16), (v) => { const k = 1 - Math.max(0, v.y) * 1.15 + bump(v, 0, -0.05, 0.16, 0.12, 0.06); v.x *= k; v.z *= k; v.y += 0.13; }),
+  b.add(warp(ball(0.205, 0.22, 0.18, 18, 12), (v) => { const k = 1 - Math.max(0, v.y) * 1.15 + bump(v, 0, -0.05, 0.16, 0.12, 0.06); v.x *= k; v.z *= k; v.y += 0.13; }),
     { bone: B.body, part: P.TORSO, fur: 0.018 });
   for (const [x, y, a, l] of [[0, 0.255, 0, 0.1], [0.045, 0.265, 0.35, 0.085], [-0.045, 0.265, -0.35, 0.085], [0.02, 0.21, 0.15, 0.08], [-0.025, 0.205, -0.15, 0.08]])
     b.add(place(lock(l, 0.032, 0.25), x, y, 0.135 + (0.26 - y) * 0.5, Math.PI - 0.55, 0, a), { bone: B.body, part: P.CREAM, ...LOCK, line: false });
 
   // head: sculpted cheeks, muzzle, brow ridge and eye sockets
-  b.add(warp(ball(0.315, 0.265, 0.275, 34, 24), (v) => {
+  b.add(warp(ball(0.315, 0.265, 0.275, 28, 17), (v) => {
     const y = v.y / 0.265, k = 1 + 0.08 * Math.exp(-((y + 0.35) ** 2) * 5) - 0.09 * Math.max(0, y) ** 2;
     v.x *= k; v.y += 0.195; v.z += 0.01;
     const l = V2.set(v.x, v.y - 0.17, v.z).normalize(), d = bump(v, 0.17, 0.07, 0.2, 0.11, 0.038) + bump(v, 0.0, 0.085, 0.27, 0.085, 0.062) + bump(v, 0.1, 0.35, 0.18, 0.09, 0.012) - bump(v, 0.137, 0.215, 0.245, 0.085, 0.02);
@@ -357,34 +362,34 @@ function buildBody() {
       b.add(place(new THREE.ConeGeometry(0.0052, l, 4, 1).translate(0, l / 2, 0), s * 0.105, 0.095 - r * 0.06, 0.285, 0.12, 0, s * (-Math.PI / 2 + r)), { bone: B.head, part: P.CLOTH, c: '#5a3428', c2: '#fff4e4', line: false });
   }
   for (const [x, z, a, l] of [[0, 0.09, 0.1, 0.13], [0.05, 0.07, -0.55, 0.105], [-0.05, 0.07, 0.65, 0.11], [0.02, 0.0, -0.2, 0.1], [-0.03, -0.02, 0.3, 0.1]])
-    b.add(place(lock(l, 0.034, 0.5), x, 0.435, z, 0.05, 0, a), { bone: B.head, part: P.FUR, ...LOCK });
+    b.add(place(lock(l, 0.034, 0.5), x, 0.435, z, 0.05, 0, a), { bone: B.hair, part: P.FUR, ...LOCK });
 
   for (const [s, k] of [[1, 'R'], [-1, 'L']]) {
     const ear = B['ear' + k], arm = B['arm' + k], leg = B['leg' + k];
-    b.add(warp(ball(0.088, 0.135, 0.05, 16, 12), (v) => { const t = Math.max(0, v.y / 0.135); v.x *= 1 - 0.6 * t * t; if (v.z > 0) v.z -= bump(v, 0, 0.0, 0.05, 0.07, 0.045); v.y += 0.05; }),
+    b.add(warp(ball(0.088, 0.135, 0.05, 12, 9), (v) => { const t = Math.max(0, v.y / 0.135); v.x *= 1 - 0.6 * t * t; if (v.z > 0) v.z -= bump(v, 0, 0.0, 0.05, 0.07, 0.045); v.y += 0.05; }),
       { bone: ear, part: P.EAR, fur: (x, y, z) => (z < 0.005 ? 0.014 : 0) });
     for (const [x, a, l] of [[0, 0, 0.13], [0.022, -0.35, 0.09], [-0.022, 0.35, 0.09]]) b.add(place(lock(l, 0.026, -0.2), x, 0.15, 0, 0, 0, a), { bone: ear, part: P.DARK, ...LOCK });
     for (const [x, a] of [[0.02, -0.3], [-0.02, 0.25]]) b.add(place(lock(0.075, 0.018, 0.3), x, -0.02, 0.035, 0.1, 0, a), { bone: ear, part: P.CREAM, ...LOCK, line: false });
 
-    b.add(dome(0.098, 0.124, 0.05, 26, 6), { bone: B['eye' + k], part: P.EYE, fur: s, line: false });    // aux.y = side here
-    b.add(warp(new THREE.CapsuleGeometry(0.016, 0.085, 4, 8).rotateZ(Math.PI / 2), (v) => { v.y += 0.012 - v.x * v.x * 4; const t = 1 - Math.abs(v.x) * 5; v.z *= 0.8; v.y *= 0.8 + 0.3 * t; }), { bone: B['brow' + k], part: P.DARK, c: '#000000', line: false });
+    b.add(dome(0.098, 0.124, 0.05, 24, 4), { bone: B['eye' + k], part: P.EYE, fur: s, line: false });    // aux.y = side here
+    b.add(warp(new THREE.CapsuleGeometry(0.016, 0.085, 3, 6).rotateZ(Math.PI / 2), (v) => { v.y += 0.012 - v.x * v.x * 4; const t = 1 - Math.abs(v.x) * 5; v.z *= 0.8; v.y *= 0.8 + 0.3 * t; }), { bone: B['brow' + k], part: P.DARK, c: '#000000', line: false });
 
     // arm hangs along -Y, with a paw: palm, three fingers and a thumb
-    b.add(warp(ball(0.056, 0.115, 0.056, 14, 10), (v) => { const f = 1 + clamp(-v.y, -0.1, 0.1) * 1.4; v.x *= f; v.z *= f; v.y -= 0.075; }), { bone: arm, part: P.ARM, fur: 0.012 });
-    b.add(place(ball(0.053, 0.05, 0.05, 12, 8), 0, -0.185, 0.005), { bone: arm, part: P.ARM });
-    for (const x of [-0.029, 0, 0.029]) b.add(place(ball(0.02, 0.034, 0.022, 8, 6), x, -0.226 + Math.abs(x) * 0.25, 0.012, 0, 0, x * 6), { bone: arm, part: P.ARM });
-    b.add(place(ball(0.018, 0.028, 0.02, 8, 6), -s * 0.047, -0.182, 0.025, 0, 0, -s * 0.9), { bone: arm, part: P.ARM });
+    b.add(warp(ball(0.056, 0.115, 0.056, 11, 7), (v) => { const f = 1 + clamp(-v.y, -0.1, 0.1) * 1.4; v.x *= f; v.z *= f; v.y -= 0.075; }), { bone: arm, part: P.ARM, fur: 0.012 });
+    b.add(place(ball(0.053, 0.05, 0.05, 10, 6), 0, -0.185, 0.005), { bone: arm, part: P.ARM });
+    for (const x of [-0.029, 0, 0.029]) b.add(place(ball(0.02, 0.034, 0.022, 7, 4), x, -0.226 + Math.abs(x) * 0.25, 0.012, 0, 0, x * 6), { bone: arm, part: P.ARM });
+    b.add(place(ball(0.018, 0.028, 0.02, 7, 4), -s * 0.047, -0.182, 0.025, 0, 0, -s * 0.9), { bone: arm, part: P.ARM });
     b.add(place(dome(0.03, 0.025, 0.012, 10, 2), 0, -0.19, 0.048), { bone: arm, part: P.PAD, line: false });
     for (const a of [0.3, -0.25]) b.add(place(lock(0.075, 0.025, 0.2, 5), s * 0.045, -0.07, -0.02, 0, 0, s * (-2.1 + a)), { bone: arm, part: P.FUR, ...LOCK });
     // leg: round thigh, long foot, three toes
-    b.add(warp(ball(0.092, 0.1, 0.105, 14, 10), (v) => { v.y -= 0.025; v.z += 0.01; }), { bone: leg, part: P.LEG, fur: 0.014 });
-    b.add(warp(ball(0.066, 0.044, 0.112, 14, 9), (v) => { v.x *= 1 + v.z * 1.6; if (v.y < -0.022) v.y = -0.022 + (v.y + 0.022) * 0.4; v.x += s * 0.01; v.y -= 0.083; v.z += 0.06; }), { bone: leg, part: P.LEG });
-    for (const x of [-0.043, 0, 0.043]) b.add(place(ball(0.027, 0.029, 0.036, 9, 6), s * 0.01 + x, -0.084, 0.165 - Math.abs(x) * 0.5), { bone: leg, part: P.LEG });
+    b.add(warp(ball(0.092, 0.1, 0.105, 12, 7), (v) => { v.y -= 0.025; v.z += 0.01; }), { bone: leg, part: P.LEG, fur: 0.014 });
+    b.add(warp(ball(0.066, 0.044, 0.112, 12, 7), (v) => { v.x *= 1 + v.z * 1.6; if (v.y < -0.022) v.y = -0.022 + (v.y + 0.022) * 0.4; v.x += s * 0.01; v.y -= 0.083; v.z += 0.06; }), { bone: leg, part: P.LEG });
+    for (const x of [-0.043, 0, 0.043]) b.add(place(ball(0.027, 0.029, 0.036, 7, 5), s * 0.01 + x, -0.084, 0.165 - Math.abs(x) * 0.5), { bone: leg, part: P.LEG });
   }
 
   // mouths
   const ink = { part: P.CLOTH, c: '#4a1820', line: false };
-  for (const s of [1, -1]) b.add(place(new THREE.TorusGeometry(0.028, 0.0075, 5, 9, Math.PI), s * 0.028, 0.012, -0.006, 0, s * 0.25, Math.PI), { bone: B.smile, ...ink });
+  for (const s of [1, -1]) b.add(place(torus(0.028, 0.0075, 5, 9, Math.PI), s * 0.028, 0.012, -0.006, 0, s * 0.25, Math.PI), { bone: B.smile, ...ink });
   for (const s of [1, -1]) b.add(place(rbox(0.019, 0.032, 0.014, 0.45, 8), s * 0.0105, -0.026, -0.004), { bone: B.smile, part: P.GLOW, c: '#b9b4a8', line: false });
   b.add(warp(dome(0.058, 0.056, 0.022, 20, 3), (v) => { if (v.y > 0) v.y *= 0.55; }), { bone: B.open, ...ink });
   b.add(warp(dome(0.049, 0.047, 0.026, 18, 3), (v) => { if (v.y > 0) v.y *= 0.55; }), { bone: B.open, part: P.CLOTH, c: '#7a1428', c2: '#a02840', line: false });
@@ -392,14 +397,14 @@ function buildBody() {
   for (const s of [1, -1]) b.add(place(rbox(0.021, 0.026, 0.012, 0.45, 8), s * 0.0115, 0.014, 0.024), { bone: B.open, part: P.GLOW, c: '#c4beb2', line: false });
 
   // tail: a smooth plume with locks of fur along it
-  const rows = 26, seg = 20;
-  b.add(warp(new THREE.CylinderGeometry(1, 1, TAIL_LEN, seg, rows).translate(0, TAIL_LEN / 2, 0), (v) => {
+  const rows = 16, round = 15;
+  b.add(warp(new THREE.CylinderGeometry(1, 1, TAIL_LEN, round, rows).translate(0, TAIL_LEN / 2, 0), (v) => {
     const u = clamp(v.y / TAIL_LEN, 0, 1), a = Math.atan2(v.x, v.z), r = Math.hypot(v.x, v.z) < 0.01 ? 0 : tailFat(u) * (1 + 0.05 * Math.cos(a * 5 + u * 5));
     v.set(Math.sin(a) * r, u * TAIL_LEN + (r ? 0 : u > 0.5 ? 0.02 : 0), Math.cos(a) * r);
   }), { bone: tailBone, part: P.TAIL, fur: (x, y) => 0.06 * clamp(y / 0.25, 0.1, 1) });
-  for (let i = 0; i < 34; i++) {
-    const u = 0.2 + 0.78 * (i / 33), a = i * 2.39996, r = tailFat(u) * 0.86, l = 0.13 + 0.05 * Math.sin(i * 1.7) + 0.05 * u, t = 0.62 - 0.45 * u * u;
-    b.add(place(lock(l, 0.05, -0.25, 6), 0, 0, 0, t).translate(0, 0, r).rotateY(a).translate(0, u * TAIL_LEN - 0.04, 0), { bone: tailBone, part: P.TAIL });
+  for (let i = 0; i < 26; i++) {
+    const u = 0.2 + 0.78 * (i / 25), a = i * 2.39996, r = tailFat(u) * 0.86, l = 0.13 + 0.05 * Math.sin(i * 1.7) + 0.05 * u, t = 0.62 - 0.45 * u * u;
+    b.add(place(lock(l, 0.05, -0.25, 6), 0, 0, 0, t).translate(0, 0, r).rotateY(a).translate(0, u * TAIL_LEN - 0.04, 0), { bone: tailBone, part: P.TAIL, line: false });
   }
   for (let i = 0; i < 5; i++) b.add(place(lock(0.15, 0.05, 0.25, 6), 0, 0, 0, 0.28).translate(0, 0, 0.025).rotateY(i / 5 * TAU).translate(0, TAIL_LEN - 0.04, 0), { bone: tailBone, part: P.TAIL });
   return b;
@@ -408,7 +413,7 @@ const V2 = new THREE.Vector3();
 
 // ---------- outfits ----------
 function addScarf(b, len = 0.225) {
-  b.add(warp(place(new THREE.TorusGeometry(0.152, 0.05, 10, 26), 0, 0.3, 0.015, Math.PI / 2 + 0.12), (v) => { v.y += 0.012 * Math.sin(Math.atan2(v.x, v.z) * 3 + 1); }), { bone: B.body, part: P.KNIT, c: '#ffff00' });
+  b.add(warp(place(torus(0.152, 0.05, 10, 26), 0, 0.3, 0.015, Math.PI / 2 + 0.12), (v) => { v.y += 0.012 * Math.sin(Math.atan2(v.x, v.z) * 3 + 1); }), { bone: B.body, part: P.KNIT, c: '#ffff00' });
   b.add(place(rbox(0.1, 0.085, 0.07, 0.6), -0.1, 0.285, 0.165, 0, -0.4, 0.2), { bone: B.body, part: P.KNIT, c: '#ffff00' });
   for (const [k, l] of [['a', len], ['b', len * 0.8]]) {
     const chain = (y) => { const f = clamp(-y / 0.075 - 0.4, 0, 1.999), i = Math.floor(f); return [B[k + i], B[k + (i + 1)], f - i]; };
@@ -416,10 +421,10 @@ function addScarf(b, len = 0.225) {
     for (let i = -2; i < 3; i++) b.add(place(lock(0.038, 0.009, 0, 4, 1), i * 0.02, -l + 0.004, 0, Math.PI), { bone: chain, part: P.KNIT, c: '#ffff00', line: false });
   }
 }
-const beltAt = (b, y, c, r = 0.205) => b.add(place(new THREE.TorusGeometry(1, 0.09, 6, 26).scale(r, r * 0.9, 0.24), 0, y, 0.004, Math.PI / 2), { bone: B.body, c });
+const beltAt = (b, y, c, r = 0.205) => b.add(place(torus(1, 0.09, 6, 26).scale(r, r * 0.9, 0.24), 0, y, 0.004, Math.PI / 2), { bone: B.body, c });
 const buckle = (b, y, z = 0.2) => b.add(place(rbox(0.07, 0.055, 0.025), 0, y, z), { bone: B.body, part: P.METAL, c: '#e8a41a', c2: '#ffe27a' });
 function addSatchel(b, c = '#7a4524', c2 = '#a9683a') {
-  b.add(place(new THREE.TorusGeometry(1, 0.062, 5, 28).scale(0.2, 0.235, 0.2), 0, 0.135, 0.01, 0, Math.PI / 2 - 0.0, 0).rotateY(0).applyMatrix4(M.makeRotationZ(-0.0)).applyMatrix4(M.makeRotationY(0.95)), { bone: B.body, c });
+  b.add(place(torus(1, 0.062, 5, 28).scale(0.2, 0.235, 0.2), 0, 0.135, 0.01, 0, Math.PI / 2 - 0.0, 0).rotateY(0).applyMatrix4(M.makeRotationZ(-0.0)).applyMatrix4(M.makeRotationY(0.95)), { bone: B.body, c });
   b.add(place(rbox(0.075, 0.125, 0.15), 0.215, 0.015, 0.03, 0, 0, 0.12), { bone: B.body, c, c2 });
   b.add(place(rbox(0.03, 0.08, 0.158), 0.255, 0.05, 0.03, 0, 0, 0.12), { bone: B.body, c: c2, c2: '#c98650' });
   b.add(place(ball(0.018, 0.022, 0.018, 8, 6), 0.274, 0.012, 0.03), { bone: B.body, part: P.METAL, c: '#ffcf3a' });
@@ -429,6 +434,7 @@ const flower = (b, bone, R, m, petal, core = '#ffc928') => {          // m: matr
   for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; b.add(place(ball(R * 0.55, R * 0.55, R * 0.22, 8, 5), Math.cos(a) * R * 0.62, Math.sin(a) * R * 0.62, 0).applyMatrix4(m), { bone, c: petal, line: false }); }
   b.add(ball(R * 0.36, R * 0.36, R * 0.35, 8, 6).applyMatrix4(m), { bone, c: core, line: false });
 };
+const HATS = ['kestane', 'kar', 'korsan', 'yildiz', 'viking'];
 const OUTFIT = {
   findik(b) { addScarf(b); addSatchel(b); },
   kestane(b) {              // forest archer: feathered cap, leaf collar
@@ -440,20 +446,20 @@ const OUTFIT = {
   },
   kar(b) {                  // bobble hat, ear flaps, knitted jumper
     b.add(warp(new THREE.SphereGeometry(1, 26, 10, 0, TAU, 0, Math.PI / 2).scale(0.24, 0.2, 0.225), (v) => { v.y += 0.4; v.z -= 0.005; }), { bone: B.head, part: P.KNIT, c: '#ffffff' });
-    b.add(place(new THREE.TorusGeometry(0.228, 0.043, 9, 28), 0, 0.405, 0.0, Math.PI / 2 - 0.08), { bone: B.head, c: '#dfe9f7', c2: '#ffffff' });
+    b.add(place(torus(0.228, 0.043, 9, 28), 0, 0.405, 0.0, Math.PI / 2 - 0.08), { bone: B.head, c: '#dfe9f7', c2: '#ffffff' });
     b.add(place(ball(0.08, 0.08, 0.08, 14, 10), 0, 0.635, -0.01), { bone: B.head, c: '#dfe9f7', c2: '#ffffff', fur: 0.03 });
     addScarf(b, 0.25);
-    for (const s of [1, -1]) b.add(place(new THREE.TorusGeometry(0.05, 0.02, 7, 14), 0, -0.135, 0, Math.PI / 2), { bone: B[s > 0 ? 'armR' : 'armL'], c: '#ffffff' });
-    b.add(place(new THREE.TorusGeometry(1, 0.13, 7, 24).scale(0.2, 0.175, 0.24), 0, -0.02, 0, Math.PI / 2), { bone: B.body, c: '#ffffff' });
+    for (const s of [1, -1]) b.add(place(torus(0.05, 0.02, 7, 14), 0, -0.135, 0, Math.PI / 2), { bone: B[s > 0 ? 'armR' : 'armL'], c: '#ffffff' });
+    b.add(place(torus(1, 0.13, 7, 24).scale(0.2, 0.175, 0.24), 0, -0.02, 0, Math.PI / 2), { bone: B.body, c: '#ffffff' });
   },
   gece(b) {                 // ninja: headband with a moon plate, sash, sword on the back
-    b.add(place(new THREE.TorusGeometry(1, 0.105, 7, 32).scale(0.292, 0.272, 0.36), 0, 0.352, 0.002, Math.PI / 2 - 0.16), { bone: B.head, c: '#c81f45', c2: '#ff4a66' });
+    b.add(place(torus(1, 0.105, 7, 32).scale(0.292, 0.272, 0.36), 0, 0.352, 0.002, Math.PI / 2 - 0.16), { bone: B.head, c: '#c81f45', c2: '#ff4a66' });
     b.add(place(rbox(0.15, 0.085, 0.035), 0, 0.388, 0.258, -0.5), { bone: B.head, part: P.METAL, c: '#8a94b8', c2: '#e6ecff' });
     const s = new THREE.Shape(); s.absarc(0, 0, 0.032, 0.9, TAU - 0.9, false); s.absarc(0.018, 0, 0.026, TAU - 1.27, 1.27, true);
     b.add(place(weld(new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false, curveSegments: 9 })), 0, 0.39, 0.278, -0.5), { bone: B.head, part: P.GLOW, c: '#ffcf4a', line: false });
     for (const a of [0.5, -0.1]) b.add(place(warp(new THREE.BoxGeometry(0.06, 0.3, 0.014, 2, 8, 1).translate(0, -0.15, 0), (v) => { v.z += Math.sin(v.y * 16) * 0.02; v.x *= 1 - v.y; }), 0.02, 0.34, -0.29, 0.75, 0, 0.6 + a), { bone: B.head, c: '#a81838', c2: '#ff4a66' });
     b.add(place(rbox(0.09, 0.07, 0.05), 0.02, 0.345, -0.29), { bone: B.head, c: '#ff4a66' });
-    b.add(place(new THREE.TorusGeometry(0.15, 0.042, 8, 22), 0, 0.3, 0.015, Math.PI / 2 + 0.12), { bone: B.body, c: '#1c1930', c2: '#3a3568' });
+    b.add(place(torus(0.15, 0.042, 8, 22), 0, 0.3, 0.015, Math.PI / 2 + 0.12), { bone: B.body, c: '#1c1930', c2: '#3a3568' });
     beltAt(b, 0.035, '#c81f45');
     const sword = (g) => place(g, 0, 0, 0, 0, 0, -0.75).translate(0.03, 0.17, -0.215);
     b.add(sword(tube([[0, -0.3, 0], [0.012, 0, 0], [0, 0.2, 0]], 0.022, 10, 8)), { bone: B.body, part: P.METAL, c: '#15132a', c2: '#3a3568' });
@@ -467,10 +473,10 @@ const OUTFIT = {
     b.add(place(ball(0.044, 0.04, 0.022, 12, 8), 0, 0.535, 0.262, -0.1), { bone: B.head, c: '#ffffff', line: false });
     b.add(place(rbox(0.045, 0.03, 0.03), 0, 0.498, 0.26, -0.1), { bone: B.head, c: '#ffffff', line: false });
     for (const s of [1, -1]) { b.add(place(ball(0.012, 0.014, 0.01, 8, 5), s * 0.018, 0.533, 0.282), { bone: B.head, c: '#1c2038', line: false }); b.add(place(rbox(0.13, 0.018, 0.016, 0.5, 8), 0, 0.5, 0.252, 0, 0, s * 0.5), { bone: B.head, c: '#ffffff', line: false }); }
-    b.add(place(new THREE.TorusGeometry(0.034, 0.009, 6, 14), 0.045, -0.035, 0.03, 0, 0.5), { bone: B.earR, part: P.METAL, c: '#ffcf3a' });
+    b.add(place(torus(0.034, 0.009, 6, 14), 0.045, -0.035, 0.03, 0, 0.5), { bone: B.earR, part: P.METAL, c: '#ffcf3a' });
     // open coat, gold buttons
     b.add(warp(new THREE.CylinderGeometry(0.16, 0.25, 0.3, 26, 6, true, 0.42, TAU - 0.84), (v) => { v.y += 0.13; v.z = v.z * 0.92; if (v.y < 0) { v.x *= 1.05; } }), { bone: B.body, c: '#1c2854', c2: '#34509c' });
-    for (const s of [1, -1]) { b.add(tube([[s * 0.07, 0.28, 0.14], [s * 0.095, 0.13, 0.205], [s * 0.1, -0.02, 0.212]], 0.014, 8, 6), { bone: B.body, part: P.METAL, c: '#e8a41a', c2: '#ffe27a' }); b.add(place(rbox(0.09, 0.03, 0.09), s * 0.0, -0.005, 0), { bone: B[s > 0 ? 'armR' : 'armL'], part: P.METAL, c: '#ffcf3a' }); b.add(place(new THREE.TorusGeometry(0.052, 0.016, 6, 14), 0, -0.135, 0, Math.PI / 2), { bone: B[s > 0 ? 'armR' : 'armL'], part: P.METAL, c: '#ffcf3a' }); }
+    for (const s of [1, -1]) { b.add(tube([[s * 0.07, 0.28, 0.14], [s * 0.095, 0.13, 0.205], [s * 0.1, -0.02, 0.212]], 0.014, 8, 6), { bone: B.body, part: P.METAL, c: '#e8a41a', c2: '#ffe27a' }); b.add(place(rbox(0.09, 0.03, 0.09), s * 0.0, -0.005, 0), { bone: B[s > 0 ? 'armR' : 'armL'], part: P.METAL, c: '#ffcf3a' }); b.add(place(torus(0.052, 0.016, 6, 14), 0, -0.135, 0, Math.PI / 2), { bone: B[s > 0 ? 'armR' : 'armL'], part: P.METAL, c: '#ffcf3a' }); }
     beltAt(b, 0.02, '#c81f2b', 0.215); buckle(b, 0.02, 0.21);
     addScarf(b, 0.12);
     b.add(tube([[-0.23, 0.05, 0.05], [-0.28, -0.03, -0.05], [-0.3, -0.03, -0.2]], (t) => 0.024 * (1.05 - t), 10, 6), { bone: B.body, part: P.METAL, c: '#9aa6bd', c2: '#eef3ff' });
@@ -478,7 +484,7 @@ const OUTFIT = {
   },
   seftali(b) {              // spring fairy: flower crown, layered tutu, bow on the tail
     const m = new THREE.Matrix4(), cols = ['#ffffff', '#ff6fa8', '#ffd166', '#ff9ecb', '#c6a4ff'];
-    b.add(place(new THREE.TorusGeometry(1, 0.06, 5, 30).scale(0.262, 0.245, 0.26), 0, 0.392, 0.0, Math.PI / 2 - 0.12), { bone: B.head, c: '#4f9b34' });
+    b.add(place(torus(1, 0.06, 5, 30).scale(0.262, 0.245, 0.26), 0, 0.392, 0.0, Math.PI / 2 - 0.12), { bone: B.head, c: '#4f9b34' });
     for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; m.makeTranslation(0, 0.4 + 0.03 * Math.cos(a), 0.262).premultiply(M.makeRotationY(a)); m.multiply(new THREE.Matrix4().makeRotationX(-0.5)); flower(b, B.head, i % 2 ? 0.05 : 0.066, m.clone(), cols[i % 5], i % 5 === 2 ? '#ff8a3a' : '#ffc928'); }
     for (const [y, r, c, c2] of [[0.02, 0.33, '#ff8fc4', '#ff5fa6'], [0.045, 0.285, '#ffd9ec', '#ff9ecb']])
       b.add(warp(new THREE.RingGeometry(0.16, r, 48, 4).rotateX(-Math.PI / 2), (v) => { const a = Math.atan2(v.x, v.z), k = (Math.hypot(v.x, v.z) - 0.16) / (r - 0.16); v.y = y + 0.05 * k * (1 - k) - 0.045 * k * k + Math.sin(a * 13) * 0.022 * k; }), { bone: B.body, c, c2, line: false });
@@ -489,7 +495,7 @@ const OUTFIT = {
     bow(B.body, (g) => fixWinding(g).translate(0, 0.27, 0.19)); bow(B.tail4, (g) => fixWinding(g).translate(0, 4 * TAIL_L, 0.265));
   },
   ari(b) {                  // honey-bee suit: hood band, antennae, wings
-    b.add(place(new THREE.TorusGeometry(1, 0.1, 7, 32).scale(0.292, 0.272, 0.3), 0, 0.355, -0.005, Math.PI / 2 - 0.05), { bone: B.head, c: '#33210f' });
+    b.add(place(torus(1, 0.1, 7, 32).scale(0.292, 0.272, 0.3), 0, 0.355, -0.005, Math.PI / 2 - 0.05), { bone: B.head, c: '#33210f' });
     for (const s of [1, -1]) {
       b.add(tube([[s * 0.07, 0.42, 0.06], [s * 0.1, 0.56, 0.08], [s * 0.17, 0.64, 0.13]], 0.012, 10, 6), { bone: B.head, c: '#33210f' });
       b.add(place(ball(0.038, 0.038, 0.038, 12, 8), s * 0.175, 0.65, 0.135), { bone: B.head, part: P.METAL, c: '#ff9f1a', c2: '#ffd94a' });
@@ -500,17 +506,17 @@ const OUTFIT = {
     }
     for (let i = 0; i < 12; i++) b.add(lock(0.1, 0.04, 0.2).rotateX(Math.PI - 0.9).translate(0, 0.32, 0.13).rotateY(i / 12 * TAU), { bone: B.body, c: '#ffffff', c2: '#fff0b8' });
     b.add(place(rbox(0.09, 0.1, 0.07), 0.22, 0.03, 0.09, 0, 0.6), { bone: B.body, c: '#e8901a', c2: '#ffc23a' });      // honey pot
-    b.add(place(new THREE.TorusGeometry(0.038, 0.014, 6, 14), 0.22, 0.085, 0.09, Math.PI / 2), { bone: B.body, c: '#fff4d0' });
+    b.add(place(torus(0.038, 0.014, 6, 14), 0.22, 0.085, 0.09, Math.PI / 2), { bone: B.body, c: '#fff4d0' });
   },
   yildiz(b) {               // star wizard: bent hat, cape, wand
     b.add(warp(lathe([[0.215, 0], [0.19, 0.1], [0.125, 0.26], [0.065, 0.4], [0.0, 0.5]], 24, 20), (v) => { const t = v.y / 0.5; v.x += t * t * 0.17; v.z -= t * t * 0.08; v.y = v.y * (1 - 0.18 * t * t) + 0.4 + 0.012 * Math.sin(v.y * 60); }), { bone: B.head, c: '#3a2a9c', c2: '#8a5cff' });
     b.add(warp(lathe([[0.18, 0.0], [0.34, -0.012], [0.37, 0.0], [0.34, 0.018], [0.18, 0.03]], 34), (v) => { const a = Math.atan2(v.x, v.z); v.y += 0.4 + 0.03 * Math.cos(a * 2); }), { bone: B.head, c: '#2c1f80', c2: '#5a40d0' });
-    b.add(place(new THREE.TorusGeometry(0.21, 0.022, 7, 28), 0, 0.432, 0, Math.PI / 2), { bone: B.head, part: P.METAL, c: '#ffcf3a' });
+    b.add(place(torus(0.21, 0.022, 7, 28), 0, 0.432, 0, Math.PI / 2), { bone: B.head, part: P.METAL, c: '#ffcf3a' });
     b.add(place(star(0.06, 0.025), 0, 0.5, 0.2, -0.3), { bone: B.head, part: P.GLOW, c: '#ffd84a', line: false });
     b.add(place(star(0.034, 0.02), 0.1, 0.62, 0.118, -0.3, 0.4, 0.3), { bone: B.head, part: P.GLOW, c: '#7df9ff', line: false });
     b.add(place(star(0.03, 0.02), -0.09, 0.59, 0.12, -0.3, -0.5, 0.1), { bone: B.head, part: P.GLOW, c: '#ff8fe0', line: false });
     b.add(place(star(0.05, 0.03), 0.18, 0.81, -0.08, 0, 0, 0.2), { bone: B.head, part: P.GLOW, c: '#ffd84a' });
-    b.add(place(new THREE.TorusGeometry(0.15, 0.04, 8, 24), 0, 0.3, 0.015, Math.PI / 2 + 0.12), { bone: B.body, c: '#ff6fd8', c2: '#ffb0ec' });
+    b.add(place(torus(0.15, 0.04, 8, 24), 0, 0.3, 0.015, Math.PI / 2 + 0.12), { bone: B.body, c: '#ff6fd8', c2: '#ffb0ec' });
     b.add(place(ball(0.036, 0.042, 0.025, 12, 8), 0, 0.27, 0.175), { bone: B.body, part: P.GLOW, c: '#49d8ff' });
     b.add(warp(new THREE.CylinderGeometry(0.15, 0.3, 0.36, 26, 6, true, 1.35, TAU - 2.7), (v) => { v.y += 0.12; v.z *= 1; const t = clamp((0.3 - v.y) / 0.36, 0, 1); const a = Math.atan2(v.x, v.z), r = Math.hypot(v.x, v.z) + Math.cos(a * 9) * 0.02 * t; v.x = Math.sin(a) * r; v.z = Math.cos(a) * r; }), { bone: B.body, c: '#7a4cf0', c2: '#3a2a9c' });
     b.add(place(new THREE.CylinderGeometry(0.01, 0.014, 0.26, 8), 0, -0.2, 0.1, Math.PI / 2 - 0.2), { bone: B.armR, c: '#7a4524' });
@@ -518,26 +524,26 @@ const OUTFIT = {
   },
   viking(b) {               // horned helmet, braids, fur collar, round shield
     b.add(warp(new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2).scale(0.262, 0.2, 0.245), (v) => { v.y += 0.385; }), { bone: B.head, part: P.METAL, c: '#6f7f98', c2: '#dbe6f5' });
-    b.add(place(new THREE.TorusGeometry(1, 0.095, 7, 30).scale(0.262, 0.246, 0.3), 0, 0.388, 0, Math.PI / 2 - 0.08), { bone: B.head, part: P.METAL, c: '#c98a1a', c2: '#ffd95a' });
-    b.add(place(new THREE.TorusGeometry(0.21, 0.02, 6, 16, Math.PI), 0, 0.39, 0, 0, Math.PI / 2), { bone: B.head, part: P.METAL, c: '#ffd95a' });
+    b.add(place(torus(1, 0.095, 7, 30).scale(0.262, 0.246, 0.3), 0, 0.388, 0, Math.PI / 2 - 0.08), { bone: B.head, part: P.METAL, c: '#c98a1a', c2: '#ffd95a' });
+    b.add(place(torus(0.21, 0.02, 6, 16, Math.PI), 0, 0.39, 0, 0, Math.PI / 2), { bone: B.head, part: P.METAL, c: '#ffd95a' });
     for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; b.add(place(ball(0.013, 0.013, 0.013, 7, 5), Math.sin(a) * 0.288, 0.39 + 0.022 * Math.cos(a), Math.cos(a) * 0.27), { bone: B.head, part: P.METAL, c: '#fff0b0', line: false }); }
     for (const s of [1, -1]) {
       b.add(tube([[s * 0.2, 0.48, 0.0], [s * 0.33, 0.52, 0.01], [s * 0.39, 0.64, 0.03], [s * 0.35, 0.77, 0.05]], (t) => 0.056 * (1 - t) ** 0.8 + 0.002, 14, 10), { bone: B.head, c: '#e6cf9f', c2: '#fffbea' });
-      b.add(place(new THREE.TorusGeometry(0.056, 0.016, 6, 14), s * 0.225, 0.488, 0.0, 0, s * 1.3), { bone: B.head, part: P.METAL, c: '#ffd95a' });
+      b.add(place(torus(0.056, 0.016, 6, 14), s * 0.225, 0.488, 0.0, 0, s * 1.3), { bone: B.head, part: P.METAL, c: '#ffd95a' });
       for (let i = 0; i < 4; i++) b.add(place(ball(0.042 - i * 0.004, 0.034, 0.036 - i * 0.004, 9, 6), s * (0.285 + 0.004 * i), 0.035 - i * 0.05, 0.1), { bone: B.head, c: '#ffb648', c2: '#ffe08a' });
       b.add(place(rbox(0.045, 0.022, 0.045, 0.6, 8), s * 0.297, -0.142, 0.1), { bone: B.head, c: '#d8232f' });
       b.add(place(lock(0.06, 0.02, 0, 6), s * 0.297, -0.15, 0.1, Math.PI), { bone: B.head, c: '#ffb648' });
     }
-    for (let k = 0; k < 2; k++) for (let i = 0; i < 13; i++) b.add(lock(0.12, 0.045, 0.2).rotateX(Math.PI - 1.1 + k * 0.3).translate(0, 0.325 - k * 0.03, 0.12).rotateY((i + k * 0.5) / 13 * TAU), { bone: B.body, c: k ? '#fff4e0' : '#c9a878', c2: k ? '#b08a5a' : '#6b4a2e' });
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 13; i++) b.add(lock(0.12, 0.045, 0.2).rotateX(Math.PI - 1.1 + k * 0.3).translate(0, 0.325 - k * 0.03, 0.12).rotateY((i + k * 0.5) / 13 * TAU), { bone: B.body, c: k ? '#fff4e0' : '#c9a878', c2: k ? '#b08a5a' : '#6b4a2e', line: k > 0 });
     beltAt(b, 0.03, '#4a2c18', 0.215); buckle(b, 0.03, 0.21);
     const sh = (g) => g.rotateX(-Math.PI / 2 - 0.1).translate(0.02, 0.13, -0.235);
     b.add(sh(lathe([[0, 0.035], [0.1, 0.03], [0.2, 0.005], [0.2, -0.015], [0, -0.01]], 28)), { bone: B.body, c: '#b82a2a', c2: '#e04a3a' });
-    b.add(sh(new THREE.TorusGeometry(0.2, 0.016, 6, 28).rotateX(Math.PI / 2)), { bone: B.body, part: P.METAL, c: '#c98a1a', c2: '#ffd95a' });
+    b.add(sh(torus(0.2, 0.016, 6, 28).rotateX(Math.PI / 2)), { bone: B.body, part: P.METAL, c: '#c98a1a', c2: '#ffd95a' });
     b.add(sh(ball(0.055, 0.045, 0.055, 14, 8).translate(0, 0.03, 0)), { bone: B.body, part: P.METAL, c: '#8a94a8', c2: '#eef3ff' });
   },
   astronot(b) {             // space suit: neck ring, chest panel, jet pack (the glass bowl is a separate mesh)
-    b.add(place(new THREE.TorusGeometry(0.205, 0.036, 10, 30), 0, 0.315, 0.01, Math.PI / 2 + 0.05), { bone: B.body, part: P.METAL, c: '#8896b4', c2: '#e6eefb' });
-    b.add(place(new THREE.TorusGeometry(0.2, 0.014, 6, 30), 0, 0.352, 0.01, Math.PI / 2 + 0.05), { bone: B.body, part: P.METAL, c: '#ff7a1f' });
+    b.add(place(torus(0.205, 0.036, 10, 30), 0, 0.315, 0.01, Math.PI / 2 + 0.05), { bone: B.body, part: P.METAL, c: '#8896b4', c2: '#e6eefb' });
+    b.add(place(torus(0.2, 0.014, 6, 30), 0, 0.352, 0.01, Math.PI / 2 + 0.05), { bone: B.body, part: P.METAL, c: '#ff7a1f' });
     b.add(place(rbox(0.15, 0.1, 0.045), 0, 0.15, 0.178, -0.12), { bone: B.body, c: '#c3cede', c2: '#ffffff' });
     [['#ff4a4a', -0.045, 0.165], ['#ffd84a', 0, 0.165], ['#4aff9a', 0.045, 0.165]].forEach(([c, x, y]) => b.add(place(ball(0.014, 0.014, 0.01, 9, 6), x, y, 0.203), { bone: B.body, part: P.GLOW, c, line: false }));
     b.add(place(rbox(0.1, 0.024, 0.012, 0.4, 8), 0, 0.128, 0.203, -0.12), { bone: B.body, part: P.GLOW, c: '#2fa8e8', line: false });
@@ -545,7 +551,7 @@ const OUTFIT = {
     for (const s of [1, -1]) {
       b.add(place(new THREE.CapsuleGeometry(0.052, 0.15, 6, 14), s * 0.085, 0.16, -0.275), { bone: B.body, part: P.METAL, c: '#ff5a1a', c2: '#ffa04a' });
       b.add(place(new THREE.CylinderGeometry(0.03, 0.046, 0.05, 14), s * 0.085, 0.025, -0.275), { bone: B.body, part: P.METAL, c: '#4a5670', c2: '#8896b4' });
-      b.add(place(new THREE.TorusGeometry(0.055, 0.018, 7, 16), 0, -0.135, 0, Math.PI / 2), { bone: B[s > 0 ? 'armR' : 'armL'], part: P.METAL, c: '#8896b4', c2: '#e6eefb' });
+      b.add(place(torus(0.055, 0.018, 7, 16), 0, -0.135, 0, Math.PI / 2), { bone: B[s > 0 ? 'armR' : 'armL'], part: P.METAL, c: '#8896b4', c2: '#e6eefb' });
       b.add(tube([[s * 0.08, 0.13, 0.19], [s * 0.19, 0.08, 0.16], [s * 0.21, 0.1, 0.0], [s * 0.13, 0.12, -0.18]], 0.013, 14, 6), { bone: B.body, c: '#ff7a1f' });
       b.add(place(ball(0.045, 0.045, 0.03, 12, 8), s * 0.058, -0.03, 0), { bone: B[s > 0 ? 'armR' : 'armL'], c: s > 0 ? '#d8232f' : '#2f73c4' });
       b.add(place(new THREE.CylinderGeometry(0.05, 0.05, 0.035, 16), s * 0.385, 0.2, 0.0, 0, 0, Math.PI / 2), { bone: B.head, part: P.METAL, c: '#ff7a1f', c2: '#ffb06a' });
@@ -597,6 +603,7 @@ export function createSquirrel() {
   const outfits = {};
   let body = null, outfit = null, glassOn = false, earScale = 1;
   body = dress(buildBody());
+  Q = 0.8;
 
   const bone = (n) => bones[B[n]];
   const J = { body: bone('body'), head: bone('head'), smile: bone('smile'), open: bone('open'), cloth: ['a0', 'a1', 'a2', 'b0', 'b1', 'b2'].map(bone) };
@@ -621,9 +628,9 @@ export function createSquirrel() {
     [ball(0.07, 0.055, 0.07, 16, 10).translate(FLUFF.x, FLUFF.y, FLUFF.z), '#7a4a1e', '#d99a4a'],
     ...Array.from({ length: 8 }, (_, i) => [place(lock(0.09, 0.022, -0.3, 5), 0, 0, 0, 2.3).translate(0, -0.03, 0.03).rotateY(i / 8 * TAU).translate(FLUFF.x, FLUFF.y, FLUFF.z), '#9fdc5a', '#5fae3e']),
   ], pivot);
-  const pap = [], up = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion(), rayPts = [];
+  const pap = [], fwd0 = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion(), rayPts = [];
   for (let i = 0; i < 84; i++) {
-    const y = 1 - (i + 0.5) / 84 * 1.85, r = Math.sqrt(1 - y * y), a = i * 2.39996; V.set(Math.cos(a) * r, y, Math.sin(a) * r); q.setFromUnitVectors(up, V);
+    const y = 1 - (i + 0.5) / 84 * 1.85, r = Math.sqrt(1 - y * y), a = i * 2.39996; V.set(Math.cos(a) * r, y, Math.sin(a) * r); q.setFromUnitVectors(fwd0, V);
     pap.push(new THREE.PlaneGeometry(0.17, 0.17).applyQuaternion(q).translate(V.x * 0.335 + FLUFF.x, V.y * 0.335 + FLUFF.y, V.z * 0.335 + FLUFF.z)); rayPts.push(V.x, V.y, V.z);
   }
   const pg = new THREE.BufferGeometry(), pa = { position: [], normal: [], uv: [], dir: [], id: [] }, pi = [];
@@ -662,7 +669,7 @@ export function createSquirrel() {
 
   // magnet: a horseshoe circling him, field lines running inward
   const magnet = toyMesh([
-    [weld(new THREE.TorusGeometry(0.1, 0.038, 10, 20, Math.PI)), '#e0203f', '#ff5a6e'],
+    [weld(torus(0.1, 0.038, 10, 20, Math.PI)), '#e0203f', '#ff5a6e'],
     ...[1, -1].flatMap((s) => [[new THREE.CylinderGeometry(0.038, 0.038, 0.07, 12).translate(s * 0.1, -0.035, 0), '#e0203f'], [new THREE.CylinderGeometry(0.039, 0.039, 0.045, 12).translate(s * 0.1, -0.09, 0), '#dfe6f2', '#ffffff']]),
   ], group);
   const field = fxMesh(new THREE.RingGeometry(0.18, 1, 48, 1).rotateX(-Math.PI / 2), fxMaterial(`float r = length(vP.xz), a = atan(vP.x, vP.z);
@@ -671,8 +678,8 @@ export function createSquirrel() {
 
   // fever flames and slam streaks: soft shells of moving noise
   const aura = fxMesh(lathe([[0.12, -0.08], [0.5, 0.08], [0.62, 0.45], [0.55, 0.9], [0.32, 1.35], [0.02, 1.75]], 28, 18), fxMaterial(`float a = atan(vP.x, vP.z), f = ns(vec2(a * 3.8197 + 40., vP.y * 3.2 - uTime * 4.2)) * .65 + ns(vec2(a * 7.6394 + 90., vP.y * 6. - uTime * 6.5)) * .35;
-      float k = smoothstep(.3 + vP.y * .22, .75 + vP.y * .16, f + .12 - vP.y * .1) * (1. - pow(abs(dot(n, v)), 1.5) * .75);
-      o = vec4(mix(vec3(1.6,.5,.05), vec3(1.9,1.4,.45), f) , k * .85 * uA);`, { side: THREE.BackSide }, '', 'p.xz *= 1. + sin(uTime * 11. + p.y * 6.) * .05;'), group, -1);
+      float k = smoothstep(.3 + vP.y * .22, .75 + vP.y * .16, f + .12 - vP.y * .1) * (1. - pow(abs(dot(n, v)), 1.5) * .45);
+      o = vec4(mix(vec3(1.7,.35,.02), vec3(2.,1.2,.2), f), min(1., k * 1.2) * uA);`, { side: THREE.BackSide }, '', 'p.xz *= 1. + sin(uTime * 11. + p.y * 6.) * .05;'), group, -1);
   const streak = fxMesh(lathe([[0.42, 0.1], [0.5, 0.45], [0.42, 1.1], [0.2, 1.9], [0.02, 2.5]], 28, 14), fxMaterial(`float a = atan(vP.x, vP.z), f = ns(vec2(a * 6.3662 + 40., vP.y * .8 - uTime * 9.));
       o = vec4(mix(vec3(1.6,.75,.2), vec3(1.7,1.6,1.3), f), smoothstep(.42, .8, f) * smoothstep(2.4, .6, vP.y) * smoothstep(.1, .5, vP.y) * uA);`, { side: THREE.DoubleSide }), group, 4);
 
@@ -681,6 +688,8 @@ export function createSquirrel() {
 
   const dizzy = toyMesh(Array.from({ length: 5 }, (_, i) => [star(0.085, 0.05).translate(0, 0, 0.4).rotateY(i / 5 * TAU), i % 2 ? '#ffffff' : '#ffc21f', i % 2 ? '#bfe6ff' : '#fff08a']), J.head);
   dizzy.position.set(0, 0.6, 0);
+
+  Q = 1;
 
   // ---- animation state: numbers only, nothing is allocated per frame ----
   let face, side, squash, squashV, up, down, fear, fly, dead, deadT, idle, stillT, blinkT, shieldA, magA, happyT, calmT, first, waveA;
@@ -695,7 +704,7 @@ export function createSquirrel() {
   }
 
   function onLand(kind) {
-    squash = wasSlam ? -0.62 : kind === 'mantar' ? -0.5 : kind === 'recine' ? -0.4 : kind === 'yaprak' || kind === 'bulut' ? -0.24 : -0.32; squashV = 0;
+    squash = wasSlam ? -0.52 : kind === 'mantar' ? -0.5 : kind === 'recine' ? -0.4 : kind === 'yaprak' || kind === 'bulut' ? -0.24 : -0.32; squashV = 0;
     if (kind === 'mantar' || kind === 'yay' || wasSlam) happyT = 0.8;
     airT = 0;
   }
@@ -708,8 +717,9 @@ export function createSquirrel() {
     for (const [u, n] of [['kTop', 'top'], ['kTop2', 'top2'], ['kSleeve', 'sleeve'], ['kGlove', 'glove'], ['kPants', 'pants'], ['kBoot', 'boot'], ['kTail', 'tail']]) { C.set(k[n] || '#000000'); uni[u].value.set(C.r, C.g, C.b, k[n] ? 1 : 0); }
     uni.uPat.value = k.pat || 0; uni.uGlow.value = skin.glow || 0; line.color.set(c.line);
     if (outfit) outfit.visible = false;
-    if (!outfits[skin.id]) { const b = new Builder(); OUTFIT[skin.id](b); outfits[skin.id] = dress(b); }   // built on first use
+    if (!outfits[skin.id]) { const b = new Builder(); Q = skin.id === 'viking' || skin.id === 'astronot' ? 0.5 : 0.6; OUTFIT[skin.id](b); Q = 1; outfits[skin.id] = dress(b); }   // built on first use
     outfit = outfits[skin.id]; outfit.visible = true;
+    bones[B.hair].scale.setScalar(HATS.includes(skin.id) ? 0.0001 : 1);
     glassOn = bowl.visible = skin.id === 'astronot'; earScale = glassOn ? 0.62 : 1;
   }
 
@@ -726,10 +736,10 @@ export function createSquirrel() {
     if (prevHp !== undefined && p.hp < prevHp) { if (vy > 15) rescueT = 1.7; else ouchT = 0.65; }
     prevHp = p.hp;
     const kicked = vy - prevVy > 4 && !flying && mode === 'air' && prevMode === 'air' && p.landT > 0.03;
-    if (kicked && (p.airJumps < prevJumps || (fever && !(p.airJumps > prevJumps)))) { airT = 0.46; airKind ^= 1; }
+    if (mode === 'air' && prevMode === 'air' && vy > 0 && (p.airJumps < prevJumps || (kicked && fever && !(p.airJumps > prevJumps)))) { airT = 0.46; airKind ^= 1; }
     prevJumps = p.airJumps;
     const inWind = p.inWind ?? p.wind;
-    windT = inWind || (inWind === undefined && mode === 'air' && !flying && vy > 6 && Math.abs(vy - prevVy) < 0.12 && rescueT <= 0) ? windT + dt : 0;
+    windT = inWind || (inWind === undefined && mode === 'air' && !flying && vy > 10.8 && vy < 11.2 && Math.abs(vy - prevVy) < 0.05 && rescueT <= 0) ? windT + dt : 0;
     prevVy = vy;
     if (mode !== prevMode) { if (mode === 'air' && (prevMode === 'kovuk' || prevMode === 'fici')) { squash = -0.45; squashV = 0; happyT = 0.6; hide = 0.25; } prevMode = mode; }
     airT -= dt; ouchT -= dt; rescueT -= dt; happyT -= dt; cheerT -= dt;

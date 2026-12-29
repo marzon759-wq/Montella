@@ -438,12 +438,15 @@ let nextId = 9e6;
 function insert(list, o) { let i = list.length; while (i > 0 && list[i - 1].y > o.y) i--; list.splice(i, 0, o); }
 
 function win(b, level, p, bus) {
-  const y = b.arena.y, wind = wrapAngle(p.theta + 0.35);
+  const y = b.arena.y, wind = b.arena.exitTheta ?? p.theta, exitY = b.arena.exitY ?? (b.season + 1) * SEASON_H;
+  // A trail of seeds along the ring, the short way from the player to the wind
+  const way = wrapAngle(wind - p.theta), n = Math.max(4, Math.round(Math.abs(way) * R / 0.85));
+  for (let i = 1; i <= n; i++) insert(level.items, { id: nextId++, type: 'tohum', theta: wrapAngle(p.theta + way * i / n), y: y + 1.1 + 0.9 * Math.abs(Math.sin(i * 0.7)), taken: false });
   set(b, 'down'); b.arena.state = 'done';
   for (const h of b.hazards) h.on = false;
-  for (let i = 0; i < 20; i++) insert(level.items, { id: nextId++, type: 'tohum', theta: wrapAngle(b.theta + (i - 9.5) * 0.17), y: y + 1.2 + 2.2 * Math.sin(((i + 0.5) / 20) * Math.PI) + (i % 2) * 0.7, taken: false });
+  for (let i = 0; i < 12; i++) insert(level.items, { id: nextId++, type: 'tohum', theta: wrapAngle(b.theta + (i - 5.5) * 0.15), y: y + 2.4 + 1.8 * Math.sin(((i + 0.5) / 12) * Math.PI) + (i % 2) * 0.7, taken: false });
   insert(level.items, { id: nextId++, type: 'kalp', theta: b.theta, y: y + 2.2, taken: false });
-  if (level.gadgets) insert(level.gadgets, { id: nextId++, type: 'ruzgar', theta: wind, y, h: (b.season + 1) * SEASON_H - y + 1, w: 5, used: false });
+  if (level.gadgets) insert(level.gadgets, { id: nextId++, type: 'ruzgar', theta: wind, y, h: exitY - y + 1, w: 8, used: false });
   bus.emit('bossDown', { id: b.id, theta: b.theta, x: Math.sin(b.theta) * R, y: y + 1.2, z: Math.cos(b.theta) * R });
 }
 
