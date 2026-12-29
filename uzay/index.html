@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Sonsuz Ufuk</title>
+<meta name="claude:search" content="Sonsuz Ufuk, telefonda oynanan 3B uzay simülatörü oyunu. Gemiyle Güneş Sistemi'nde ve başka yıldızlarda uçulur, gezegenlere inilir, yüzeyde yürünür, gezici sürülür; toz fırtınası, yanardağ, elmas yağmuru gibi doğa olayları yaşanır. Koyu, sinematik görünüm. Space simulator, space exploration game, Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="css/ui.css">
+<style>html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color-scheme:dark}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{position:fixed;inset:0;pointer-events:none}
+#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#000;font:300 16px/1.5 system-ui,sans-serif;transition:opacity 1s;z-index:50;padding:24px}#boot b{font-weight:300;font-size:34px}#boot progress{width:200px;margin:18px auto 0;height:2px;appearance:none;border:0;background:#222}#boot progress::-webkit-progress-bar{background:#222}#boot progress::-webkit-progress-value{background:#ffb070}#boot progress::-moz-progress-bar{background:#ffb070}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui"></div>
+<div id="boot"><b>Sonsuz Ufuk</b><span id="bootmsg">Motorlar ısınıyor</span><progress id="bootbar" max="1" value="0"></progress></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
