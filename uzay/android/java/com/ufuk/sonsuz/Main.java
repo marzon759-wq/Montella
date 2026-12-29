@@ -23,7 +23,7 @@ import java.util.Collections;
 /** Oyunu uygulama içindeki dosyalardan, internetsiz açan tam ekran WebView. */
 public class Main extends Activity {
   static final String HOST = "appassets.androidplatform.net";
-  WebView web; long lastBack;
+  WebView web; long lastBack; int crashes;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -57,7 +57,11 @@ public class Main extends Activity {
         return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.<String, String>emptyMap(), new ByteArrayInputStream(new byte[0]));
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
-      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { v.destroy(); open(); return true; } // bellek bitince yeniden aç
+      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // bellek bitince yeniden aç, üst üste olursa bırak
+        setContentView(new View(Main.this)); v.destroy();
+        if (++crashes > 3) { Toast.makeText(Main.this, "Android System WebView çöktü. Play Store’dan güncelleyip yeniden dene.", Toast.LENGTH_LONG).show(); finish(); return true; }
+        open(); return true;
+      }
     });
     setContentView(web);
     web.loadUrl("https://" + HOST + "/index.html");
