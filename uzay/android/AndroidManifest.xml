@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ufuk.sonsuz" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+  <!-- INTERNET yalnız WebView'in çalışması için; sarmalayıcı bütün dış istekleri reddeder -->
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+  <application android:label="Sonsuz Ufuk" android:icon="@mipmap/ic" android:theme="@style/T" android:appCategory="game" android:hardwareAccelerated="true" android:largeHeap="true" android:allowBackup="true">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:screenOrientation="fullUser"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

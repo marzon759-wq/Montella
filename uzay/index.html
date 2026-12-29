@@ -16,6 +16,7 @@
 <canvas id="gl"></canvas>
 <div id="ui"></div>
 <div id="boot"><b>Sonsuz Ufuk</b><span id="bootmsg">Motorlar ısınıyor</span><progress id="bootbar" max="1" value="0"></progress></div>
+<script>if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('bootmsg').textContent='Tarayıcı bileşeni eski. Chrome ve Android System WebView’i güncelleyip yeniden aç.'</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
