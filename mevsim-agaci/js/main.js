@@ -1,7 +1,11 @@
 import * as THREE from 'three';
-import { ORBIT_R, FALL_LIMIT, polar, createBus, seasonNumber, seasonAt } from './config.js';
+import { ORBIT_R, FALL_LIMIT, BASE_HP, AIRJUMP_V, DUR, polar, createBus, seasonNumber, seasonAt } from './config.js';
 import { createLevel } from './level.js';
-import { createPlayer, updatePlayer, updatePlatforms } from './player.js';
+import { createPlayer, updatePlayer, updatePlatforms, rescue } from './player.js';
+import { createGadgets } from './gadgets.js';
+import { createBoss } from './boss.js';
+import { createRender } from './render.js';
+import { UPGRADES, fillMissions, track, rotate } from './meta.js';
 import { createInput } from './input.js';
 import { createPlatformView } from './platforms.js';
 import { createTree } from './tree.js';
@@ -15,8 +19,9 @@ import { createCameraRig } from './camera.js';
 
 // ---- save ----
 const KEY = 'mevsim-agaci-1';
-const save = { best: 0, seeds: 0, skins: [SKINS[0].id], skin: SKINS[0].id, music: true, sfx: true, played: 0 };
+const save = { best: 0, seeds: 0, skins: [SKINS[0].id], skin: SKINS[0].id, music: true, sfx: true, played: 0, upgrades: {}, missions: [], doneMissions: [], quality: 'auto' };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode */ }
+fillMissions(save);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
 // ---- scene ----
@@ -25,10 +30,13 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
 let ratio = Math.min(devicePixelRatio || 1, 2);
+const view = createRender(renderer, scene, camera);
+let tier = 'high';
+const setTier = (t) => { tier = t; view.setQuality(t); };
+setTier(save.quality === 'low' ? 'low' : 'high');
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(ratio);
-  renderer.setSize(w, h, false);
+  view.resize(w, h, ratio);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -40,6 +48,8 @@ const sky = createSky(scene, camera);
 const tree = createTree(scene);
 const platformView = createPlatformView(scene);
 const entities = createEntities(scene, bus);
+const gadgets = createGadgets(scene);
+const boss = createBoss(scene, bus);
 const squirrel = createSquirrel();
 scene.add(squirrel.group);
 const fx = createFx(scene, camera, bus);
@@ -50,16 +60,17 @@ const input = createInput(canvas);
 
 // ---- run state ----
 let mode = 'menu';            // menu | play | dying | over | paused
-let level, player, firstBranch, time = 0, deadT = 0, runSeeds = 0, combo = 0, season = 0, recordShown = false;
+let level, player, firstBranch, time = 0, deadT = 0, runSeeds = 0, combo = 0, season = 0, recordShown = false, freeze = 0, worldT = 0, stats = {};
 const pos = new THREE.Vector3();
 
 function newRun(seed = (Math.random() * 2 ** 32) >>> 0) {
   level = createLevel(seed);
   level.generate(40);
   firstBranch = [level.platforms[0]];   // in the menu he just hops on this one
-  player = createPlayer();
-  time = 0; deadT = 0; runSeeds = 0; combo = 0; season = 0; recordShown = false;
-  for (const m of [platformView, entities, tree, sky, fx, squirrel, input]) m.reset();
+  const up = (id) => save.upgrades[id] || 0;
+  player = createPlayer({ hp: BASE_HP + up('can'), airV: AIRJUMP_V + up('zipla') * 0.9, magnetDur: DUR.miknatis + up('miknatis') * 3, flyDur: DUR.ucus + up('ucus') * 0.6, feverDur: DUR.cilgin + up('cilgin') * 1.5, shield: up('kalkan') > 0 });
+  time = 0; worldT = 0; freeze = 0; stats = {}; deadT = 0; runSeeds = 0; combo = 0; season = 0; recordShown = false;
+  for (const m of [platformView, entities, gadgets, boss, tree, sky, fx, squirrel, input]) m.reset();
   squirrel.setSkin(save.skin);
   audio.setSeason(0);
   rig.snap(player);
@@ -68,7 +79,7 @@ function play() {
   audio.unlock();
   newRun();
   mode = 'play';
-  ui.showHud();
+  ui.showHud(save.played === 0);
   bus.emit('start');
   ui.showSeason(seasonAt(0));
 }
@@ -86,15 +97,32 @@ function finish() {
   const height = Math.floor(player.maxY), isRecord = height > save.best;
   save.best = Math.max(save.best, height);
   save.seeds += runSeeds; save.played++;
+  const missions = save.missions.map((m) => ({ ...m }));
+  rotate(save);
   store();
-  ui.showGameOver({ height, best: save.best, seeds: runSeeds, isRecord, totalSeeds: save.seeds, reason: die.reason });
+  ui.showGameOver({ height, best: save.best, seeds: runSeeds, isRecord, totalSeeds: save.seeds, reason: die.reason, missions, stats });
 }
 function pause() { if (mode === 'play') { mode = 'paused'; audio.setPaused(true); ui.showPause(); } }
 
 bus.on('land', (e) => { platformView.onLand(e.platform); squirrel.onLand(e.kind); });
 bus.on('break', (e) => platformView.onBreak(e.platform));
-bus.on('collect', (e) => { runSeeds++; combo = e.combo || 0; });
-bus.on('hit', (e) => { if (!e.shielded) die('enemy'); });
+// Missions count events; the reward is paid at once.
+function count(stat, n = 1) {
+  if (mode !== 'play') return;
+  for (const m of track(save, stats, stat, n)) { save.seeds += m.reward; ui.showMission(m); bus.emit('mission', { mission: m }); store(); }
+}
+bus.on('collect', (e) => { const v = e.value ?? 1; runSeeds += v; combo = e.combo || 0; count('seeds', v); count('combo', combo); if (e.item?.type === 'altin') count('golds'); });
+bus.on('hit', (e) => { if (e.shielded) return; freeze = 0.07; if (player.hp <= 0) die('enemy'); });
+bus.on('airjump', () => count('airjumps'));
+bus.on('slamLand', () => { freeze = 0.04; count('slams'); });
+bus.on('stomp', () => { freeze = 0.045; count('stomps'); });
+bus.on('chest', () => count('chests'));
+bus.on('barrelFire', () => count('barrels'));
+bus.on('fever', (e) => { if (e.on) count('fevers'); });
+bus.on('mode', (e) => { if (e.mode === 'sarmasik') count('vines'); if (e.mode === 'kovuk') count('tunnels'); });
+bus.on('bossStart', (e) => ui.showBoss(e));
+bus.on('bossHit', () => { freeze = 0.09; });
+bus.on('bossDown', () => { freeze = 0.18; count('bosses'); });
 
 ui.on('play', play);
 ui.on('restart', () => { audio.setPaused(false); play(); });
@@ -109,6 +137,12 @@ ui.on('buy', (id) => {
   if (!s || save.skins.includes(id) || save.seeds < s.cost) return;
   save.seeds -= s.cost; save.skins.push(id); save.skin = id; squirrel.setSkin(id); store(); ui.showMenu({ ...save });
 });
+ui.on('upgrade', (id) => {
+  const u = UPGRADES.find((k) => k.id === id), lv = save.upgrades[id] || 0;
+  if (!u || lv >= u.costs.length || save.seeds < u.costs[lv]) return;
+  save.seeds -= u.costs[lv]; save.upgrades[id] = lv + 1; store(); ui.showMenu({ ...save });
+});
+ui.on('quality', (q) => { save.quality = q; setTier(q === 'low' ? 'low' : 'high'); store(); });
 addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode !== 'paused') audio.setPaused(true); } else if (mode !== 'paused') audio.setPaused(false); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'p') pause(); });
 audio.setMusic(save.music); audio.setSfx(save.sfx);
@@ -116,11 +150,13 @@ audio.setMusic(save.music); audio.setSfx(save.sfx);
 // ---- loop ----
 function step(dt) {
   if (mode === 'paused') return;
+  if ((freeze -= dt) > 0) return;             // hit-stop: a few frames of impact
   time += dt;
+  worldT += player.slowT > 0 ? dt * 0.5 : dt;  // hourglass slows the world, not Fındık
   if (mode === 'play' || mode === 'dying' || mode === 'menu') {
-    updatePlatforms(level.platforms, time);
-    const drive = mode === 'play' ? input.consume() : 0;
-    updatePlayer(player, drive, mode === 'dying' ? [] : mode === 'menu' ? firstBranch : level.platforms, time, dt, bus);
+    updatePlatforms(level.platforms, worldT);
+    const drive = mode === 'play' ? input.consume() : 0, action = mode === 'play' ? input.takeAction() : null;
+    updatePlayer(player, drive, mode === 'dying' ? [] : mode === 'menu' ? firstBranch : level.platforms, worldT, dt, bus, level, action);
     level.generate(player.maxY + 40);
     level.prune(rig.y - 16);
   }
@@ -128,7 +164,13 @@ function step(dt) {
     const n = seasonNumber(player.maxY);
     if (n !== season) { season = n; const s = seasonAt(player.maxY); bus.emit('season', { season: s, number: n }); audio.setSeason(n); ui.showSeason(s); }
     if (!recordShown && save.best > 0 && player.maxY > save.best) { recordShown = true; bus.emit('record', { height: save.best }); ui.showToast('Yeni rekor!'); }
-    if (player.y < rig.y - FALL_LIMIT) die('fall');
+    count('height', Math.floor(player.maxY));
+    if (player.y < rig.y - FALL_LIMIT) {
+      if (--player.hp <= 0) die('fall');
+      else { rescue(player, rig.y - FALL_LIMIT + 0.5); bus.emit('rescue', { hp: player.hp }); }
+    }
+    const b = boss.active;
+    rig.setArena(b ? b.arena : null);
   }
   if (mode === 'dying' && (deadT += dt) > 1.1) finish();
   const p = polar(player.theta, ORBIT_R);
@@ -139,10 +181,13 @@ function step(dt) {
   if (mode === 'menu') rig.menu(time); else rig.update(player, time, dt);
   sky.update(rig.y, player.theta, time, dt);
   tree.update(rig.y, time, dt);
-  platformView.sync(level.platforms, player.y, time, dt);
-  entities.update(level, player, time, dt);
+  const wdt = player.slowT > 0 ? dt * 0.5 : dt;
+  platformView.sync(level.platforms, player.y, worldT, wdt);
+  gadgets.update(level, player, worldT, dt);
+  entities.update(level, player, worldT, wdt);
+  if (mode === 'play') boss.update(level, player, worldT, wdt);
   fx.update(player, pos, time, dt);
-  if (mode === 'play') ui.update({ height: Math.floor(player.maxY), seeds: runSeeds, combo, player, season: seasonAt(player.maxY) });
+  if (mode === 'play') ui.update({ height: Math.floor(player.maxY), seeds: runSeeds, combo, player, season: seasonAt(player.maxY), boss: boss.active });
 }
 
 let last = 0, slow = 0;
@@ -151,13 +196,16 @@ function frame(now) {
   const raw = Math.min(0.1, (now - last) / 1000); last = now;
   // Slow phone: lower the resolution in steps instead of dropping frames.
   slow = raw > 0.024 ? slow + 1 : Math.max(0, slow - 0.5);
-  if (slow > 70 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); slow = 0; resize(); }
+  if (slow > 60 && save.quality === 'auto') {
+    slow = 0;
+    if (tier === 'high') setTier('mid'); else if (ratio > 1.25) { ratio = Math.max(1.25, ratio - 0.35); resize(); } else if (tier === 'mid') setTier('low'); else if (ratio > 1) { ratio = 1; resize(); }
+  }
   for (let left = raw; left > 1e-4; left -= 1 / 60) step(Math.min(left, 1 / 60));
-  renderer.render(scene, camera);
+  view.render(raw);
 }
 
 menu();
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 // Hooks for tests
-window.__game = { get mode() { return mode; }, get player() { return player; }, get level() { return level; }, get time() { return time; }, renderer, scene, rig, step, play, newRun, save, bus };
+window.__game = { get mode() { return mode; }, get player() { return player; }, get level() { return level; }, get time() { return time; }, renderer, scene, rig, boss, setTier, get stats() { return stats; }, get worldT() { return worldT; }, step, play, newRun, save, bus };

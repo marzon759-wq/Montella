@@ -11,7 +11,22 @@ export const PLAYER_HALF_W = 0.32;
 export const PLAYER_H = 0.9;
 export const FALL_LIMIT = 8;     // dead when this far below the highest point the camera reached
 
-export const DUR = { ucus: 2.4, miknatis: 9 }; // seconds; kalkan lasts until hit
+export const DUR = { ucus: 2.4, miknatis: 9, zaman: 6, cilgin: 7 }; // seconds; kalkan lasts until hit
+
+// v2 moves
+export const AIRJUMP_V = 11.5;   // tap in the air, once per landing
+export const SLAM_V = 30;        // flick down: dive at this speed
+export const SLAM_BOUNCE_V = 15; // bounce after a slam on an ordinary platform
+export const CLIMB_V = 7;        // on a vine
+export const WIND_V = 11;        // speed limit inside a wind column
+export const BASE_HP = 3;
+
+// v2 boss arena: once per season. A ring floor at arenaY(n), a thorn barrier ARENA_H above it until the boss is beaten.
+export const ARENA_AT = 52;
+export const ARENA_H = 11;
+export const arenaY = (n) => n * 70 + ARENA_AT;
+export const BOSSES = ['salyangoz', 'kralice', 'kont', 'yeti', 'ejder'];   // by season index
+export const BOSS_NAMES = { salyangoz: 'Salyangoz Kral', kralice: 'Kraliçe Arı', kont: 'Baykuş Kontu', yeti: 'Buz Yetisi', ejder: 'Ay Ejderi' };
 
 // The tree's seasons, bottom to top. After the last one they repeat (harder).
 export const SEASON_H = 70;      // world units per season
