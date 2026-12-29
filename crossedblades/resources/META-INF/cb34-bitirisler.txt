@@ -1,0 +1,28 @@
+CROSSED BLADES V34 - JIN MORI VE LUFFY BİTİRİŞLERİ (Ç)
+Vuruş anları tick cinsindendir (20 tick = 1 saniye). Hasar yalnızca temas olursa, vuruş anında işler.
+
+JIN MORI
+98  Ejder Kapanı     5, 10, 18
+99  Kızıl Basınç     7, 12, 15, 19, 27
+100 Kralın Hükmü     9, 23
+101 Gök Zırhı        6, 16, 28
+102 Şimşek Adımı     4, 8, 13, 19
+103 Dağ Kıran        10, 31
+104 Tepmesiz Darbe   11
+105 Mavi Ufuk        8, 20, 29
+106 On Dokuz Gök     6, 14, 22, 27, 36
+107 Sonsuz Devir     6, 17, 26, 37
+
+LUFFY
+50  East Blue Storm  6, 13, 21, 30
+51  Grizzly Magnum   23
+52  Jet Gatling      4, 7, 10, 13, 16, 19, 23, 28
+53  Gigant Axe       26
+54  Nightmare Storm  8, 15, 24, 34
+55  King Kong Gun    32
+56  Cannonball       10 (içine alma), 25 (fırlatma)
+57  King Cobra       9, 18, 33
+58  Dawn Cymbal      7, 20, 27
+59  Bajrang Gun      36
+
+Efekt kalitesi: /cbefekt dusuk | orta | yuksek
