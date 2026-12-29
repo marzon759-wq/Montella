@@ -79,7 +79,7 @@ Gerçek Forge 47.4.10 istemcisinde, tek oyunculu dünyada otomatik senaryolarla 
 
 | Test | Kapsam | Sonuç |
 |---|---|---|
-| Duran hedef | 20 form | Temas tick'leri tabloyla aynı |
+| Duran hedef (son derlemede de) | 20 form | Temas tick'leri tabloyla aynı |
 | Iskalama | 20 form | Hasar 0, karakter normale dönüyor |
 | Hareketli, havadaki, duvar önündeki hedef; demir golem | 20 form | Tick'ler tutuyor, duvara gömülen hedef yok |
 | Ölen hedef, savunan rakip, aktif rakip | 20 form | Takılma yok; savunma hasarı düşürüyor |
