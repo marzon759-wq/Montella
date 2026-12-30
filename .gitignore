@@ -62,3 +62,6 @@ wendigo/run*/
 wendigo/.gradle/
 wendigo/tools/__pycache__/
 wendigo/dist/*.mp4
+wendigo-1.21.1/build/
+wendigo-1.21.1/run*/
+wendigo-1.21.1/.gradle/

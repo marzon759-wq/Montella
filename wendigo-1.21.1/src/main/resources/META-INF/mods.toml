@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="[52,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="wendigo"
+version="3.0.0"
+displayName="Wendigo"
+authors="krolasyon"
+description='''
+The sheep is staring at your front door. The second knock comes from the back of the house.
+
+An adaptive forest predator stalks you, remembers which tricks worked and imitates sounds from nearby.
+It can send a decoy, flank a moving target or climb a wall. A hand braces on the lintel as it steps inside.
+It can pursue several occupants before feeding. Its scripted voice follows your game language in 32 languages.
+Fire still frightens it. The skull has a moving jaw, wet fangs and articulated strands of saliva.
+
+Night encounters in cold Overworld biomes and near occupied surface homes. Singleplayer and multiplayer.
+'''
+
+[[dependencies.wendigo]]
+    modId="forge"
+    mandatory=true
+    versionRange="[52.1,53)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.wendigo]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.1]"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.wendigo]]
+    modId="geckolib"
+    mandatory=true
+    versionRange="[4.7.4,5)"
+    ordering="AFTER"
+    side="BOTH"
