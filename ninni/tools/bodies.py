@@ -1,6 +1,6 @@
 """Canlı bedenleri: MakeHuman'ın CC0 insan ağından türetilir.
 Kullanım: python3 bodies.py <ara3d-data/assets> <çıktı klasörü>   (npm: ara3d-data@1.4.0, CC0-1.0)"""
-import gzip, json, struct, sys, math, numpy as np
+import base64, gzip, json, struct, sys, math, numpy as np
 A, OUT = sys.argv[1], sys.argv[2]
 DT = dict(Uint32Array='<u4', Uint8Array='u1', Uint16Array='<u2', Float32Array='<f4')
 def load(p):
@@ -129,7 +129,7 @@ def build(name, macros, targets, spec, height, parts=('eyes_low-poly', 'eyelashe
     c = np.concatenate; pos, nor, uvs, si, sw, mask, idx = map(c, (pos, nor, uvs, si, sw, mask, idx)); bones = [[r[0], r[1], [round(float(x), 5) for x in J[r[2]]]] for r in RED]
     head = {'bones': bones, 'groups': groups, 'n': len(pos), 'i': int(idx.size), 'eyes': [[round(float(x), 5) for x in J[f'eye.{s}']] for s in 'LR']}; swq = np.round(sw * 255).astype(int); swq[:, 0] += 255 - swq.sum(1)
     h = json.dumps(head).encode(); h += b' ' * (-(len(h) + 4) % 4); body = b''.join([pos.astype('<f4').tobytes(), uvs.astype('<f4').tobytes(), np.pad(np.round(nor * 127).astype('i1'), ((0, 0), (0, 1))).tobytes(), si.astype('u1').tobytes(), swq.astype('u1').tobytes(), np.round(np.clip(mask, 0, 1) * 255).astype('u1').tobytes(), idx.astype('<u4').tobytes()])
-    open(f'{OUT}/{name}.bin', 'wb').write(struct.pack('<I', len(h)) + h + body); print(name, len(pos), 'köşe', {k: [round(float(x), 2) for x in J[v]] for k, v in dict(head='head', hand='wrist.L', foot='foot.L').items()})
+    open(f'{OUT}/{name}.json', 'w').write(json.dumps({'b64': base64.b64encode(struct.pack('<I', len(h)) + h + body).decode()})); print(name, len(pos), 'köşe', {k: [round(float(x), 2) for x in J[v]] for k, v in dict(head='head', hand='wrist.L', foot='foot.L').items()})
 m = 'macrodetails/'; ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def mac(age, mus, wei, g='male', eth=(.34, .33, .33)): return {**{f'{m}{e}-{g}-{age}': w for e, w in zip(('caucasian', 'asian', 'african'), eth)}, f'{m}universal-{g}-{age}-{mus}muscle-{wei}weight': 1.0}
 if __name__ == '__main__':

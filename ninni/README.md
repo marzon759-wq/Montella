@@ -21,7 +21,7 @@ Sonra `http://localhost:8000` adresini aç ve "Filmi izle" düğmesine bas. Boş
 - `js/world.js` gök, arazi, kaya, su, tanecikler, ateş
 - `js/audio.js` müzik, seslendirme, efekt ve ninni korosu
 - `js/koz.js`, `js/agir.js`, `js/fener.js`, `js/gemi.js` bölümler; her birinin `run()` işlevi o bölümün çekim listesidir
-- `tools/bodies.py` `assets/*.bin` bedenlerini üretir, `tools/voices.py` `assets/ses` seslendirmesini üretir
+- `tools/bodies.py` `assets/*.json` bedenlerini üretir, `tools/voices.py` `assets/ses` seslendirmesini üretir
 
 Bir repliği değiştirince `tools/voices.py` yeniden çalıştırılmalı; sesi olmayan replik yalnızca altyazıyla geçer. Anlatıcının sesi `tools/anlatici.wav` örneğinden gelir.
 

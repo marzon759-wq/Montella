@@ -4,7 +4,7 @@ import { NOISE, Body } from './flesh.js';
 const TL = new THREE.TextureLoader(), TX = {}, BIN = {}, url = f => new URL('../assets/' + f, import.meta.url).href;
 export function tex(n, srgb = true, rep = true) { return TX[n] ||= (() => { const t = TL.load(url('doku/' + n)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.keep = true; return t; })(); }
 export async function loadBody(n) {
-  if (BIN[n]) return BIN[n]; const b = await (await fetch(url(n + '.bin'))).arrayBuffer(), l = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))); let o = 4 + l; const N = h.n;
+  if (BIN[n]) return BIN[n]; const b = Uint8Array.from(atob((await (await fetch(url(n + '.json'))).json()).b64), c => c.charCodeAt(0)).buffer, l = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))); let o = 4 + l; const N = h.n;
   const G = new THREE.BufferGeometry(), A = (k, C, s, norm) => { G.setAttribute(k, new THREE.BufferAttribute(new C(b, o, N * s), s, norm)); o += N * s * C.BYTES_PER_ELEMENT; }; A('position', Float32Array, 3); A('uv', Float32Array, 2); A('normal', Int8Array, 4, true); A('skinIndex', Uint8Array, 4); A('skinWeight', Uint8Array, 4, true); A('mk', Uint8Array, 4, true);
   const q = G.attributes.normal, nn = new Float32Array(N * 3); for (let i = 0; i < N; i++) { nn[i * 3] = q.getX(i); nn[i * 3 + 1] = q.getY(i); nn[i * 3 + 2] = q.getZ(i); } G.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); G.setIndex(new THREE.BufferAttribute(new Uint32Array(b, o, h.i), 1)); h.groups.forEach(([s, c], i) => G.addGroup(s, c, i)); h.geo = G; return BIN[n] = h;
 }
