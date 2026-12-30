@@ -11,6 +11,10 @@ cd ninni && python3 -m http.server 8000
 
 Sonra `http://localhost:8000` adresini aç ve "Filmi izle" düğmesine bas. Boşluk ya da Esc duraklatır.
 
+## Tek dosya
+
+`tools/tekdosya.mjs` bütün filmi internetsiz çalışan, çift tıklayınca açılan tek bir HTML dosyasına toplar (esbuild ve three@0.180.0 gerekir).
+
 ## Dosyalar
 
 - `js/engine.js` çizim, kamera, çekim listesini oynatan yönetmen (`cine`), arayüz
