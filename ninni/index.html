@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Altmış Milyon Yıllık Ninni</title>
+<meta name="claude:search" content="Türkçe, hikâyeli 3B tarayıcı oyunu. Uzak gelecekte insanlığın değişmiş torunlarını arayan bir geminin öyküsü: karanlık bir kar dünyası, gelgit ovası ve bulut denizi. Üçüncü şahıs keşif, ara sahneler, üç farklı son. Bilimkurgu, spekülatif evrim.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cormorant+Upright:wght@500;600&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#f3e9da;--dim:#c3b6a4;--fire:#ffab5e}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060b;color:var(--ink);font:17px/1.45 'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+h1,h2,#ct{font-family:'Cormorant Upright',Georgia,serif;font-weight:600;line-height:.98;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;text-align:left}button:focus-visible{outline:2px solid var(--fire);outline-offset:3px}small{display:block;color:var(--dim);font-size:14px}
+.screen{position:fixed;inset:0;display:none;z-index:5}.screen.show{display:flex}
+#menu,#end{flex-direction:column;justify-content:center;gap:28px;padding:5vh 6vw;background:linear-gradient(90deg,#05060be0,#05060b80 38%,transparent 65%);overflow-y:auto}
+#menu h1,#end h1{font-size:clamp(42px,7.4vw,92px);max-width:8.5em}#menu p,#end p{max-width:36ch;margin:0;color:var(--dim);font-size:18px}
+.acts{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center}.acts button{font-size:22px;padding:4px 0;border-bottom:1px solid #f3e9da44}.acts button:hover{border-color:var(--fire);color:var(--fire)}.acts .main{background:var(--fire);color:#1c0f05;border:0;padding:6px 26px;border-radius:3px;font-weight:700}.acts .main:hover{background:#ffc182;color:#1c0f05}
+#chaps{display:flex;flex-wrap:wrap;gap:4px 26px;max-width:760px}#chaps button{padding:6px 0;font-weight:700}#chaps button:hover{color:var(--fire)}
+#kin{align-items:flex-end;padding:24px 5vw;pointer-events:none}#kin>div{pointer-events:auto;max-width:min(560px,42vw);text-shadow:0 1px 8px #000}#kin h2{font-size:52px}#kin p{margin:8px 0 14px}#kl{display:flex;flex-wrap:wrap;gap:0 20px}#kl button{color:var(--dim)}#kl .on{color:var(--fire)}
+#pause{z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#05060bd9}#pause h2{font-size:52px}#pause .acts{justify-content:center}input[type=range]{accent-color:var(--fire);width:220px;height:44px}
+#load{z-index:8;align-items:center;justify-content:center;background:#05060b;font:600 30px 'Cormorant Upright',Georgia,serif}#loadt{animation:b 2s infinite alternate}@keyframes b{from{opacity:.35}}
+.hud{position:fixed;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 1px 6px #000,0 0 2px #000}.hud.show{opacity:1}
+#goalbox{left:26px;top:20px;max-width:min(60vw,360px);font-size:19px;font-weight:500}#count{color:var(--fire);font-weight:700;margin-left:8px}
+#meter{left:26px;bottom:26px;width:min(240px,40vw);font-size:15px}#meter i{display:block;height:5px;margin-top:5px;background:#0008;border-radius:3px;overflow:hidden}#mfill{display:block;height:100%;background:linear-gradient(90deg,#ff6a1c,#ffd08a);transform-origin:left}#meter.low{color:#ffb0a0}
+#help{right:26px;top:72px;max-width:min(320px,46vw);text-align:right;font-size:16px;color:var(--dim)}#help b{color:var(--ink)}#notes{right:26px;bottom:26px;color:var(--fire)}
+#prompt{left:50%;bottom:23%;transform:translateX(-50%);font-size:19px;font-weight:700;text-align:center;width:max-content;max-width:88vw}
+#ring{position:fixed;left:50%;bottom:32%;width:54px;height:54px;margin-left:-27px;border-radius:50%;opacity:0;background:conic-gradient(var(--fire) var(--p,0deg),#0007 0);-webkit-mask:radial-gradient(circle,transparent 20px,#000 21px);mask:radial-gradient(circle,transparent 20px,#000 21px);pointer-events:none}
+#sub{left:0;right:0;bottom:6vh;text-align:center;padding:0 6vw;z-index:4}#who{color:var(--fire);font-weight:700;font-size:16px}#line{font-size:clamp(19px,2.3vw,26px);line-height:1.3;max-width:34em;margin:auto;text-wrap:balance}
+#card{inset:0;display:grid;place-content:center;text-align:center;transition-duration:1.2s}#ct{font-size:clamp(70px,14vw,170px)}#ck,#cs{font-size:21px}
+body:before,body:after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:3;transition:height .7s}body:before{top:0}body:after{bottom:0}.cine:before{height:9vh}.cine:after{height:14vh}.cine #goalbox,.cine #meter,.cine #help,.cine #prompt,.cine #pad,.cine #notes{opacity:0!important;pointer-events:none}.cine #sub{bottom:2.4vh}.playing:not(.cine) #sub{bottom:74px}
+#skip,#pbtn{position:fixed;right:16px;top:12px;z-index:4;padding:0 12px;display:none;text-shadow:0 1px 5px #000}.playing.cine #skip,.playing:not(.cine) #pbtn{display:block}
+#choice{position:fixed;inset:0;display:none;z-index:6;align-items:end;justify-content:center;gap:34px;padding:0 5vw 12vh;background:linear-gradient(transparent 40%,#05060be0)}#choice.show{display:flex}#choice button{max-width:280px;font:600 32px/1.1 'Cormorant Upright',Georgia,serif;border-top:2px solid var(--fire);padding:12px 0}#choice button:hover{color:var(--fire)}#choice small{font:17px/1.35 'Alegreya Sans',sans-serif;margin-top:6px}
+#keys{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);display:none;gap:14px;z-index:4}#keys.show{display:flex}#keys button{width:62px;height:62px;border-radius:50%;background:var(--k);color:#0b0a18;font-weight:700;text-align:center;font-size:20px;box-shadow:0 0 22px var(--k);transition:transform .1s}#keys .on{transform:scale(1.25)}
+#stick{display:none;position:fixed;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid #fff4;z-index:2;pointer-events:none}#knob{position:absolute;inset:31px;border-radius:50%;background:#fff7}
+#pad{display:none;position:fixed;right:18px;bottom:22px;grid-template-columns:78px 78px;gap:12px;z-index:3}.touch.playing #pad{display:grid}#pad button{width:78px;height:78px;border-radius:50%;background:#0c0e18a6;border:2px solid #f3e9da66;text-align:center;font-size:15px;font-weight:700;line-height:1.1;touch-action:none}#pad .on{background:var(--fire);color:#1c0f05}.dizi #pad{display:none!important}#pad{direction:rtl}.touch #notes{bottom:auto;top:60px}
+@media(max-width:700px){#kin>div{max-width:none}#menu,#end{background:linear-gradient(#05060b99,#05060be0 55%);justify-content:flex-end;gap:20px}#choice{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:10px;padding-bottom:5vh}#choice button{max-width:none;font-size:27px}#goalbox{font-size:17px;left:16px}#meter{left:16px;width:36vw}}
+@media(prefers-reduced-motion:reduce){#loadt{animation:none}}
+</style></head><body>
+<canvas id="c" tabindex="-1"></canvas>
+<section class="screen show" id="menu"><h1>Altmış Milyon Yıllık Ninni</h1><p>Bir gemi, dünyaları çocuklarına uyduramayınca çocuklarını dünyalara uydurdu. Şimdi onları arıyor.</p>
+<div class="acts"><button class="main" id="start">Başla</button><button id="cont" hidden></button><button id="kinb">Soy ağacı</button></div><div id="chaps"></div><p>Kulaklıkla oyna. Yaklaşık yirmi dakika.</p></section>
+<section class="screen" id="end"><h1 id="endname"></h1><p>Üç son var. Diğerlerini görmek için “Tezgâh” bölümünü yeniden oyna.</p><div class="acts"><button class="main tomenu">Ana menü</button></div></section>
+<section class="screen" id="kin"><div><h2 id="kn"></h2><p id="kd"></p><div id="kl"></div><div class="acts"><button class="tomenu">Geri dön</button></div></div></section>
+<div class="hud" id="goalbox"><span id="goal"></span><span id="count"></span></div>
+<div class="hud" id="meter"><span id="mname"></span><i><b id="mfill"></b></i></div><div class="hud" id="help"></div><div class="hud" id="notes"></div><div class="hud" id="prompt"></div><div id="ring"></div>
+<div class="hud" id="card"><div id="ck"></div><div id="ct"></div><div id="cs"></div></div><div class="hud" id="sub" aria-live="polite"><div id="who"></div><div id="line"></div></div>
+<button id="skip">Sahneyi atla</button><button id="pbtn">Duraklat</button><div id="choice"></div>
+<div id="keys"><button style="--k:#ff5a6a">1</button><button style="--k:#ffc24a">2</button><button style="--k:#5affa0">3</button><button style="--k:#5aa8ff">4</button></div>
+<div id="stick"><div id="knob"></div></div><div id="pad"><button data-k="Space" hidden></button><button data-k="KeyF" hidden></button><button data-k="KeyC" hidden></button><button data-k="KeyE" hidden></button></div>
+<section class="screen" id="pause"><h2>Duraklatıldı</h2><label>Ses <input type="range" id="vol" min="0" max="100" value="80"></label><div class="acts"><button class="main" id="res">Devam et</button><button class="tomenu">Ana menü</button></div></section>
+<section class="screen" id="load"><div id="loadt"></div></section>
+<script type="module" src="js/main.js"></script></body></html>
