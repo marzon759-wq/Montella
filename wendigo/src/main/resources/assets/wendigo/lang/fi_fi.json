@@ -1,0 +1,22 @@
+{
+  "wendigo.say.help": "Auta minua!",
+  "wendigo.say.over_here": "Täällä!",
+  "wendigo.say.come_here": "Tule tänne... äkkiä.",
+  "wendigo.say.found": "Löysin jotain. Tule katsomaan.",
+  "wendigo.say.where": "Missä olet?",
+  "wendigo.say.hurt": "Minuun sattuu... auta.",
+  "wendigo.say.gone": "Ei hätää. Se lähti jo.",
+  "wendigo.say.dont_leave": "Älä jätä minua tänne.",
+  "wendigo.say.hear_me": "Kuuletko minut?",
+  "wendigo.say.cold": "Minulla on niin kylmä.",
+  "wendigo.say.follow": "Seuraa ääntäni.",
+  "wendigo.say.hello": "Haloo? Onko siellä ketään?",
+  "wendigo.say.let_in": "Päästä minut sisään.",
+  "wendigo.say.its_me": "Minä täällä. Avaa ovi.",
+  "wendigo.say.laugh": "Ha, ha, ha.",
+  "wendigo.say.hungry": "Minulla on nälkä.",
+  "wendigo.say.see_you": "Näen sinut.",
+  "wendigo.say.run": "Juokse!",
+  "wendigo.say.inside": "Olen jo sisällä.",
+  "wendigo.say.nowhere": "Et pääse minulta piiloon."
+}

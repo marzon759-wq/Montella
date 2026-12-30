@@ -1,0 +1,24 @@
+Wendigo - sound credits
+
+The creature's sounds (assets/wendigo/sounds/fx) are built from these recordings, all released
+into the public domain (CC0) on OpenGameArt.org, then pitched, layered and processed for this mod
+(tools/gen_sounds2.py):
+
+  80 CC0 creature SFX, 80 CC0 creature SFX #2      (creature breath, eating, hurt, death, nose)
+  Bear, Gorilla                                     (growls, snarls, roar, grunt)
+  Monster sounds (starninjas)                       (monster vocals)
+  Ghost moans (qubodup), ghost breath               (moans, breathing)
+  Troll roars, troll idle noises, scrapped troll    (roars, grunts)
+  Monster roar                                      (deep roar)
+  Screams, female scream, high pitch scream         (screams)
+  Wet squish / slurp impacts                        (eating, tearing, bone)
+
+Thank you to everyone who gives their work away.
+The voice lines (English and Turkish) are synthesized speech made with the Kokoro-82M model
+(Apache License 2.0, hexgrad), treated for this mod.
+
+1.3 adds original synthesized wood impacts, branch breaks and resonant breathing layered with the above sound sources. Three damaged voice files were restored using alternate takes of the original lines.
+
+2.0 adds three original creature sound effects made with OpenAI Sound. The throat, drool and reveal clips were trimmed, retimed, filtered, leveled and exported to mono Ogg Vorbis. The echo system references registered in-game sound events and includes no copies of the game's audio.
+
+2.1 adds localized synthetic dialogue produced offline with Kokoro-82M v1.0 (hexgrad, Apache-2.0), kokoro-onnx, eSpeak NG phonemization, Misaki for Mandarin and custom phonetic transcriptions. Processed with layered pitch shifts, filtering, soft saturation and short reflections. Regional variants share recordings. Nonverbal laughter reuses the supplied audio. The speech models and software are not bundled with the game.
