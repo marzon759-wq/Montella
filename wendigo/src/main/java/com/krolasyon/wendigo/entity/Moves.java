@@ -52,28 +52,86 @@ final class Moves {
       return new Tree<>() {
          private Vec3 to;
          private int stuck;
+         private int limit;
+         private String now;
+         private Vec3 via;
 
          @Override
          protected void enter(Hunter h) {
-            this.to = where.apply(h);
             this.stuck = 0;
-            h.spot = this.to;
+            this.aim(h);
             h.w.pose(gait, still);
+         }
+
+         /** never straight across in front of the prey: around it, on the side that is already nearer */
+         private void around(Hunter h) {
+            this.via = null;
+            Vec3 a = h.w.position(), p = h.at();
+            Vec3 d = this.to.subtract(a).multiply(1.0, 0.0, 1.0);
+            double len = d.length();
+            if (len < 10.0 || h.dist() < 9.0 || this.to.distanceTo(p) < 5.5 || h.tactic != null && h.tactic.brave) {
+               return;
+            }
+
+            Vec3 n = d.scale(1.0 / len);
+            double along = p.subtract(a).multiply(1.0, 0.0, 1.0).dot(n);
+            Vec3 off = a.add(n.scale(Math.max(0.0, Math.min(len, along)))).subtract(p).multiply(1.0, 0.0, 1.0);
+            if (off.length() < 9.0) {
+               Vec3 side = off.length() < 0.3 ? new Vec3(-n.z, 0.0, n.x) : off.normalize();
+               this.via = h.find(p.add(side.scale(14.0)), 0.0, 4.0, 8, x -> true, x -> 0.0);
+            }
+         }
+
+         private void aim(Hunter h) {
+            this.to = where.apply(h);
+            h.spot = this.to;
+            this.now = gait;
+            if (this.to != null) {
+               double v = Math.max(0.02, Math.abs(Clips.of(gait).speed()));
+               h.stuckAt = -999;
+               this.limit = max + (int)(h.w.position().distanceTo(this.to) * 9.0 + Math.min(9.0, h.w.position().distanceTo(this.to)) / v);
+               this.around(h);
+               this.limit += this.via == null ? 0 : 160;
+            }
+         }
+
+         /** a long way is covered at a run while nobody can see or hear it; the last stretch in the gait the plan wants */
+         private String gaitFor(Hunter h, double d) {
+            double v = Math.abs(Clips.of(gait).speed());
+            if (gait.equals("limp") || gait.equals("backstep") || h.watched() || v >= 0.12) {
+               return gait;
+            } else if (d > 16.0 && h.dist() > 18.0) {
+               return "run";
+            } else {
+               return d > 8.0 && v < 0.08 && h.dist() > 8.0 ? "walk" : gait;
+            }
          }
 
          @Override
          protected Status run(Hunter h) {
             if (this.to == null) {
-               return Status.FAIL;
+               // no such place just now; the prey may turn or step out in a moment
+               if (this.age % 12 == 0) {
+                  this.aim(h);
+               }
+
+               return this.to == null && this.age > 40 ? Status.FAIL : Status.RUN;
             }
 
             double d = h.w.position().distanceTo(this.to);
+            String g = this.gaitFor(h, d);
+            if (!g.equals(this.now)) {
+               this.now = g;
+               h.w.pose(g, still);
+               h.w.getNavigation().setSpeedModifier(h.w.pace(g));
+            }
+
             if (d < near) {
                h.w.getNavigation().stop();
                return Status.DONE;
             }
 
-            if (this.age > max) {
+            if (this.age > this.limit) {
                return d < near + 2.5 ? Status.DONE : Status.FAIL;
             }
 
@@ -84,7 +142,14 @@ final class Moves {
             }
 
             if (this.age % 10 == 0 || h.w.getNavigation().isDone()) {
-               if (!h.w.getNavigation().moveTo(this.to.x, this.to.y, this.to.z, h.w.pace(gait)) || h.w.getNavigation().isDone()) {
+               if (this.via != null && h.w.position().distanceTo(this.via) < 3.0) {
+                  this.via = null;
+               }
+
+               Vec3 step = this.via == null ? this.to : this.via;
+               if (!h.w.getNavigation().moveTo(step.x, step.y, step.z, h.w.pace(this.now)) || h.w.getNavigation().isDone()) {
+                  this.via = null;
+                  h.stuckAt = h.w.tickCount;
                   if (++this.stuck > 14) {
                      return d < near + 2.5 ? Status.DONE : Status.FAIL;
                   }

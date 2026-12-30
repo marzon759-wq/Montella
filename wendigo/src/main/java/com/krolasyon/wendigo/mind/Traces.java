@@ -17,7 +17,7 @@ public final class Traces {
    public record Crumb(Vec3 at, long time, float strength) {
    }
 
-   public record Noise(Vec3 at, long time, double range, String what, UUID by) {
+   public record Noise(Vec3 at, long serial, double range, String what, UUID by) {
    }
 
    private static final int LIFE = 2400;
@@ -25,6 +25,7 @@ public final class Traces {
    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Deque<Noise>> NOISE = new HashMap<>();
    /** ticks until nobody listens any more; set by every living Wendigo, so that nothing is recorded in a world without one */
    private static int listeners;
+   private static long serial;
 
    private Traces() {
    }
@@ -99,7 +100,7 @@ public final class Traces {
    public static void noise(ServerLevel l, Vec3 at, double range, String what, UUID by) {
       if (listeners > 0) {
          Deque<Noise> d = NOISE.computeIfAbsent(l.dimension(), k -> new ArrayDeque<>());
-         d.addLast(new Noise(at, l.getGameTime(), range, what, by));
+         d.addLast(new Noise(at, ++serial, range, what, by));
 
          while (d.size() > 64) {
             d.removeFirst();
@@ -107,12 +108,17 @@ public final class Traces {
       }
    }
 
+   /** the number of the latest noise: listening goes on from there */
+   public static long latest() {
+      return serial;
+   }
+
    public static List<Noise> heard(ServerLevel l, Vec3 ear, long since) {
       List<Noise> out = new ArrayList<>();
       Deque<Noise> d = NOISE.get(l.dimension());
       if (d != null) {
          for (Noise n : d) {
-            if (n.time >= since && n.at.distanceToSqr(ear) < n.range * n.range) {
+            if (n.serial > since && n.at.distanceToSqr(ear) < n.range * n.range) {
                out.add(n);
             }
          }

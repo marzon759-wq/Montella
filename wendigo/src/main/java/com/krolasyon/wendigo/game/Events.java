@@ -91,6 +91,19 @@ public final class Events {
    public static void commands(RegisterCommandsEvent e) {
       e.getDispatcher()
          .register(
+            Commands.literal("wendigo")
+               .then(Commands.literal("plan").requires(s -> s.hasPermission(2))
+                  .then(Commands.argument("name", StringArgumentType.word())
+                     .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(com.krolasyon.wendigo.entity.Tactics.names(), b))
+                     .executes(c -> plan(c.getSource(), StringArgumentType.getString(c, "name")))))
+               .then(Commands.literal("phase").requires(s -> s.hasPermission(2))
+                  .then(Commands.argument("name", StringArgumentType.word())
+                     .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        java.util.Arrays.stream(com.krolasyon.wendigo.mind.Phase.values()).map(x -> x.name().toLowerCase(java.util.Locale.ROOT)), b))
+                     .executes(c -> phase(c.getSource(), StringArgumentType.getString(c, "name")))))
+         );
+      e.getDispatcher()
+         .register(
             (LiteralArgumentBuilder)Commands.literal("wendigo")
                .then(((LiteralArgumentBuilder)Commands.literal("lure").requires(src -> src.hasPermission(2))).executes(context -> {
                   CommandSourceStack src = (CommandSourceStack)context.getSource();
@@ -153,12 +166,14 @@ public final class Events {
                                              }))
                                        ))
                                     .then(((LiteralArgumentBuilder)Commands.literal("memory").requires(s -> s.hasPermission(2))).executes(c -> {
-                                       ((CommandSourceStack)c.getSource()).sendSuccess(() -> Component.literal(Memory.describe()), false);
+                                       ((CommandSourceStack)c.getSource()).sendSuccess(() -> Component.literal(Memory.describe() + known((CommandSourceStack)c.getSource())), false);
                                        return 1;
                                     })))
                                  .then(((LiteralArgumentBuilder)Commands.literal("forget").requires(s -> s.hasPermission(2))).executes(c -> {
                                     Memory.forget();
                                     Mimicry.reset();
+                                    com.krolasyon.wendigo.mind.Archive.of(((CommandSourceStack)c.getSource()).getServer()).forget();
+                                    com.krolasyon.wendigo.mind.Traces.clear();
                                     ((CommandSourceStack)c.getSource()).sendSuccess(() -> Component.literal(Memory.describe()), true);
                                     return 1;
                                  })))
@@ -206,7 +221,7 @@ public final class Events {
                   ))
                .then(
                   ((LiteralArgumentBuilder)Commands.literal("set").requires(s -> s.hasPermission(2)))
-                     .then(Commands.argument("name", StringArgumentType.word()).then(Commands.argument("value", StringArgumentType.word()).executes(c -> {
+                     .then(Commands.argument("name", StringArgumentType.word()).suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(Settings.names(), b)).then(Commands.argument("value", StringArgumentType.word()).executes(c -> {
                         boolean ok = Settings.set(StringArgumentType.getString(c, "name"), StringArgumentType.getString(c, "value"));
                         if (ok) {
                            ((CommandSourceStack)c.getSource()).sendSuccess(() -> Component.literal(Settings.describe()), true);
@@ -218,6 +233,57 @@ public final class Events {
                      })))
                )
          );
+   }
+
+   /** what it has learned about whoever asks */
+   private static String known(CommandSourceStack src) {
+      ServerPlayer p = src.getPlayer();
+      return p == null ? "" : "\n" + com.krolasyon.wendigo.mind.Archive.of(src.getServer()).about(p.getUUID()).describe();
+   }
+
+   private static WendigoEntity nearest(CommandSourceStack src) {
+      Vec3 pos = src.getPosition();
+      return src.getLevel()
+         .getEntitiesOfClass(WendigoEntity.class, new AABB(pos, pos).inflate(96.0))
+         .stream()
+         .min(Comparator.comparingDouble(w -> w.distanceToSqr(pos)))
+         .orElse(null);
+   }
+
+   private static int plan(CommandSourceStack src, String name) {
+      WendigoEntity w = nearest(src);
+      ServerPlayer p = src.getPlayer();
+      if (w == null || p == null) {
+         return 0;
+      }
+
+      w.focusOn(p);
+      if (!w.mind().force(name)) {
+         src.sendFailure(Component.literal(String.join(", ", com.krolasyon.wendigo.entity.Tactics.names())));
+         return 0;
+      }
+
+      src.sendSuccess(() -> Component.literal(w.mind().doing()), false);
+      return 1;
+   }
+
+   private static int phase(CommandSourceStack src, String name) {
+      WendigoEntity w = nearest(src);
+      ServerPlayer p = src.getPlayer();
+      if (w == null || p == null) {
+         return 0;
+      }
+
+      w.focusOn(p);
+      try {
+         w.mind().enter(com.krolasyon.wendigo.mind.Phase.valueOf(name.toUpperCase(java.util.Locale.ROOT)));
+      } catch (IllegalArgumentException var5) {
+         src.sendFailure(Component.literal(java.util.Arrays.toString(com.krolasyon.wendigo.mind.Phase.values())));
+         return 0;
+      }
+
+      src.sendSuccess(() -> Component.literal(w.mind().phase().name()), false);
+      return 1;
    }
 
    static int voice(CommandSourceStack src, boolean test) {

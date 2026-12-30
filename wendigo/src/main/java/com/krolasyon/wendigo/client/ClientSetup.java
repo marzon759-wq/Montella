@@ -65,6 +65,10 @@ public final class ClientSetup {
          if (s != e.getSound()) {
             e.setSound(s);
          }
+
+         Acoustics.measure(s);
       });
+      MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.sound.PlaySoundSourceEvent e) -> Acoustics.apply(e.getSound(), e.getChannel()));
+      MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.sound.PlayStreamingSourceEvent e) -> Acoustics.apply(e.getSound(), e.getChannel()));
    }
 }

@@ -51,7 +51,7 @@ final class Strikes {
       new Blow("lunge", Kind.HIT, 2.6, 4.8, 3.6, AHEAD, 1, 1.25F, 0.7, 0.05, 0.32, true, 9),
       new Blow("ambush", Kind.HIT, 3.0, 5.6, 3.6, AHEAD, 1, 1.25F, 0.7, 0.05, 0.41, true, 10),
       new Blow("maul", Kind.HIT, 0.0, 2.7, 3.1, AHEAD, 1, 0.64F, 0.15, 0.0, 0.0, true, 13, 26),
-      new Blow("rake_combo", Kind.HIT, 0.0, 3.0, 3.2, SIDE, 1, 0.48F, 0.15, 0.0, 0.06, false, 9, 16, 24),
+      new Blow("rake_combo", Kind.HIT, 0.0, 2.8, 2.9, SIDE, 1, 0.48F, 0.15, 0.0, 0.06, false, 9, 16, 24),
       new Blow("sweep", Kind.HIT, 0.0, 3.3, 3.6, WIDE, 5, 0.95F, 1.1, 0.15, 0.0, true, 12),
       new Blow("overhead", Kind.HIT, 0.0, 3.2, 3.3, AHEAD, 2, 1.45F, 0.3, 0.0, 0.0, true, 12),
       new Blow("gore", Kind.HIT, 1.2, 4.2, 3.4, AHEAD, 2, 1.3F, 1.0, 0.42, 0.3, true, 13),
@@ -506,7 +506,7 @@ final class Strikes {
          }
 
          v.invulnerableTime = 0;
-         this.wound(l, v, this.act.equals("pin_bite") ? 0.62F : 0.48F, true);
+         this.wound(l, v, this.act.equals("pin_bite") ? 0.5F : 0.38F, true);
          this.bites++;
       }
 

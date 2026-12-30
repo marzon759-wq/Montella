@@ -33,10 +33,14 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.phys.Vec3;
 
 /** Everything it knows how to do. The planner strings these together; what worked on somebody is remembered in that player's dossier. */
-final class Tactics {
+public final class Tactics {
    static final List<Tactic> ALL = new ArrayList<>();
 
    private Tactics() {
+   }
+
+   public static List<String> names() {
+      return ALL.stream().map(t -> t.name).toList();
    }
 
    private static Tactic add(String name, Phase from, Phase to) {
@@ -203,7 +207,7 @@ final class Tactics {
 
       // ------------------------------------------------------------------------------------------- playing with it
       add("call_out", MANIPULATION, ATTACK).also(FOLLOWED).needs(LOCATED).gives(CURIOUS | OUTDOORS).clears(INDOORS).only(h -> h.dist() > 9.0).worth(h -> 1.8 + 2.0 * h.notes().curiosity("voice"))
-         .does(h -> seq(go("skulk", "hide", 1.6, 280, x -> x.unseen(15.0, 28.0)), pose("mimic", 24, 40), once(Tactics::call), pose("bait", 130, 170, x -> x.cameCloser(7.0)), any(seq(check(x -> x.cameCloser(3.0)), once(x -> x.score(0.8F)), any(seq(check(Hunter::mayStrike), check(x -> x.dist() < 12.0), strike()), slip(140))), seq(once(Tactics::call), pose("bait", 110, 150, x -> x.cameCloser(6.0)), check(x -> x.cameCloser(3.0))))));
+         .does(h -> seq(go("skulk", "hide", 1.6, 280, x -> x.unseen(15.0, 28.0)), pose("mimic", 24, 40), once(Tactics::call), pose("bait", 130, 170, x -> x.cameCloser(7.0)), any(seq(check(x -> x.cameCloser(3.0)), once(x -> x.score(0.8F)), any(seq(check(Hunter::mayStrike), check(x -> x.dist() < 12.0), strike()), slip(140))), seq(once(Tactics::call), pose("bait_wave", 110, 150, x -> x.cameCloser(6.0)), check(x -> x.cameCloser(3.0))))));
       add("weeping", MANIPULATION, ATTACK).needs(LOCATED | OUTDOORS).gives(CURIOUS | CLOSE).only(h -> Settings.voiceMimic && Memory.human()).worth(h -> 1.2 + 1.6 * h.notes().curiosity("help"))
          .does(h -> seq(go("skulk", "crouch", 1.6, 280, x -> x.onShow(13.0, 24.0)), step("weep", (x, a) -> {
             // a figure on its knees with its back to you
@@ -326,7 +330,10 @@ final class Tactics {
          }
 
          return x.dist() < 4.6 && x.sees() ? Status.DONE : (a > 420 ? Status.FAIL : Status.RUN);
-      }), strike()), any(seq(check(x -> x.dist() < 9.0), clip("roar", x -> say(x, "roar", 2.2F, 1.0F)), strike()), seq(pose("freeze", 30, 60), slip(140)))));
+      }), strike()), any(seq(check(x -> x.dist() < 9.0), clip("roar_ground", x -> {
+         say(x, "roar", 2.4F, 0.92F);
+         x.w.tell(2, null);
+      }), strike()), seq(pose("freeze", 30, 60), slip(140)))));
       add("cut_off", AMBUSH, ATTACK).needs(OUTDOORS | LOCATED).gives(STRUCK).worth(h -> h.vel().length() > 0.08 ? 3.4 : (h.notes().likelyEscape() == Dossier.TO_HOME ? 1.8 : -1.0)).does(h -> seq(go("run", "crouch", 2.0, 260, x -> x.ahead(5.0)), pose("hide", 60, 200, x -> x.dist() < 7.0 && x.sees()), check(x -> x.dist() < 13.0), strike()));
       add("flank", AMBUSH, ATTACK).needs(OUTDOORS | LOCATED).gives(STRUCK).worth(h -> 1.6).does(h -> seq(go("run", "crouch", 2.0, 260, x -> {
          Vec3 v = x.view();

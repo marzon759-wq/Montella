@@ -15,7 +15,7 @@ public final class SalivaDrop extends TextureSheetParticle {
    private SalivaDrop(ClientLevel world, double x, double y, double z, int segment, double dx, double dz) {
       super(world, x, y + 0.022 * (double)segment, z);
       this.setSprite((TextureAtlasSprite)Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(PEARL));
-      this.setColor(0.88F + (float)segment * 0.05F, 0.98F, 0.87F + (float)segment * 0.045F);
+      this.setColor(0.86F + (float)segment * 0.05F, 0.84F, 0.74F + (float)segment * 0.045F);
       this.setAlpha(0.82F - 0.12F * (float)segment);
       this.setSize(0.036F, 0.04F);
       this.quadSize = 0.028F - 0.007F * (float)segment;

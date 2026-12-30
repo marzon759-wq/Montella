@@ -79,7 +79,14 @@ public final class Hunter {
    private boolean wasIn;
    private int seenSince;
 
-   private Tactic tactic;
+   Tactic tactic;
+   /** when a plan last found no way to where it wanted to be */
+   int stuckAt = -999;
+
+   boolean blocked() {
+      return this.w.tickCount - this.stuckAt < 60;
+   }
+
    private Tree<Hunter> plan;
    private final Deque<Tactic> route = new ArrayDeque<>();
    private Status ended;
@@ -111,11 +118,11 @@ public final class Hunter {
       return this.w.getRandom();
    }
 
-   Dossier notes() {
+   public Dossier notes() {
       return this.notes;
    }
 
-   Vec3 at() {
+   public Vec3 at() {
       return this.at;
    }
 
@@ -127,7 +134,7 @@ public final class Hunter {
       return this.vel;
    }
 
-   float sure() {
+   public float sure() {
       return this.sure;
    }
 
@@ -135,7 +142,7 @@ public final class Hunter {
       return this.how;
    }
 
-   boolean sees() {
+   public boolean sees() {
       return this.sees;
    }
 
@@ -166,7 +173,7 @@ public final class Hunter {
       return p != null && this.sees ? p : null;
    }
 
-   Phase phase() {
+   public Phase phase() {
       return this.notes == null ? Phase.CALM : this.notes.phase;
    }
 
@@ -185,8 +192,8 @@ public final class Hunter {
          this.sees = this.watched = false;
          this.watchedFor = this.unwatchedFor = 0;
          this.lastSample = null;
-         this.heardUntil = this.level().getGameTime();
-         this.sniffed = this.heardUntil - 1200L;
+         this.heardUntil = Traces.latest();
+         this.sniffed = this.level().getGameTime() - 1200L;
       }
    }
 
@@ -279,8 +286,6 @@ public final class Hunter {
    }
 
    private void listen(ServerLevel l) {
-      long now = l.getGameTime();
-
       for (Traces.Noise n : Traces.heard(l, this.w.getEyePosition(), this.heardUntil)) {
          boolean mine = this.id.equals(n.by());
          if (n.by() != null && !mine) {
@@ -304,7 +309,7 @@ public final class Hunter {
          this.overheard(l, n);
       }
 
-      this.heardUntil = now + 1L;
+      this.heardUntil = Traces.latest();
    }
 
    /** what a noise teaches */
@@ -446,7 +451,7 @@ public final class Hunter {
       }
    }
 
-   void enter(Phase ph) {
+   public void enter(Phase ph) {
       if (this.notes != null && this.notes.phase != ph) {
          this.notes.phase = ph;
          this.notes.phaseTicks = 0;
@@ -487,7 +492,7 @@ public final class Hunter {
    }
 
    // ------------------------------------------------------------------------------------------------ planning
-   int facts() {
+   public int facts() {
       ServerLevel l = this.level();
       int f = 0;
       BlockPos b = BlockPos.containing(this.at);
@@ -570,7 +575,13 @@ public final class Hunter {
    }
 
    /** the cheapest chain of tactics that turns what is into what this phase wants */
+   /** never the same thing twice running, unless there is nothing else at all */
    List<Tactic> reason(int facts, int goal) {
+      List<Tactic> way = this.reason(facts, goal, this.recent.peekFirst());
+      return way.isEmpty() ? this.reason(facts, goal, null) : way;
+   }
+
+   private List<Tactic> reason(int facts, int goal, String last) {
       Map<Tactic, Double> price = new HashMap<>();
 
       for (Tactic t : Tactics.ALL) {
@@ -593,7 +604,7 @@ public final class Hunter {
          if (n.path.size() < 4) {
             for (Map.Entry<Tactic, Double> e : price.entrySet()) {
                Tactic t = e.getKey();
-               if ((n.facts & t.needs) == t.needs && !n.path.contains(t)) {
+               if ((n.facts & t.needs) == t.needs && !n.path.contains(t) && !(n.path.isEmpty() && t.name.equals(last))) {
                   int f = n.facts & ~t.clears | t.gives;
                   double c = n.cost + e.getValue();
                   if (c < best.getOrDefault(f, 1.0E9)) {
@@ -638,7 +649,7 @@ public final class Hunter {
       this.w.state(WendigoEntity.PLAN);
    }
 
-   boolean force(String name) {
+   public boolean force(String name) {
       for (Tactic t : Tactics.ALL) {
          if (t.name.equals(name) && this.notes != null) {
             this.abandon();
@@ -649,6 +660,12 @@ public final class Hunter {
       }
 
       return false;
+   }
+
+   /** no new plan for a while */
+   void pause(int ticks) {
+      this.abandon();
+      this.rest = Math.max(this.rest, ticks);
    }
 
    void score(float s) {
@@ -664,7 +681,11 @@ public final class Hunter {
             r = Math.min(r, -0.6F);
          }
 
-         this.notes.result(this.tactic.name, r, this.level().getGameTime());
+         // nothing was learned from a plan that never got under way
+         if (s != Status.FAIL || this.planAge > 60 || r > 0.0F) {
+            this.notes.result(this.tactic.name, r, this.level().getGameTime());
+         }
+
          this.recent.addFirst(this.tactic.name);
 
          while (this.recent.size() > 6) {
@@ -693,7 +714,7 @@ public final class Hunter {
       }
    }
 
-   String doing() {
+   public String doing() {
       return this.tactic == null ? "-" : this.tactic.name + "/" + (this.plan == null ? "?" : this.plan.where());
    }
 

@@ -67,6 +67,8 @@ public final class Rig {
       public final Vec3[] hoof = new Vec3[2];
       public final double[] palmError = {-1.0, -1.0};
       public double slip;
+      /** nanoTime of the last frame it was drawn in */
+      public long seen;
       private Vec3[] lastHoof = new Vec3[2];
       public Vec3 mouth;
    }
@@ -99,6 +101,7 @@ public final class Rig {
       float dt = s.nanos == 0L || mc.isPaused() ? 0.0F : Math.min(0.12F, (float)(now - s.nanos) * 1.0E-9F);
       boolean stale = s.nanos == 0L || now - s.nanos > 700_000_000L;
       s.nanos = now;
+      s.seen = now;
       Entity cam = mc.getCameraEntity();
       double dist = cam == null ? 0.0 : Math.sqrt(e.distanceToSqr(cam));
       boolean far = dist > 30.0;
