@@ -1171,7 +1171,10 @@ public class WendigoEntity extends CreatureBase {
       }
 
       this.gait = this.gait * 0.58 + Math.min(0.65, advance) * 0.42;
-      this.inStride = this.gait > (this.inStride ? 0.021 : (this.flattened ? 0.033 : 0.055));
+      double slow = this.state() == PLAN && !this.getPose("m").isEmpty() ? Math.abs(Clips.of(this.getPose("m")).speed()) : 0.0;
+      // a gait slower than the usual threshold is still a gait: feet that do not step would slide
+      double on = this.flattened ? 0.033 : (slow > 0.0 ? Math.min(0.055, slow * 0.5) : 0.055);
+      this.inStride = this.gait > (this.inStride ? Math.min(0.021, on * 0.6) : on);
       if (!this.level().isClientSide && this.isAlive() && !this.isNoAi()) {
          this.brain((ServerLevel)this.level());
          this.motion();

@@ -6,6 +6,7 @@ import com.krolasyon.wendigo.game.Settings;
 import com.krolasyon.wendigo.game.Shelters;
 import com.krolasyon.wendigo.mind.Archive;
 import com.krolasyon.wendigo.mind.Dossier;
+import com.krolasyon.wendigo.WendigoMod;
 import com.krolasyon.wendigo.mind.Phase;
 import java.util.ArrayList;
 import java.util.List;
@@ -159,6 +160,49 @@ final class TrialList {
             this.done();
          }
       });
+      // it has to get about up there, not only stand on it
+      for (int kind = 0; kind < 2; kind++) {
+         int k = kind;
+         add(new Scene(k == 0 ? "roof.go" : "roof.pace", 330) {
+            WendigoEntity w;
+            Bot b;
+            Vec3 from;
+            double most;
+            int walked;
+
+            void build() {
+               this.house(9, 9, 4, Blocks.OAK_PLANKS, Blocks.OAK_DOOR, false);
+               this.b = this.bot(4.5, 0, 4.5);
+               this.w = this.beast(4.5, 5, 0.5);
+               this.w.focusOn(this.b);
+            }
+
+            void tick() {
+               if (this.t < 10) {
+                  this.w.busy = 5;
+                  return;
+               }
+
+               if (this.t == 10) {
+                  this.from = this.w.position();
+                  Vec3 to = this.pos(4.5, 5, 8.0);
+                  this.w.mind().begin(new Tactic("roof_steps", Phase.CALM, Phase.CALM).brave().does(h -> k == 0 ? Moves.go("roof_walk", "roof_edge", 1.0, 250, x -> to) : Moves.pacing(6)));
+               }
+
+               this.most = Math.max(this.most, this.w.position().distanceTo(this.from));
+               this.walked += this.w.loopAnim().equals("roof_walk") ? 1 : 0;
+               if (this.t % 40 == 0) {
+                  WendigoMod.LOG.info("[ROOF] " + String.format("at %.1f %.1f %.1f clip %s nav %s", this.w.getX() - this.from.x, this.w.getY() - this.from.y, this.w.getZ() - this.from.z, this.w.loopAnim(), this.w.getNavigation().isDone()));
+               }
+
+               if (this.t == 300) {
+                  this.check("moved", this.most > 2.0, "got " + String.format("%.1f", this.most) + " blocks along the roof");
+                  this.check("steps", this.walked > 60, "the feet walk while it does: " + this.walked + " ticks of 290");
+                  this.done();
+               }
+            }
+         });
+      }
       // two runs of the server in the same world: the first writes, the second has to find it
       add(new Scene("restart", 20) {
          void build() {
@@ -513,6 +557,13 @@ final class TrialList {
                   this.high = Math.max(this.high, this.b.getY() - this.o.getY());
                } else if (this.held > 0 && this.freed < 0) {
                   this.freed = this.t;
+               }
+
+               if (this.t == 255 && this.w.state() == 14) {
+                  // it kept what it had caught: that is how a grip may end too
+                  this.check("held", this.held > 20 && this.b.isAlive() && this.b.getVehicle() == this.w, "held, then carried off alive into the forest");
+                  this.done();
+                  return;
                }
 
                if (this.freed > 0 && this.t > this.freed + 30) {
@@ -942,7 +993,7 @@ final class TrialList {
             final List<String> diary = new ArrayList<>();
             final TreeSet<String> kinds = new TreeSet<>();
             String last = "", lastPhase = "";
-            int repeats, attacks;
+            int repeats, attacks, away, seen = -1;
             int struck;
 
             void build() {
@@ -986,6 +1037,21 @@ final class TrialList {
             }
 
             void tick() {
+               boolean asleep = this.w.tickCount == this.seen;
+               this.seen = this.w.tickCount;
+               if (this.w.isRemoved() || asleep) {
+                  // driven off, it has run out of the loaded part of the world; it comes back later, with all it knows
+                  if (++this.away == 500) {
+                     this.away = 0;
+                     this.w.discard();
+                     this.w = this.beast(28.5, 0, 27.5);
+                     this.w.focusOn(this.b);
+                     this.diary.add(this.t + " returns");
+                  }
+
+                  return;
+               }
+
                this.w.setHealth(Math.max(this.w.getHealth(), 60.0F));
                for (BlockPos d : new BlockPos[]{this.at(4, 0, 9)}) {
                   boolean near = this.b.position().distanceTo(Vec3.atBottomCenterOf(d)) < 2.0;

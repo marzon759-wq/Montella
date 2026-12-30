@@ -222,13 +222,16 @@ public final class Fur {
       float x = px[k * 3] + side.x * off;
       float y = px[k * 3 + 1] + side.y * off;
       float z = px[k * 3 + 2] + side.z * off;
-      vc.vertex(pose, -x / 16.0F, y / 16.0F, z / 16.0F)
-         .color(c[0], c[1], c[2], 1.0F)
-         .uv(u, vv)
-         .overlayCoords(overlay)
-         .uv2(light)
-         .normal(nn.x, nn.y, nn.z)
-         .endVertex();
+      float mx = x * -0.0625F;
+      float my = y * 0.0625F;
+      float mz = z * 0.0625F;
+      // the one call with everything in it: written element by element this was most of the cost of drawing the beast
+      vc.vertex(
+         pose.m00() * mx + pose.m10() * my + pose.m20() * mz + pose.m30(),
+         pose.m01() * mx + pose.m11() * my + pose.m21() * mz + pose.m31(),
+         pose.m02() * mx + pose.m12() * my + pose.m22() * mz + pose.m32(),
+         c[0], c[1], c[2], 1.0F, u, vv, overlay, light, nn.x, nn.y, nn.z
+      );
    }
 
    static {

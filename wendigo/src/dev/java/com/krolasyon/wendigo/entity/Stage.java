@@ -18,6 +18,7 @@ public final class Stage {
    private static Bot bot;
    private static Vec3 climb;
    private static boolean hold;
+   private static LureEntity lure;
    private static boolean face;
    private static Vec3 spot;
    private static float spotYaw;
@@ -106,7 +107,16 @@ public final class Stage {
          case "pace" -> act(new Tactic("roof_steps", Phase.CALM, Phase.CALM).brave().does(h -> Moves.pacing(6)));
          case "lure" -> {
             LureEntity b = LureEntity.place(l, w, l.players().get(0), v(a, 2), Integer.parseInt(a[5]));
-            WendigoMod.LOG.info("[STAGE] lure {}", b);
+            lure = b;
+            try {
+               java.lang.reflect.Field f = WendigoEntity.class.getDeclaredField("bait");
+               f.setAccessible(true);
+               f.set(w, b);
+            } catch (ReflectiveOperationException e) {
+               WendigoMod.LOG.error("[STAGE]", e);
+            }
+
+            w.state(17);
          }
          case "door" -> {
             hold = false;
@@ -148,7 +158,7 @@ public final class Stage {
       if (w != null && w.isAlive()) {
          w.setNoAi(hold);
          if (hold) {
-            w.state(WendigoEntity.PLAN);
+            w.state(lure != null && lure.isAlive() ? 17 : WendigoEntity.PLAN);
             if (spot != null) {
                w.getNavigation().stop();
                w.setPos(spot);

@@ -50,6 +50,13 @@ public final class DevClient {
 
     private DevClient() {}
 
+    /** what is really played, after the language was chosen */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void heard(net.minecraftforge.client.event.sound.PlaySoundEvent e) {
+        if (SCRIPT != null && e.getSound() != null && e.getSound().getLocation().getPath().contains("own.") | e.getSound().getLocation().getPath().startsWith("voice."))
+            WendigoMod.LOG.info("[DEV] HEARD {} -> {}", e.getOriginalSound().getLocation(), e.getSound().getLocation());
+    }
+
     @SubscribeEvent
     public static void server(TickEvent.ServerTickEvent e) throws InterruptedException {
         if (SCRIPT == null || e.phase != TickEvent.Phase.END || tickMs <= 50) return;
