@@ -151,6 +151,12 @@ public final class DevClient {
                 mc.options.simulationDistance().set(6);
                 mc.options.pauseOnLostFocus = false;
                 mc.options.enableVsync().set(false);
+                String join = System.getenv("WENDIGO_JOIN");
+                if (join != null) {
+                    net.minecraft.client.gui.screens.ConnectScreen.startConnecting(mc.screen, mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(join),
+                            new net.minecraft.client.multiplayer.ServerData("test", join, false), false);
+                    return;
+                }
                 String name = "dev" + System.currentTimeMillis();
                 LevelSettings ls = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
                 mc.createWorldOpenFlows().createFreshLevel(name, ls, new WorldOptions(20261230L, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET)
@@ -159,6 +165,10 @@ public final class DevClient {
             return;
         }
         if (mc.player == null || mc.level == null || lines == null) return;
+        if (System.getenv("WENDIGO_JOIN") != null && beast() != null && mc.player.tickCount % 5 == 0) {
+            WendigoEntity w = beast();
+            WendigoMod.LOG.info("[SYNC] {} {} state {} clip {}", System.currentTimeMillis(), String.format("%.2f %.2f %.2f", w.getX(), w.getY(), w.getZ()), w.state(), w.loopAnim());
+        }
         if (rec != null && beast() != null) {
             var r = com.krolasyon.wendigo.client.Rig.of(beast());
             if (r.palmError[0] >= 0 || r.palmError[1] >= 0) WendigoMod.LOG.info("[PALM] {} {} {}", String.format("%.3f", r.palmError[0]), String.format("%.3f", r.palmError[1]), String.format("slip %.3f", r.slip));

@@ -1155,7 +1155,7 @@ public class WendigoEntity extends CreatureBase {
       super.tick();
       double up = this.level().isClientSide ? this.getY() - this.yo : this.getY() - oldY;
       this.rise = this.rise * 0.7 + up * 0.3;
-      this.aloft = this.onGround() || this.clinging() ? 0 : this.aloft + 1;
+      this.aloft = this.onGround() || this.clinging() || this.isNoAi() ? 0 : this.aloft + 1;
       this.graspT = this.grasping() == 0 ? 0 : this.graspT + 1;
       if (this.state() == FEIGN) {
          this.feignT++;
