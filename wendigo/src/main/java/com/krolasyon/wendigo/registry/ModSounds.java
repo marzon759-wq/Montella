@@ -32,10 +32,19 @@ public final class ModSounds {
       "branch",
       "drool",
       "throat",
-      "reveal"
+      "reveal",
+      "howl",
+      "scrape",
+      "swing",
+      "thud"
    };
    public static final String[] LINES = new String[]{
       "help", "over_here", "come_here", "found", "where", "hurt", "gone", "dont_leave", "hear_me", "cold", "follow", "hello", "let_in", "its_me", "laugh"
+   };
+   /** the lines of 3.0; these also exist in a voice that stops being human before the end ("t") */
+   public static final String[] LINES3 = new String[]{"open_door", "dont_be_afraid", "something_outside", "need_you", "look_window", "behind_you"};
+   public static final String[] OWN3 = new String[]{
+      "why_hiding", "hear_you", "unlocked", "yesterday", "friend_gone", "where_run", "sleep_sometime", "followed_home", "never_left", "know_door"
    };
    public static final String[] VOICES = new String[]{"a", "b", "c"};
    public static final String[] OWN = new String[]{"hungry", "see_you", "run"};
@@ -62,6 +71,16 @@ public final class ModSounds {
             for (String v : VOICES) {
                reg("voice." + lang + "." + l + "." + v);
             }
+         }
+
+         for (String l : LINES3) {
+            for (String v : new String[]{"a", "b", "c", "t"}) {
+               reg("voice." + lang + "." + l + "." + v);
+            }
+         }
+
+         for (String o : OWN3) {
+            reg("own." + lang + "." + o);
          }
 
          reg("own." + lang + ".inside");

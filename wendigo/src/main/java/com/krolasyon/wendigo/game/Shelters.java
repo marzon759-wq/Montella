@@ -109,4 +109,100 @@ public final class Shelters {
 
       return best;
    }
+
+   private static boolean glass(BlockState s) {
+      return s.is(net.minecraftforge.common.Tags.Blocks.GLASS) || s.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES);
+   }
+
+   private static boolean free(ServerLevel l, BlockPos p) {
+      return l.getBlockState(p).getCollisionShape(l, p).isEmpty();
+   }
+
+   /** a pane somebody indoors could be watched through: glass with a roof on one side and open ground on the other */
+   public static BlockPos window(ServerLevel l, BlockPos origin, Vec3 from, int radius, int height) {
+      BlockPos best = null;
+      double score = 1.0E9;
+
+      for (int cx = origin.getX() - radius >> 4; cx <= origin.getX() + radius >> 4; cx++) {
+         for (int cz = origin.getZ() - radius >> 4; cz <= origin.getZ() + radius >> 4; cz++) {
+            LevelChunk chunk = l.getChunkSource().getChunkNow(cx, cz);
+            if (chunk == null) {
+               continue;
+            }
+
+            for (int y = Math.max(l.getMinBuildHeight(), origin.getY() - height); y <= Math.min(l.getMaxBuildHeight() - 1, origin.getY() + height); y++) {
+               LevelChunkSection section = chunk.getSection(l.getSectionIndex(y));
+               if (section.hasOnlyAir() || !section.maybeHas(Shelters::glass)) {
+                  continue;
+               }
+
+               for (int x = Math.max(origin.getX() - radius, cx << 4); x <= Math.min(origin.getX() + radius, (cx << 4) + 15); x++) {
+                  for (int z = Math.max(origin.getZ() - radius, cz << 4); z <= Math.min(origin.getZ() + radius, (cz << 4) + 15); z++) {
+                     if (glass(section.getBlockState(x & 15, y & 15, z & 15))) {
+                        BlockPos p = new BlockPos(x, y, z);
+                        Vec3 out = outward(l, p, Vec3.atCenterOf(origin));
+                        BlockPos o = BlockPos.containing(Vec3.atCenterOf(p).add(out));
+                        int g = Senses.ground(l, o.getX() + 0.5, o.getZ() + 0.5).getY();
+                        // the sill has to be between its knees and its eyes
+                        if (l.canSeeSky(o) && free(l, o) && free(l, o.above()) && y - g >= 0 && y - g <= 3 && !l.canSeeSky(BlockPos.containing(Vec3.atCenterOf(p).subtract(out)))) {
+                           double c = Math.sqrt(p.distSqr(origin)) + 0.3 * Vec3.atCenterOf(p).distanceTo(from) + Math.abs(y - g - 1.5);
+                           if (c < score) {
+                              score = c;
+                              best = p;
+                           }
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      }
+
+      return best;
+   }
+
+   /** the horizontal direction out of the house through this opening */
+   public static Vec3 outward(ServerLevel l, BlockPos p, Vec3 inside) {
+      BlockState s = l.getBlockState(p);
+      if (entrance(s)) {
+         return outside(l, p, inside);
+      }
+
+      Direction best = null;
+      double top = -1.0E9;
+
+      for (Direction d : Direction.Plane.HORIZONTAL) {
+         BlockPos q = p.relative(d);
+         if (free(l, q)) {
+            Vec3 n = Vec3.atLowerCornerOf(d.getNormal());
+            double v = Vec3.atCenterOf(p).subtract(inside).dot(n) * 0.2 + (l.canSeeSky(q) ? 6.0 : 0.0) + (free(l, p.relative(d.getOpposite())) ? 3.0 : 0.0);
+            if (v > top) {
+               top = v;
+               best = d;
+            }
+         }
+      }
+
+      return best == null ? new Vec3(0.0, 0.0, 1.0) : Vec3.atLowerCornerOf(best.getNormal());
+   }
+
+   /** is there a hole here that something thin could climb through? */
+   public static boolean gap(ServerLevel l, BlockPos p) {
+      return p != null && free(l, p) && (free(l, p.above()) || free(l, p.below()));
+   }
+
+   /** the pane and the ones that fall with it */
+   public static boolean smash(ServerLevel l, BlockPos p, Entity mob) {
+      if (p == null || !ForgeEventFactory.getMobGriefingEvent(l, mob) || !glass(l.getBlockState(p))) {
+         return false;
+      }
+
+      for (BlockPos q : new BlockPos[]{p, p.above(), p.below()}) {
+         if (glass(l.getBlockState(q))) {
+            l.destroyBlock(q, false, mob);
+         }
+      }
+
+      return true;
+   }
 }

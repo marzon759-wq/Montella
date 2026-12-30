@@ -4,6 +4,8 @@ import com.krolasyon.wendigo.compat.Compat;
 import com.krolasyon.wendigo.entity.WendigoEntity;
 import com.krolasyon.wendigo.registry.ModSounds;
 import com.krolasyon.wendigo.voice.VoiceBridge;
+import com.krolasyon.wendigo.mind.Dossier;
+import net.minecraft.core.BlockPos;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -59,7 +61,7 @@ public final class Mimicry {
       return (List<String>)(d == null ? List.of() : new ArrayList<>(d));
    }
 
-   public static String call(WendigoEntity w, ServerPlayer p, Map<String, Integer> learned) {
+   public static String call(WendigoEntity w, ServerPlayer p, Vec3 believed, Dossier notes) {
       ServerLevel l = (ServerLevel)w.level();
       RandomSource r = w.getRandom();
       List<ServerPlayer> others = new ArrayList<>();
@@ -106,13 +108,13 @@ public final class Mimicry {
 
          if (stolen != null) {
             can.add(Mimicry.Trick.REAL);
-            wt.add(18 + learned.getOrDefault("real", 0) * 5);
+            wt.add(18 + Math.round(notes.curiosity("real") * 15));
          }
       }
 
       if (Settings.voiceMimic && eaten != null) {
          can.add(Mimicry.Trick.VOICE);
-         wt.add(10 + learned.getOrDefault("voice", 0) * 3);
+         wt.add(10 + Math.round(notes.curiosity("voice") * 9));
       }
 
       ServerPlayer writer = null;
@@ -132,16 +134,16 @@ public final class Mimicry {
          }
       }
 
-      List<Echoes.Beat> echo = Echoes.select(l, w, p.position());
+      List<Echoes.Beat> echo = Echoes.select(l, w, believed);
       if (!echo.isEmpty()) {
          can.add(Mimicry.Trick.SOUND);
-         wt.add(5 + learned.getOrDefault("sound", 0) * 2);
+         wt.add(5 + Math.round(notes.curiosity("sound") * 6));
       }
 
       List<String> creatures = Memory.creatures();
       if (!creatures.isEmpty()) {
          can.add(Mimicry.Trick.CREATURE);
-         wt.add(9 + learned.getOrDefault("creature", 0) * 3);
+         wt.add(9 + Math.round(notes.curiosity("creature") * 9));
       }
 
       if (Settings.voiceMimic && eaten != null && w.aggression() > 0.6F) {
@@ -167,8 +169,10 @@ public final class Mimicry {
 
                return null;
             case VOICE:
-               String line = pickLine(learned, r, Senses.indoors(l, p.blockPosition()));
-               play(l, at, ModSounds.get("voice.en." + line + "." + voiceOf(eaten)), 4.0F, 0.95F + r.nextFloat() * 0.06F);
+               String line = pickLine(notes, r, Senses.indoors(l, BlockPos.containing(believed).above()));
+               // sometimes the throat cannot hold the voice to the end of the sentence
+               boolean turns = List.of(ModSounds.LINES3).contains(line) && notes.tension > 0.45F && r.nextInt(4) == 0;
+               play(l, at, ModSounds.get("voice.en." + line + "." + (turns ? "t" : voiceOf(eaten))), 4.0F, 0.95F + r.nextFloat() * 0.06F);
                if (Settings.chatMimic && r.nextFloat() < 0.35F) {
                   fakeChat(p, eaten, Component.translatable("wendigo.say." + line));
                }
@@ -220,7 +224,7 @@ public final class Mimicry {
       return null;
    }
 
-   static String pickLine(Map<String, Integer> learned, RandomSource r, boolean indoors) {
+   static String pickLine(Dossier notes, RandomSource r, boolean indoors) {
       List<String> ls = new ArrayList<>();
       List<Integer> ws = new ArrayList<>();
 
@@ -229,8 +233,20 @@ public final class Mimicry {
             boolean doorLine = s.equals("let_in") || s.equals("its_me");
             if (doorLine == indoors || indoors && s.equals("cold")) {
                ls.add(s);
-               ws.add(3 + learned.getOrDefault(s, 0) * 4);
+               ws.add(2 + Math.round(notes.curiosity(s) * 10.0F));
             }
+         }
+      }
+
+      for (String s : ModSounds.LINES3) {
+         boolean fits = switch (s) {
+            case "need_you" -> !indoors;
+            case "behind_you" -> !indoors && notes.tension > 0.5F;
+            default -> indoors;
+         };
+         if (fits) {
+            ls.add(s);
+            ws.add(3 + Math.round(notes.curiosity(s) * 10.0F));
          }
       }
 

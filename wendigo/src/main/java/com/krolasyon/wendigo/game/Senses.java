@@ -159,9 +159,13 @@ public final class Senses {
       return best;
    }
 
-   public static Vec3 cover(ServerLevel l, LivingEntity self, Player p, double dist) {
-      Vec3 pp = p.position();
-      Vec3 look = p.getViewVector(1.0F).multiply(1.0, 0.0, 1.0).normalize();
+   /** the first thing with a collision shape between two points, or null */
+   public static BlockPos solidBetween(Level l, Vec3 a, Vec3 b, Entity who) {
+      net.minecraft.world.phys.BlockHitResult h = l.clip(new ClipContext(a, b, Block.COLLIDER, Fluid.NONE, who));
+      return h.getType() == Type.MISS ? null : h.getBlockPos();
+   }
+
+   public static Vec3 cover(ServerLevel l, LivingEntity self, Player p, Vec3 pp, Vec3 look, double dist) {
       Vec3 best = null;
       double bs = -1.0E9;
 
@@ -183,7 +187,7 @@ public final class Senses {
                      if (l.noCollision(self, self.getBoundingBox().move(s.subtract(self.position()))) && l.getFluidState(sg).isEmpty()) {
                         double score = -look.dot(dir) * 3.0
                            - s.distanceTo(self.position()) * 0.08
-                           + (double)(inSight(p, s.add(0.0, 2.5, 0.0)) ? -4 : 2)
+                           + (double)(clear(l, pp.add(0.0, 1.62, 0.0), s.add(0.0, 2.5, 0.0), self) ? -4 : 2)
                            + (double)(light(l, sg) < 7 ? 1 : -3);
                         if (score > bs) {
                            bs = score;

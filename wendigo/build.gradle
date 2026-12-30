@@ -6,6 +6,14 @@ group = 'com.krolasyon.wendigo'
 base { archivesName = 'wendigo' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+sourceSets {
+    // development only: the scripted client and the in-game tests; never packed into the jar
+    dev {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
 minecraft {
     mappings channel: 'official', version: mc_version
     copyIdeResources = true
@@ -15,9 +23,10 @@ minecraft {
             property 'forge.logging.console.level', 'info'
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-            mods { wendigo { source sourceSets.main } }
+            mods { wendigo { source sourceSets.main; source sourceSets.dev } }
         }
         client {
+            if (System.getenv('WENDIGO_RD') != null) property 'wendigo.rd', System.getenv('WENDIGO_RD')
             if (System.getenv('WENDIGO_TEST') != null) property 'wendigo.test', System.getenv('WENDIGO_TEST')
             if (System.getenv('WENDIGO_SIZE') != null) args '--width', System.getenv('WENDIGO_SIZE').split('x')[0], '--height', System.getenv('WENDIGO_SIZE').split('x')[1]
         }

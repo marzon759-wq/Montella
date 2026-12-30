@@ -14,10 +14,19 @@ import com.krolasyon.wendigo.registry.ModItems;
 import com.krolasyon.wendigo.registry.ModSounds;
 import com.krolasyon.wendigo.voice.VoiceBridge;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.Optional;
 import java.util.UUID;
+import com.krolasyon.wendigo.mind.Dossier;
+import com.krolasyon.wendigo.mind.Phase;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos.MutableBlockPos;
@@ -92,39 +101,37 @@ public class WendigoEntity extends CreatureBase {
    static final int PATIENCE = 3600;
    public static final int SCREAMING = 256;
    static final boolean DEBUG = System.getProperty("wendigo.test") != null;
-   private static final String[] ACTIONS = new String[]{
-      "scream",
-      "roar",
-      "swipe_l",
-      "swipe_r",
-      "lunge",
-      "grab",
-      "head_snap",
-      "head_turn",
-      "twitch",
-      "flinch",
-      "notice",
-      "point",
-      "leap_back",
-      "rise",
-      "drop",
-      "emerge",
-      "clack",
-      "duck",
-      "laugh",
-      "knock",
-      "warning",
-      "counter",
-      "recoil",
-      "ear_snap",
-      "bite",
-      "backhand",
-      "ambush",
-      "maul",
-      "feint",
-      "ventriloquy",
-      "stoop_strike"
-   };
+   private static final String[] ACTIONS = Clips.actions();
+   public static final int PLAN = 25;
+   public static final int GRIP = 26;
+   public static final int HAUL = 27;
+   public static final int FEIGN = 28;
+   private static final EntityDataAccessor<Optional<BlockPos>> FOCUS = SynchedEntityData.defineId(WendigoEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+   private static final EntityDataAccessor<Integer> VICTIM = SynchedEntityData.defineId(WendigoEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<Integer> GRASP = SynchedEntityData.defineId(WendigoEntity.class, EntityDataSerializers.INT);
+   private static final EntityDataAccessor<String> POSE = SynchedEntityData.defineId(WendigoEntity.class, EntityDataSerializers.STRING);
+   private final Hunter mind = new Hunter(this);
+   private final Strikes strikes = new Strikes(this);
+   private final Traps traps = new Traps(this);
+   private final List<Later> agenda = new ArrayList<>();
+   Vec3 leaveRemains;
+   private int graspT;
+   private int feignT;
+   private int nextFeign;
+   private int dodgeCd;
+   private int motionCd;
+   private double lastGait;
+   private float lastTurn;
+   private double fallStart;
+   private boolean airborne;
+   private boolean window;
+   private boolean hurried;
+   private int entryAt;
+   private boolean hauled;
+   private float soaked;
+   private BlockPos chest;
+   private int chestT;
+   private double rise;
    private UUID targetId;
    private int stateTicks;
    private int think;
@@ -197,7 +204,6 @@ public class WendigoEntity extends CreatureBase {
    private int doorAttempt;
    private int lastStep;
    private int waiting;
-   private int maulCount;
    private int patrolAfter;
    private Vec3 soundPoint;
    private Vec3 ambushSpot;
@@ -213,7 +219,8 @@ public class WendigoEntity extends CreatureBase {
    private LureEntity bait;
    private List<Echoes.Beat> tape = List.of();
    private int beat;
-   private final LinkedHashMap<UUID, CompoundTag> profiles = new LinkedHashMap<>(16, 0.75F, true);
+   /** what a 2.x Wendigo had saved about players, until the dossier has taken it over */
+   private final Map<UUID, CompoundTag> oldProfiles = new HashMap<>();
    private static final String[] REST = new String[]{"idle", "listen", "look", "scent", "sniff", "rattle"};
    private double gait;
    private boolean inStride;
@@ -229,9 +236,6 @@ public class WendigoEntity extends CreatureBase {
    private int counterWindup;
    private int trackLost;
    private int huntWindup;
-   private UUID swingAt;
-   private String attackClip;
-   private int contactDelay;
    private int lastFireScan = -100;
    private boolean cachedFire;
    private BlockPos fireCenter;
@@ -240,12 +244,10 @@ public class WendigoEntity extends CreatureBase {
    private Vec3 doorwayAxis;
    private int raidQuiet;
    private int raidSwings;
-   private int raidHitIn;
    private int nextRaidLine;
    private UUID marked;
    private UUID remainingFood;
    private Vec3 raidOrigin;
-   private boolean sweeping;
 
    public EntityDimensions getDimensions(Pose pose) {
       return this.flattened ? EntityDimensions.scalable(0.59F, 1.57F) : super.getDimensions(pose);
@@ -278,21 +280,22 @@ public class WendigoEntity extends CreatureBase {
       }
    }
 
-   private CompoundTag profile(ServerPlayer p) {
-      CompoundTag data = this.profiles.computeIfAbsent(p.getUUID(), k -> new CompoundTag());
-      if (this.profiles.size() > 16) {
-         this.profiles.remove(this.profiles.keySet().iterator().next());
-      }
-
-      return data;
+   private Dossier notes() {
+      return this.mind.notes();
    }
 
    private void record(ServerPlayer p, int plan, int delta) {
-      CompoundTag data = this.profile(p);
-      String key = "P" + plan;
-      data.putInt(key, Math.max(-4, Math.min(5, data.getInt(key) + delta)));
-      if (plan == 17 && this.bait != null && delta > 0) {
-         data.putInt("Favorite", this.bait.shape() + 1);
+      if (this.notes() != null) {
+         String name = switch (plan) {
+            case 17 -> "animal_decoy";
+            case 19 -> "echo";
+            case 21 -> "bluff";
+            default -> "flank";
+         };
+         this.notes().result(name, (float)delta * 0.5F, this.level().getGameTime());
+         if (plan == 17 && this.bait != null && delta > 0) {
+            this.notes().favouriteAnimal = this.bait.shape() + 1;
+         }
       }
    }
 
@@ -358,7 +361,7 @@ public class WendigoEntity extends CreatureBase {
 
       Vec3 best = null;
       double high = -10000.0;
-      int side = this.profile(p).getInt("Side");
+      int side = this.notes() == null ? 0 : this.notes().side;
       if (side == 0) {
          side = this.random.nextBoolean() ? 1 : -1;
       }
@@ -410,8 +413,8 @@ public class WendigoEntity extends CreatureBase {
          }
       }
 
-      if (best != null && !visible) {
-         this.profile(p).putInt("Side", best.subtract(p.position()).dot(lateral) > 0.0 ? -1 : 1);
+      if (best != null && !visible && this.notes() != null) {
+         this.notes().side = best.subtract(p.position()).dot(lateral) > 0.0 ? -1 : 1;
       }
 
       return best;
@@ -448,17 +451,17 @@ public class WendigoEntity extends CreatureBase {
          this.targetId = p.getUUID();
          this.busy = this.scream = 0;
          this.flag(256, false);
-         this.swingAt = null;
+         this.strikes.cancel();
          return true;
       }
 
       return false;
    }
 
-   private boolean setBait(ServerLevel l, ServerPlayer p, boolean forceSheep) {
+   boolean setBait(ServerLevel l, ServerPlayer p, boolean forceSheep) {
       Vec3 place = this.site(l, p, true, false);
       if (place != null && !Senses.fireNear(l, BlockPos.containing(place), 2)) {
-         int fav = this.profile(p).getInt("Favorite");
+         int fav = this.notes() == null ? 0 : this.notes().favouriteAnimal;
          int kind = forceSheep ? 0 : (fav > 0 && this.random.nextBoolean() ? fav - 1 : (this.random.nextInt(4) < 2 ? 0 : 1 + this.random.nextInt(2)));
          LureEntity animal = LureEntity.place(l, this, p, place, kind);
          if (animal == null) {
@@ -502,68 +505,7 @@ public class WendigoEntity extends CreatureBase {
    private boolean scheme(ServerLevel l, ServerPlayer p, boolean seen, boolean fire, boolean torch, boolean alone, double d) {
       int s = this.state();
       if (s != 17 && s != 19 && s != 18 && s != 21) {
-         if (s != 10
-            && s != 20
-            && s != 6
-            && s != 16
-            && s != 7
-            && !this.provoked
-            && !fire
-            && !(d > 42.0)
-            && !(d < 4.0)
-            && this.tickCount >= this.nextPlan
-            && this.tickCount % 10 == 0
-            && (!Senses.indoors(l, p.blockPosition()) || this.hasLineOfSight(p))) {
-            this.nextPlan = this.tickCount + 80;
-            CompoundTag data = this.profile(p);
-            if (seen && this.seenTicks >= 25 && !torch && d < 12.0 && this.tickCount > this.nextBluff && data.getInt("P21") > -3) {
-               this.beginTactic(l, p, 21, p.position());
-               return true;
-            } else if (!seen && this.quietAt <= this.tickCount && !(d < 8.0)) {
-               List<Echoes.Beat> samples = Echoes.select(l, this, p.position());
-               double top = -1000.0;
-               int chosen = 18;
-
-               for (int tactic : new int[]{17, 19, 18}) {
-                  if ((tactic != 17 || Settings.decoys && this.tickCount >= this.nextDecoy && (alone || !(d < 15.0))) && (tactic != 19 || !samples.isEmpty())) {
-                     double weight = (double)data.getInt("P" + tactic) * 1.25 + this.random.nextDouble() * 4.7 - (double)(tactic == this.lastPlan ? 4 : 0);
-                     if (tactic == 17) {
-                        weight += (double)((this.lastPlan == -1 ? 4 : 1) + (this.moving < 5 ? 1 : 0));
-                     }
-
-                     if (tactic == 19) {
-                        weight += !torch && alone ? 1.0 : 3.0;
-                     }
-
-                     if (tactic == 18) {
-                        weight += this.moving > 9 ? 4.0 : (double)(this.aggression * 2.0F);
-                     }
-
-                     if (weight > top) {
-                        top = weight;
-                        chosen = tactic;
-                     }
-                  }
-               }
-
-               if (chosen == 17 && this.setBait(l, p, false)) {
-                  return true;
-               } else if (chosen != 19 && (chosen != 17 || samples.isEmpty())) {
-                  this.beginTactic(l, p, 18, p.position());
-                  return true;
-               } else {
-                  this.tape = samples;
-                  Vec3 side = p.getViewVector(1.0F).multiply(1.0, 0.0, 1.0).normalize();
-                  Vec3 cue = p.position().add(side.scale(6.0)).add(-side.z * 4.0, 1.0, side.x * 4.0);
-                  this.beginTactic(l, p, 19, cue);
-                  return true;
-               }
-            } else {
-               return false;
-            }
-         } else {
-            return false;
-         }
+         return false;
       } else {
          int age = this.tickCount - this.planStart;
          if (!fire && (!torch || !(d < 9.0)) && !(d > 64.0) && !this.isOnFire() && (s != 17 || Settings.decoys && this.bait != null && !this.bait.isRemoved())) {
@@ -668,7 +610,10 @@ public class WendigoEntity extends CreatureBase {
 
    private void spring(ServerLevel l, ServerPlayer p, boolean success) {
       int s = this.state();
-      this.record(p, s, success ? 2 : -1);
+      if (s >= 17 && s <= 21) {
+         this.record(p, s, success ? 2 : -1);
+      }
+
       if (this.bait != null) {
          this.bait.shatter(l, true);
       }
@@ -679,8 +624,8 @@ public class WendigoEntity extends CreatureBase {
       this.targetId = p.getUUID();
       this.hits = 0;
       this.trackLost = 0;
-      this.lastContact = p.position();
-      this.swingAt = null;
+      this.lastContact = this.mind.at();
+      this.strikes.cancel();
       this.state(6);
       this.launchUntil = this.tickCount + 96;
       this.getNavigation().stop();
@@ -695,17 +640,12 @@ public class WendigoEntity extends CreatureBase {
 
    private void pounce(ServerPlayer p) {
       this.launchUntil = 0;
-      Vec3 forward = p.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
-      this.getNavigation().stop();
-      if (this.onGround()) {
-         this.setDeltaMovement(forward.scale(0.41).add(0.0, 0.22, 0.0));
-      }
+      this.strikes.start(Strikes.blow(Settings.grabs && Settings.mauling && this.random.nextInt(3) == 0 && !p.isPassenger() ? "pounce" : "ambush"), p, 1.0F, this::prey);
+   }
 
-      this.attackClip = "ambush";
-      this.contactDelay = 10;
-      this.attackCd = 30;
-      this.swingAt = p.getUUID();
-      this.act(this.attackClip, 18);
+   /** out of hiding and at it */
+   void spring(ServerLevel l, ServerPlayer p) {
+      this.spring(l, p, true);
    }
 
    public WendigoEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -736,7 +676,7 @@ public class WendigoEntity extends CreatureBase {
 
    @Override
    public boolean holds(String a) {
-      return a.equals("death") || a.equals("brace") || a.equals("unbrace");
+      return a.equals("death") || a.equals("death_forward") || a.equals("play_dead") || a.equals("brace") || a.equals("unbrace");
    }
 
    @Override
@@ -746,7 +686,7 @@ public class WendigoEntity extends CreatureBase {
 
    @Override
    public float lookWeight() {
-      if (this.isDeadOrDying() || this.state() == 22 || this.state() == 23 || (this.getState() & 1024) != 0) {
+      if (this.isDeadOrDying() || this.state() == FEIGN || this.state() == 22 || this.state() == 23 || (this.getState() & 1024) != 0) {
          return 0.0F;
       } else if (this.screaming()) {
          return 0.25F;
@@ -757,6 +697,7 @@ public class WendigoEntity extends CreatureBase {
             case 6, 13, 15 -> 0.38F;
             default -> 0.43F;
             case 9 -> 0.12F;
+            case PLAN -> 0.6F;
             case 10, 12 -> 0.25F;
             case 14 -> 0.19F;
          };
@@ -785,11 +726,19 @@ public class WendigoEntity extends CreatureBase {
             this.flag(2048, false);
          }
 
+         if (this.state() == PLAN) {
+            this.pose("", "");
+         }
+
+         if (s != 10 && s != 20 && s != 22 && s != PLAN) {
+            this.focus(null);
+         }
+
          if (this.state() == 17 || this.state() == 19 || this.state() == 18 || this.state() == 21) {
             this.resetPlan();
          }
 
-         if (s != 6 && s != 16) {
+         if (s != 6 && s != 16 && s != PLAN) {
             this.grip.release(this);
          }
 
@@ -805,6 +754,10 @@ public class WendigoEntity extends CreatureBase {
 
    @Override
    public double strideRate(String clip) {
+      if (clip.equals("climb_up") || clip.equals("climb_down")) {
+         return Mth.clamp(Math.abs(this.rise) / 0.0495, 0.35, 2.0);
+      }
+
       double reference = switch (clip) {
          case "sprint" -> 0.27;
          case "run" -> 0.2;
@@ -818,28 +771,53 @@ public class WendigoEntity extends CreatureBase {
          case "slither" -> 0.054;
          case "stoop_step" -> 0.05;
          case "encircle" -> 0.046;
-         default -> 0.0;
+         default -> Math.abs(Clips.of(clip).speed());
       };
-      return reference == 0.0 ? 1.0 : Math.max(0.68, Math.min(this.gait / reference, 1.49));
+      return reference == 0.0 ? 1.0 : Math.max(0.5, Math.min(this.gait / reference, 1.75));
+   }
+
+   /** the navigation speed at which this gait does not slide */
+   double pace(String clip) {
+      double v = switch (clip) {
+         case "run" -> 0.2;
+         case "walk" -> 0.09;
+         case "stalk" -> 0.069;
+         case "skulk" -> 0.055;
+         case "sprint" -> 0.27;
+         default -> Clips.of(clip).speed();
+      };
+      return v == 0.0 ? 0.6 : Math.sqrt(Math.abs(v) * 0.454) / this.getAttributeValue(Attributes.MOVEMENT_SPEED);
    }
 
    @Override
    public String loopAnim() {
       if (this.isDeadOrDying()) {
-         return "death";
+         return (this.getId() & 1) == 0 ? "death" : "death_forward";
       } else {
          int s = this.state();
          if ((this.getState() & 512) != 0) {
-            return "climb";
+            return !this.getPose("").isEmpty() && this.getPose("").equals("tree_hug") ? "tree_hug" : (this.rise > 0.01 ? "climb_up" : (this.rise < -0.01 ? "climb_down" : "climb_idle"));
          } else if ((this.getState() & 2048) != 0) {
             return "scrape";
          } else if (s == 22) {
-            return "brace";
+            return "door_wait";
          } else if (s == 23) {
             return "unbrace";
          } else if ((this.getState() & 1024) != 0) {
             return this.inStride ? "stoop_step" : "stoop_idle";
          } else {
+            if (s == PLAN) {
+               String mine = this.getPose(this.inStride ? "m" : "s");
+               if (!mine.isEmpty()) {
+                  return this.upstairs(mine);
+               }
+            }
+
+            boolean lame = this.getHealth() < this.getMaxHealth() * 0.35F;
+            if (this.isInWater() && this.inStride) {
+               return "wade";
+            }
+
             if (s != this.lastState) {
                this.lastState = s;
                this.stepVariant = Math.floorMod(this.getId() * 31 + this.tickCount / 31, 6);
@@ -850,13 +828,13 @@ public class WendigoEntity extends CreatureBase {
             return switch (s) {
                case 1 -> !this.inStride
                ? (this.stepVariant < 2 ? "listen" : "crouch")
-               : (this.stepVariant == 0 ? "crawl" : (this.stepVariant <= 2 ? "skulk" : "stalk"));
+               : (this.gait > 0.12 ? "run" : (this.stepVariant == 0 ? "crawl" : (this.stepVariant <= 2 ? "prowl" : "stalk")));
                case 2 -> "hide";
                case 3 -> rhythm == 0 ? "lock_on" : "stare";
                case 4 -> this.stepVariant < 3 ? "bait" : "mimic";
                case 5 -> this.inStride ? "circle" : "stare";
-               case 6, 13, 15 -> this.inStride ? "sprint" : "crouch";
-               case 7 -> this.inStride ? "run" : "crouch";
+               case 6, 13, 15 -> this.inStride ? (lame ? "limp_run" : (this.gait > 0.31 ? "gallop" : (this.gait > 0.13 ? "sprint" : "walk"))) : "crouch";
+               case 7 -> this.inStride ? (lame ? "limp_run" : (this.gait > 0.31 ? "gallop" : "run")) : "crouch";
                case 8 -> rhythm == 0 ? "crouch" : "scent";
                case 9 -> this.inStride ? "drag" : (rhythm == 0 ? "feed" : "rend");
                case 10 -> this.inStride ? "walk" : "door_wait";
@@ -868,7 +846,10 @@ public class WendigoEntity extends CreatureBase {
                case 18 -> this.inStride ? "encircle" : "hide";
                case 19, 21 -> this.inStride ? "encircle" : "crouch";
                case 20 -> this.inStride ? "stoop_step" : "stoop_idle";
-               default -> this.inStride ? "walk" : REST[Math.floorMod(this.tickCount / 160 + this.getId(), REST.length)];
+               case GRIP -> this.grasping() == Strikes.PIN ? "pin" : "hold";
+               case HAUL -> this.inStride ? "carry" : "hold";
+               case FEIGN -> this.feignT < 44 ? "play_dead" : "dead_still";
+               default -> this.inStride ? (lame ? "limp" : (this.gait > 0.14 ? "run" : this.upstairs("walk"))) : REST[Math.floorMod(this.tickCount / 160 + this.getId(), REST.length)];
                case 24 -> this.inStride ? "run" : "lock_on";
             };
          }
@@ -930,7 +911,7 @@ public class WendigoEntity extends CreatureBase {
          this.busy = 0;
          this.preyId = null;
          this.goal = null;
-         this.swingAt = null;
+         this.strikes.cancel();
          this.getLookControl().setLookAt(m, 65.0F, 50.0F);
          boolean distant = this.distanceToSqr(m) > 100.0;
          this.act(distant ? "roar" : (this.distanceToSqr(m) < 16.0 ? "recoil" : "warning"), distant ? 21 : (this.distanceToSqr(m) < 16.0 ? 5 : 13));
@@ -1075,13 +1056,13 @@ public class WendigoEntity extends CreatureBase {
       if (fire || torch && dist < 10.0 || dist > 65.0) {
          this.startFlee(p, 90);
       } else if (this.hasLineOfSight(p)) {
-         this.lastContact = p.position();
+         this.lastContact = this.mind.at();
          this.trackLost = 0;
          this.getNavigation().stop();
          this.state(6);
       } else {
          if (p.isSprinting() && !p.isShiftKeyDown() && dist < 17.0 && this.stateTicks % 10 == 0) {
-            this.lastContact = p.position();
+            this.lastContact = this.mind.at();
          }
 
          if (this.lastContact != null && this.stateTicks <= 116) {
@@ -1101,6 +1082,10 @@ public class WendigoEntity extends CreatureBase {
 
             if (this.stateTicks == 79) {
                this.playAction("rise");
+            }
+
+            if (this.stateTicks == 60) {
+               this.taunt("hear_you", "where_run");
             }
 
             if (this.stateTicks == 91 && this.soundCd <= 0) {
@@ -1125,7 +1110,17 @@ public class WendigoEntity extends CreatureBase {
       this.posture();
       double oldX = this.getX();
       double oldZ = this.getZ();
+      double oldY = this.getY();
       super.tick();
+      double up = this.level().isClientSide ? this.getY() - this.yo : this.getY() - oldY;
+      this.rise = this.rise * 0.7 + up * 0.3;
+      this.graspT = this.grasping() == 0 ? 0 : this.graspT + 1;
+      if (this.state() == FEIGN) {
+         this.feignT++;
+      } else {
+         this.feignT = 0;
+      }
+
       double dx = this.getX() - oldX;
       double dz = this.getZ() - oldZ;
       double advance = Math.sqrt(dx * dx + dz * dz);
@@ -1137,11 +1132,15 @@ public class WendigoEntity extends CreatureBase {
       this.inStride = this.gait > (this.inStride ? 0.021 : (this.flattened ? 0.033 : 0.055));
       if (!this.level().isClientSide && this.isAlive() && !this.isNoAi()) {
          this.brain((ServerLevel)this.level());
+         this.motion();
          if (DEBUG && this.tickCount % 20 == 0) {
             ServerPlayer p = this.target((ServerLevel)this.level());
             WendigoMod.LOG
                .info(
-                  "[WENDIGO] state={} anim={} hunger={} dist={} seen={} hp={} lure={} learned={}",
+                  "[WENDIGO] {} {} sure={} state={} anim={} hunger={} dist={} seen={} hp={} lure={} learned={}",
+                  this.mind.phase(),
+                  this.mind.doing(),
+                  String.format("%.2f %s", this.mind.sure(), this.mind.how()),
                   this.state(),
                   this.loopAnim(),
                   String.format("%.2f", this.aggression),
@@ -1168,7 +1167,8 @@ public class WendigoEntity extends CreatureBase {
    ServerPlayer choose(ServerLevel l) {
       ServerPlayer best = null;
       double bs = -1.0E9;
-      List<ServerPlayer> all = Senses.playersNear(l, this.position(), 128.0);
+      List<ServerPlayer> all = Senses.playersNear(l, this.position(), this.targetId == null ? 128.0 : 48.0);
+      all.removeIf(x -> this.targetId != null && !x.getUUID().equals(this.targetId) && !this.hasLineOfSight(x));
 
       for (ServerPlayer p : all) {
          int near = 0;
@@ -1211,15 +1211,34 @@ public class WendigoEntity extends CreatureBase {
       this.actCd--;
       this.huntCd--;
       this.soundCd--;
+      this.dodgeCd--;
+      this.motionCd--;
+      this.soaked *= 0.985F;
+      if (!this.agenda.isEmpty()) {
+         List<Later> due = this.agenda.stream().filter(x -> x.at <= this.tickCount).toList();
+         this.agenda.removeAll(due);
+         due.forEach(x -> x.what.run());
+      }
+
+      if (this.isNoGravity() && (this.state() != PLAN || !this.clinging())) {
+         this.cling(false);
+      }
+
+      this.traps.tick(l);
       if ((this.tickCount + this.getId()) % 14 == 0) {
          this.alarmNeighbours(l);
       }
 
-      if (this.swingAt != null) {
-         this.finishSwing(l);
-      }
-
-      if (this.state() == 15) {
+      this.strikes.tick(l);
+      if (this.state() == GRIP) {
+         if (!this.strikes.holding()) {
+            this.state(1);
+         }
+      } else if (this.state() == HAUL) {
+         this.haul(l);
+      } else if (this.state() == FEIGN) {
+         this.feign(l);
+      } else if (this.state() == 15) {
          this.defend(l);
       } else if (this.state() == 22 || this.state() == 23 || this.state() == 20) {
          this.passage(l, this.target(l));
@@ -1251,7 +1270,7 @@ public class WendigoEntity extends CreatureBase {
                this.hunt(l);
             } else {
                ServerPlayer c;
-               if ((p == null || this.tickCount % 60 == 0 && this.state() != 6 && this.state() != 16 && this.state() != 10 && this.state() < 17)
+               if ((p == null || this.tickCount % 60 == 0 && this.state() != 6 && this.state() != 16 && this.state() != 10 && (this.state() < 17 || this.state() == PLAN))
                   && (c = this.choose(l)) != null
                   && c != p) {
                   if (this.state() >= 17 || this.state() == 10) {
@@ -1266,7 +1285,8 @@ public class WendigoEntity extends CreatureBase {
                   this.lastD = -1.0;
                   this.approachT = 0;
                   this.seenTicks = this.unseenTicks = 0;
-                  this.lastContact = c.position();
+                  this.mind.meet(c);
+                  this.lastContact = this.mind.at();
                   this.trackLost = 0;
                   this.targetId = c.getUUID();
                   if (this.state() != 6 && this.distanceTo(c) < 48.0F && this.actCd <= 0) {
@@ -1280,6 +1300,7 @@ public class WendigoEntity extends CreatureBase {
                      this.state(0);
                   }
 
+                  this.mind.drop();
                   this.targetId = null;
                   if (this.huntCd > 0 || this.tickCount % 40 != 0 || !this.startHunt(l, 40.0)) {
                      if (++this.noTarget > 1800) {
@@ -1291,27 +1312,34 @@ public class WendigoEntity extends CreatureBase {
                } else {
                   this.noTarget = 0;
                   int acquainted = this.known.merge(p.getUUID(), 1, Integer::sum);
-                  if (this.state() != 16 && (this.state() != 6 || this.trackLost == 0)) {
-                     this.getLookControl().setLookAt(p, 20.0F, 20.0F);
+                  this.mind.sense(p);
+                  this.adopt(p);
+                  Vec3 at = this.mind.at();
+                  BlockPos there = BlockPos.containing(at);
+                  if (this.mind.sure() > 0.6F && this.state() != 16 && (this.state() != 6 || this.trackLost == 0)) {
+                     this.getLookControl().setLookAt(at.x, at.y + 1.5, at.z, 20.0F, 20.0F);
                   }
 
-                  double d = (double)this.distanceTo(p);
-                  boolean seen = Senses.seenBy(p, this);
+                  double d = this.mind.dist();
+                  boolean seen = this.mind.watched();
                   this.seenTicks = seen ? this.seenTicks + 1 : 0;
                   this.unseenTicks = seen ? 0 : this.unseenTicks + 1;
-                  boolean fire = this.nearFlame(l, p.blockPosition());
-                  boolean torch = Senses.holdsFire(p);
-                  this.observe(l, p, seen, d);
+                  boolean fire = this.nearFlame(l, there);
+                  boolean torch = this.mind.sees() && Senses.holdsFire(p);
+                  if (this.mind.sees()) {
+                     this.observe(l, p, seen, d);
+                  }
+
                   int others = 0;
 
-                  for (ServerPlayer o : Senses.playersNear(l, p.position(), 14.0)) {
+                  for (ServerPlayer o : Senses.playersNear(l, at, 14.0)) {
                      if (o != p) {
                         others++;
                      }
                   }
 
                   boolean alone = others == 0;
-                  boolean dark = Senses.light(l, p.blockPosition()) < 8;
+                  boolean dark = Senses.light(l, there) < 8;
                   if (!Settings.daytime && !Senses.night(l) && !l.isThundering()) {
                      boolean anySee = false;
 
@@ -1338,6 +1366,7 @@ public class WendigoEntity extends CreatureBase {
                   if (this.lure != null && this.lureT == 0) {
                      if (this.lureFrom - d > 6.0) {
                         this.learned.merge(this.lure, 1, Integer::sum);
+                        this.notes().sound(this.lure, 1);
                         if (this.lure.indexOf(58) < 0 && !this.lure.equals("real") && !this.lure.equals("creature") && !this.lure.equals("sound")) {
                            this.learned.merge("voice", 1, Integer::sum);
                         }
@@ -1348,18 +1377,18 @@ public class WendigoEntity extends CreatureBase {
                      this.lure = null;
                   }
 
-                  if (this.busy > 0) {
+                  if (this.busy > 0 || this.strikes.busy()) {
                      this.getNavigation().stop();
                   } else {
                      if (Settings.houseVisits
                         && (this.state() == 6 || this.state() == 16)
                         && this.knockCd <= 0
                         && d < 27.0
-                        && Senses.indoors(l, p.blockPosition())
+                        && Senses.indoors(l, there)
                         && !Senses.indoors(l, this.blockPosition())
                         && !fire
                         && !torch) {
-                        BlockPos entry = Shelters.find(l, p.blockPosition(), this.position(), null, 15, 5, false);
+                        BlockPos entry = Shelters.find(l, there, this.position(), null, 15, 5, false);
                         if (entry != null && entry.distSqr(this.blockPosition()) < 225.0) {
                            this.startDoor(entry);
                            return;
@@ -1371,9 +1400,14 @@ public class WendigoEntity extends CreatureBase {
                      if (this.state() == 10) {
                         this.knock(l, p, d);
                      } else {
+                        if (this.state() == PLAN) {
+                           this.mind.tick(p, fire, torch);
+                           return;
+                        }
+
                         if (this.state() == 6 || this.state() == 16) {
-                           if (!this.flattened && d <= 12.0 && this.tickCount % 6 == 0 && p.getY() < this.getY() + 1.35 && !this.isVehicle()) {
-                              Vec3 dir = p.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
+                           if (!this.flattened && d <= 12.0 && this.tickCount % 6 == 0 && at.y < this.getY() + 1.35 && !this.isVehicle()) {
+                              Vec3 dir = at.subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
                               Vec3 near = this.position().add(dir.scale(1.24));
                               if (!l.noCollision(this, this.getBoundingBox().move(dir.scale(1.24)))
                                  && l.noCollision(this, EntityDimensions.scalable(0.59F, 1.57F).makeBoundingBox(near))) {
@@ -1381,7 +1415,7 @@ public class WendigoEntity extends CreatureBase {
                               }
                            }
 
-                           Vec3 climbTo = this.hasLineOfSight(p) ? p.position() : this.lastContact;
+                           Vec3 climbTo = this.mind.sees() ? at : this.lastContact;
                            boolean elevated = climbTo != null && climbTo.y > this.getY() + 1.4;
                            if (!fire
                               && !torch
@@ -1397,11 +1431,11 @@ public class WendigoEntity extends CreatureBase {
                            && this.knockCd <= 0
                            && d < 36.0
                            && this.stateTicks >= 24
-                           && Senses.indoors(l, p.blockPosition())
+                           && Senses.indoors(l, there)
                            && !this.hasLineOfSight(p)
                            && !torch
                            && !fire) {
-                           BlockPos entrance = Shelters.find(l, p.blockPosition(), this.position(), null, 17, 6, true);
+                           BlockPos entrance = Shelters.find(l, there, this.position(), null, 17, 6, true);
                            if (entrance != null) {
                               this.startDoor(entrance);
                               return;
@@ -1417,13 +1451,14 @@ public class WendigoEntity extends CreatureBase {
                               && this.state() != 6
                               && this.state() < 17
                               && Settings.houseVisits
+                              && this.mind.mayStrike()
                               && this.knockCd <= 0
                               && d < 60.0
-                              && Senses.indoors(l, p.blockPosition())
+                              && Senses.indoors(l, there)
                               && (!this.hasLineOfSight(p) || !Senses.indoors(l, this.blockPosition()) || d > 7.0)) {
-                              BlockPos entrance = Shelters.find(l, p.blockPosition(), this.position(), this.visited, 18, 6, true);
+                              BlockPos entrance = Shelters.find(l, there, this.position(), this.visited, 18, 6, true);
                               if (entrance == null && this.visited != null) {
-                                 entrance = Shelters.find(l, p.blockPosition(), this.position(), null, 18, 6, true);
+                                 entrance = Shelters.find(l, there, this.position(), null, 18, 6, true);
                               }
 
                               if (entrance != null) {
@@ -1435,6 +1470,7 @@ public class WendigoEntity extends CreatureBase {
                            }
 
                            if (Settings.houseVisits
+                              && this.mind.phase().ordinal() >= Phase.FOLLOWED.ordinal()
                               && this.state() < 17
                               && this.state() != 7
                               && this.state() != 6
@@ -1443,18 +1479,19 @@ public class WendigoEntity extends CreatureBase {
                               && d < 58.0
                               && this.tickCount >= this.patrolAfter
                               && this.knockCd <= 0
-                              && !Senses.indoors(l, p.blockPosition())
+                              && !Senses.indoors(l, there)
                               && this.tickCount % 20 == 0) {
                               this.patrolAfter = this.tickCount + 340;
                               BlockPos empty = Shelters.find(l, this.blockPosition(), this.position(), this.visited, 16, 5, false);
-                              if (empty != null && empty.distSqr(p.blockPosition()) < 2025.0) {
+                              if (empty != null && empty.distSqr(there) < 2025.0) {
                                  this.startDoor(empty);
                                  this.scouting = true;
                                  return;
                               }
                            }
 
-                           if (!this.scheme(l, p, seen, fire, torch, alone, d)) {
+                           if (!this.scheme(l, p, seen, fire, torch, alone, d)
+                              && (this.state() == 6 || this.state() == 7 || this.provoked && this.aggression > 0.8F || !this.mind.tick(p, fire, torch))) {
                               if (this.state() == 6
                                  || this.state() == 7
                                  || this.huntCd > 0
@@ -1463,7 +1500,7 @@ public class WendigoEntity extends CreatureBase {
                                  || acquainted >= 3600 && !(this.aggression < 0.5F)
                                  || this.random.nextInt(200) != 0
                                  || !this.startHunt(l, 36.0)) {
-                                 boolean patient = !this.provoked && acquainted < 1640 && this.aggression < 1.12F;
+                                 boolean patient = !this.provoked && !this.mind.mayStrike();
                                  switch (this.state()) {
                                     case 6:
                                        this.chase(l, p, d, fire, torch, alone);
@@ -1575,7 +1612,7 @@ public class WendigoEntity extends CreatureBase {
             } else if (!patient && this.aggression >= 1.0F && !fire && !torch && alone && d < 40.0 && this.screamCd <= 0) {
                this.startChase(p, true);
             } else {
-               boolean bright = Senses.light(l, p.blockPosition()) >= 10;
+               boolean bright = Senses.light(l, BlockPos.containing(this.mind.at())) >= 10;
                if (!fire && !bright && alone) {
                   if (this.mimicCd <= 0 && d > 14.0 && d < 52.0 && this.unseenTicks > 40) {
                      this.mimic(l, p, d, 700);
@@ -1594,16 +1631,16 @@ public class WendigoEntity extends CreatureBase {
                         }
                      } else {
                         if (this.goal == null || ++this.goalAge > 120 || this.position().distanceTo(this.goal) < 1.5) {
-                           this.goal = Senses.cover(l, this, p, want);
+                           this.goal = Senses.cover(l, this, p, this.mind.at(), this.mind.view(), want);
                            this.goalAge = 0;
                            if (this.goal == null) {
-                              this.goal = Senses.away(l, p.position(), p.position().add(p.getViewVector(1.0F)), want);
+                              this.goal = Senses.away(l, this.mind.at(), this.mind.at().add(this.mind.view()), want);
                            }
                         }
 
                         if (this.position().distanceTo(this.goal) > 1.5) {
                            if (this.goalAge % 10 == 0) {
-                              this.getNavigation().moveTo(this.goal.x, this.goal.y, this.goal.z, d > 50.0 ? 1.25 : 0.85);
+                              this.getNavigation().moveTo(this.goal.x, this.goal.y, this.goal.z, d > 50.0 ? 1.1 : (d > 34.0 ? this.pace("run") : this.pace("stalk") * 1.15));
                            }
 
                            this.state(d > 50.0 ? 0 : 1);
@@ -1651,13 +1688,13 @@ public class WendigoEntity extends CreatureBase {
             this.circleSign = -this.circleSign;
          }
 
-         double a = Senses.angleTo(p.position(), this.position()) + 0.4 * (double)this.circleSign;
-         Vec3 t = p.position().add(Math.cos(a) * r, 0.0, Math.sin(a) * r);
+         double a = Senses.angleTo(this.mind.at(), this.position()) + 0.4 * (double)this.circleSign;
+         Vec3 t = this.mind.at().add(Math.cos(a) * r, 0.0, Math.sin(a) * r);
          if (l.hasChunkAt(BlockPos.containing(t))) {
             BlockPos g = Senses.ground(l, t.x, t.z);
             if (Senses.fireNear(l, g, 4) || Senses.light(l, g) > 9) {
                double var9;
-               t = p.position().add(Math.cos(var9 = a + 0.6 * (double)this.circleSign) * (r + 6.0), 0.0, Math.sin(var9) * (r + 6.0));
+               t = this.mind.at().add(Math.cos(var9 = a + 0.6 * (double)this.circleSign) * (r + 6.0), 0.0, Math.sin(var9) * (r + 6.0));
                if (!l.hasChunkAt(BlockPos.containing(t))) {
                   return;
                }
@@ -1665,14 +1702,14 @@ public class WendigoEntity extends CreatureBase {
                g = Senses.ground(l, t.x, t.z);
             }
 
-            this.getNavigation().moveTo((double)g.getX() + 0.5, (double)g.getY(), (double)g.getZ() + 0.5, 0.9);
+            this.getNavigation().moveTo((double)g.getX() + 0.5, (double)g.getY(), (double)g.getZ() + 0.5, this.pace("walk"));
          }
       }
    }
 
    void mimic(ServerLevel l, ServerPlayer p, double d, int cd) {
       this.getNavigation().stop();
-      String what = Mimicry.call(this, p, this.learned);
+      String what = Mimicry.call(this, p, this.mind.at(), this.notes());
       this.mimicCd = cd + this.random.nextInt(cd);
       if (what == null) {
          l.playSound(
@@ -1731,7 +1768,9 @@ public class WendigoEntity extends CreatureBase {
       return false;
    }
 
-   private void startDoor(BlockPos pos) {
+   void startDoor(BlockPos pos) {
+      this.hurried = this.state() == 6 || this.state() == 16;
+      this.window = false;
       this.resetPlan();
       this.scouting = false;
       this.door = pos;
@@ -1740,6 +1779,27 @@ public class WendigoEntity extends CreatureBase {
       this.doorAttempt = 0;
       this.alternate = null;
       this.state(10);
+      this.focus(pos);
+   }
+
+   /** look into an empty house: no knocking, no voice */
+   void scout() {
+      this.knockClock = 139;
+   }
+
+   /** in through what used to be a window */
+   void startWindow(BlockPos pos) {
+      this.resetPlan();
+      this.scouting = this.openedIt = false;
+      this.window = true;
+      this.door = Shelters.gap((ServerLevel)this.level(), pos.below()) ? pos.below() : pos;
+      this.doorwayAxis = Shelters.outward((ServerLevel)this.level(), this.door, this.mind.at()).scale(-1.0);
+      this.exitPoint = Vec3.atBottomCenterOf(this.door).add(this.doorwayAxis.scale(1.35));
+      this.strikes.cancel();
+      this.busy = 0;
+      this.duckFor(6);
+      this.state(20);
+      this.focus(this.door);
    }
 
    private void failDoor(ServerLevel l, ServerPlayer p) {
@@ -1779,29 +1839,31 @@ public class WendigoEntity extends CreatureBase {
 
    private boolean beginEntry(ServerLevel l, ServerPlayer p, Vec3 outside) {
       BlockState s = l.getBlockState(this.door);
-      if (!Shelters.open(s)) {
-         if (!Shelters.toggle(l, this.door, this, true)) {
-            return false;
-         }
-
-         this.openedIt = true;
-      }
-
       this.doorwayAxis = outside.scale(-1.0);
       this.exitPoint = Vec3.atBottomCenterOf(this.door).add(this.doorwayAxis.scale(1.35));
       this.flag(2048, false);
       this.guide(Vec3.ZERO);
       this.faceDoor();
-      this.swingAt = null;
+      this.strikes.cancel();
       this.busy = 0;
       if (this.flattened && l.noCollision(this, super.getDimensions(this.getPose()).makeBoundingBox(this.position()))) {
          this.flag(1024, false);
          this.resize(false);
       }
 
+      this.focus(this.door);
+      this.entryAt = 0;
       if (Shelters.wood(s) && !this.flattened) {
          this.state(22);
       } else {
+         if (!Shelters.open(s)) {
+            if (!Shelters.toggle(l, this.door, this, true)) {
+               return false;
+            }
+
+            this.openedIt = true;
+         }
+
          this.duckFor(6);
          this.state(20);
       }
@@ -1817,14 +1879,14 @@ public class WendigoEntity extends CreatureBase {
          && this.stateTicks <= 400
          && !(d > 72.0)) {
          Vec3 dc = Vec3.atBottomCenterOf(this.door);
-         if (this.scouting && Senses.indoors(l, p.blockPosition()) && p.blockPosition().distSqr(this.door) < 81.0) {
+         if (this.scouting && Senses.indoors(l, BlockPos.containing(this.mind.at())) && BlockPos.containing(this.mind.at()).distSqr(this.door) < 81.0) {
             this.scouting = false;
          }
 
-         Vec3 out = this.scouting ? Shelters.outside(l, this.door, this.position()).scale(-1.0) : Shelters.outside(l, this.door, p.position());
-         Vec3 spot = dc.add(out.scale(1.9));
+         Vec3 out = this.scouting ? Shelters.outside(l, this.door, this.position()).scale(-1.0) : Shelters.outside(l, this.door, this.mind.at());
+         Vec3 spot = dc.add(out.scale(STAND_OFF));
          BlockState frame = l.getBlockState(this.door);
-         if (!Senses.indoors(l, p.blockPosition()) && this.hasLineOfSight(p) && d < 8.0) {
+         if (!Senses.indoors(l, BlockPos.containing(this.mind.at())) && this.hasLineOfSight(p) && d < 8.0) {
             this.knockCd = 540;
             this.startChase(p, false);
          } else if (!(this.position().distanceTo(spot) > 1.07) && !(Math.abs(spot.y - this.getY()) > 0.51)) {
@@ -1832,7 +1894,7 @@ public class WendigoEntity extends CreatureBase {
             this.getNavigation().stop();
             Vec3 offset = spot.subtract(this.position()).multiply(1.0, 0.0, 1.0);
             if (offset.lengthSqr() > 1.6E-4 && Math.abs(spot.y - this.getY()) < 0.51) {
-               this.guide(offset.scale(Math.min(0.76, 0.097 / offset.length())));
+               this.guide(offset.scale(Math.min(0.76, 0.06 / offset.length())));
             } else {
                this.guide(Vec3.ZERO);
                this.doorwayAxis = out.scale(-1.0);
@@ -1890,7 +1952,7 @@ public class WendigoEntity extends CreatureBase {
                         this.flag(2048, true);
                         this.playSound(ModSounds.get("throat"), 1.0F, 0.81F);
                         if (this.doorAttempt == 0 && this.random.nextInt(3) == 0) {
-                           BlockPos second = Shelters.find(l, p.blockPosition(), this.position(), this.door, 17, 5, false);
+                           BlockPos second = Shelters.find(l, BlockPos.containing(this.mind.at()), this.position(), this.door, 17, 5, false);
                            if (second != null && second.distSqr(this.door) > 9.0) {
                               this.doorAttempt++;
                               this.door = second;
@@ -1906,7 +1968,7 @@ public class WendigoEntity extends CreatureBase {
                         l.playSound(null, this.door, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.44F, 0.76F);
                      }
 
-                     if (t >= 141 && (!Settings.houseVisits || this.nearFlame(l, p.blockPosition()) || !this.beginEntry(l, p, out))) {
+                     if (t >= 141 && (!Settings.houseVisits || this.nearFlame(l, BlockPos.containing(this.mind.at())) || !this.beginEntry(l, p, out))) {
                         this.failDoor(l, p);
                      }
                   }
@@ -1918,7 +1980,7 @@ public class WendigoEntity extends CreatureBase {
             if (this.stateTicks > 160 && this.getNavigation().isDone() && this.position().distanceTo(spot) > 2.0) {
                this.failDoor(l, p);
             } else {
-               if (this.stateTicks % 12 == 1 && !this.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.1) && this.stateTicks > 20) {
+               if (this.stateTicks % 12 == 1 && !this.getNavigation().moveTo(spot.x, spot.y, spot.z, this.hurried ? 1.1 : this.pace("walk") * 1.3) && this.stateTicks > 20) {
                   this.duckFor(52);
                }
             }
@@ -1939,21 +2001,12 @@ public class WendigoEntity extends CreatureBase {
          && this.door != null
          && this.exitPoint != null
          && l.hasChunkAt(this.door)
-         && this.stateTicks <= 90
-         && Shelters.open(l.getBlockState(this.door))) {
+         && this.stateTicks <= (this.state() == 22 ? 190 : 110)
+         && (this.window ? Shelters.gap(l, this.door) : this.state() == 22 && this.entryAt == 0 || Shelters.open(l.getBlockState(this.door)))) {
          Vec3 mid = Vec3.atBottomCenterOf(this.door);
          this.faceDoor();
          if (this.state() == 22) {
-            this.guide(Vec3.ZERO);
-            if (this.stateTicks == 11) {
-               l.playSound(null, this.door.above(2), SoundEvents.WOOD_HIT, SoundSource.HOSTILE, 1.25F, 0.67F);
-               this.playSound(ModSounds.get("knuckle"), 0.75F, 0.76F);
-            }
-
-            if (this.stateTicks >= 27) {
-               this.duckFor(5);
-               this.state(20);
-            }
+            this.threshold(l, p, mid);
          } else {
             this.duckFor(2);
             double along = this.position().subtract(mid).dot(this.doorwayAxis);
@@ -1961,6 +2014,9 @@ public class WendigoEntity extends CreatureBase {
                Vec3 correction = mid.add(this.doorwayAxis.scale(along)).subtract(this.position()).multiply(1.0, 0.0, 1.0);
                double speed = 0.062 + 0.01 * Math.sin((double)this.stateTicks * Math.PI / 6.0);
                this.guide(this.doorwayAxis.scale(speed).add(correction.scale(0.74)));
+               if (this.window && this.horizontalCollision) {
+                  this.setDeltaMovement(this.getDeltaMovement().x, 0.24, this.getDeltaMovement().z);
+               }
             } else {
                this.guide(Vec3.ZERO);
                if (this.openedIt && l.getEntitiesOfClass(LivingEntity.class, new AABB(this.door).expandTowards(0.0, 1.0, 0.0).inflate(0.02)).isEmpty()) {
@@ -1989,18 +2045,87 @@ public class WendigoEntity extends CreatureBase {
       }
    }
 
+   private static final double STAND_OFF = 1.45;
+
+   /**
+    * The way in through a door, upright and on two feet. The clip looks up, lays the right hand on the lintel, takes hold,
+    * bends the knees and turns the antlers; the body follows only once the claws are on the wood.
+    */
+   private void threshold(ServerLevel l, ServerPlayer p, Vec3 mid) {
+      int t = this.stateTicks;
+      if (this.entryAt == 0) {
+         this.guide(Vec3.ZERO);
+         if (Shelters.open(l.getBlockState(this.door))) {
+            this.entryAt = t;
+         } else if (t == 2) {
+            this.playAction("door_open");
+         } else if (t == 18) {
+            if (!Shelters.toggle(l, this.door, this, true)) {
+               this.failDoor(l, p);
+               return;
+            }
+
+            this.openedIt = true;
+         }
+
+         if (t >= 32 && Shelters.open(l.getBlockState(this.door))) {
+            this.entryAt = t;
+         }
+
+         if (this.entryAt == 0) {
+            return;
+         }
+
+         if (this.hurried) {
+            this.duckFor(5);
+            this.state(20);
+            return;
+         }
+
+         this.playAction("door_enter");
+      }
+
+      t -= this.entryAt;
+      if (t == 57) {
+         l.playSound(null, this.door.above(2), SoundEvents.WOOD_HIT, SoundSource.HOSTILE, 0.9F, 0.67F);
+         this.playSound(ModSounds.get("knuckle"), 0.6F, 0.76F);
+      }
+
+      if (t == 64) {
+         l.playSound(null, this.door.above(2), ModSounds.get("branch"), SoundSource.HOSTILE, 0.5F, 0.6F);
+         this.playSound(ModSounds.get("breath"), 0.9F, 0.74F);
+      }
+
+      if (t < 76) {
+         this.guide(Vec3.ZERO);
+      } else {
+         this.duckFor(3);
+         double along = this.position().subtract(mid).dot(this.doorwayAxis);
+         Vec3 side = mid.add(this.doorwayAxis.scale(along)).subtract(this.position()).multiply(1.0, 0.0, 1.0);
+         // one step, a pause with the weight on it, the next step
+         double pace = 0.062 * (1.0 + 0.55 * Math.sin((t - 76) * Math.PI / 10.0));
+         this.guide(along < 1.07 ? this.doorwayAxis.scale(pace).add(side.scale(0.5)) : Vec3.ZERO);
+         if (along >= 1.07 || t > 128) {
+            this.state(20);
+         }
+      }
+   }
+
    private void startRaid(ServerLevel l, ServerPlayer p) {
-      if (p == null || !(this.distanceToSqr(p) < 49.0) || !this.nearFlame(l, p.blockPosition()) && !Senses.holdsFire(p)) {
+      if (p == null || !(this.distanceToSqr(p) < 49.0) || !this.nearFlame(l, BlockPos.containing(this.mind.at())) && !Senses.holdsFire(p)) {
          this.raidOrigin = this.position();
-         this.raidQuiet = this.raidSwings = this.raidHitIn = 0;
+         this.raidQuiet = this.raidSwings = 0;
+         this.chest = null;
          this.marked = this.remainingFood = null;
-         this.swingAt = null;
+         this.strikes.cancel();
          this.state(24);
          this.attackCd = 13;
          this.nextRaidLine = this.tickCount + 61;
          this.playSound(ModSounds.get("drool"), 1.0F, 0.88F);
          if (Settings.voiceMimic) {
-            this.playSound(ModSounds.get("own.en.inside"), 1.6F, 1.0F);
+            boolean usual = this.visited != null && this.notes() != null && this.notes().doorUses(this.visited) > 2;
+            boolean orphan = p != null && Memory.human() && !Memory.ateHuman(p.getUUID()) && Senses.playersNear(l, p.position(), 24.0).size() == 1;
+            this.playSound(ModSounds.get("own.en." + (this.openedIt && this.random.nextBoolean() ? (usual ? "know_door" : "unlocked") : (orphan && this.random.nextInt(3) == 0 ? "friend_gone" : "inside"))), 1.6F, 1.0F);
             if (!this.flattened) {
                this.act("ventriloquy", 15);
             }
@@ -2058,38 +2183,10 @@ public class WendigoEntity extends CreatureBase {
       return best;
    }
 
-   private void raidBlow(ServerLevel l, LivingEntity v, boolean secondary) {
-      if (!(this.distanceToSqr(v) > (secondary ? 5.76 : 8.12))
-         && this.insideTarget(l, v)
-         && (!(v instanceof Player player) || !Senses.holdsFire(player))
-         && !this.nearFlame(l, v.blockPosition())) {
-         float damage = (float)(this.getAttributeValue(Attributes.ATTACK_DAMAGE) * Settings.damage * (secondary ? 0.88 : 1.46));
-         if (v.hurt(this.damageSources().mobAttack(this), damage)) {
-            Gore.burst(l, v, this, !secondary);
-            if (v.isAlive()) {
-               v.knockback(0.29, this.getX() - v.getX(), this.getZ() - v.getZ());
-               v.hurtMarked = true;
-               if (v instanceof Player) {
-                  v.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 48, 0, false, false));
-               }
-            } else {
-               if (v.getUUID().equals(this.marked)) {
-                  this.marked = null;
-               }
 
-               if (!secondary) {
-                  this.attackCd = 6;
-               }
-
-               this.playSound(ModSounds.get("clack"), 1.25F, 0.82F);
-            }
-         }
-      }
-   }
 
    private void endRaid(ServerLevel l) {
       this.marked = null;
-      this.raidHitIn = 0;
       this.getNavigation().stop();
       this.state(1);
       if (this.remainingFood != null
@@ -2119,28 +2216,9 @@ public class WendigoEntity extends CreatureBase {
          && !this.isOnFire()
          && (Settings.daytime || Senses.night(l) || l.isThundering())) {
          LivingEntity victim = this.marked != null && l.getEntity(this.marked) instanceof LivingEntity v ? v : null;
-         if (this.raidHitIn > 0) {
+         if (this.strikes.busy()) {
             this.getNavigation().stop();
-            if (victim != null) {
-               this.getLookControl().setLookAt(victim, 60.0F, 24.0F);
-            }
-
-            if (--this.raidHitIn == 0 && victim != null && this.insideTarget(l, victim)) {
-               Vec3 axis = victim.position().subtract(this.position()).normalize();
-               this.raidBlow(l, victim, false);
-               if (this.sweeping) {
-                  int budget = 2;
-
-                  for (LivingEntity side : l.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2.42, 1.0, 2.42))) {
-                     if (side != victim && axis.dot(side.position().subtract(this.position()).normalize()) > 0.12 && this.insideTarget(l, side)) {
-                        this.raidBlow(l, side, true);
-                        if (--budget == 0) {
-                           break;
-                        }
-                     }
-                  }
-               }
-            }
+            return;
          } else {
             if (victim == null || !this.insideTarget(l, victim)) {
                if (this.stateTicks % 4 != 1) {
@@ -2151,6 +2229,14 @@ public class WendigoEntity extends CreatureBase {
                if (victim == null) {
                   this.marked = null;
                   this.getNavigation().stop();
+                  if (this.raidQuiet == 24) {
+                     this.taunt("why_hiding", "hear_you");
+                  }
+
+                  if (this.rummage(l)) {
+                     return;
+                  }
+
                   if ((this.raidQuiet += 4) >= 48) {
                      this.endRaid(l);
                   }
@@ -2188,15 +2274,13 @@ public class WendigoEntity extends CreatureBase {
                   this.setYRot(yaw);
                   this.yBodyRot = yaw;
                   if (this.attackCd <= 0 && !(Math.abs(Mth.wrapDegrees(yaw - toward)) > 12.0F)) {
-                     this.sweeping = Settings.mauling && this.raidSwings % 3 == 1;
-                     String clip = this.flattened
-                        ? "stoop_strike"
-                        : (this.sweeping ? "backhand" : (!Settings.mauling ? "swipe_r" : (this.raidSwings % 3 == 0 ? "maul" : "ambush")));
-                     this.raidHitIn = this.flattened ? 11 : (this.sweeping ? 8 : (clip.equals("maul") ? 13 : 10));
-                     this.attackCd = this.raidHitIn + 10;
-                     this.act(clip, this.raidHitIn + 3);
-                     this.raidSwings++;
-                     this.playSound(ModSounds.get("throat"), 0.56F, 0.89F + this.random.nextFloat() * 0.18F);
+                     LivingEntity v = victim;
+                     Strikes.Blow blow = this.strikes.pick(v, e -> this.insideTarget(l, e));
+                     if (blow != null) {
+                        this.strikes.start(blow, v, 1.3F, e -> this.insideTarget(l, e));
+                        this.attackCd = Clips.of(blow.clip()).ticks();
+                        this.raidSwings++;
+                     }
                   }
                }
             }
@@ -2211,7 +2295,7 @@ public class WendigoEntity extends CreatureBase {
       this.hits = 0;
       this.lastContact = p.position();
       this.trackLost = 0;
-      this.swingAt = null;
+      this.strikes.cancel();
       this.goal = null;
       this.state(6);
       if (withScream && this.screamCd <= 0) {
@@ -2247,7 +2331,7 @@ public class WendigoEntity extends CreatureBase {
                   return;
                }
             } else {
-               this.lastContact = p.position();
+               this.lastContact = this.mind.at();
                this.trackLost = 0;
             }
 
@@ -2256,7 +2340,7 @@ public class WendigoEntity extends CreatureBase {
             } else {
                if (eyesOn) {
                   if (this.stateTicks % 5 == 0 || this.getNavigation().isDone()) {
-                     this.getNavigation().moveTo(p, d > 6.0 ? 1.45 : 1.15);
+                     this.getNavigation().moveTo(p, d > 6.0 ? 1.45 : (d > 3.4 ? 1.2 : 0.9));
                   }
                } else if (this.lastContact != null && this.stateTicks % 5 == 0) {
                   this.getNavigation().moveTo(this.lastContact.x, this.lastContact.y, this.lastContact.z, 1.26);
@@ -2275,49 +2359,11 @@ public class WendigoEntity extends CreatureBase {
                   && eyesOn) {
                   this.kidnap(l, p);
                } else {
-                  if (d < 3.35 && this.attackCd <= 0 && eyesOn) {
-                     if (Settings.mauling && !this.flattened && d < 2.65 && this.random.nextInt(4) == 0) {
-                        this.maulCount = 0;
-                        this.attackClip = "maul";
-                        this.contactDelay = 13;
-                        this.swingAt = p.getUUID();
-                        this.attackCd = 46;
-                        this.getNavigation().stop();
-                        this.act("maul", 38);
-                        this.playSound(ModSounds.get("throat"), 1.1F, 0.84F);
-                        return;
+                  if (eyesOn && this.strikes.ready() && this.attackCd <= 0 && this.strikes.gap(p) < 4.8) {
+                     Strikes.Blow blow = this.strikes.pick(p, this::prey);
+                     if (blow != null) {
+                        this.strikes.start(blow, p, 1.0F, this::prey);
                      }
-
-                     String var10001;
-                     if (d > 2.65) {
-                        var10001 = "lunge";
-                     } else if (d < 1.6 && this.random.nextBoolean()) {
-                        var10001 = "bite";
-                     } else {
-                        switch (this.random.nextInt(3)) {
-                           case 0:
-                              var10001 = "swipe_l";
-                              break;
-                           case 1:
-                              var10001 = "swipe_r";
-                              break;
-                           default:
-                              var10001 = "backhand";
-                        }
-                     }
-
-                     this.attackClip = var10001;
-                     String var9 = this.attackClip;
-
-                     this.contactDelay = switch (var9) {
-                        case "lunge" -> 9;
-                        case "bite" -> 6;
-                        default -> 7;
-                     };
-                     this.swingAt = p.getUUID();
-                     this.attackCd = 23;
-                     this.getNavigation().stop();
-                     this.act(this.attackClip, this.contactDelay + 5);
                   }
                }
             }
@@ -2332,59 +2378,556 @@ public class WendigoEntity extends CreatureBase {
       }
    }
 
-   private void finishSwing(ServerLevel l) {
-      if (this.state() == 6 && l.getPlayerByUUID(this.swingAt) instanceof ServerPlayer p && p.isAlive() && !p.isCreative() && !p.isSpectator()) {
-         this.getLookControl().setLookAt(p, 35.0F, 30.0F);
-         if (--this.contactDelay <= 0) {
-            this.swingAt = null;
-            boolean lunging = "lunge".equals(this.attackClip) || "ambush".equals(this.attackClip);
-            boolean tearing = "maul".equals(this.attackClip);
-            if (!((double)this.distanceTo(p) > (lunging ? 4.0 : 3.55)) && this.hasLineOfSight(p) && !Senses.holdsFire(p) && !this.nearFlame(l, p.blockPosition())) {
-               float base = (float)(this.getAttributeValue(Attributes.ATTACK_DAMAGE) * Settings.damage);
-               if (p.hurt(this.damageSources().mobAttack(this), tearing ? base * 0.64F : (lunging ? base * 1.25F : base))) {
-                  Gore.burst(l, p, this, tearing || lunging);
-                  if (p.isAlive()) {
-                     if (tearing && this.maulCount++ == 0) {
-                        this.swingAt = p.getUUID();
-                        this.contactDelay = 13;
-                        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 0, false, false));
-                     } else {
-                        this.hits++;
-                        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1, false, true));
-                        if (this.hits == 2) {
-                           p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, false, true));
-                        }
+   // ------------------------------------------------------------------------------------------------ 3.0: body and mind
+   private record Later(int at, Runnable what) {
+   }
 
-                        p.knockback("backhand".equals(this.attackClip) ? 0.8 : 0.56, this.getX() - p.getX(), this.getZ() - p.getZ());
-                        p.hurtMarked = true;
-                        l.playSound(null, p.getX(), p.getY() + 1.0, p.getZ(), ModSounds.get("growl"), SoundSource.HOSTILE, 1.5F, 1.1F);
-                        if (this.hits >= 3 || this.hits >= 2 && Senses.playersNear(l, p.position(), 14.0).size() > 1) {
-                           this.aggression = 0.15F;
-                           this.startFlee(p, 120);
-                           if (Settings.voiceMimic && this.random.nextBoolean() && Memory.human()) {
-                              this.playSound(ModSounds.get("own.en." + ModSounds.OWN[this.random.nextInt(3)]), 3.0F, 1.0F);
-                           }
-                        }
-                     }
-                  }
-               }
+   protected void defineSynchedData() {
+      super.defineSynchedData();
+      this.entityData.define(FOCUS, Optional.empty());
+      this.entityData.define(VICTIM, -1);
+      this.entityData.define(GRASP, 0);
+      this.entityData.define(POSE, "|");
+   }
+
+   protected PathNavigation createNavigation(Level l) {
+      return new Traps.Stepper(this, l);
+   }
+
+   /** the door, window or roof edge its hands are at */
+   public BlockPos focus() {
+      return this.entityData.get(FOCUS).orElse(null);
+   }
+
+   void focus(BlockPos p) {
+      this.entityData.set(FOCUS, Optional.ofNullable(p == null ? null : p.immutable()));
+   }
+
+   /** whoever is in its hands */
+   public Entity victim() {
+      int id = this.entityData.get(VICTIM);
+      return id < 0 ? null : this.level().getEntity(id);
+   }
+
+   public int grasping() {
+      return this.entityData.get(GRASP);
+   }
+
+   void grasp(int mode, Entity e) {
+      this.entityData.set(GRASP, mode);
+      this.entityData.set(VICTIM, e == null ? -1 : e.getId());
+   }
+
+   /** loops chosen by the plan: one for moving, one for standing */
+   void pose(String moving, String still) {
+      this.entityData.set(POSE, moving + "|" + still);
+   }
+
+   private String getPose(String which) {
+      String s = this.entityData.get(POSE);
+      int i = s.indexOf('|');
+      return which.equals("m") ? s.substring(0, i) : s.substring(i + 1);
+   }
+
+   public boolean clinging() {
+      return (this.getState() & CLING) != 0;
+   }
+
+   boolean climbing() {
+      return this.clinging();
+   }
+
+   public boolean low() {
+      return this.flattened;
+   }
+
+   boolean moving() {
+      return this.inStride;
+   }
+
+   public Hunter mind() {
+      return this.mind;
+   }
+
+   Strikes strikes() {
+      return this.strikes;
+   }
+
+   Traps traps() {
+      return this.traps;
+   }
+
+   boolean busyHunting() {
+      int s = this.state();
+      return s == CHASE || s == GRIP || s == KNOCK || s == ENTRY || s == BRACE || s == RAMPAGE || s == CARRY;
+   }
+
+   private String upstairs(String clip) {
+      return this.onGround() && this.rise > 0.022 && this.gait < 0.16 && (clip.equals("walk") || clip.equals("march") || clip.equals("prowl")) ? "stairs_up" : clip;
+   }
+
+   /** whoever a blow may hurt besides the one it is meant for */
+   private boolean prey(LivingEntity e) {
+      return e.isAlive()
+         && !e.isInvulnerable()
+         && !this.isAlliedTo(e)
+         && !isPet(e)
+         && (e instanceof Player p ? !p.isCreative() && !p.isSpectator() : e instanceof AbstractVillager || e instanceof Animal || e instanceof IronGolem);
+   }
+
+   boolean dares(ServerLevel l, Player p) {
+      return !p.isCreative() && !p.isSpectator() && !Senses.holdsFire(p) && !this.nearFlame(l, p.blockPosition());
+   }
+
+   void later(int ticks, Runnable r) {
+      if (ticks <= 0) {
+         r.run();
+      } else {
+         this.agenda.add(new Later(this.tickCount + ticks, r));
+      }
+   }
+
+   /** public door for the sound sequences in the game package */
+   public void after(int ticks, Runnable r) {
+      this.later(ticks, r);
+   }
+
+   void speak(String prefix, float vol, float pitch) {
+      this.playSound(ModSounds.get(prefix + this.voice()), vol, pitch);
+   }
+
+   void speakOwn(String line, float vol) {
+      if (Settings.voiceMimic) {
+         this.playSound(ModSounds.get("own.en." + line), vol, 1.0F);
+      }
+   }
+
+   private int nextTaunt;
+
+   /** its own voice: rare, and only what is true right now */
+   void taunt(String... lines) {
+      if (Settings.voiceMimic && Memory.human() && this.tickCount >= this.nextTaunt) {
+         this.nextTaunt = this.tickCount + 700 + this.random.nextInt(500);
+         this.speakOwn(lines[this.random.nextInt(lines.length)], 1.7F);
+      }
+   }
+
+   void replay(List<Echoes.Beat> beats, Vec3 at) {
+      ServerLevel l = (ServerLevel)this.level();
+
+      for (int i = 0; i < beats.size(); i++) {
+         Echoes.Beat b = beats.get(i);
+         float twist = i == beats.size() - 1 ? 0.82F : 1.0F;
+         this.later(b.delay() + 6, () -> Echoes.play(l, at, b.sample(), twist));
+      }
+   }
+
+   /** tells every client near: 1 hit, 2 something heavy, 3 a kill, 4 a roar */
+   void tell(int what, Entity to) {
+      this.level().broadcastEntityEvent(this, (byte)(70 + what));
+   }
+
+   public void handleEntityEvent(byte b) {
+      if (b > 70 && b < 75) {
+         this.lastCue = b - 70;
+         this.cues++;
+      } else {
+         super.handleEntityEvent(b);
+      }
+   }
+
+   /** client side: the last thing told, and how often anything was */
+   public int lastCue;
+   public int cues;
+
+   private void adopt(ServerPlayer p) {
+      CompoundTag old = this.oldProfiles.isEmpty() ? null : this.oldProfiles.remove(p.getUUID());
+      if (old != null && this.notes() != null) {
+         this.notes().side = old.getInt("Side");
+         this.notes().favouriteAnimal = old.getInt("Favorite");
+
+         for (int plan : new int[]{17, 18, 19, 21}) {
+            int v = old.getInt("P" + plan);
+            if (v != 0) {
+               this.record(p, plan, v);
             }
          }
-      } else {
-         this.swingAt = null;
+
+         this.learned.forEach((k, v) -> {
+            for (int i = 0; i < Math.min(6, v); i++) {
+               this.notes().sound(k, 1);
+            }
+         });
+      }
+   }
+
+   // ------------------------------------------------------------------------------------------------ climbing
+   boolean climbTo(Vec3 goal, boolean needHeight) {
+      return this.grip.travel(this, (ServerLevel)this.level(), goal, needHeight);
+   }
+
+   void cling(boolean on) {
+      this.setNoGravity(on);
+      this.flag(CLING, on);
+      if (on) {
+         this.getNavigation().stop();
+         this.setDeltaMovement(Vec3.ZERO);
+         this.fallDistance = 0.0F;
+      }
+   }
+
+   // ------------------------------------------------------------------------------------------------ weight
+   /** starting, stopping, turning and landing take a body of this size a moment */
+   private void motion() {
+      if (!this.onGround() && !this.clinging() && !this.isInWater()) {
+         if (!this.airborne) {
+            this.airborne = true;
+            this.fallStart = this.getY();
+         }
+
+         this.fallStart = Math.max(this.fallStart, this.getY());
+      } else if (this.airborne) {
+         this.airborne = false;
+         double fell = this.fallStart - this.getY();
+         if (fell > 1.6 && !this.isInWater() && !this.clinging()) {
+            boolean heavy = fell > 3.6;
+            if (!this.strikes.busy()) {
+               this.act(heavy ? "land_heavy" : "land", heavy ? 14 : 5);
+            }
+
+            this.playSound(ModSounds.get("thud"), heavy ? 1.4F : 0.7F, heavy ? 0.75F : 0.95F);
+            if (heavy) {
+               this.tell(2, null);
+            }
+         }
+      }
+
+      float turn = Mth.wrapDegrees(this.yBodyRot - this.lastTurn);
+      boolean free = this.busy <= 0 && !this.strikes.busy() && this.motionCd <= 0 && !this.flattened && !this.clinging() && this.onGround() && !this.isVehicle() && this.state() != FEIGN && this.state() != 22;
+      if (free) {
+         if (this.lastGait > 0.22 && this.gait < this.lastGait * 0.62 && this.getNavigation().isDone()) {
+            this.playAction("brake");
+            this.playSound(ModSounds.get("step"), 0.9F, 0.7F);
+            this.motionCd = 40;
+         } else if (this.gait < 0.03 && Math.abs(turn) > 38.0F) {
+            this.playAction(turn < 0.0F ? "turn_l" : "turn_r");
+            this.motionCd = 24;
+         }
+      }
+
+      if (this.tickCount % 4 == 0) {
+         this.lastTurn = this.yBodyRot;
+         this.lastGait = this.gait;
+      }
+   }
+
+   // ------------------------------------------------------------------------------------------------ being hit
+   private boolean dodges(DamageSource src) {
+      if (this.level().isClientSide || this.dodgeCd > 0 || !(src.getEntity() instanceof ServerPlayer p) || this.notes() == null || !this.mind.sees()) {
+         return false;
+      }
+
+      int s = this.state();
+      if (s != CHASE && s != PLAN && s != STALK && s != STARE || this.busy > 0 || this.strikes.busy() || this.flattened || !this.onGround() || this.clinging()) {
+         return false;
+      }
+
+      boolean shot = src.is(DamageTypeTags.IS_PROJECTILE);
+      float chance = shot ? 0.12F + 0.4F * this.notes().ranged : 0.08F + 0.22F * this.notes().melee;
+      if (this.getHealth() < this.getMaxHealth() * 0.35F || this.random.nextFloat() > chance) {
+         return false;
+      }
+
+      boolean left = this.random.nextBoolean();
+      Vec3 f = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+      Vec3 side = new Vec3(f.z, 0.0, -f.x).scale(left ? 1.0 : -1.0);
+      if (!this.level().noCollision(this, this.getBoundingBox().move(side.scale(1.2)))) {
+         side = side.scale(-1.0);
+         left = !left;
+         if (!this.level().noCollision(this, this.getBoundingBox().move(side.scale(1.2)))) {
+            return false;
+         }
+      }
+
+      this.dodgeCd = 70;
+      this.act(left ? "dodge_l" : "dodge_r", 8);
+      this.getNavigation().stop();
+      this.setDeltaMovement(side.scale(0.52).add(0.0, 0.12, 0.0));
+      this.playSound(ModSounds.get("swing"), 0.7F, 1.1F);
+      this.notes().fights(shot, p.isBlocking(), Senses.holdsFire(p), p.getArmorValue());
+      return true;
+   }
+
+   private void felt(DamageSource src, float amt, Entity by) {
+      this.mind.hurts++;
+      this.strikes.hurtWhileHolding += amt;
+      this.soaked += amt;
+      if (this.notes() != null) {
+         if (by instanceof ServerPlayer p) {
+            this.notes().wounds++;
+            this.notes().fights(src.is(DamageTypeTags.IS_PROJECTILE), p.isBlocking(), Senses.holdsFire(p) || src.is(DamageTypeTags.IS_FIRE), p.getArmorValue());
+            this.notes().escaped(Dossier.FIGHT);
+         } else if (by == null && (src.is(DamageTypes.CACTUS) || src.is(DamageTypes.HOT_FLOOR) || src.is(DamageTypes.LAVA) || src.is(DamageTypes.EXPLOSION) || src.is(DamageTypes.IN_FIRE) || src.is(DamageTypes.SWEET_BERRY_BUSH) || src.is(DamageTypes.FALLING_STALACTITE) || src.is(DamageTypes.ARROW))) {
+            this.traps.fell((ServerLevel)this.level(), this.blockPosition());
+         }
+      }
+   }
+
+   private void flinchFrom(DamageSource src) {
+      if (this.strikes.busy()) {
+         return;
+      }
+
+      if (this.soaked > 26.0F) {
+         this.soaked = 0.0F;
+         this.act("stagger", 24);
+         return;
+      }
+
+      Vec3 at = src.getSourcePosition();
+      if (at == null) {
+         this.act("flinch", 6);
+         return;
+      }
+
+      Vec3 to = at.subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
+      Vec3 f = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+      double ahead = f.dot(to);
+      double left = f.z * to.x - f.x * to.z;
+      this.act(ahead < -0.5 ? "hurt_back" : (ahead > 0.85 ? "recoil" : (left > 0.0 ? "hurt_l" : "hurt_r")), 6);
+   }
+
+   /** badly hurt, it may simply fall over; it is dead when it stays that way */
+   private boolean feignDeath(Entity by) {
+      if (Settings.playDead
+         && by instanceof ServerPlayer
+         && this.tickCount > this.nextFeign
+         && this.getHealth() < this.getMaxHealth() * 0.35F
+         && this.onGround()
+         && !this.flattened
+         && !this.isVehicle()
+         && this.random.nextInt(3) == 0) {
+         this.nextFeign = this.tickCount + 3600;
+         this.strikes.cancel();
+         this.getNavigation().stop();
+         this.busy = 0;
+         this.state(FEIGN);
+         this.playSound(ModSounds.get("death"), 1.4F, 1.0F);
+         return true;
+      }
+
+      return false;
+   }
+
+   private void feign(ServerLevel l) {
+      this.getNavigation().stop();
+      ServerPlayer p = this.target(l);
+      if (p != null) {
+         this.mind.sense(p);
+      }
+
+      boolean near = p != null && this.distanceTo(p) < 3.4F && !Senses.holdsFire(p);
+      if (this.isOnFire() || this.stateTicks > 60 && near || this.stateTicks > 420) {
+         this.act("dead_rise", 24);
+         this.playSound(ModSounds.get("reveal"), 1.5F, 0.9F);
+         if (this.notes() != null) {
+            this.notes().result("play_dead", near ? 1.0F : -0.3F, l.getGameTime());
+         }
+
+         if (near) {
+            this.startChase(p, false);
+            this.busy = 22;
+            this.launchUntil = this.tickCount + 70;
+         } else if (p != null) {
+            this.startFlee(p, 200);
+            this.busy = 24;
+         } else {
+            this.state(1);
+         }
+      }
+   }
+
+   // ------------------------------------------------------------------------------------------------ after a blow
+   void afterBlow(ServerLevel l, String clip, int hit, LivingEntity aim) {
+      if (!(aim instanceof ServerPlayer p) || hit == 0) {
+         return;
+      }
+
+      this.hits++;
+      Dossier n = this.notes();
+      if (n != null) {
+         n.struck++;
+         n.tension = 1.0F;
+         if (this.mind.phase() != Phase.ATTACK) {
+            this.mind.enter(Phase.ATTACK);
+         }
+      }
+
+      if (!p.isAlive()) {
+         if (n != null) {
+            n.kills++;
+            this.mind.enter(Phase.SILENCE);
+         }
+
+         return;
+      }
+
+      if (this.hits == 2) {
+         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0, false, true));
+      }
+
+      // it does not trade blows. It wounds, lets go, and comes back; only the badly hurt are not let go
+      int enough = p.getHealth() < p.getMaxHealth() * 0.4F ? 6 : (Senses.playersNear(l, p.position(), 14.0).size() > 1 ? 2 : 4);
+      if (this.state() == CHASE && this.hits >= enough && !this.strikes.holding()) {
+         this.aggression = 0.15F;
+         this.startFlee(p, 120);
+         this.mind.enter(this.random.nextInt(3) == 0 ? Phase.AMBUSH : Phase.SILENCE);
+         if (Settings.voiceMimic && this.random.nextBoolean() && Memory.human()) {
+            this.playSound(ModSounds.get("own.en." + ModSounds.OWN[this.random.nextInt(3)]), 3.0F, 1.0F);
+         }
+      }
+   }
+
+   // ------------------------------------------------------------------------------------------------ hands in the house
+   boolean snuff(ServerLevel l) {
+      if (!Settings.douse || !ForgeEventFactory.getMobGriefingEvent(l, this)) {
+         return false;
+      }
+
+      this.playAction("snuff");
+      this.later(Clips.of("snuff").contact(), () -> this.douse(l));
+      return true;
+   }
+
+   void breakGlass(ServerLevel l, BlockPos p) {
+      if (Settings.breakGlass && Shelters.smash(l, p, this)) {
+         this.tell(2, null);
+         this.playSound(ModSounds.get("roar"), 1.4F, 1.1F);
+      }
+   }
+
+   /** an arm through the broken pane */
+   void reachIn(ServerPlayer p) {
+      if (this.strikes.ready() && this.dares((ServerLevel)this.level(), p) && this.strikes.gap(p) < 4.2) {
+         this.strikes.start(Strikes.blow(Settings.grabs && this.strikes.gap(p) > 2.2 ? "hook_drag" : "swipe_r"), p, 1.0F, this::prey);
+      }
+   }
+
+   /** nobody home: it lifts the lid of a chest, looks, and lets it fall. It takes nothing. */
+   private boolean rummage(ServerLevel l) {
+      if (!Settings.openChests || this.chestT < 0) {
+         return false;
+      }
+
+      if (this.chest == null) {
+         BlockPos c = this.blockPosition();
+
+         for (BlockPos q : BlockPos.betweenClosed(c.offset(-6, -1, -6), c.offset(6, 2, 6))) {
+            if (l.isLoaded(q) && l.getBlockState(q).getBlock() instanceof ChestBlock && Senses.solidBetween(l, this.position().add(0.0, 1.2, 0.0), Vec3.atCenterOf(q).add(0.0, 0.6, 0.0), this) == null) {
+               this.chest = q.immutable();
+               break;
+            }
+         }
+
+         if (this.chest == null) {
+            return false;
+         }
+
+         this.chestT = 0;
+      }
+
+      Vec3 c = Vec3.atCenterOf(this.chest);
+      this.getLookControl().setLookAt(c.x, c.y, c.z);
+      this.chestT += 4;
+      if (this.chestT > 200) {
+         this.chestT = -1;
+         return false;
+      }
+
+      if (this.position().distanceTo(c) > 2.1 && this.chestT < 100) {
+         this.getNavigation().moveTo(c.x, c.y, c.z, 0.5);
+         return true;
+      }
+
+      this.getNavigation().stop();
+      BlockPos q = this.chest;
+      this.act("chest_open", 40);
+      this.later(18, () -> this.lid(l, q, true));
+      this.later(38, () -> this.lid(l, q, false));
+      this.chestT = -1;
+      return true;
+   }
+
+   private void lid(ServerLevel l, BlockPos p, boolean open) {
+      BlockState s = l.getBlockState(p);
+      if (s.getBlock() instanceof ChestBlock) {
+         l.blockEvent(p, s.getBlock(), 1, open ? 1 : 0);
+         Echoes.emit(l, Vec3.atCenterOf(p), open ? SoundEvents.CHEST_OPEN : SoundEvents.CHEST_CLOSE, 0.8F, 0.85F);
+      }
+   }
+
+   // ------------------------------------------------------------------------------------------------ carrying a body into the woods
+   private void startHaul(ServerLevel l, CorpseEntity c) {
+      this.hauled = true;
+      this.goal = Senses.away(l, this.position(), this.mind.at(), 38.0);
+      this.act("shoulder_corpse", 42);
+      this.state(HAUL);
+      this.playSound(ModSounds.get("crack"), 1.0F, 0.8F);
+   }
+
+   private void haul(ServerLevel l) {
+      CorpseEntity c = this.food(l);
+      if (c == null || this.goal == null) {
+         this.state(1);
+         return;
+      }
+
+      ServerPlayer p = this.target(l);
+      if (p != null) {
+         this.mind.sense(p);
+      }
+
+      c.carried = 3;
+      c.setFeeding(false);
+      if (this.stateTicks >= 18) {
+         double k = Mth.clamp((this.stateTicks - 18) / 14.0, 0.0, 1.0);
+         Vec3 f = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+         Vec3 right = new Vec3(-f.z, 0.0, f.x);
+         Vec3 to = this.position().add(f.scale(0.75 - 0.75 * k)).add(right.scale(0.42 * k)).add(0.0, 0.4 + 1.95 * k, 0.0);
+         c.setPos(to.x, to.y, to.z);
+         c.setYRot(this.yBodyRot + 90.0F);
+      }
+
+      if (this.stateTicks > 42) {
+         if (this.stateTicks % 8 == 0) {
+            this.getNavigation().moveTo(this.goal.x, this.goal.y, this.goal.z, Math.sqrt(0.125 * 0.454) / 0.3 * 1.1);
+         }
+
+         if (this.stateTicks % 14 == 0) {
+            Gore.stain(l, this.getX(), this.getY(), this.getZ());
+         }
+
+         if (this.position().distanceTo(this.goal) < 3.0 || this.stateTicks > 500 || this.stateTicks > 120 && this.getNavigation().isDone()) {
+            Vec3 f = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+            c.setPos(this.getX() + f.x * 1.2, this.getY() + 0.1, this.getZ() + f.z * 1.2);
+            this.getNavigation().stop();
+            this.goal = null;
+            this.state(9);
+            this.feedT = 31;
+         }
       }
    }
 
    void startFlee(ServerPlayer p, int ticks) {
       this.state(7);
       this.fleeT = ticks;
-      this.goal = Senses.away((ServerLevel)this.level(), this.position(), p.position(), 56.0);
+      this.goal = Senses.away((ServerLevel)this.level(), this.position(), this.mind.at(), 56.0);
       this.provoked = false;
    }
 
    void flee(ServerLevel l, ServerPlayer p, double d) {
       if (this.goal == null || this.stateTicks % 40 == 0) {
-         this.goal = Senses.away(l, this.position(), p.position(), 40.0);
+         this.goal = Senses.away(l, this.position(), this.mind.at(), 40.0);
       }
 
       this.getNavigation().moveTo(this.goal.x, this.goal.y, this.goal.z, 1.5);
@@ -2405,7 +2948,7 @@ public class WendigoEntity extends CreatureBase {
       }
 
       this.state(0);
-      this.getNavigation().moveTo(this.goal.x, this.goal.y, this.goal.z, 0.7);
+      this.getNavigation().moveTo(this.goal.x, this.goal.y, this.goal.z, this.pace("walk"));
    }
 
    void vanish(ServerLevel l) {
@@ -2560,6 +3103,7 @@ public class WendigoEntity extends CreatureBase {
          this.feedOn = c.getUUID();
          this.feedT = 0;
          this.dragT = 0;
+         this.hauled = false;
          this.preyId = null;
          this.state(9);
       }
@@ -2577,6 +3121,16 @@ public class WendigoEntity extends CreatureBase {
          this.leaveFood(l);
       } else {
          this.feedT++;
+         if (this.leaveRemains != null && this.feedT == 1 && !c.isPerson() && this.leaveRemains.distanceTo(this.position()) < 70.0) {
+            this.goal = Senses.ground(l, this.leaveRemains.x, this.leaveRemains.z).getCenter();
+            this.dragT = 420;
+         }
+
+         if (this.feedT == 30 && !this.hauled && c.getEaten() < 0.2F && (c.isPerson() || this.random.nextInt(3) == 0) && this.dragT == 0) {
+            this.startHaul(l, c);
+            return;
+         }
+
          double d = p == null ? 1.0E9 : (double)this.distanceTo(p);
          if (this.dragT > 0) {
             this.dragT--;
@@ -2585,14 +3139,21 @@ public class WendigoEntity extends CreatureBase {
             Vec3 from = c.position();
             c.carried = 3;
             c.setPos(this.getX() + fwd.x, this.getY(), this.getZ() + fwd.z);
+            if (this.leaveRemains != null && this.dragT == 1) {
+               // left where it will be found, and not eaten
+               this.leaveRemains = null;
+               this.leaveFood(l);
+               return;
+            }
+
             if (this.random.nextInt(5) == 0) {
                Gore.trail(l, from, c.position());
             }
 
-            if (this.goal != null && !(this.position().distanceTo(this.goal) < 2.0) && this.dragT != 0) {
+            if (this.goal != null && !(this.position().distanceTo(this.goal) < (this.leaveRemains != null ? 5.0 : 2.0)) && this.dragT != 0) {
                this.getNavigation().moveTo(this.goal.x, this.goal.y, this.goal.z, 1.15);
             } else {
-               this.dragT = 0;
+               this.dragT = this.leaveRemains != null ? 2 : 0;
                this.goal = null;
                this.getNavigation().stop();
             }
@@ -2695,7 +3256,7 @@ public class WendigoEntity extends CreatureBase {
    }
 
    void kidnap(ServerLevel l, ServerPlayer p) {
-      this.swingAt = null;
+      this.strikes.cancel();
       this.act("grab", 16);
       if (p.startRiding(this, true)) {
          this.carryId = p.getUUID();
@@ -2820,6 +3381,18 @@ public class WendigoEntity extends CreatureBase {
 
    protected void positionRider(Entity e, MoveFunction f) {
       if (this.hasPassenger(e)) {
+         if (this.grasping() != 0) {
+            Vec3 h = this.strikes.hold(this.grasping(), this.graspT);
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot).scale(h.z);
+            f.accept(e, this.getX() + fwd.x, this.getY() + h.y, this.getZ() + fwd.z);
+            if (e instanceof Player p) {
+               p.setForcedPose(this.grasping() == Strikes.PIN ? Pose.SLEEPING : Pose.STANDING);
+               p.setYBodyRot(this.yBodyRot + 180.0F);
+            }
+
+            return;
+         }
+
          Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot).scale(0.85);
          Vec3 next = this.position().add(fwd.x, 1.35, fwd.z);
          if (!this.level().noCollision(e, e.getBoundingBox().move(next.subtract(e.position())))) {
@@ -2828,6 +3401,17 @@ public class WendigoEntity extends CreatureBase {
 
          f.accept(e, this.getX() + fwd.x, this.getY() + 1.35, this.getZ() + fwd.z);
       }
+   }
+
+   protected void removePassenger(Entity e) {
+      super.removePassenger(e);
+      if (e instanceof Player p) {
+         p.setForcedPose(null);
+      }
+   }
+
+   public boolean shouldRiderSit() {
+      return this.grasping() == 0;
    }
 
    protected boolean canAddPassenger(Entity e) {
@@ -2841,9 +3425,22 @@ public class WendigoEntity extends CreatureBase {
             amt *= 2.5F;
          }
 
+         if (this.dodges(src)) {
+            return false;
+         }
+
          boolean r;
          if ((r = super.hurt(src, amt)) && !this.level().isClientSide && this.isAlive()) {
             Entity by = src.getEntity();
+            this.felt(src, amt, by);
+            if (this.state() == GRIP || this.state() == FEIGN && by == null) {
+               return r;
+            }
+
+            if (this.state() == HAUL) {
+               this.state(1);
+            }
+
             if (by instanceof LivingEntity m && this.validThreat(m) && !this.isNoAi()) {
                this.retaliate((ServerLevel)this.level(), m);
                return r;
@@ -2853,7 +3450,7 @@ public class WendigoEntity extends CreatureBase {
                this.finishDefence();
             }
 
-            if ((this.state() == 20 || this.state() >= 22) && !burn && this.getHealth() >= this.getMaxHealth() * 0.35F) {
+            if ((this.state() == 20 || this.state() >= 22 && this.state() <= 24) && !burn && this.getHealth() >= this.getMaxHealth() * 0.35F) {
                if (by instanceof ServerPlayer defender) {
                   this.targetId = defender.getUUID();
                   this.provoked = true;
@@ -2903,8 +3500,12 @@ public class WendigoEntity extends CreatureBase {
             }
 
             if (this.actCd <= 0 || burn) {
-               this.act(this.random.nextBoolean() ? "flinch" : "twitch", 6);
+               this.flinchFrom(src);
                this.actCd = 20;
+            }
+
+            if (!burn && this.feignDeath(by)) {
+               return r;
             }
 
             if (!burn && !(this.getHealth() < this.getMaxHealth() * 0.35F)) {
@@ -2935,6 +3536,8 @@ public class WendigoEntity extends CreatureBase {
    public void die(DamageSource src) {
       if (this.level() instanceof ServerLevel server) {
          this.resetPlan();
+         this.mind.abandon();
+         this.strikes.release(false);
          this.grip.release(this);
          if (this.state() == 14) {
             this.dropCarried(server, false);
@@ -2985,7 +3588,7 @@ public class WendigoEntity extends CreatureBase {
    }
 
    public boolean isPushable() {
-      return this.state() != 6 && this.state() != 24;
+      return !this.clinging() && this.state() != GRIP && this.state() != 6 && this.state() != 24;
    }
 
    public int getMaxHeadYRot() {
@@ -3001,9 +3604,6 @@ public class WendigoEntity extends CreatureBase {
    public void addAdditionalSaveData(CompoundTag t) {
       super.addAdditionalSaveData(t);
       t.putBoolean("UnderCover", this.flattened);
-      CompoundTag people = new CompoundTag();
-      this.profiles.forEach((id, values) -> people.put(id.toString(), values.copy()));
-      t.put("Stalking", people);
       t.putFloat("Hunger", this.aggression);
       t.putInt("Voice", this.voiceSeed);
       CompoundTag lt = new CompoundTag();
@@ -3018,19 +3618,14 @@ public class WendigoEntity extends CreatureBase {
       }
 
       CompoundTag people = t.getCompound("Stalking");
-      this.profiles.clear();
-
       for (String key : people.getAllKeys()) {
-         if (this.profiles.size() >= 16) {
-            break;
-         }
-
          try {
-            this.profiles.put(UUID.fromString(key), people.getCompound(key).copy());
+            this.oldProfiles.put(UUID.fromString(key), people.getCompound(key).copy());
          } catch (IllegalArgumentException var6) {
          }
       }
 
+      this.setNoGravity(false);
       this.aggression = t.getFloat("Hunger");
       this.voiceSeed = Math.floorMod(t.getInt("Voice"), 3);
       CompoundTag lt = t.getCompound("Learned");

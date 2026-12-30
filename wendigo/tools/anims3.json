@@ -1,0 +1,639 @@
+{
+"limp": {
+"length": 1.7,
+"contact": null,
+"speed": 0.0445,
+"loop": true,
+"hold": false
+},
+"limp_run": {
+"length": 0.95,
+"contact": null,
+"speed": 0.1645,
+"loop": true,
+"hold": false
+},
+"backstep": {
+"length": 1.5,
+"contact": null,
+"speed": -0.0437,
+"loop": true,
+"hold": false
+},
+"tiptoe": {
+"length": 2.6,
+"contact": null,
+"speed": 0.023,
+"loop": true,
+"hold": false
+},
+"roof_walk": {
+"length": 1.9,
+"contact": null,
+"speed": 0.029,
+"loop": true,
+"hold": false
+},
+"prowl": {
+"length": 1.35,
+"contact": null,
+"speed": 0.0635,
+"loop": true,
+"hold": false
+},
+"gallop": {
+"length": 0.62,
+"contact": null,
+"speed": 0.36,
+"loop": true,
+"hold": false
+},
+"wade": {
+"length": 1.8,
+"contact": null,
+"speed": 0.0392,
+"loop": true,
+"hold": false
+},
+"stairs_up": {
+"length": 1.2,
+"contact": null,
+"speed": 0.0714,
+"loop": true,
+"hold": false
+},
+"march": {
+"length": 1.6,
+"contact": null,
+"speed": 0.0504,
+"loop": true,
+"hold": false
+},
+"burst": {
+"length": 0.8,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"brake": {
+"length": 0.9,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"turn_l": {
+"length": 0.9,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"lean_l": {
+"length": 1.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"turn_r": {
+"length": 0.9,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"lean_r": {
+"length": 1.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"leap_long": {
+"length": 1.3,
+"contact": 1.0,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"airborne": {
+"length": 1.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"land": {
+"length": 0.7,
+"contact": 0.1,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"land_heavy": {
+"length": 1.3,
+"contact": 0.1,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"peek_l": {
+"length": 6.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"peek_r": {
+"length": 6.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"head_tilt": {
+"length": 3.2,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"freeze": {
+"length": 5.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"look_back": {
+"length": 2.4,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"window_watch": {
+"length": 7.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"window_tap": {
+"length": 2.2,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"door_listen": {
+"length": 5.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"door_scratch": {
+"length": 2.6,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"sniff_ground": {
+"length": 3.4,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"sniff_air": {
+"length": 3.0,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"ear_turn": {
+"length": 1.6,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"antlers_rise": {
+"length": 4.0,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"sit_watch": {
+"length": 6.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"kneel_weep": {
+"length": 3.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"door_enter": {
+"length": 6.5,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"door_peer": {
+"length": 3.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"door_open": {
+"length": 1.6,
+"contact": 0.8,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"door_smash": {
+"length": 1.2,
+"contact": 0.55,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"glass_break": {
+"length": 1.0,
+"contact": 0.5,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"snuff": {
+"length": 1.4,
+"contact": 0.75,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"chest_open": {
+"length": 2.0,
+"contact": 0.9,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"climb_up": {
+"length": 1.3,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"climb_down": {
+"length": 1.5,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"climb_idle": {
+"length": 4.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"tree_hug": {
+"length": 4.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"mantle": {
+"length": 1.7,
+"contact": 0.35,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"roof_edge": {
+"length": 5.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"wall_kick": {
+"length": 0.9,
+"contact": 0.4,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"hang_drop": {
+"length": 1.0,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"grab_two": {
+"length": 1.5,
+"contact": 0.6,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"lift": {
+"length": 2.4,
+"contact": 1.9,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"throw": {
+"length": 1.3,
+"contact": 0.6,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"slam": {
+"length": 1.5,
+"contact": 0.65,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"pounce": {
+"length": 1.2,
+"contact": 0.75,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"pin": {
+"length": 1.6,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"pin_bite": {
+"length": 1.3,
+"contact": 0.62,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"pin_rake": {
+"length": 1.2,
+"contact": 0.52,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"sweep": {
+"length": 1.25,
+"contact": 0.6,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"overhead": {
+"length": 1.2,
+"contact": 0.58,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"gore": {
+"length": 1.3,
+"contact": 0.65,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"uppercut": {
+"length": 1.05,
+"contact": 0.5,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"rake_combo": {
+"length": 1.7,
+"contact": 0.46,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"hook_drag": {
+"length": 1.6,
+"contact": 0.55,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"finish_throat": {
+"length": 2.8,
+"contact": 1.3,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"finish_break": {
+"length": 2.4,
+"contact": 1.35,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"finish_floor": {
+"length": 2.6,
+"contact": 1.7,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"shoulder_corpse": {
+"length": 2.2,
+"contact": 0.9,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"dodge_l": {
+"length": 0.7,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"dodge_r": {
+"length": 0.7,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"hurt_l": {
+"length": 0.7,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"hurt_r": {
+"length": 0.7,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"hurt_back": {
+"length": 0.8,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"stagger": {
+"length": 1.6,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"kneel_wound": {
+"length": 3.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"play_dead": {
+"length": 2.2,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": true
+},
+"dead_still": {
+"length": 6.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"dead_rise": {
+"length": 1.5,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"death_forward": {
+"length": 3.2,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": true
+},
+"howl": {
+"length": 3.6,
+"contact": 1.2,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"roar_ground": {
+"length": 2.2,
+"contact": 0.65,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"laugh_shoulders": {
+"length": 2.4,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"whisper": {
+"length": 3.0,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"jaw_unhinge": {
+"length": 2.0,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"lick_claws": {
+"length": 3.0,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"feed_tear": {
+"length": 3.0,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"feed_alert": {
+"length": 2.0,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"shake_off": {
+"length": 1.5,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"stretch": {
+"length": 3.4,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+},
+"bait_wave": {
+"length": 2.2,
+"contact": null,
+"speed": 0,
+"loop": true,
+"hold": false
+},
+"trap_inspect": {
+"length": 2.6,
+"contact": null,
+"speed": 0,
+"loop": false,
+"hold": false
+}
+}

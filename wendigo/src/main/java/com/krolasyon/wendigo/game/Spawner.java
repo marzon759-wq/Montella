@@ -4,6 +4,7 @@ import com.krolasyon.wendigo.entity.CorpseEntity;
 import com.krolasyon.wendigo.entity.WendigoEntity;
 import com.krolasyon.wendigo.registry.ModEntities;
 import com.krolasyon.wendigo.registry.ModSounds;
+import com.krolasyon.wendigo.mind.Traces;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -43,6 +44,7 @@ public final class Spawner {
 
    public static void tick(MinecraftServer server) {
       Gore.tick();
+      Traces.tick(server);
       ServerLevel l = server.getLevel(Level.OVERWORLD);
       if (l != null && l.getGameTime() % 100L == 0L) {
          if (Settings.spawnRate > 0 && l.getDifficulty() != Difficulty.PEACEFUL) {

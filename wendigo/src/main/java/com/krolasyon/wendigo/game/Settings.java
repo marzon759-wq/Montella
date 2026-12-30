@@ -3,11 +3,17 @@ package com.krolasyon.wendigo.game;
 import com.krolasyon.wendigo.WendigoMod;
 import java.io.Reader;
 import java.io.Writer;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
+/** Every public static field here is one line of config/wendigo.properties and one /wendigo set option. */
 public final class Settings {
+   // 2.x
    public static int spawnRate = 1;
    public static boolean voiceMimic = true;
    public static volatile boolean realVoice = false;
@@ -23,123 +29,133 @@ public final class Settings {
    public static boolean mauling = true;
    public static boolean omens = true;
    public static double damage = 1.0;
+   // 3.0, server side
+   /** remembers each player's home, doors, habits and what worked on them, across restarts */
+   public static boolean learning = true;
+   /** the long build-up: days of watching before the first attack */
+   public static boolean dreadPhases = true;
+   /** grabbing, lifting, throwing, pinning and dragging players */
+   public static boolean grabs = true;
+   public static boolean finishers = true;
+   public static boolean playDead = true;
+   public static boolean breakGlass = true;
+   public static boolean openChests = true;
+   public static boolean clawMarks = true;
+   public static boolean baitAnimals = true;
+   public static boolean gameSounds = true;
+   // 3.0, client side
+   public static boolean texture4k = false;
+   public static boolean footIk = true;
+   public static boolean handIk = true;
+   public static boolean smoothing = true;
+   public static boolean footprints = true;
+   public static boolean coldBreath = true;
+   public static boolean ambience = true;
+   public static boolean fog = true;
+   public static boolean cameraShake = true;
+   public static boolean soundOcclusion = true;
+
+   private static final List<Field> FIELDS = new ArrayList<>();
+
+   static {
+      for (Field f : Settings.class.getDeclaredFields()) {
+         if (Modifier.isPublic(f.getModifiers()) && Modifier.isStatic(f.getModifiers())) {
+            FIELDS.add(f);
+         }
+      }
+   }
+
+   private Settings() {
+   }
 
    private static Path file() {
       return Path.of("config", "wendigo.properties");
    }
 
-   public static void load() {
-      Properties p = new Properties();
+   public static List<String> names() {
+      return FIELDS.stream().map(Field::getName).toList();
+   }
 
-      try {
-         if (Files.exists(file())) {
-            try (Reader r = Files.newBufferedReader(file())) {
-               p.load(r);
+   private static boolean put(String k, String v) {
+      for (Field f : FIELDS) {
+         if (f.getName().equals(k)) {
+            try {
+               v = v.trim();
+               if (f.getType() == boolean.class) {
+                  if (!v.equalsIgnoreCase("true") && !v.equalsIgnoreCase("false")) {
+                     return false;
+                  }
+
+                  f.setBoolean(null, Boolean.parseBoolean(v));
+               } else if (f.getType() == int.class) {
+                  f.setInt(null, Math.max(0, Math.min(3, Integer.parseInt(v))));
+               } else {
+                  double d = Double.parseDouble(v);
+                  if (Double.isNaN(d)) {
+                     return false;
+                  }
+
+                  f.setDouble(null, Math.max(0.1, Math.min(5.0, d)));
+               }
+
+               return true;
+            } catch (NumberFormatException | IllegalAccessException e) {
+               return false;
             }
          }
+      }
 
-         spawnRate = Integer.parseInt(p.getProperty("spawnRate", spawnRate + ""));
-         voiceMimic = Boolean.parseBoolean(p.getProperty("voiceMimic", voiceMimic + ""));
-         chatMimic = Boolean.parseBoolean(p.getProperty("chatMimic", chatMimic + ""));
-         realVoice = Boolean.parseBoolean(p.getProperty("realVoice", realVoice + ""));
-         douse = Boolean.parseBoolean(p.getProperty("douse", douse + ""));
-         anyBiome = Boolean.parseBoolean(p.getProperty("anyBiome", anyBiome + ""));
-         daytime = Boolean.parseBoolean(p.getProperty("daytime", daytime + ""));
-         damage = Double.parseDouble(p.getProperty("damage", damage + ""));
-         kidnap = Boolean.parseBoolean(p.getProperty("kidnap", kidnap + ""));
-         echoes = Boolean.parseBoolean(p.getProperty("echoes", echoes + ""));
-         decoys = Boolean.parseBoolean(p.getProperty("decoys", decoys + ""));
-         climbing = Boolean.parseBoolean(p.getProperty("climbing", climbing + ""));
-         houseVisits = Boolean.parseBoolean(p.getProperty("houseVisits", houseVisits + ""));
-         mauling = Boolean.parseBoolean(p.getProperty("mauling", mauling + ""));
-         omens = Boolean.parseBoolean(p.getProperty("omens", omens + ""));
-         save();
-      } catch (Exception var61) {
-         WendigoMod.LOG.warn("wendigo.properties: {}", var61.toString());
+      return false;
+   }
+
+   private static String get(Field f) {
+      try {
+         return String.valueOf(f.get(null));
+      } catch (IllegalAccessException e) {
+         return "?";
       }
    }
 
-   public static void save() {
+   public static void load() {
       Properties p = new Properties();
-      p.setProperty("spawnRate", spawnRate + "");
-      p.setProperty("voiceMimic", voiceMimic + "");
-      p.setProperty("chatMimic", chatMimic + "");
-      p.setProperty("realVoice", realVoice + "");
-      p.setProperty("douse", douse + "");
-      p.setProperty("anyBiome", anyBiome + "");
-      p.setProperty("daytime", daytime + "");
-      p.setProperty("damage", damage + "");
-      p.setProperty("kidnap", kidnap + "");
-      p.setProperty("echoes", echoes + "");
-      p.setProperty("decoys", decoys + "");
-      p.setProperty("climbing", climbing + "");
-      p.setProperty("houseVisits", houseVisits + "");
-      p.setProperty("mauling", mauling + "");
-      p.setProperty("omens", omens + "");
+      if (Files.exists(file())) {
+         try (Reader r = Files.newBufferedReader(file())) {
+            p.load(r);
+         } catch (Exception e) {
+            WendigoMod.LOG.warn("wendigo.properties: {}", e.toString());
+         }
+      }
+
+      for (Field f : FIELDS) {
+         String v = p.getProperty(f.getName());
+         if (v != null && !put(f.getName(), v)) {
+            WendigoMod.LOG.warn("wendigo.properties: {}={} is not valid, keeping {}", f.getName(), v, get(f));
+         }
+      }
+
+      save();
+   }
+
+   public static void save() {
+      StringBuilder b = new StringBuilder("# Wendigo settings (also: /wendigo set <name> <value>)\n");
+
+      for (Field f : FIELDS) {
+         b.append(f.getName()).append('=').append(get(f)).append('\n');
+      }
 
       try {
          Files.createDirectories(file().getParent());
 
          try (Writer w = Files.newBufferedWriter(file())) {
-            p.store(w, "Wendigo settings (also: /wendigo set <name> <value>)");
+            w.write(b.toString());
          }
-      } catch (Exception var61) {
-         WendigoMod.LOG.warn("wendigo.properties: {}", var61.toString());
+      } catch (Exception e) {
+         WendigoMod.LOG.warn("wendigo.properties: {}", e.toString());
       }
    }
 
    public static boolean set(String k, String v) {
-      try {
-         switch (k) {
-            case "spawnRate":
-               spawnRate = Math.max(0, Math.min(3, Integer.parseInt(v)));
-               break;
-            case "voiceMimic":
-               voiceMimic = Boolean.parseBoolean(v);
-               break;
-            case "chatMimic":
-               chatMimic = Boolean.parseBoolean(v);
-               break;
-            case "realVoice":
-               realVoice = Boolean.parseBoolean(v);
-               break;
-            case "douse":
-               douse = Boolean.parseBoolean(v);
-               break;
-            case "anyBiome":
-               anyBiome = Boolean.parseBoolean(v);
-               break;
-            case "daytime":
-               daytime = Boolean.parseBoolean(v);
-               break;
-            case "kidnap":
-               kidnap = Boolean.parseBoolean(v);
-               break;
-            case "echoes":
-               echoes = Boolean.parseBoolean(v);
-               break;
-            case "decoys":
-               decoys = Boolean.parseBoolean(v);
-               break;
-            case "climbing":
-               climbing = Boolean.parseBoolean(v);
-               break;
-            case "houseVisits":
-               houseVisits = Boolean.parseBoolean(v);
-               break;
-            case "mauling":
-               mauling = Boolean.parseBoolean(v);
-               break;
-            case "omens":
-               omens = Boolean.parseBoolean(v);
-               break;
-            case "damage":
-               damage = Math.max(0.1, Math.min(5.0, Double.parseDouble(v)));
-               break;
-            default:
-               return false;
-         }
-      } catch (NumberFormatException var4) {
+      if (!put(k, v)) {
          return false;
       }
 
@@ -148,38 +164,12 @@ public final class Settings {
    }
 
    public static String describe() {
-      return "spawnRate="
-         + spawnRate
-         + " voiceMimic="
-         + voiceMimic
-         + " chatMimic="
-         + chatMimic
-         + " realVoice="
-         + realVoice
-         + " douse="
-         + douse
-         + " anyBiome="
-         + anyBiome
-         + " daytime="
-         + daytime
-         + " kidnap="
-         + kidnap
-         + " echoes="
-         + echoes
-         + " decoys="
-         + decoys
-         + " climbing="
-         + climbing
-         + " houseVisits="
-         + houseVisits
-         + " mauling="
-         + mauling
-         + " omens="
-         + omens
-         + " damage="
-         + damage;
-   }
+      StringBuilder b = new StringBuilder();
 
-   private Settings() {
+      for (Field f : FIELDS) {
+         b.append(b.length() == 0 ? "" : " ").append(f.getName()).append('=').append(get(f));
+      }
+
+      return b.toString();
    }
 }

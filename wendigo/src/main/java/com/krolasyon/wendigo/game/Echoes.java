@@ -1,6 +1,8 @@
 package com.krolasyon.wendigo.game;
 
 import com.krolasyon.wendigo.entity.WendigoEntity;
+import com.krolasyon.wendigo.mind.Traces;
+import net.minecraft.server.level.ServerPlayer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -29,9 +31,7 @@ public final class Echoes {
    }
 
    public static void listen(PlayLevelSoundEvent event) {
-      if (!replaying
-         && Settings.echoes
-         && event.getSound() != null
+      if (!replaying && event.getSound() != null
          && event.getLevel() instanceof ServerLevel l
          && l.getServer().isSameThread()
          && !(event.getNewVolume() <= 0.0F)
@@ -46,8 +46,16 @@ public final class Echoes {
    }
 
    public static void hear(ServerLevel l, Vec3 at, SoundEvent sound, float pitch, float volume) {
-      if (Settings.echoes && !replaying && sound != null) {
+      if (!replaying && sound != null) {
          ResourceLocation id = ForgeRegistries.SOUND_EVENTS.getKey(sound);
+         if (id != null && !id.getNamespace().equals("wendigo")) {
+            carry(l, at, id.getPath(), volume);
+         }
+
+         if (!Settings.echoes) {
+            return;
+         }
+
          if (id != null
             && !id.getNamespace().equals("wendigo")
             && !id.getPath().contains("music")
@@ -65,6 +73,54 @@ public final class Echoes {
             }
          }
       }
+   }
+
+   /** the same sounds are what a Wendigo hears its prey by */
+   private static void carry(ServerLevel l, Vec3 at, String path, float volume) {
+      ServerPlayer by = null;
+      double near = 16.0;
+
+      for (ServerPlayer p : l.players()) {
+         double d = p.position().distanceToSqr(at);
+         if (d < near && !p.isSpectator() && !p.isCreative()) {
+            near = d;
+            by = p;
+         }
+      }
+
+      if (by == null) {
+         return;
+      }
+
+      String what = "noise";
+      double range = 12.0 + 10.0 * Math.min(1.5F, volume);
+      if (path.endsWith(".step")) {
+         range = by.isSprinting() ? 24.0 : 13.0;
+         what = "step";
+      } else if (path.contains("door") || path.contains("fence_gate")) {
+         range = 26.0;
+         what = "door";
+      } else if (path.contains("chest") || path.contains("barrel")) {
+         range = 20.0;
+         what = "chest";
+      } else if (path.endsWith(".break")) {
+         range = 30.0;
+         what = "break";
+      } else if (path.endsWith(".place")) {
+         range = 24.0;
+         what = "place";
+      } else if (path.endsWith(".hit")) {
+         range = 18.0;
+         what = "break";
+      } else if (path.startsWith("entity.player.hurt") || path.contains("explode")) {
+         range = 40.0;
+         what = "hurt";
+      } else if (path.startsWith("entity.") && path.endsWith(".hurt")) {
+         range = 28.0;
+         what = "hunt";
+      }
+
+      Traces.noise(l, at, range, what, by.getUUID());
    }
 
    public static List<Echoes.Beat> select(ServerLevel l, WendigoEntity w, Vec3 victim) {

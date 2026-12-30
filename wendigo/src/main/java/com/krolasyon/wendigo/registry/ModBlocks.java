@@ -1,6 +1,7 @@
 package com.krolasyon.wendigo.registry;
 
 import com.krolasyon.wendigo.block.BloodBlock;
+import com.krolasyon.wendigo.block.ClawBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
@@ -16,6 +17,8 @@ public final class ModBlocks {
    public static final RegistryObject<Block> BLOODY_SNOW = BLOCKS.register(
       "bloody_snow", () -> new BloodBlock(stain(MapColor.COLOR_RED, SoundType.SNOW), true)
    );
+
+   public static final RegistryObject<Block> CLAW_MARKS = BLOCKS.register("claw_marks", () -> new ClawBlock(stain(MapColor.WOOD, SoundType.WOOD)));
 
    private static Properties stain(MapColor c, SoundType s) {
       return Properties.of()
