@@ -85,9 +85,9 @@ export class Body {
   mp(b, out) { out.copy(b.position); let p = b.parent; while (p && p !== this.group) { out.applyQuaternion(p.quaternion).add(p.position); p = p.parent; } return out; }
   aim(b, restDir, dir) { this.mq(b.parent, q1); q2.setFromUnitVectors(v3.copy(restDir).normalize(), v4.copy(dir).normalize()); b.quaternion.copy(q1.invert().multiply(q2)); }
   // İki kemikli ters kinematik; hedef grup uzayında
-  ik(A, B, C, target, pole) {
+  ik(A, B, C, target, pole, roll = 0) {
     const R = this.rest, l1 = R[A].distanceTo(R[B]), l2 = R[B].distanceTo(R[C]), a = this.mp(this.b[A], v1).clone(), d = v2.copy(target).sub(a), L = min(d.length(), (l1 + l2) * .998), dir = d.normalize().clone(), x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = sqrt(max(0, l1 * l1 - x * x)), po = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize(), knee = a.clone().addScaledVector(dir, x).addScaledVector(po, y);
-    this.aim(this.b[A], R[B].clone().sub(R[A]), knee.clone().sub(a)); this.aim(this.b[B], R[C].clone().sub(R[B]), a.addScaledVector(dir, L).sub(knee)); this.mq(this.b[B], q1); this.b[C].quaternion.copy(q1.invert());
+    this.aim(this.b[A], R[B].clone().sub(R[A]), knee.clone().sub(a)); this.aim(this.b[B], R[C].clone().sub(R[B]), a.addScaledVector(dir, L).sub(knee)); this.mq(this.b[B], q1); this.b[C].quaternion.copy(q1.invert()); if (roll) this.b[C].quaternion.multiply(q2.setFromAxisAngle(v3.set(1, 0, 0), roll));
   }
   addFoot(A, B, C, pole, phase) { const h = this.rest[C]; this.feet.push({ A, B, C, pole: new THREE.Vector3(...pole), home: new THREE.Vector3(h.x, 0, h.z), ah: h.y, phase, p: null, from: null, to: null, k: 1 }); }
   // Ayaklar yere gerçekten basar: gövde uzaklaşınca adım atılır
@@ -99,6 +99,10 @@ export class Body {
       if (f.k < 1) { f.k = min(1, f.k + dt / (o.time * (1 - .35 * min(1, sp / (o.max * s))))); const e = f.k * f.k * (3 - 2 * f.k); f.p.lerpVectors(f.from, home, e); f.p.y += Math.sin(Math.PI * f.k) * o.lift * s; if (f.k === 1) o.onStep?.(f.p, sp); }
       else { const d = Math.hypot(f.p.x - home.x, f.p.z - home.z), busy = this.feet.some(q => q !== f && q.phase !== f.phase && q.k < .82); if (!busy && d > (sp > .05 ? stride : stride * .35)) { f.k = 0; f.from = f.p.clone(); } }
     }
-    g.updateMatrixWorld(); for (const f of this.feet) { const t = g.worldToLocal(f.p.clone()); t.y += f.ah; this.ik(f.A, f.B, f.C, t, f.pole); }
+    g.updateMatrixWorld(); const lv = vel.x * Math.sin(g.rotation.y) + vel.z * Math.cos(g.rotation.y); for (const f of this.feet) {
+      const t = g.worldToLocal(f.p.clone()), sw = f.k < 1 ? Math.sin(Math.PI * f.k) : 0; f.off = max(-1.2, min(1.2, (t.z - f.home.z - (o.lead ?? .22) * lv / s) / o.stride * 2 + min(1, lv / stride))); f.sw = sw; t.y += f.ah;
+      // Topuk kalkar, parmak ucu en son ayrılır; inerken topuk önce değer
+      const roll = f.k < 1 ? (f.k < .55 ? .75 * Math.sin(f.k / .55 * Math.PI) : -.28 * Math.sin((f.k - .55) / .45 * Math.PI)) * (o.roll ?? 1) : max(0, -f.off - .25) * .45 * (o.roll ?? 1); t.y += max(0, roll) * f.ah * .7; this.ik(f.A, f.B, f.C, t, f.pole, roll);
+    }
   }
 }
