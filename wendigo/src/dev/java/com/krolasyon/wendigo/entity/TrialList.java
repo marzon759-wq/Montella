@@ -159,6 +159,42 @@ final class TrialList {
             this.done();
          }
       });
+      // two runs of the server in the same world: the first writes, the second has to find it
+      add(new Scene("restart", 20) {
+         void build() {
+         }
+
+         void tick() {
+            java.util.UUID id = java.util.UUID.nameUUIDFromBytes("restart".getBytes());
+            java.nio.file.Path f = java.nio.file.Path.of("restart.snbt");
+
+            try {
+               Archive a = Archive.of(this.l.getServer());
+               if (java.nio.file.Files.exists(f)) {
+                  CompoundTag was = net.minecraft.nbt.TagParser.parseTag(java.nio.file.Files.readString(f));
+                  this.check("knows", a.knows(id), "the player is still known after the server was stopped and started");
+                  this.check("same", a.about(id).save().equals(was), "everything learned is unchanged: " + was.getAllKeys());
+               } else {
+                  Dossier d = a.about(id);
+                  d.dwelling(this.at(3, 0, 3), 1.0F);
+                  d.usedDoor(this.at(2, 0, 5));
+                  d.result("window_tap", 1.0F, 100L);
+                  d.result("rush", -1.0F, 100L);
+                  d.sound("help", 1);
+                  d.habit(Dossier.SLEEP, 18000L, 1.0F);
+                  d.trap(this.at(9, 0, 9), 100L, true);
+                  d.fights(true, false, true, 10.0F);
+                  a.setDirty();
+                  java.nio.file.Files.writeString(f, d.save().toString());
+                  this.check("written", true, "a player was learned about, the server stops now");
+               }
+            } catch (Exception e) {
+               this.check("io", false, e.toString());
+            }
+
+            this.done();
+         }
+      });
       add(new Scene("memory.learns", 20) {
          WendigoEntity w;
 

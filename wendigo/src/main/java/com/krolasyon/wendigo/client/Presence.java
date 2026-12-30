@@ -8,7 +8,6 @@ import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.Particle;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -142,14 +141,11 @@ final class Presence {
       }
    }
 
-   /** a cloud of breath: the ordinary cloud, small, pale and short-lived */
+   /** a cloud of breath: soft, pale, growing as it thins */
    static void puff(Vec3 at, Vec3 v, float size, int life, float grey, RandomSource r) {
-      Particle c = Minecraft.getInstance().particleEngine.createParticle(ParticleTypes.POOF, at.x, at.y, at.z, v.x + r.nextGaussian() * 0.004, v.y + 0.006, v.z + r.nextGaussian() * 0.004);
-      if (c != null) {
-         c.scale(size);
-         c.setLifetime(life);
-         float g = 0.6F + grey;
-         c.setColor(g, g, Math.min(1.0F, g + 0.03F));
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null) {
+         mc.particleEngine.add(new Mist(mc.level, at, v.add(r.nextGaussian() * 0.004, 0.004, r.nextGaussian() * 0.004), size, life));
       }
    }
 

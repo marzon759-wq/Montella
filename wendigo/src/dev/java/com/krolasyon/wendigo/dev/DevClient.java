@@ -146,12 +146,16 @@ public final class DevClient {
                 mc.options.enableVsync().set(false);
                 String name = "dev" + System.currentTimeMillis();
                 LevelSettings ls = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
-                mc.createWorldOpenFlows().createFreshLevel(name, ls, new WorldOptions(20261230L, true, false), r -> r.registryOrThrow(Registries.WORLD_PRESET)
+                mc.createWorldOpenFlows().createFreshLevel(name, ls, new WorldOptions(20261230L, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET)
                         .getOrThrow(PRESET.equals("flat") ? WorldPresets.FLAT : WorldPresets.NORMAL).createWorldDimensions());
             }
             return;
         }
         if (mc.player == null || mc.level == null || lines == null) return;
+        if (rec != null && beast() != null) {
+            var r = com.krolasyon.wendigo.client.Rig.of(beast());
+            if (r.palmError[0] >= 0 || r.palmError[1] >= 0) WendigoMod.LOG.info("[PALM] {} {} {}", String.format("%.3f", r.palmError[0]), String.format("%.3f", r.palmError[1]), String.format("slip %.3f", r.slip));
+        }
         if (mc.player.isDeadOrDying()) mc.player.respawn();
         if (at >= lines.size()) return;
         String l = lines.get(at);

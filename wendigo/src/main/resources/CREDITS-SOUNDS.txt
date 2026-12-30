@@ -22,3 +22,14 @@ The voice lines (English and Turkish) are synthesized speech made with the Kokor
 2.0 adds three original creature sound effects made with OpenAI Sound. The throat, drool and reveal clips were trimmed, retimed, filtered, leveled and exported to mono Ogg Vorbis. The echo system references registered in-game sound events and includes no copies of the game's audio.
 
 2.1 adds localized synthetic dialogue produced offline with Kokoro-82M v1.0 (hexgrad, Apache-2.0), kokoro-onnx, eSpeak NG phonemization, Misaki for Mandarin and custom phonetic transcriptions. Processed with layered pitch shifts, filtering, soft saturation and short reflections. Regional variants share recordings. Nonverbal laughter reuses the supplied audio. The speech models and software are not bundled with the game.
+
+3.0 adds six new things it says in a stolen voice (each in three voices and once giving way to the creature) and ten of its
+own, in 32 languages, and speaks the Turkish lines again. All of it is synthetic speech, made offline and treated for this mod;
+no model or software is bundled:
+  Supertonic 3 (Supertone, OpenRAIL-M)            27 languages, English and Turkish among them
+  Piper voices (rhasspy/piper-voices)             Catalan: UPC FestCat "ona", CC BY-SA 3.0 ES
+                                                  Norwegian: Talesyntese, National Library of Norway, CC0
+                                                  Hebrew: SASPEECH, openslr.org/134, see the terms there
+                                                  Thai: NECTEC TSync2, CC BY-NC-SA 3.0 (non-commercial)
+                                                  Mandarin: HuaYan_TTS, licence not stated by its source
+The howl, scraping claws, swinging limbs and heavy landings are synthesised from scratch (tools/gen_fx3.py).

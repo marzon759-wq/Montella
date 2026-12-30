@@ -3483,7 +3483,7 @@ public class WendigoEntity extends CreatureBase {
       this.goal = null;
       if (this.state() == 9) {
          this.state(1);
-         if (this.prey() == null || this.distanceTo(this.prey()) > 14.0F) {
+         if (this.mind.dist() > 14.0) {
             // unhurried: finger by finger
             this.getNavigation().stop();
             this.act("lick_claws", 58);
@@ -3621,6 +3621,14 @@ public class WendigoEntity extends CreatureBase {
          if (this.grasping() != 0) {
             Vec3 h = this.strikes.hold(this.grasping(), this.graspT);
             Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot).scale(h.z);
+            if (this.grasping() == Strikes.LIFT) {
+               // at arm's length, unless there is a wall in the way
+               Vec3 far = fwd.scale((h.z + 0.34) / h.z);
+               if (this.level().noCollision(e, e.getDimensions(Pose.STANDING).makeBoundingBox(this.position().add(far.x, h.y + 0.02, far.z)))) {
+                  fwd = far;
+               }
+            }
+
             f.accept(e, this.getX() + fwd.x, this.getY() + h.y, this.getZ() + fwd.z);
             if (e instanceof Player p) {
                p.setForcedPose(this.grasping() == Strikes.PIN ? Pose.SLEEPING : Pose.STANDING);

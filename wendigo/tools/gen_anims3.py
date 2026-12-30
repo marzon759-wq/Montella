@@ -415,6 +415,15 @@ def finish(name, F, L, N, loop, hold, tw, breath, rate, spr, new=False, GW=None)
             F['hoof_' + s] = np.stack([np.clip(-tot * low + (1 - low) * 12, -50, 50), 0 * T, 0 * T], 1)
     e = [np.sign(np.sin(TAU * (max(1, round(a * L)) / L if loop else a) * T + sd + k)) * (np.abs(noise(T, L, loop, sd + k, 1.9)) > .35) for k, a in enumerate((.41, .23))]
     for s in 'lr': F['eye_' + s] = np.stack([3.5 * e[1], 7 * e[0], 0 * T], 1) * (0.3 if tw < .3 else 1)
+    if name in ('play_dead', 'dead_rise', 'death_forward', 'hang_drop'):      # no hoof goes through the floor while the body goes over
+        low = np.zeros(N + 1); rp = F.get('@root', Z)
+        for s, g in (('l', 1), ('r', -1)):
+            nm = ['root', 'thigh_' + s, 'shin_' + s, 'foot_' + s, 'hoof_' + s]
+            for i in range(N + 1):
+                for z in (-3.2, -.5, 1.4): low[i] = max(low[i], -chain(nm, {b: F[b][i] for b in nm if b in F}, rp[i], np.array([3.0 * g, 0, z]))[1][1] if z == -.5 or low[i] > .05 else 0)
+        if low.max() > .05:
+            mx = np.max([np.pad(low, 2, mode='edge')[k:k + N + 1] for k in range(5)], 0) * (low.max() > .05); q = np.pad(mx, 2, mode='edge'); mx = sum(q[k:k + N + 1] * w for k, w in enumerate((.1, .2, .4, .2, .1)))
+            F['@root'] = rp + np.stack([0 * T, mx, 0 * T], 1)
     bones = {}
     def rdp(V, tol):
         keep = np.zeros(len(V), bool); keep[[0, -1]] = True; stack = [(0, len(V) - 1)]
