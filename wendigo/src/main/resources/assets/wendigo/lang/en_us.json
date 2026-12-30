@@ -91,5 +91,6 @@
   "subtitles.wendigo.scrape": "Claws on wood",
   "subtitles.wendigo.swing": "A blow through the air",
   "subtitles.wendigo.thud": "Something heavy lands",
-  "block.wendigo.claw_marks": "Claw Marks"
+  "block.wendigo.claw_marks": "Claw Marks",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

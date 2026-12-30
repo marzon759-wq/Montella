@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "مخالب على الخشب",
   "subtitles.wendigo.swing": "ضربة تشق الهواء",
   "subtitles.wendigo.thud": "سقوط شيء ثقيل",
-  "block.wendigo.claw_marks": "آثار مخالب"
+  "block.wendigo.claw_marks": "آثار مخالب",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

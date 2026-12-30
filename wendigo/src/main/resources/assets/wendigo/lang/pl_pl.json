@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Pazury na drewnie",
   "subtitles.wendigo.swing": "Cios tnie powietrze",
   "subtitles.wendigo.thud": "Coś ciężkiego spada",
-  "block.wendigo.claw_marks": "Ślady pazurów"
+  "block.wendigo.claw_marks": "Ślady pazurów",
+  "wendigo.voice.notice": "Na tym serwerze Wendigo słucha Simple Voice Chat i może powtarzać twoje słowa twoim głosem. Nagrania są trzymane tylko w pamięci."
 }

@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Pazúry na dreve",
   "subtitles.wendigo.swing": "Úder pretne vzduch",
   "subtitles.wendigo.thud": "Dopadlo niečo ťažké",
-  "block.wendigo.claw_marks": "Stopy pazúrov"
+  "block.wendigo.claw_marks": "Stopy pazúrov",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

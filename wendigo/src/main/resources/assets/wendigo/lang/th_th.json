@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "กรงเล็บขูดไม้",
   "subtitles.wendigo.swing": "การฟาดแหวกอากาศ",
   "subtitles.wendigo.thud": "ของหนักตกลงมา",
-  "block.wendigo.claw_marks": "รอยกรงเล็บ"
+  "block.wendigo.claw_marks": "รอยกรงเล็บ",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

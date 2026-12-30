@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Klauwen op hout",
   "subtitles.wendigo.swing": "Een slag door de lucht",
   "subtitles.wendigo.thud": "Iets zwaars valt",
-  "block.wendigo.claw_marks": "Klauwsporen"
+  "block.wendigo.claw_marks": "Klauwsporen",
+  "wendigo.voice.notice": "Op deze server luistert de Wendigo mee met Simple Voice Chat en kan hij met jouw eigen stem herhalen wat je zegt. Fragmenten blijven alleen in het geheugen."
 }

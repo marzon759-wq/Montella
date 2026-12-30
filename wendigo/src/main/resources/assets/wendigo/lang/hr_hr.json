@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Kandže po drvu",
   "subtitles.wendigo.swing": "Udarac para zrak",
   "subtitles.wendigo.thud": "Pada nešto teško",
-  "block.wendigo.claw_marks": "Tragovi kandži"
+  "block.wendigo.claw_marks": "Tragovi kandži",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

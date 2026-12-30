@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Artigli sul legno",
   "subtitles.wendigo.swing": "Un colpo fende l'aria",
   "subtitles.wendigo.thud": "Qualcosa di pesante cade",
-  "block.wendigo.claw_marks": "Segni di artigli"
+  "block.wendigo.claw_marks": "Segni di artigli",
+  "wendigo.voice.notice": "Su questo server il Wendigo ascolta Simple Voice Chat e può ripetere ciò che dici con la tua voce. Le registrazioni restano solo in memoria."
 }

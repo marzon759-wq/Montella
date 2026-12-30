@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Móng vuốt cào gỗ",
   "subtitles.wendigo.swing": "Cú vung xé gió",
   "subtitles.wendigo.thud": "Vật nặng rơi xuống",
-  "block.wendigo.claw_marks": "Vết móng vuốt"
+  "block.wendigo.claw_marks": "Vết móng vuốt",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Urpes a la fusta",
   "subtitles.wendigo.swing": "Un cop talla l'aire",
   "subtitles.wendigo.thud": "Cau una cosa pesada",
-  "block.wendigo.claw_marks": "Marques d'urpes"
+  "block.wendigo.claw_marks": "Marques d'urpes",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

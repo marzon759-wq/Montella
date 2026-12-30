@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "爪子刮木头",
   "subtitles.wendigo.swing": "划破空气的一击",
   "subtitles.wendigo.thud": "重物落地",
-  "block.wendigo.claw_marks": "爪痕"
+  "block.wendigo.claw_marks": "爪痕",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

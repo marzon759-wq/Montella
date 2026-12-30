@@ -56,7 +56,8 @@ final class Print extends TextureSheetParticle {
       BlockPos under;
       float k;
       if (s.is(Blocks.SNOW)) {
-         y = in.getY() + (s.getValue(SnowLayerBlock.LAYERS) - 1) * 0.125;
+         // on the surface one sees, not on the one it stands on
+         y = in.getY() + s.getValue(SnowLayerBlock.LAYERS) * 0.125;
          under = in;
          k = 0.95F;
       } else {
@@ -116,11 +117,11 @@ final class Print extends TextureSheetParticle {
 
       float sin = Mth.sin(this.turn) * this.quadSize, cos = Mth.cos(this.turn) * this.quadSize;
       int light = this.getLightColor(pt);
-      // seen from above; v runs from the toes back
-      this.corner(vc, px, py, pz, -1, 1, sin, cos, this.getU0(), this.getV0(), light);
-      this.corner(vc, px, py, pz, 1, 1, sin, cos, this.getU1(), this.getV0(), light);
-      this.corner(vc, px, py, pz, 1, -1, sin, cos, this.getU1(), this.getV1(), light);
+      // facing up; v runs from the toes back
       this.corner(vc, px, py, pz, -1, -1, sin, cos, this.getU0(), this.getV1(), light);
+      this.corner(vc, px, py, pz, 1, -1, sin, cos, this.getU1(), this.getV1(), light);
+      this.corner(vc, px, py, pz, 1, 1, sin, cos, this.getU1(), this.getV0(), light);
+      this.corner(vc, px, py, pz, -1, 1, sin, cos, this.getU0(), this.getV0(), light);
    }
 
    private void corner(VertexConsumer vc, float px, float py, float pz, int side, int ahead, float sin, float cos, float u, float v, int light) {

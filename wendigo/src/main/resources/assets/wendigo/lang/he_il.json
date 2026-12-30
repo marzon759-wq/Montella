@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "טפרים על עץ",
   "subtitles.wendigo.swing": "מכה חותכת את האוויר",
   "subtitles.wendigo.thud": "משהו כבד נוחת",
-  "block.wendigo.claw_marks": "סימני טפרים"
+  "block.wendigo.claw_marks": "סימני טפרים",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

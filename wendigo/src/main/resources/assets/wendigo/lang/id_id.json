@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Cakar di kayu",
   "subtitles.wendigo.swing": "Hantaman membelah udara",
   "subtitles.wendigo.thud": "Sesuatu yang berat jatuh",
-  "block.wendigo.claw_marks": "Bekas Cakar"
+  "block.wendigo.claw_marks": "Bekas Cakar",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Gheare pe lemn",
   "subtitles.wendigo.swing": "O lovitură taie aerul",
   "subtitles.wendigo.thud": "Cade ceva greu",
-  "block.wendigo.claw_marks": "Urme de gheare"
+  "block.wendigo.claw_marks": "Urme de gheare",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

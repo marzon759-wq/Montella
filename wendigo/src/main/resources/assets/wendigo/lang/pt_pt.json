@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Garras na madeira",
   "subtitles.wendigo.swing": "Um golpe corta o ar",
   "subtitles.wendigo.thud": "Algo pesado cai",
-  "block.wendigo.claw_marks": "Marcas de garras"
+  "block.wendigo.claw_marks": "Marcas de garras",
+  "wendigo.voice.notice": "Neste servidor o Wendigo ouve o Simple Voice Chat e pode repetir o que dizes com a tua própria voz. Os excertos ficam apenas na memória."
 }

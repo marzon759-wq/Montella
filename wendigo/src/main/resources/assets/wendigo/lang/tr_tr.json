@@ -90,5 +90,6 @@
   "subtitles.wendigo.scrape": "Tahtada pençe sesi",
   "subtitles.wendigo.swing": "Havayı yaran bir darbe",
   "subtitles.wendigo.thud": "Ağır bir şey yere iner",
-  "block.wendigo.claw_marks": "Pençe İzleri"
+  "block.wendigo.claw_marks": "Pençe İzleri",
+  "wendigo.voice.notice": "Bu sunucuda Wendigo, Simple Voice Chat'i dinler ve söylediklerini senin sesinle tekrarlayabilir. Kayıtlar yalnızca bellekte tutulur."
 }

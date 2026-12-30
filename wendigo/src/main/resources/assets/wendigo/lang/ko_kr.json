@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "나무를 긁는 발톱",
   "subtitles.wendigo.swing": "허공을 가르는 일격",
   "subtitles.wendigo.thud": "무거운 것이 떨어진다",
-  "block.wendigo.claw_marks": "발톱 자국"
+  "block.wendigo.claw_marks": "발톱 자국",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

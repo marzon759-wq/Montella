@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Kløer mod træ",
   "subtitles.wendigo.swing": "Et slag gennem luften",
   "subtitles.wendigo.thud": "Noget tungt lander",
-  "block.wendigo.claw_marks": "Klomærker"
+  "block.wendigo.claw_marks": "Klomærker",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

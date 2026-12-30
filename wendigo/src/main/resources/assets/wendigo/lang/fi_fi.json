@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Kynnet puuta vasten",
   "subtitles.wendigo.swing": "Isku halkoo ilmaa",
   "subtitles.wendigo.thud": "Jokin raskas putoaa",
-  "block.wendigo.claw_marks": "Kynnenjäljet"
+  "block.wendigo.claw_marks": "Kynnenjäljet",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

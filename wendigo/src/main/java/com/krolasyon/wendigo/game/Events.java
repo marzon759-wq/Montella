@@ -224,6 +224,10 @@ public final class Events {
                      .then(Commands.argument("name", StringArgumentType.word()).suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(Settings.names(), b)).then(Commands.argument("value", StringArgumentType.word()).executes(c -> {
                         boolean ok = Settings.set(StringArgumentType.getString(c, "name"), StringArgumentType.getString(c, "value"));
                         if (ok) {
+                           if (StringArgumentType.getString(c, "name").equals("realVoice") && Settings.realVoice) {
+                              c.getSource().getServer().getPlayerList().getPlayers().forEach(Events::tellVoices);
+                           }
+
                            ((CommandSourceStack)c.getSource()).sendSuccess(() -> Component.literal(Settings.describe()), true);
                         } else {
                            ((CommandSourceStack)c.getSource()).sendFailure(Component.translatable("wendigo.cmd.bad"));
@@ -233,6 +237,20 @@ public final class Events {
                      })))
                )
          );
+   }
+
+   /** nobody's voice is used without them knowing */
+   private static void tellVoices(ServerPlayer p) {
+      if (com.krolasyon.wendigo.voice.VoiceBridge.available()) {
+         p.sendSystemMessage(Component.translatable("wendigo.voice.notice").withStyle(net.minecraft.ChatFormatting.GOLD));
+      }
+   }
+
+   @SubscribeEvent
+   public static void joined(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
+      if (Settings.realVoice && e.getEntity() instanceof ServerPlayer p) {
+         tellVoices(p);
+      }
    }
 
    /** what it has learned about whoever asks */

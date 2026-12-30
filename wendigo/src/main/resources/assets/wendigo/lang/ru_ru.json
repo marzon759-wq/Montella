@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Когти по дереву",
   "subtitles.wendigo.swing": "Удар рассекает воздух",
   "subtitles.wendigo.thud": "Падает что-то тяжёлое",
-  "block.wendigo.claw_marks": "Следы когтей"
+  "block.wendigo.claw_marks": "Следы когтей",
+  "wendigo.voice.notice": "На этом сервере Вендиго слушает Simple Voice Chat и может повторять ваши слова вашим же голосом. Записи хранятся только в памяти."
 }

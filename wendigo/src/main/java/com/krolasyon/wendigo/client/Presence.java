@@ -104,7 +104,7 @@ final class Presence {
          boolean cold = w.tickCount % 40 == 0 ? (t.breath = Senses.cold(l, w.blockPosition()) || Senses.night(l) ? 1 : 0) > 0 : t.breath > 0;
          int beat = v.length() > 0.14 ? 18 : 46;
          if (cold && w.isAlive() && w.tickCount % beat < 5 && !loud) {
-            puff(mouth, ahead.scale(0.035), 0.55F, 20, 0.34F, r);
+            puff(mouth, ahead.scale(0.04), 0.95F, 26, 0.34F, r);
          }
 
          if (loud) {

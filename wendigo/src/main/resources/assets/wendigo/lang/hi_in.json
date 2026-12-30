@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "लकड़ी पर पंजे",
   "subtitles.wendigo.swing": "हवा चीरता वार",
   "subtitles.wendigo.thud": "कुछ भारी गिरता है",
-  "block.wendigo.claw_marks": "पंजों के निशान"
+  "block.wendigo.claw_marks": "पंजों के निशान",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

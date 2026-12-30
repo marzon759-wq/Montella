@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Нокти по дърво",
   "subtitles.wendigo.swing": "Удар цепи въздуха",
   "subtitles.wendigo.thud": "Пада нещо тежко",
-  "block.wendigo.claw_marks": "Следи от нокти"
+  "block.wendigo.claw_marks": "Следи от нокти",
+  "wendigo.voice.notice": "On this server the Wendigo listens to Simple Voice Chat and may repeat what you say in your own voice. Clips are kept in memory only."
 }

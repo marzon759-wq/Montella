@@ -1,6 +1,8 @@
 package com.krolasyon.wendigo.entity;
 
 import com.krolasyon.wendigo.WendigoMod;
+import com.krolasyon.wendigo.mind.Phase;
+import com.krolasyon.wendigo.mind.Tree;
 import com.krolasyon.wendigo.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -15,9 +17,10 @@ public final class Stage {
    private static WendigoEntity w;
    private static Bot bot;
    private static Vec3 climb;
-   private static Vec3 walk;
    private static boolean hold;
    private static boolean face;
+   private static Vec3 spot;
+   private static float spotYaw;
 
    private Stage() {
    }
@@ -28,6 +31,14 @@ public final class Stage {
 
    private static Vec3 v(String[] a, int i) {
       return new Vec3(n(a, i), n(a, i + 1), n(a, i + 2));
+   }
+
+   private static void act(Tactic t) {
+      hold = face = false;
+      spot = null;
+      w.setNoAi(false);
+      w.focusOn(bot);
+      w.mind().begin(t);
    }
 
    /** a[0] is "code", a[1] the verb */
@@ -46,9 +57,12 @@ public final class Stage {
             w.setPersistenceRequired();
             l.addFreshEntity(w);
             hold = true;
-            climb = walk = null;
+            climb = null;
             face = false;
+            spot = p;
+            spotYaw = yaw;
          }
+         case "loop" -> w.pose(a[2], a[2]);
          case "bot" -> {
             if (bot == null) {
                bot = Bot.join(l, v(a, 2), "Steve");
@@ -62,14 +76,37 @@ public final class Stage {
          }
          case "botgo" -> bot.goal = v(a, 2);
          case "botlook" -> bot.look(w.getEyePosition());
-         case "free" -> hold = false;
-         case "hold" -> hold = true;
+         case "free" -> {
+            hold = false;
+            spot = null;
+         }
+         case "hold" -> {
+            hold = true;
+            spot = w.position();
+            spotYaw = w.yBodyRot;
+         }
          case "face" -> face = a[2].equals("on");
          case "play" -> w.playAction(a[2]);
          case "walk" -> {
-            walk = v(a, 2);
-            w.pose(a[5], "crouch");
-            w.getNavigation().moveTo(walk.x, walk.y, walk.z, w.pace(a[5]));
+            Vec3 to = v(a, 2);
+            String go = a[5], still = a.length > 6 ? a[6] : "idle";
+            act(new Tactic("stage", Phase.CALM, Phase.CALM).does(h -> Moves.go(go, still, 1.0, 400, x -> to)));
+         }
+         case "tactic" -> act(Tactics.ALL.stream().filter(t -> t.name.equals(a[2])).findFirst().orElseThrow());
+         case "open" -> {
+            BlockPos at = BlockPos.containing(v(a, 2));
+            String loop = a[5];
+            act(new Tactic("stage", Phase.CALM, Phase.CALM).brave().does(h -> {
+               h.mark = at;
+               return Tree.seq(Moves.once(x -> x.mark = at), Moves.atOpening(loop, 90, 91, x -> {
+               }), Moves.tap(), Moves.atOpening(loop, 200, 201, x -> {
+               }));
+            }));
+         }
+         case "pace" -> act(new Tactic("roof_steps", Phase.CALM, Phase.CALM).brave().does(h -> Moves.pacing(6)));
+         case "lure" -> {
+            LureEntity b = LureEntity.place(l, w, l.players().get(0), v(a, 2), Integer.parseInt(a[5]));
+            WendigoMod.LOG.info("[STAGE] lure {}", b);
          }
          case "door" -> {
             hold = false;
@@ -109,9 +146,16 @@ public final class Stage {
       }
 
       if (w != null && w.isAlive()) {
+         w.setNoAi(hold);
          if (hold) {
-            w.busy = 5;
-            w.state(1);
+            w.state(WendigoEntity.PLAN);
+            if (spot != null) {
+               w.getNavigation().stop();
+               w.setPos(spot);
+               w.setDeltaMovement(0.0, -0.08, 0.0);
+               w.setYRot(spotYaw);
+               w.yBodyRot = w.yHeadRot = spotYaw;
+            }
          }
 
          if (climb != null) {

@@ -39,5 +39,6 @@
   "subtitles.wendigo.scrape": "Krallen auf Holz",
   "subtitles.wendigo.swing": "Ein Hieb durch die Luft",
   "subtitles.wendigo.thud": "Etwas Schweres schlägt auf",
-  "block.wendigo.claw_marks": "Krallenspuren"
+  "block.wendigo.claw_marks": "Krallenspuren",
+  "wendigo.voice.notice": "Auf diesem Server hört der Wendigo Simple Voice Chat mit und kann wiederholen, was du sagst, mit deiner eigenen Stimme. Aufnahmen bleiben nur im Arbeitsspeicher."
 }
