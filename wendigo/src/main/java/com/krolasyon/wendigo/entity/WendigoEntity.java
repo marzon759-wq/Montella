@@ -2069,6 +2069,14 @@ public class WendigoEntity extends CreatureBase {
          if (this.doorOut == null || !this.door.equals(this.doorOutOf)) {
             this.doorOutOf = this.door;
             this.doorOut = this.scouting || this.leaving ? Shelters.outside(l, this.door, this.position()).scale(-1.0) : Shelters.outside(l, this.door, this.mind.at());
+            if (!this.scouting && !this.leaving) {
+               // a wrong idea of where the prey is does not make the inside of a house its outside
+               BlockPos here = BlockPos.containing(dc.add(this.doorOut.scale(1.6)));
+               BlockPos there = BlockPos.containing(dc.subtract(this.doorOut.scale(1.6)));
+               if (Senses.indoors(l, here) && !Senses.indoors(l, there)) {
+                  this.doorOut = this.doorOut.scale(-1.0);
+               }
+            }
          }
 
          Vec3 out = this.doorOut;
@@ -3632,9 +3640,21 @@ public class WendigoEntity extends CreatureBase {
                }
             }
 
+            boolean flat = this.grasping() == Strikes.PIN;
+            if (flat && this.level().isClientSide && e instanceof Player p && !p.isLocalPlayer()) {
+               // a lying body is drawn from the feet on: this brings the chest under the claws and the throat under the jaws
+               fwd = fwd.scale(-0.35);
+            }
+
             f.accept(e, this.getX() + fwd.x, this.getY() + h.y, this.getZ() + fwd.z);
             if (e instanceof Player p) {
-               p.setForcedPose(this.grasping() == Strikes.PIN ? Pose.SLEEPING : Pose.STANDING);
+               Pose held = this.grasping() == Strikes.PIN ? Pose.SLEEPING : Pose.STANDING;
+               p.setForcedPose(held);
+               if (this.level().isClientSide && p.getPose() != held) {
+                  // for whoever watches: starting to ride puts a player upright again, even after the pose has arrived
+                  p.setPose(held);
+               }
+
                p.setYBodyRot(this.yBodyRot + 180.0F);
             }
 
@@ -3655,6 +3675,9 @@ public class WendigoEntity extends CreatureBase {
       super.removePassenger(e);
       if (e instanceof Player p) {
          p.setForcedPose(null);
+         if (this.level().isClientSide && p.getPose() == Pose.SLEEPING && !p.isSleeping()) {
+            p.setPose(Pose.STANDING);
+         }
       }
    }
 

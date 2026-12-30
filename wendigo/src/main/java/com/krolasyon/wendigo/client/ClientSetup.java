@@ -22,6 +22,8 @@ public final class ClientSetup {
          e.registerEntityRenderer(ModEntities.CORPSE.get(), CorpseRenderer::new);
       });
       bus.addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener)manager -> Fur.reload()));
+      MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, (net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> Pinned.before(e));
+      MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLivingEvent.Post<?, ?> e) -> Pinned.after(e));
       MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> CorpseRenderer.before(e.getEntity(), e.getRenderer().getModel()));
       MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderLivingEvent.Post<?, ?> e) -> CorpseRenderer.after(e.getEntity(), e.getRenderer().getModel()));
       Compat.onClientTick(Dread::tick);

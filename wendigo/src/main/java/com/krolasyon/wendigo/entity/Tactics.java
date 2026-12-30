@@ -104,7 +104,7 @@ public final class Tactics {
 
          return x.dist() < 2.5 && x.how() != How.SCENT ? Status.FAIL : Status.RUN;
       }))));
-      add("forest_hush", SUSPICION, FOLLOWED).gives(UNEASY).worth(h -> h.dist() > 24.0 ? 1.5 : -1.0).does(h -> seq(go("walk", "listen", 2.0, 260, x -> x.unseen(28.0, 44.0)), once(x -> {
+      add("forest_hush", SUSPICION, FOLLOWED).also(SILENCE).gives(UNEASY).worth(h -> h.dist() > 24.0 ? 1.5 : -1.0).does(h -> seq(go("walk", "listen", 2.0, 260, x -> x.unseen(28.0, 44.0)), once(x -> {
          // everything with legs leaves before the sound comes
          for (Animal a : x.level().getEntitiesOfClass(Animal.class, x.w.getBoundingBox().inflate(34.0, 10.0, 34.0), y -> !y.isLeashed() && !y.isPassenger())) {
             Vec3 to = Senses.away(x.level(), a.position(), x.w.position(), 14.0);
@@ -130,7 +130,7 @@ public final class Tactics {
       add("behind_trunk", WATCHED, MANIPULATION).needs(TREES).gives(STUDIED | SHADOWED).worth(h -> 2.0).does(h -> seq(go("skulk", "hide", 1.2, 300, x -> x.trunk(15.0 + x.rnd().nextInt(8))), shy(22, pose(h.rnd().nextBoolean() ? "peek_l" : "peek_r", 220, 520))));
       add("antlers_only", WATCHED, MANIPULATION).also(SUSPICION).gives(STUDIED | UNEASY).worth(h -> 1.6).does(h -> seq(go("stalk", "crouch", 1.3, 300, x -> x.antlersOnly(12.0, 28.0)), clip("antlers_rise"), shy(40, pose("freeze", 140, 320)), slip(120)));
       add("head_tilt", WATCHED, FOLLOWED).gives(STUDIED).worth(h -> h.sees() ? 1.7 : -1.0).does(h -> seq(go("walk", "stare", 1.5, 220, x -> x.onShow(14.0, 24.0)), pose("stare", 60, 140, x -> x.watchedFor() > 20), once(x -> Moves.at(x, x.w.position().add(0.0, 3.0, 0.0), "crack", 1.0F, 0.8F)), clip("head_tilt"), pose("lock_on", 30, 70), slip(160)));
-      add("house_vigil", WATCHED, MANIPULATION).needs(HOME | INDOORS).gives(STUDIED | HOME).worth(h -> 1.9).does(h -> seq(go("prowl", "crouch", 1.8, 360, x -> {
+      add("house_vigil", WATCHED, MANIPULATION).also(SILENCE).needs(HOME | INDOORS).gives(STUDIED | HOME).worth(h -> 1.9).does(h -> seq(go("prowl", "crouch", 1.8, 360, x -> {
          BlockPos b = x.house();
          return b == null ? null : x.find(Vec3.atBottomCenterOf(b), 14.0, 24.0, 20, s -> true, s -> Senses.trunkNear(x.level(), BlockPos.containing(s), 3) != null ? 2.0 : 0.0);
       }), pose("sit_watch", 260, 600, x -> x.watchedFor() > 30), clip("sniff_air"), slip(120)));
@@ -277,11 +277,19 @@ public final class Tactics {
       }))));
       add("whisper", MANIPULATION, AMBUSH).needs(INDOORS | HOME).gives(UNEASY | CURIOUS).only(h -> Settings.voiceMimic).worth(h -> h.prey() != null && h.prey().isSleeping() ? 3.5 : 1.0).does(h -> seq(toOpening(Tactics::window), once(x -> x.w.playAction("whisper")), once(x -> x.w.speakOwn(x.rnd().nextBoolean() ? "sleep_sometime" : (x.notes().nights > 1 ? "yesterday" : "hear_you"), 1.1F)), atOpening("window_watch", 70, 130, x -> {
       }), slip(160)));
-      add("animal_decoy", MANIPULATION, ATTACK).also(FOLLOWED).needs(LOCATED | OUTDOORS).gives(CURIOUS | CLOSE).only(h -> Settings.decoys).worth(h -> h.present() != null ? 2.3 : -4.0).does(h -> once(x -> {
+      add("animal_decoy", MANIPULATION, ATTACK).also(FOLLOWED).needs(LOCATED | OUTDOORS).gives(CURIOUS | CLOSE).only(h -> Settings.decoys).worth(h -> h.present() != null ? 2.3 : -4.0).does(h -> step("bait", (x, a) -> {
          ServerPlayer p = x.present();
-         if (p == null || !x.w.setBait(x.level(), p, false)) {
-            x.score(-0.1F);
+         if (p != null && a % 8 == 0 && x.w.setBait(x.level(), p, false)) {
+            return Status.DONE;
          }
+
+         // no good place for it yet: look at a few others before giving the idea up
+         if (p == null || a > 40) {
+            x.score(-0.1F);
+            return Status.FAIL;
+         }
+
+         return Status.RUN;
       }));
       add("echo", MANIPULATION, ATTACK).needs(LOCATED).gives(CURIOUS).only(h -> Settings.echoes).worth(h -> 1.6 + h.notes().curiosity("sound")).does(h -> seq(go("skulk", "crouch", 1.8, 260, x -> x.unseen(9.0, 17.0)), once(x -> {
          List<Echoes.Beat> tape = Echoes.select(x.level(), x.w, x.at());

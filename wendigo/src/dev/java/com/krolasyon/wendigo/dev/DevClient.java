@@ -50,6 +50,25 @@ public final class DevClient {
 
     private DevClient() {}
 
+    @SubscribeEvent
+    public static void drawn(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
+        if (rec != null && e.getEntity().getVehicle() instanceof WendigoEntity && frame % 20 == 0) {
+            var v = e.getEntity();
+            WendigoMod.LOG.info("[DRAWN] {} {} {} pose {} sit {} bed {} at {} beast {}", v.yBodyRotO, v.yBodyRot, e.getPartialTick(), v.getPose(), v.getVehicle().shouldRiderSit(), v.getBedOrientation(), v.position(), v.getVehicle().position());
+        }
+    }
+
+    /** every sound of a recording, with the time, so that it can be laid under the pictures where it was heard */
+    @SubscribeEvent
+    public static void sounded(net.minecraftforge.client.event.sound.PlaySoundSourceEvent e) {
+        var x = e.getSound();
+        if (rec == null || x.getSound() == null) return;
+        double d = x.isRelative() ? 0 : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(new net.minecraft.world.phys.Vec3(x.getX(), x.getY(), x.getZ()));
+        double far = x.getSound().getAttenuationDistance() * Math.max(1.0, x.getVolume());
+        double gain = Math.min(1.0, x.getVolume()) * (x.getAttenuation() == net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE ? 1 : Math.max(0, 1 - d / far));
+        WendigoMod.LOG.info("[SND] {} {} {} {}", System.currentTimeMillis(), x.getSound().getPath(), String.format(java.util.Locale.ROOT, "%.3f", gain), String.format(java.util.Locale.ROOT, "%.3f", x.getPitch()));
+    }
+
     /** what is really played, after the language was chosen */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void heard(net.minecraftforge.client.event.sound.PlaySoundEvent e) {
@@ -172,6 +191,12 @@ public final class DevClient {
         if (rec != null && beast() != null) {
             var r = com.krolasyon.wendigo.client.Rig.of(beast());
             if (r.palmError[0] >= 0 || r.palmError[1] >= 0) WendigoMod.LOG.info("[PALM] {} {} {}", String.format("%.3f", r.palmError[0]), String.format("%.3f", r.palmError[1]), String.format("slip %.3f", r.slip));
+        }
+        if (rec != null && beast() != null && !beast().getPassengers().isEmpty()) {
+            WendigoEntity w = beast();
+            var v = w.getPassengers().get(0);
+            var sv = mc.getSingleplayerServer() == null ? null : mc.getSingleplayerServer().getPlayerList().getPlayer(v.getUUID());
+            WendigoMod.LOG.info("[POSE] client {} server {} clip {} body {}", v.getPose(), sv == null ? "?" : sv.getPose() + "/" + sv.getForcedPose(), w.loopAnim(), String.format("w %.0f v %.0f/%.0f y %.0f", w.yBodyRot, ((net.minecraft.world.entity.LivingEntity) v).yBodyRotO, ((net.minecraft.world.entity.LivingEntity) v).yBodyRot, v.getYRot()));
         }
         if (mc.player.isDeadOrDying()) mc.player.respawn();
         if (at >= lines.size()) return;

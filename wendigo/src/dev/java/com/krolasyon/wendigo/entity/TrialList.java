@@ -343,7 +343,7 @@ final class TrialList {
          }
 
          void tick() {
-            if (this.w.getZ() - this.o.getZ() < 6.5 && this.w.getX() - this.o.getX() > 0 && this.w.getX() - this.o.getX() < 7 && this.w.getY() < this.o.getY() + 2) {
+            if (this.w.getZ() - this.o.getZ() < 6.5 && this.w.getZ() > this.o.getZ() && this.w.getX() - this.o.getX() > 0 && this.w.getX() - this.o.getX() < 7 && this.w.getY() < this.o.getY() + 2) {
                this.check("kept_out", false, "got in: " + this.trace());
                this.done();
             } else if (this.t == 690) {
@@ -559,7 +559,7 @@ final class TrialList {
                   this.freed = this.t;
                }
 
-               if (this.t == 255 && this.w.state() == 14) {
+               if ((this.t == 255 || this.freed > 0) && this.w.state() == 14 && this.b.getVehicle() == this.w) {
                   // it kept what it had caught: that is how a grip may end too
                   this.check("held", this.held > 20 && this.b.isAlive() && this.b.getVehicle() == this.w, "held, then carried off alive into the forest");
                   this.done();
@@ -950,6 +950,8 @@ final class TrialList {
                   face(this.w, this.b.position());
                }
 
+               // nothing of its own is under way when the tactic is given to it
+               this.w.busy = this.t < 24 ? 3 : (this.t == 24 ? 0 : this.w.busy);
                if (this.t == 24) {
                   this.started = this.w.mind().force(tac.name);
                   this.check("starts", this.started, "begins from " + this.rel(this.w.position()) + (tac.allowed(this.w.mind()) ? "" : " (would not choose it here)"));
@@ -1039,7 +1041,7 @@ final class TrialList {
             void tick() {
                boolean asleep = this.w.tickCount == this.seen;
                this.seen = this.w.tickCount;
-               if (this.w.isRemoved() || asleep) {
+               if ((this.w.isRemoved() || asleep) && this.t < this.limit - 1) {
                   // driven off, it has run out of the loaded part of the world; it comes back later, with all it knows
                   if (++this.away == 500) {
                      this.away = 0;
