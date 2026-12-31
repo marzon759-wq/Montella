@@ -28,6 +28,8 @@ public final class Cut {
     /** the camera glides from one place and point of interest to another until the next shot */
     Cut shot(double fov, Vec3 a, Vec3 la, Vec3 b, Vec3 lb) { shots.add(new Shot(t, a, la, b, lb, (float) fov)); return this; }
     Cut still(double fov, Vec3 a, Vec3 la) { Vec3 d = la.subtract(a).normalize().scale(.35); return shot(fov, a, la, a.add(d), la); }
+    /** a step aside for the camera of the last shot */
+    Cut off(double x, double y, double z) { Shot q = shots.remove(shots.size() - 1); Vec3 d = v(x, y, z); shots.add(new Shot(q.at, q.a.add(d), q.la, q.b.add(d), q.lb, q.fov)); return this; }
     Cut say(String... ids) { for (String s : ids) { JsonObject o = line(s); int n = o.get("ticks").getAsInt(); says.add(new Say(t, n, s, o.get("who").getAsString())); t += n; } return this; }
     Cut wait(int n) { t += n; return this; }
     private Cut cue(String op, String who, String arg, Vec3 to, float yaw, int len) { cues.add(new Cue(t, op, who, arg, to, yaw, len)); return this; }

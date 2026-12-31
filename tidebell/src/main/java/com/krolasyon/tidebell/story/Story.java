@@ -52,7 +52,7 @@ public final class Story {
             go("ship", -4, B + 1, 191, 8), cut("ship"),
             fight("defend", -5, B + 1, 212, "combat", w(DE, -8, 230, DE, 2, 231, DE, -2, 233), w(DE, 4, 226, GU, -8, 232, GU, 3, 233, DE, -10, 226), w(BR, -2, 232, DE, 4, 228, DE, -9, 228)),
             cut("breach"), go("gate", .5, K, 262, 7), cut("fortress"),
-            fight("court", .5, K, 272, "combat", w(DE, -4, 290, DE, 4, 290, DE, 0, 293, GU, -9, 294, GU, 9, 294), w(BR, 0, 294, DE, -6, 292, DE, 6, 292)),
+            fight("court", .5, K, 272, "combat", w(DE, -4, 290, DE, 4, 290, GU, 9, 294), w(DE, 0, 292, DE, -6, 292, GU, 9, 294), w(BR, 0, 294, DE, -6, 292)),
             go("dial", .5, D, 313, 5), cut("admiral"),
             fight("boss", .5, D, 322, "boss", w(Kind.ADMIRAL, .5, 334)), cut("choice"),
             new Step("choice", null, "", new Vec3(.5, D, 331), 0, "sad", null), cut("tide")};
@@ -130,8 +130,10 @@ public final class Story {
     }
 
     // ---------------------------------------------------------------- cutscenes
-    private static void play(ServerPlayer p, String id) { cut = Cuts.get(id); cutT = 0; Vec3 v = cut.heroAt(0); Combat.of(p).block = -1; p.teleportTo(p.serverLevel(), v.x, v.y, v.z, cut.mark(0).yaw(), 0); Net.to(p, "cut", t -> t.putString("id", id)); }
+    private static void play(ServerPlayer p, String id) { hold = 0; cut = Cuts.get(id); cutT = 0; Vec3 v = cut.heroAt(0); Combat.of(p).block = -1; p.teleportTo(p.serverLevel(), v.x, v.y, v.z, cut.mark(0).yaw(), 0); Net.to(p, "cut", t -> t.putString("id", id)); }
+    private static int hold;                                                       // the client is still drawing the place: the scene stands still
     private static void cutTick(ServerPlayer p) {
+        if (hold > 0) { hold--; return; }
         ServerLevel l = p.serverLevel();
         for (Cut.Cue c : cut.cues) if (c.at() == cutT) run(p, l, c);
         if (cutT % 100 == 0 && data(p.server).step >= STEPS.length - 3) l.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, new net.minecraft.world.level.ChunkPos(0, 2), 8, new BlockPos(0, 60, 32));   // the harbour, ready before the ending cuts to it
@@ -166,7 +168,7 @@ public final class Story {
     /** the tide: one layer at a time, wherever there is air */
     private static final int FLOOD_TOP = 48;
     private static void flood(ServerLevel l) {
-        if (floodY < 0 || ++floodT % 6 != 0) return; BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(); BlockState w = Blocks.WATER.defaultBlockState();
+        if (floodY < 0 || hold > 0 || ++floodT % 6 != 0) return; BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(); BlockState w = Blocks.WATER.defaultBlockState();
         for (int x = -66; x <= 66; x++) for (int z = 1; z <= 96; z++) { m.set(x, floodY, z); if (l.getBlockState(m).isAir()) l.setBlock(m, w, 2 | 16); }
         if (++floodY > FLOOD_TOP) floodY = -1;
     }
@@ -209,6 +211,7 @@ public final class Story {
         if (!running(p)) return;
         switch (what) {
             case "ready" -> { if (waiting && data(p.server).step >= 0) { waiting = false; Combat.reset(p, data(p.server).step > 2); begin(p); } }
+            case "hold" -> hold = 3;
             case "skip" -> skip(p);
             case "choice" -> { if (step(p).type.equals("choice") && cut == null) { Data q = data(p.server); q.still = d.getBoolean("still"); q.step++; q.setDirty(); clear(); play(p, q.still ? "still" : "tide"); } }
             case "leave" -> stop(p);

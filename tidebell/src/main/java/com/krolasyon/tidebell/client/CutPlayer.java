@@ -16,13 +16,23 @@ public final class CutPlayer {
     public static String name() { return cut == null ? "" : cut.id; }
     public static float fov(float pt) { return Mth.lerp(pt, fovO, fov); }
 
-    public static void start(String id) { Minecraft mc = Minecraft.getInstance(); cut = Cuts.get(id); t = 0; last = null; cam = new CameraEntity(Tidebell.CAMERA.get(), mc.level); mc.options.setCameraType(CameraType.FIRST_PERSON); StoryHud.cutStart(); if (mc.screen != null) mc.setScreen(null); place(true); mc.setCameraEntity(cam); step(); }
-    public static void stop() { Minecraft mc = Minecraft.getInstance(); if (cut == null) return; cut = null; cam = null; if (mc.player != null) { mc.setCameraEntity(mc.player); Mover.of(mc.player).play(mc.player, "none", mc.player.tickCount); } mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); StoryHud.cutEnd(); }
+    public static void start(String id) { Minecraft mc = Minecraft.getInstance(); cut = Cuts.get(id); t = 0; last = null; cam = new CameraEntity(Tidebell.CAMERA.get(), mc.level); mc.options.setCameraType(CameraType.FIRST_PERSON); StoryHud.cutStart(); if (mc.screen != null) mc.setScreen(null); place(true); mc.setCameraEntity(cam); if (gate()) hold(); else step(); }
+    public static void stop() { Minecraft mc = Minecraft.getInstance(); if (cut == null) return; cut = null; cam = null; held = false; if (mc.player != null) { mc.setCameraEntity(mc.player); Mover.of(mc.player).play(mc.player, "none", mc.player.tickCount); } mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); StoryHud.cutEnd(); }
 
     public static void tick() {
         Minecraft mc = Minecraft.getInstance(); if (cut == null || mc.player == null) return;
         if (mc.getCameraEntity() != cam) mc.setCameraEntity(cam);
-        if (++t > cut.length) t = cut.length; step(); place(false);
+        if (held) { Vec3 h = cut.heroAt(t); mc.player.setPos(h); mc.player.setDeltaMovement(Vec3.ZERO); place(false); if (ready(mc)) { held = false; step(); } else com.krolasyon.tidebell.net.Net.up("hold", d -> {}); return; }
+        if (++t > cut.length) t = cut.length; if (t < cut.length && gate()) { hold(); place(false); return; } step(); place(false);
+    }
+    /** a scene that opens from black waits there until the world in front of the camera has been drawn, at most eight seconds */
+    private static boolean held; private static int calm, waited;
+    private static boolean gate() { for (Cut.Cue c : cut.cues) if (c.at() == t && c.op().equals("in")) return true; return false; }
+    private static void hold() { held = true; calm = waited = 0; StoryHud.fade(true, 1); com.krolasyon.tidebell.net.Net.up("hold", d -> {}); }
+    private static boolean ready(Minecraft mc) {
+        if (++waited > 160) return true; int cx = mc.player.chunkPosition().x, cz = mc.player.chunkPosition().z, r = Math.min(5, mc.options.getEffectiveRenderDistance() - 1); boolean ok = mc.levelRenderer.hasRenderedAllChunks();
+        for (int x = -r; x <= r && ok; x++) for (int z = -r; z <= r && ok; z++) ok = mc.level.getChunkSource().hasChunk(cx + x, cz + z);
+        calm = ok ? calm + 1 : 0; return calm >= 8;
     }
     private static void step() {
         LocalPlayer p = Minecraft.getInstance().player; Vec3 h = cut.heroAt(t); Cut.Mark m = cut.mark(t);
