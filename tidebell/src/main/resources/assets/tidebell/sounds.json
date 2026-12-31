@@ -1,0 +1,722 @@
+{
+"music.explore": {
+"sounds": [
+{
+"name": "tidebell:music/explore",
+"stream": true
+}
+]
+},
+"music.combat": {
+"sounds": [
+{
+"name": "tidebell:music/combat",
+"stream": true
+}
+]
+},
+"music.boss": {
+"sounds": [
+{
+"name": "tidebell:music/boss",
+"stream": true
+}
+]
+},
+"music.sad": {
+"sounds": [
+{
+"name": "tidebell:music/sad",
+"stream": true
+}
+]
+},
+"music.ending": {
+"sounds": [
+{
+"name": "tidebell:music/ending",
+"stream": true
+}
+]
+},
+"ambient.wind": {
+"sounds": [
+{
+"name": "tidebell:ambient/wind",
+"stream": true
+}
+]
+},
+"ambient.clocks": {
+"sounds": [
+{
+"name": "tidebell:ambient/clocks",
+"stream": true
+}
+]
+},
+"sfx.clang": {
+"sounds": [
+{
+"name": "tidebell:sfx/clang1",
+"stream": false
+},
+{
+"name": "tidebell:sfx/clang2",
+"stream": false
+},
+{
+"name": "tidebell:sfx/clang3",
+"stream": false
+}
+]
+},
+"sfx.parry": {
+"sounds": [
+{
+"name": "tidebell:sfx/parry",
+"stream": false
+}
+]
+},
+"sfx.swing": {
+"sounds": [
+{
+"name": "tidebell:sfx/swing1",
+"stream": false
+},
+{
+"name": "tidebell:sfx/swing2",
+"stream": false
+}
+]
+},
+"sfx.swing_heavy": {
+"sounds": [
+{
+"name": "tidebell:sfx/swing_heavy",
+"stream": false
+}
+]
+},
+"sfx.hit": {
+"sounds": [
+{
+"name": "tidebell:sfx/hit1",
+"stream": false
+},
+{
+"name": "tidebell:sfx/hit2",
+"stream": false
+}
+]
+},
+"sfx.hurt": {
+"sounds": [
+{
+"name": "tidebell:sfx/hurt1",
+"stream": false
+},
+{
+"name": "tidebell:sfx/hurt2",
+"stream": false
+}
+]
+},
+"sfx.effort": {
+"sounds": [
+{
+"name": "tidebell:sfx/effort1",
+"stream": false
+},
+{
+"name": "tidebell:sfx/effort2",
+"stream": false
+}
+]
+},
+"sfx.shot": {
+"sounds": [
+{
+"name": "tidebell:sfx/shot",
+"stream": false
+}
+]
+},
+"sfx.reload": {
+"sounds": [
+{
+"name": "tidebell:sfx/reload",
+"stream": false
+}
+]
+},
+"sfx.cannon": {
+"sounds": [
+{
+"name": "tidebell:sfx/cannon",
+"stream": false
+}
+]
+},
+"sfx.explosion": {
+"sounds": [
+{
+"name": "tidebell:sfx/explosion",
+"stream": false
+}
+]
+},
+"sfx.roll": {
+"sounds": [
+{
+"name": "tidebell:sfx/roll",
+"stream": false
+}
+]
+},
+"sfx.heal": {
+"sounds": [
+{
+"name": "tidebell:sfx/heal",
+"stream": false
+}
+]
+},
+"sfx.gears": {
+"sounds": [
+{
+"name": "tidebell:sfx/gears",
+"stream": false
+}
+]
+},
+"sfx.rewind": {
+"sounds": [
+{
+"name": "tidebell:sfx/rewind",
+"stream": false
+}
+]
+},
+"sfx.breakdown": {
+"sounds": [
+{
+"name": "tidebell:sfx/breakdown",
+"stream": false
+}
+]
+},
+"sfx.bell": {
+"sounds": [
+{
+"name": "tidebell:sfx/bell",
+"stream": false
+}
+]
+},
+"sfx.bell_dull": {
+"sounds": [
+{
+"name": "tidebell:sfx/bell_dull",
+"stream": false
+}
+]
+},
+"sfx.sea": {
+"sounds": [
+{
+"name": "tidebell:sfx/sea",
+"stream": false
+}
+]
+},
+"sfx.chapter": {
+"sounds": [
+{
+"name": "tidebell:sfx/chapter",
+"stream": false
+}
+]
+},
+"sfx.ui": {
+"sounds": [
+{
+"name": "tidebell:sfx/ui",
+"stream": false
+}
+]
+},
+"sfx.pulse": {
+"sounds": [
+{
+"name": "tidebell:sfx/pulse",
+"stream": false
+}
+]
+},
+"sfx.step_sand": {
+"sounds": [
+{
+"name": "tidebell:sfx/step_sand1",
+"stream": false
+},
+{
+"name": "tidebell:sfx/step_sand2",
+"stream": false
+},
+{
+"name": "tidebell:sfx/step_sand3",
+"stream": false
+}
+]
+},
+"sfx.step_wood": {
+"sounds": [
+{
+"name": "tidebell:sfx/step_wood1",
+"stream": false
+},
+{
+"name": "tidebell:sfx/step_wood2",
+"stream": false
+},
+{
+"name": "tidebell:sfx/step_wood3",
+"stream": false
+}
+]
+},
+"sfx.step_brass": {
+"sounds": [
+{
+"name": "tidebell:sfx/step_brass1",
+"stream": false
+},
+{
+"name": "tidebell:sfx/step_brass2",
+"stream": false
+},
+{
+"name": "tidebell:sfx/step_brass3",
+"stream": false
+}
+]
+},
+"voice.in1": {
+"sounds": [
+{
+"name": "tidebell:voice/in1",
+"stream": true
+}
+]
+},
+"voice.in2": {
+"sounds": [
+{
+"name": "tidebell:voice/in2",
+"stream": true
+}
+]
+},
+"voice.in3": {
+"sounds": [
+{
+"name": "tidebell:voice/in3",
+"stream": true
+}
+]
+},
+"voice.ni1": {
+"sounds": [
+{
+"name": "tidebell:voice/ni1",
+"stream": true
+}
+]
+},
+"voice.ni2": {
+"sounds": [
+{
+"name": "tidebell:voice/ni2",
+"stream": true
+}
+]
+},
+"voice.ni3": {
+"sounds": [
+{
+"name": "tidebell:voice/ni3",
+"stream": true
+}
+]
+},
+"voice.ni4": {
+"sounds": [
+{
+"name": "tidebell:voice/ni4",
+"stream": true
+}
+]
+},
+"voice.ni5": {
+"sounds": [
+{
+"name": "tidebell:voice/ni5",
+"stream": true
+}
+]
+},
+"voice.ni6": {
+"sounds": [
+{
+"name": "tidebell:voice/ni6",
+"stream": true
+}
+]
+},
+"voice.ni7": {
+"sounds": [
+{
+"name": "tidebell:voice/ni7",
+"stream": true
+}
+]
+},
+"voice.ni8": {
+"sounds": [
+{
+"name": "tidebell:voice/ni8",
+"stream": true
+}
+]
+},
+"voice.ff1": {
+"sounds": [
+{
+"name": "tidebell:voice/ff1",
+"stream": true
+}
+]
+},
+"voice.ff2": {
+"sounds": [
+{
+"name": "tidebell:voice/ff2",
+"stream": true
+}
+]
+},
+"voice.am1": {
+"sounds": [
+{
+"name": "tidebell:voice/am1",
+"stream": true
+}
+]
+},
+"voice.wr1": {
+"sounds": [
+{
+"name": "tidebell:voice/wr1",
+"stream": true
+}
+]
+},
+"voice.wr2": {
+"sounds": [
+{
+"name": "tidebell:voice/wr2",
+"stream": true
+}
+]
+},
+"voice.wr3": {
+"sounds": [
+{
+"name": "tidebell:voice/wr3",
+"stream": true
+}
+]
+},
+"voice.wr4": {
+"sounds": [
+{
+"name": "tidebell:voice/wr4",
+"stream": true
+}
+]
+},
+"voice.wr5": {
+"sounds": [
+{
+"name": "tidebell:voice/wr5",
+"stream": true
+}
+]
+},
+"voice.wr6": {
+"sounds": [
+{
+"name": "tidebell:voice/wr6",
+"stream": true
+}
+]
+},
+"voice.wr7": {
+"sounds": [
+{
+"name": "tidebell:voice/wr7",
+"stream": true
+}
+]
+},
+"voice.sh1": {
+"sounds": [
+{
+"name": "tidebell:voice/sh1",
+"stream": true
+}
+]
+},
+"voice.sh2": {
+"sounds": [
+{
+"name": "tidebell:voice/sh2",
+"stream": true
+}
+]
+},
+"voice.sh3": {
+"sounds": [
+{
+"name": "tidebell:voice/sh3",
+"stream": true
+}
+]
+},
+"voice.sh4": {
+"sounds": [
+{
+"name": "tidebell:voice/sh4",
+"stream": true
+}
+]
+},
+"voice.sh5": {
+"sounds": [
+{
+"name": "tidebell:voice/sh5",
+"stream": true
+}
+]
+},
+"voice.sh6": {
+"sounds": [
+{
+"name": "tidebell:voice/sh6",
+"stream": true
+}
+]
+},
+"voice.sh7": {
+"sounds": [
+{
+"name": "tidebell:voice/sh7",
+"stream": true
+}
+]
+},
+"voice.br1": {
+"sounds": [
+{
+"name": "tidebell:voice/br1",
+"stream": true
+}
+]
+},
+"voice.br2": {
+"sounds": [
+{
+"name": "tidebell:voice/br2",
+"stream": true
+}
+]
+},
+"voice.fo1": {
+"sounds": [
+{
+"name": "tidebell:voice/fo1",
+"stream": true
+}
+]
+},
+"voice.ad1": {
+"sounds": [
+{
+"name": "tidebell:voice/ad1",
+"stream": true
+}
+]
+},
+"voice.ad2": {
+"sounds": [
+{
+"name": "tidebell:voice/ad2",
+"stream": true
+}
+]
+},
+"voice.ad3": {
+"sounds": [
+{
+"name": "tidebell:voice/ad3",
+"stream": true
+}
+]
+},
+"voice.ad4": {
+"sounds": [
+{
+"name": "tidebell:voice/ad4",
+"stream": true
+}
+]
+},
+"voice.ad5": {
+"sounds": [
+{
+"name": "tidebell:voice/ad5",
+"stream": true
+}
+]
+},
+"voice.ad6": {
+"sounds": [
+{
+"name": "tidebell:voice/ad6",
+"stream": true
+}
+]
+},
+"voice.bo1": {
+"sounds": [
+{
+"name": "tidebell:voice/bo1",
+"stream": true
+}
+]
+},
+"voice.bo2": {
+"sounds": [
+{
+"name": "tidebell:voice/bo2",
+"stream": true
+}
+]
+},
+"voice.ch1": {
+"sounds": [
+{
+"name": "tidebell:voice/ch1",
+"stream": true
+}
+]
+},
+"voice.ch2": {
+"sounds": [
+{
+"name": "tidebell:voice/ch2",
+"stream": true
+}
+]
+},
+"voice.ch3": {
+"sounds": [
+{
+"name": "tidebell:voice/ch3",
+"stream": true
+}
+]
+},
+"voice.ch4": {
+"sounds": [
+{
+"name": "tidebell:voice/ch4",
+"stream": true
+}
+]
+},
+"voice.ta1": {
+"sounds": [
+{
+"name": "tidebell:voice/ta1",
+"stream": true
+}
+]
+},
+"voice.ta2": {
+"sounds": [
+{
+"name": "tidebell:voice/ta2",
+"stream": true
+}
+]
+},
+"voice.ta3": {
+"sounds": [
+{
+"name": "tidebell:voice/ta3",
+"stream": true
+}
+]
+},
+"voice.ta4": {
+"sounds": [
+{
+"name": "tidebell:voice/ta4",
+"stream": true
+}
+]
+},
+"voice.ta5": {
+"sounds": [
+{
+"name": "tidebell:voice/ta5",
+"stream": true
+}
+]
+},
+"voice.st1": {
+"sounds": [
+{
+"name": "tidebell:voice/st1",
+"stream": true
+}
+]
+},
+"voice.st2": {
+"sounds": [
+{
+"name": "tidebell:voice/st2",
+"stream": true
+}
+]
+},
+"voice.st3": {
+"sounds": [
+{
+"name": "tidebell:voice/st3",
+"stream": true
+}
+]
+},
+"voice.st4": {
+"sounds": [
+{
+"name": "tidebell:voice/st4",
+"stream": true
+}
+]
+}
+}

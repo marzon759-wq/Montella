@@ -1,0 +1,177 @@
+# name length mode   (loop / once / hold; cycle = driven by distance walked, length 100 = one full stride)
+# time: bone rx ry rz [| bone ...]    +rx limb forward, -rx torso/head forward, elbow +, knee -, +ry turns left, right arm outward +rz, left arm outward -rz
+# "pos" moves the whole body: x y z in units of 1/16 block
+idle 80 loop
+0: torso -2 -4 0 | head 2 6 0 | armR 4 0 6 | foreR 14 0 0 | armL -6 0 -9 | foreL 34 0 14 | legR 3 -8 2 | shinR -3 0 0 | legL -4 10 -4 | shinL -4 0 0 | pos 0 0 0 | tail -3 0 0
+40: torso -4 -5 0 | head 3 8 0 | armR 6 0 7 | foreR 17 0 0 | armL -4 0 -11 | foreL 37 0 14 | legR 3 -8 2 | shinR -5 0 0 | legL -4 10 -4 | shinL -6 0 0 | pos 0 -.25 0 | tail -5 0 0
+# Cakir: a low, unhurried prowl. The left hand rests on the sash, the coat drags half a beat behind
+hero_walk 100 cycle
+0: pos 0 -.7 0 | torso -9 -9 1 | head 7 8 0 | legR 33 0 2 | shinR -4 0 0 | legL -27 0 -2 | shinL -18 0 0 | armR -25 0 8 | foreR 16 0 0 | armL 9 0 -13 | foreL 48 0 22 | tail -14 0 4 | sideR -6 0 2 | sideL 4 0 -2
+25: pos .5 .2 0 | torso -7 0 -2 | head 6 0 1 | legR 4 0 3 | shinR -7 0 0 | legL 11 0 -2 | shinL -56 0 0 | armR 2 0 9 | foreR 22 0 0 | armL 6 0 -14 | foreL 50 0 22 | tail -20 0 -2 | sideR -2 0 4 | sideL -2 0 -3
+50: pos 0 -.7 0 | torso -9 9 -1 | head 7 -8 0 | legR -27 0 2 | shinR -18 0 0 | legL 33 0 -2 | shinL -4 0 0 | armR 27 0 6 | foreR 28 0 0 | armL 3 0 -13 | foreL 48 0 22 | tail -14 0 -4 | sideR 4 0 2 | sideL -6 0 -2
+75: pos -.5 .2 0 | torso -7 0 2 | head 6 0 -1 | legR 11 0 2 | shinR -56 0 0 | legL 4 0 -3 | shinL -7 0 0 | armR 4 0 9 | foreR 22 0 0 | armL 6 0 -14 | foreL 50 0 22 | tail -20 0 2 | sideR -2 0 3 | sideL -2 0 -4
+# Cakir running: long bounds, chest low, sword arm trailing behind, coat flying flat
+hero_run 100 cycle
+0: pos 0 -1.6 0 | torso -27 -15 0 | head 24 13 0 | legR 58 0 2 | shinR -22 0 0 | legL -42 0 -2 | shinL -48 0 0 | armR -46 0 20 | foreR 24 0 0 | armL 56 0 -8 | foreL 82 0 14 | tail -46 0 6 | sideR -28 0 10 | sideL -18 0 -8
+25: pos .3 1.3 0 | torso -23 0 -3 | head 21 0 1 | legR 6 0 3 | shinR -20 0 0 | legL 38 0 -2 | shinL -104 0 0 | armR -30 0 24 | foreR 30 0 0 | armL 8 0 -14 | foreL 74 0 14 | tail -58 0 -4 | sideR -34 0 12 | sideL -34 0 -12
+50: pos 0 -1.6 0 | torso -27 13 0 | head 24 -12 0 | legR -42 0 2 | shinR -48 0 0 | legL 58 0 -2 | shinL -22 0 0 | armR -8 0 22 | foreR 42 0 0 | armL -48 0 -12 | foreL 58 0 14 | tail -46 0 -6 | sideR -18 0 8 | sideL -28 0 -10
+75: pos -.3 1.3 0 | torso -23 0 3 | head 21 0 -1 | legR 38 0 2 | shinR -104 0 0 | legL 6 0 -3 | shinL -20 0 0 | armR -30 0 24 | foreR 30 0 0 | armL 4 0 -14 | foreL 74 0 14 | tail -58 0 4 | sideR -34 0 12 | sideL -34 0 -12
+walk 100 cycle
+0: pos 0 -.5 0 | torso -3 -6 0 | legR 28 0 1 | shinR -3 0 0 | legL -24 0 -1 | shinL -14 0 0 | armR -24 0 5 | foreR 12 0 0 | armL 24 0 -5 | foreL 20 0 0 | tail -10 0 0
+25: pos 0 .3 0 | torso -3 0 0 | legR 3 0 1 | shinR -5 0 0 | legL 10 0 -1 | shinL -48 0 0 | armR 0 0 5 | foreR 16 0 0 | armL 0 0 -5 | foreL 16 0 0 | tail -14 0 0
+50: pos 0 -.5 0 | torso -3 6 0 | legR -24 0 1 | shinR -14 0 0 | legL 28 0 -1 | shinL -3 0 0 | armR 24 0 5 | foreR 20 0 0 | armL -24 0 -5 | foreL 12 0 0 | tail -10 0 0
+75: pos 0 .3 0 | torso -3 0 0 | legR 10 0 1 | shinR -48 0 0 | legL 3 0 -1 | shinL -5 0 0 | armR 0 0 5 | foreR 16 0 0 | armL 0 0 -5 | foreL 16 0 0 | tail -14 0 0
+# the wind-ups: stiff legs, a jolt at every step
+clock_walk 100 cycle
+0: pos 0 -.3 0 | torso -4 -10 4 | head 0 10 -4 | legR 34 0 0 | legL -30 0 0 | shinL -4 0 0 | armR 20 0 12 | foreR 60 0 0 | armL -26 0 -12 | foreL 40 0 0 | tail -8 0 0
+22: pos 0 .4 0 | torso -4 -10 4 | head 0 10 -4 | legR 6 0 0 | legL 0 0 0 | shinL -26 0 0 | armR 22 0 12 | foreR 60 0 0 | armL -10 0 -12 | foreL 40 0 0 | tail -10 0 0
+50: pos 0 -.3 0 | torso -4 10 -4 | head 0 -10 4 | legR -30 0 0 | shinR -4 0 0 | legL 34 0 0 | armR 30 0 12 | foreR 60 0 0 | armL 24 0 -12 | foreL 40 0 0 | tail -8 0 0
+72: pos 0 .4 0 | torso -4 10 -4 | head 0 -10 4 | legR 0 0 0 | shinR -26 0 0 | legL 6 0 0 | armR 26 0 12 | foreR 60 0 0 | armL 10 0 -12 | foreL 40 0 0 | tail -10 0 0
+clock_idle 20 loop
+0: torso -4 0 0 | head 0 0 0 | armR 22 0 12 | foreR 60 0 0 | armL 0 0 -12 | foreL 40 0 0
+9: torso -4 0 0 | head 0 14 5 | armR 22 0 12 | foreR 60 0 0 | armL 0 0 -12 | foreL 40 0 0
+11: torso -4 0 0 | head 0 -14 -5 | armR 24 0 12 | foreR 63 0 0 | armL 3 0 -12 | foreL 43 0 0
+guard 50 loop
+0: pos 0 -1.4 0 | torso -9 24 0 | head 6 -22 0 | armR 42 -10 14 | foreR 58 0 0 | armL -18 0 -26 | foreL 62 0 0 | legR 26 -10 5 | shinR -34 0 0 | legL -24 24 -6 | shinL -18 0 0 | tail -6 0 0
+25: pos 0 -1.7 0 | torso -11 25 0 | head 8 -23 0 | armR 45 -10 15 | foreR 62 0 0 | armL -16 0 -28 | foreL 66 0 0 | legR 28 -10 5 | shinR -38 0 0 | legL -24 24 -6 | shinL -22 0 0 | tail -8 0 0
+slash1 12 once
+0: pos 0 -1.4 0 | torso -4 -52 0 | head 4 44 0 | armR 88 -58 40 | foreR 58 0 0 | armL 20 0 -30 | foreL 50 0 0 | legR -14 0 6 | shinR -20 0 0 | legL 24 0 -6 | shinL -28 0 0
+3: pos 0 -1.4 0 | torso -2 -62 0 | head 2 54 0 | armR 96 -70 46 | foreR 62 0 0 | armL 28 0 -30 | foreL 50 0 0 | legR -14 0 6 | shinR -20 0 0 | legL 24 0 -6 | shinL -28 0 0
+6: pos 0 -2.2 0 | torso -20 48 0 | head 14 -44 0 | armR 70 62 0 | foreR 12 0 0 | armL -44 0 -34 | foreL 40 0 0 | legR 44 0 4 | shinR -50 0 0 | legL -34 0 -6 | shinL -16 0 0 | tail -30 -20 0
+12: pos 0 -1.6 0 | torso -12 40 0 | head 9 -36 0 | armR 48 50 6 | foreR 34 0 0 | armL -30 0 -30 | foreL 50 0 0 | legR 34 0 4 | shinR -42 0 0 | legL -28 0 -6 | shinL -18 0 0
+slash2 12 once
+0: pos 0 -1.6 0 | torso -10 58 0 | head 8 -50 0 | armR 60 74 0 | foreR 60 0 0 | armL -20 0 -30 | foreL 60 0 0 | legR 34 0 4 | shinR -42 0 0 | legL -28 0 -6 | shinL -18 0 0
+3: pos 0 -1.6 0 | torso -10 66 0 | head 8 -58 0 | armR 62 80 0 | foreR 66 0 0 | armL -20 0 -30 | foreL 60 0 0 | legR 34 0 4 | shinR -42 0 0 | legL -28 0 -6 | shinL -18 0 0
+6: pos 0 -2 0 | torso -8 -54 0 | head 4 46 0 | armR 84 -46 26 | foreR 8 0 0 | armL 40 0 -40 | foreL 50 0 0 | legR -30 0 6 | shinR -20 0 0 | legL 42 0 -4 | shinL -46 0 0 | tail -30 20 0
+12: pos 0 -1.6 0 | torso -8 -44 0 | head 5 38 0 | armR 60 -36 30 | foreR 30 0 0 | armL 30 0 -34 | foreL 56 0 0 | legR -24 0 6 | shinR -20 0 0 | legL 32 0 -4 | shinL -38 0 0
+slash3 18 once
+0: pos 0 -1 0 | torso 8 -30 0 | head -4 24 0 | armR 150 -10 20 | foreR 70 0 0 | armL 70 0 -20 | foreL 40 0 0 | legR -20 0 4 | shinR -24 0 0 | legL 24 0 -4 | shinL -26 0 0
+5: pos 0 1.6 0 | torso 14 -34 0 | head -8 28 0 | armR 172 -10 16 | foreR 80 0 0 | armL 96 0 -20 | foreL 30 0 0 | legR 34 0 4 | shinR -70 0 0 | legL -10 0 -4 | shinL -12 0 0 | tail -40 0 0
+8: pos 0 -3.6 0 | torso -46 16 0 | head 32 -12 0 | armR 60 14 0 | foreR 4 0 0 | armL -60 0 -30 | foreL 30 0 0 | legR 72 0 4 | shinR -84 0 0 | legL -40 0 -4 | shinL -28 0 0 | tail 10 0 0
+13: pos 0 -3.6 0 | torso -48 16 0 | head 34 -12 0 | armR 54 14 0 | foreR 4 0 0 | armL -56 0 -30 | foreL 30 0 0 | legR 72 0 4 | shinR -84 0 0 | legL -40 0 -4 | shinL -28 0 0 | tail 0 0 0
+18: pos 0 -1.8 0 | torso -14 20 0 | head 10 -18 0 | armR 44 0 10 | foreR 40 0 0 | armL -24 0 -28 | foreL 56 0 0 | legR 32 0 4 | shinR -42 0 0 | legL -26 0 -6 | shinL -20 0 0
+heavy 24 once
+0: pos 0 -2 0 | spin 0 0 0 | torso -10 -40 0 | armR 40 -80 40 | foreR 50 0 0 | armL 40 0 -30 | foreL 50 0 0 | legR 20 0 8 | shinR -40 0 0 | legL 10 0 -8 | shinL -36 0 0
+8: pos 0 -3 0 | spin 0 -40 0 | torso -14 -54 0 | armR 50 -90 50 | foreR 40 0 0 | armL 60 0 -30 | foreL 50 0 0 | legR 30 0 10 | shinR -60 0 0 | legL 20 0 -10 | shinL -56 0 0
+12: pos 0 0 0 | spin 0 170 0 | torso -12 40 0 | armR 88 -20 60 | foreR 4 0 0 | armL 20 0 -80 | foreL 10 0 0 | legR 20 0 14 | shinR -30 0 0 | legL -20 0 -14 | shinL -30 0 0 | tail -70 0 0 | sideR -40 0 30 | sideL -40 0 -30
+16: pos 0 -1 0 | spin 0 360 0 | torso -16 46 0 | armR 78 20 40 | foreR 8 0 0 | armL -10 0 -70 | foreL 10 0 0 | legR 36 0 8 | shinR -44 0 0 | legL -30 0 -8 | shinL -20 0 0 | tail -50 0 0
+24: pos 0 -1.6 0 | spin 0 360 0 | torso -10 26 0 | armR 44 0 14 | foreR 50 0 0 | armL -18 0 -26 | foreL 60 0 0 | legR 28 0 5 | shinR -36 0 0 | legL -24 0 -6 | shinL -20 0 0
+block 4 hold
+0: pos 0 -1.6 0 | torso -8 20 0 | armR 60 20 10 | foreR 70 0 0 | armL 30 0 -20 | foreL 60 0 0 | legR 22 0 6 | shinR -34 0 0 | legL -26 0 -6 | shinL -20 0 0
+4: pos 0 -2.4 0 | torso -10 26 0 | head 8 -24 0 | armR 88 42 -20 | foreR 42 0 -58 | armL 74 0 14 | foreL 82 0 0 | legR 30 0 8 | shinR -48 0 0 | legL -30 0 -8 | shinL -28 0 0
+parry 10 once
+0: pos 0 -2 0 | torso -10 26 0 | armR 88 42 -20 | foreR 42 0 -58 | armL 50 0 0 | foreL 70 0 0 | legR 30 0 8 | shinR -48 0 0 | legL -30 0 -8 | shinL -28 0 0
+3: pos 0 -1 0 | torso 4 -40 0 | head -4 34 0 | armR 112 -60 40 | foreR 20 0 0 | armL 10 0 -50 | foreL 40 0 0 | legR 10 0 6 | shinR -20 0 0 | legL -16 0 -6 | shinL -14 0 0
+10: pos 0 -1.4 0 | torso -6 -10 0 | armR 60 -20 20 | foreR 50 0 0 | armL -10 0 -30 | foreL 60 0 0 | legR 24 0 6 | shinR -34 0 0 | legL -22 0 -6 | shinL -18 0 0
+roll 12 once
+0: pos 0 -3 0 | flip 0 0 0 | torso -50 0 0 | head -30 0 0 | armR 60 0 10 | foreR 90 0 0 | armL 60 0 -10 | foreL 90 0 0 | legR 80 0 4 | shinR -110 0 0 | legL 60 0 -4 | shinL -100 0 0
+6: pos 0 -6 0 | flip -190 0 0 | torso -74 0 0 | head -40 0 0 | armR 80 0 10 | foreR 110 0 0 | armL 80 0 -10 | foreL 110 0 0 | legR 118 0 4 | shinR -130 0 0 | legL 110 0 -4 | shinL -130 0 0
+10: pos 0 -5 0 | flip -345 0 0 | torso -50 0 0 | head 10 0 0 | armR 40 0 10 | foreR 60 0 0 | armL 40 0 -20 | foreL 60 0 0 | legR 90 0 4 | shinR -110 0 0 | legL 50 0 -4 | shinL -110 0 0
+12: pos 0 -2 0 | flip -360 0 0 | torso -20 0 0 | armR 30 0 10 | foreR 50 0 0 | armL 0 0 -20 | foreL 50 0 0 | legR 40 0 4 | shinR -50 0 0 | legL -10 0 -4 | shinL -40 0 0
+shoot 16 once
+0: torso 0 -20 0 | armL 40 0 -10 | foreL 60 0 0 | armR 10 0 20 | foreR 30 0 0 | legR -10 0 4 | legL 18 0 -4 | shinL -14 0 0
+4: torso 0 -52 0 | head 0 50 0 | armL 90 -46 0 | foreL 0 0 0 | armR -10 0 30 | foreR 40 0 0 | legR -16 0 6 | shinR -10 0 0 | legL 22 0 -4 | shinL -18 0 0
+6: torso 10 -56 0 | head -6 52 0 | armL 124 -46 0 | foreL 12 0 0 | armR -20 0 36 | foreR 40 0 0 | legR -20 0 6 | shinR -14 0 0 | legL 22 0 -4 | shinL -18 0 0
+16: torso 0 -20 0 | head 0 20 0 | armL 40 0 -10 | foreL 60 0 0 | armR 10 0 20 | foreR 30 0 0 | legR -10 0 4 | legL 18 0 -4 | shinL -14 0 0
+hurt 8 once
+0: torso 0 0 0 | head 0 0 0 | armR 10 0 10 | armL 10 0 -10
+2: pos 0 -1 1 | torso 22 20 6 | head 20 -20 0 | armR 40 0 40 | foreR 40 0 0 | armL 30 0 -46 | foreL 50 0 0 | legR 14 0 4 | shinR -24 0 0 | legL -20 0 -4 | shinL -20 0 0
+8: torso -2 0 0 | armR 10 0 10 | foreR 20 0 0 | armL 10 0 -10 | foreL 20 0 0
+heal 26 once
+0: armL 20 0 -10 | foreL 40 0 0
+8: torso 8 0 0 | head 24 0 0 | armL 84 40 0 | foreL 104 0 0 | armR 0 0 14 | foreR 20 0 0
+18: torso 10 0 0 | head 30 0 0 | armL 92 40 0 | foreL 108 0 0 | armR 0 0 14 | foreR 20 0 0
+26: head -8 0 0 | armL 40 60 0 | foreL 100 0 0
+dead 30 hold
+0: torso 0 0 0
+10: pos 0 -5 0 | torso -20 0 0 | head -20 0 0 | armR 10 0 10 | foreR 20 0 0 | armL 50 20 0 | foreL 90 0 0 | legR 80 0 4 | shinR -120 0 0 | legL 10 0 -4 | shinL -100 0 0
+30: pos 0 -9.6 0 | flip -84 0 0 | torso -4 0 0 | head 0 40 0 | armR 150 0 20 | foreR 20 0 0 | armL 20 0 -20 | legR 6 0 6 | legL -4 0 -8 | shinL -10 0 0
+# acting
+talk 60 loop
+0: torso -2 -4 0 | head 0 5 0 | armR 14 0 8 | foreR 40 0 0 | armL -4 0 -9 | foreL 30 0 10 | legR 2 -6 2 | legL -3 8 -4
+14: torso -4 5 0 | head -5 -4 3 | armR 42 -12 14 | foreR 74 0 20 | armL 0 0 -11 | foreL 36 0 10 | legR 2 -6 2 | legL -3 8 -4
+28: torso -2 0 0 | head 3 4 0 | armR 36 -26 18 | foreR 52 0 30 | armL 2 0 -9 | foreL 34 0 10 | legR 2 -6 2 | legL -3 8 -4
+44: torso -5 -6 0 | head -6 4 -3 | armR 26 0 10 | foreR 58 0 0 | armL 24 0 -14 | foreL 62 0 0 | legR 2 -6 2 | legL -3 8 -4
+plead 60 loop
+0: torso -10 0 0 | head 8 0 0 | armR 40 -8 12 | foreR 50 0 0 | armL 40 8 -12 | foreL 50 0 0 | legR 10 0 2 | shinR -8 0 0 | legL -10 0 -2
+30: torso -13 5 0 | head 6 0 4 | armR 50 -12 16 | foreR 60 0 0 | armL 46 12 -16 | foreL 56 0 0 | legR 10 0 2 | shinR -8 0 0 | legL -10 0 -2
+offer 30 hold
+0: armR 20 0 0
+14: pos 0 -.5 0 | torso -10 0 0 | head 4 0 0 | armR 72 10 0 | foreR 22 0 0 | armL 62 -8 0 | foreL 34 0 0 | legR 14 0 2 | shinR -12 0 0 | legL -12 0 -2
+take 24 once
+0: armR 10 0 0
+10: torso -10 14 0 | armR 78 6 0 | foreR 10 0 0 | armL 0 0 -10 | foreL 30 0 0
+24: torso 0 -10 0 | head -8 10 0 | armR 60 -20 10 | foreR 70 0 0 | armL 0 0 -10 | foreL 30 0 0
+point 40 hold
+0: armR 10 0 0
+9: torso -4 26 0 | head 0 -20 0 | armR 92 -4 0 | foreR 4 0 0 | armL -8 0 -10 | foreL 30 0 0 | legR 14 0 2 | shinR -10 0 0 | legL -10 0 -2
+brood 90 loop
+0: pos 0 -.4 0 | torso -10 0 0 | head -20 0 0 | armR 8 0 6 | foreR 20 0 0 | armL 8 0 -6 | foreL 20 0 0
+45: pos 0 -.7 0 | torso -13 0 0 | head -23 5 0 | armR 8 0 6 | foreR 24 0 0 | armL 8 0 -6 | foreL 24 0 0
+kneel 40 hold
+0: torso -4 0 0
+16: pos 0 -5.8 0 | torso -20 0 0 | head -18 0 0 | legR 88 0 4 | shinR -92 0 0 | legL 2 0 -4 | shinL -94 0 0 | armR 40 0 4 | foreR 40 0 0 | armL 46 0 -4 | foreL 50 0 0 | tail 20 0 0
+yield 40 hold
+0: torso -4 0 0
+16: pos 0 -5.8 0 | torso -16 0 0 | head -20 0 0 | legR 88 0 4 | shinR -92 0 0 | legL 2 0 -4 | shinL -94 0 0 | armR -4 0 22 | foreR 6 0 0 | armL 46 0 -4 | foreL 50 0 0 | tail 20 0 0
+cradle 80 loop
+0: pos 0 -.3 0 | torso -8 0 0 | head -24 0 0 | armR 46 30 0 | foreR 66 0 0 | armL 46 -30 0 | foreL 66 0 0 | legR 3 0 2 | legL -3 0 -2
+40: pos 0 -.6 0 | torso -10 0 0 | head -27 0 3 | armR 48 30 0 | foreR 68 0 0 | armL 48 -30 0 | foreL 68 0 0 | legR 3 0 2 | legL -3 0 -2
+helm 60 loop
+0: torso -6 -8 0 | head 4 6 0 | armR 74 -10 6 | foreR 24 0 0 | armL 58 10 -6 | foreL 34 0 0 | legR 8 0 6 | legL -8 0 -6
+30: torso -6 8 0 | head 4 -6 0 | armR 58 -10 6 | foreR 34 0 0 | armL 74 10 -6 | foreL 24 0 0 | legR 8 0 6 | legL -8 0 -6
+look_far 80 loop
+0: torso 4 0 0 | head 8 -16 0 | armR 10 0 8 | foreR 20 0 0 | armL 104 20 -20 | foreL 96 0 0 | legR 10 0 4 | legL -8 0 -4
+40: torso 4 0 0 | head 8 18 0 | armR 12 0 8 | foreR 22 0 0 | armL 106 20 -20 | foreL 96 0 0 | legR 10 0 4 | legL -8 0 -4
+cheer 24 loop
+0: pos 0 -1 0 | torso 2 0 0 | head 10 0 0 | armR 140 0 24 | foreR 40 0 0 | armL 140 0 -24 | foreL 40 0 0 | legR 14 0 4 | shinR -24 0 0 | legL 10 0 -4 | shinL -24 0 0
+12: pos 0 2 0 | torso 8 0 0 | head 16 0 0 | armR 168 0 20 | foreR 10 0 0 | armL 168 0 -20 | foreL 10 0 0 | legR -4 0 4 | shinR -10 0 0 | legL -6 0 -4 | shinL -10 0 0
+ring 40 once
+0: torso -6 0 0 | armR 60 0 0 | foreR 40 0 0 | armL 60 0 0 | foreL 40 0 0
+14: pos 0 -.5 0 | torso 16 -30 0 | head -6 24 0 | armR 150 0 10 | foreR 60 0 0 | armL 140 -20 0 | foreL 50 0 0 | legR -24 0 4 | shinR -10 0 0 | legL 20 0 -4 | shinL -16 0 0
+19: pos 0 -2 0 | torso -34 20 0 | head 20 -10 0 | armR 78 10 0 | foreR 4 0 0 | armL 78 -10 0 | foreL 4 0 0 | legR 40 0 4 | shinR -44 0 0 | legL -36 0 -4 | shinL -14 0 0
+40: pos 0 -1.4 0 | torso -26 14 0 | head 26 -8 0 | armR 60 10 0 | foreR 14 0 0 | armL 60 -10 0 | foreL 14 0 0 | legR 34 0 4 | shinR -38 0 0 | legL -30 0 -4 | shinL -14 0 0
+stir 24 loop
+0: torso -8 -8 0 | head -8 4 0 | armR 50 -14 6 | foreR 40 0 0 | armL -10 0 -24 | foreL 60 0 40
+12: torso -8 8 0 | head -8 -4 0 | armR 56 26 6 | foreR 36 0 0 | armL -10 0 -24 | foreL 60 0 40
+# the enemies: a long, readable wind-up, then a fast strike
+e_slash 24 once
+0: torso -4 0 0 | armR 22 0 12 | foreR 60 0 0 | armL 0 0 -12 | foreL 40 0 0
+9: torso 12 -46 0 | head -6 40 0 | armR 150 -30 30 | foreR 50 0 0 | armL 30 0 -30 | foreL 40 0 0 | legR -16 0 0 | legL 22 0 0 | shinL -20 0 0
+12: torso 14 -50 0 | head -8 44 0 | armR 156 -30 32 | foreR 54 0 0 | armL 34 0 -30 | foreL 40 0 0 | legR -16 0 0 | legL 22 0 0 | shinL -20 0 0
+15: pos 0 -1.6 0 | torso -34 42 0 | head 22 -34 0 | armR 56 34 0 | foreR 6 0 0 | armL -40 0 -30 | foreL 30 0 0 | legR 44 0 0 | shinR -44 0 0 | legL -30 0 0
+24: torso -4 0 0 | armR 22 0 12 | foreR 60 0 0 | armL 0 0 -12 | foreL 40 0 0
+e_shoot 40 once
+0: torso -4 0 0 | armR 22 0 12 | foreR 60 0 0 | armL 0 0 -12 | foreL 40 0 0
+12: torso -4 20 0 | head -4 -18 0 | armR 78 0 0 | foreR 10 0 0 | hand -88 0 0 | armL 84 -30 0 | foreL 10 0 0 | legR -16 0 4 | legL 20 0 -4 | shinL -16 0 0
+28: torso -4 20 0 | head -6 -18 4 | armR 80 0 0 | foreR 10 0 0 | hand -90 0 0 | armL 86 -30 0 | foreL 10 0 0 | legR -16 0 4 | legL 20 0 -4 | shinL -16 0 0
+30: torso 12 14 0 | head 6 -12 0 | armR 104 0 0 | foreR 24 0 0 | hand -90 0 0 | armL 106 -30 0 | foreL 24 0 0 | legR -22 0 4 | legL 16 0 -4 | shinL -12 0 0
+40: torso -4 0 0 | armR 22 0 12 | foreR 60 0 0 | armL 0 0 -12 | foreL 40 0 0
+e_smash 38 once
+0: torso -4 0 0 | armR 22 0 12 | foreR 60 0 0 | armL 0 0 -12 | foreL 40 0 0
+16: pos 0 1 0 | torso 20 -10 0 | head -14 0 0 | armR 176 0 10 | foreR 40 0 0 | armL 160 0 10 | foreL 60 0 0 | legR -12 0 4 | legL 20 0 -4 | shinL -22 0 0
+19: pos 0 1.2 0 | torso 22 -10 0 | head -16 0 0 | armR 180 0 10 | foreR 44 0 0 | armL 164 0 10 | foreL 64 0 0 | legR -12 0 4 | legL 20 0 -4 | shinL -22 0 0
+22: pos 0 -4 0 | torso -50 0 0 | head 36 0 0 | armR 50 0 0 | foreR 4 0 0 | armL 50 0 0 | foreL 20 0 0 | legR 60 0 4 | shinR -80 0 0 | legL -40 0 -4 | shinL -30 0 0
+30: pos 0 -4 0 | torso -52 0 0 | head 36 0 0 | armR 48 0 0 | foreR 4 0 0 | armL 48 0 0 | foreL 20 0 0 | legR 60 0 4 | shinR -80 0 0 | legL -40 0 -4 | shinL -30 0 0
+38: torso -4 0 0 | armR 22 0 12 | foreR 60 0 0 | armL 0 0 -12 | foreL 40 0 0
+e_thrust 26 once
+0: torso -6 0 0 | armR 40 0 12 | foreR 60 0 0 | armL -10 0 -20 | foreL 60 0 0
+12: pos 0 -1.6 2 | torso -6 -64 0 | head 2 58 0 | armR 40 -70 50 | foreR 100 0 0 | hand -50 0 0 | armL 80 30 -10 | foreL 10 0 0 | legR -30 0 4 | shinR -30 0 0 | legL 30 0 -4 | shinL -40 0 0
+15: pos 0 -3 -5 | torso -30 40 0 | head 24 -36 0 | armR 92 24 0 | foreR 0 0 0 | hand -88 0 0 | armL -60 0 -40 | foreL 10 0 0 | legR 66 0 4 | shinR -66 0 0 | legL -48 0 -4 | shinL -8 0 0 | tail -40 0 0
+26: torso -6 0 0 | armR 40 0 12 | foreR 60 0 0 | armL -10 0 -20 | foreL 60 0 0
+b_pulse 40 once
+0: torso -4 0 0
+22: pos 0 2 0 | torso 18 0 0 | head 22 0 0 | armR 60 0 100 | foreR 30 0 0 | armL 60 0 -100 | foreL 30 0 0 | legR 6 0 6 | legL -6 0 -6 | tail -30 0 0
+25: pos 0 -3.4 0 | torso -34 0 0 | head 20 0 0 | armR 60 0 30 | foreR 10 0 0 | armL 60 0 -30 | foreL 10 0 0 | legR 50 0 6 | shinR -70 0 0 | legL -30 0 -6 | shinL -40 0 0 | tail 10 0 0
+40: torso -4 0 0
+stagger 40 once
+0: torso 10 0 0 | head 20 0 0
+5: pos 0 -1 2 | torso 26 24 8 | head 28 -20 10 | armR 60 0 60 | foreR 20 0 0 | armL 40 0 -70 | foreL 20 0 0 | legR 20 0 4 | shinR -26 0 0 | legL -26 0 -4 | shinL -20 0 0
+18: pos 0 -3 0 | torso -30 -10 -6 | head -30 10 0 | armR 6 0 10 | foreR 20 0 0 | armL 6 0 -10 | foreL 20 0 0 | legR 34 0 4 | shinR -60 0 0 | legL -10 0 -4 | shinL -44 0 0
+34: pos 0 -2.6 0 | torso -28 10 6 | head -26 -10 0 | armR 6 0 10 | foreR 20 0 0 | armL 6 0 -10 | foreL 20 0 0 | legR 30 0 4 | shinR -54 0 0 | legL -10 0 -4 | shinL -40 0 0
+40: torso -4 0 0 | armR 22 0 12 | foreR 60 0 0
+break 30 hold
+0: torso 10 0 0
+6: torso 20 60 10 | head 10 160 20 | armR 120 0 60 | armL 90 0 -60
+14: pos 0 -5 0 | torso -50 90 20 | head -60 240 30 | armR 40 0 60 | armL 30 0 -80 | legR 80 0 10 | shinR -120 0 0 | legL 60 0 -20 | shinL -120 0 0
+30: pos 0 -9 0 | flip -80 0 10 | torso -10 100 20 | head -30 260 40 | armR 100 0 80 | armL 30 0 -90 | legR 40 0 30 | shinR -90 0 0 | legL 10 0 -30 | shinL -60 0 0

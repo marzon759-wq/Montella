@@ -1,0 +1,32 @@
+plugins { id 'net.minecraftforge.gradle' version '[6.0.24,6.2)' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+version = "1.20.1-forge-${mod_version}"
+group = 'com.krolasyon.tidebell'
+base { archivesName = 'tidebell' }
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file(System.getenv('TIDEBELL_RUN') ?: 'run')
+            property 'forge.logging.console.level', 'info'
+            mods { tidebell { source sourceSets.main } }
+        }
+        client {
+            if (System.getenv('TIDEBELL_AUTOTEST') != null) property 'tidebell.autotest', System.getenv('TIDEBELL_AUTOTEST')
+            args '--width', '1280', '--height', '720'
+        }
+        server { args '--nogui' }
+    }
+}
+dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.10' }
+processResources {
+    inputs.property 'v', mod_version
+    filesMatching('META-INF/mods.toml') { expand(mod_version: mod_version) }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar {
+    manifest { attributes(['Specification-Title': 'tidebell', 'Implementation-Title': 'tidebell', 'Implementation-Version': project.version]) }
+    finalizedBy 'reobfJar'
+}

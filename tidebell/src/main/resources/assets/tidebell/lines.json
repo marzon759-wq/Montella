@@ -1,0 +1,210 @@
+{
+"in1": {
+"who": "anlatici",
+"ticks": 111
+},
+"in2": {
+"who": "anlatici",
+"ticks": 111
+},
+"in3": {
+"who": "cakir",
+"ticks": 101
+},
+"ni1": {
+"who": "nil",
+"ticks": 80
+},
+"ni2": {
+"who": "cakir",
+"ticks": 91
+},
+"ni3": {
+"who": "nil",
+"ticks": 141
+},
+"ni4": {
+"who": "cakir",
+"ticks": 22
+},
+"ni5": {
+"who": "nil",
+"ticks": 37
+},
+"ni6": {
+"who": "cakir",
+"ticks": 29
+},
+"ni7": {
+"who": "nil",
+"ticks": 62
+},
+"ni8": {
+"who": "nil",
+"ticks": 74
+},
+"ff1": {
+"who": "cakir",
+"ticks": 91
+},
+"ff2": {
+"who": "nil",
+"ticks": 113
+},
+"am1": {
+"who": "cakir",
+"ticks": 77
+},
+"wr1": {
+"who": "cakir",
+"ticks": 63
+},
+"wr2": {
+"who": "cakir",
+"ticks": 133
+},
+"wr3": {
+"who": "cakir",
+"ticks": 101
+},
+"wr4": {
+"who": "cakir",
+"ticks": 89
+},
+"wr5": {
+"who": "sarkac",
+"ticks": 56
+},
+"wr6": {
+"who": "cakir",
+"ticks": 107
+},
+"wr7": {
+"who": "sarkac",
+"ticks": 73
+},
+"sh1": {
+"who": "lodos",
+"ticks": 84
+},
+"sh2": {
+"who": "cakir",
+"ticks": 71
+},
+"sh3": {
+"who": "lodos",
+"ticks": 147
+},
+"sh4": {
+"who": "cakir",
+"ticks": 37
+},
+"sh5": {
+"who": "lodos",
+"ticks": 99
+},
+"sh6": {
+"who": "lodos",
+"ticks": 79
+},
+"sh7": {
+"who": "lodos",
+"ticks": 91
+},
+"br1": {
+"who": "lodos",
+"ticks": 72
+},
+"br2": {
+"who": "cakir",
+"ticks": 51
+},
+"fo1": {
+"who": "cakir",
+"ticks": 80
+},
+"ad1": {
+"who": "sarkac",
+"ticks": 95
+},
+"ad2": {
+"who": "sarkac",
+"ticks": 125
+},
+"ad3": {
+"who": "cakir",
+"ticks": 99
+},
+"ad4": {
+"who": "sarkac",
+"ticks": 75
+},
+"ad5": {
+"who": "cakir",
+"ticks": 91
+},
+"ad6": {
+"who": "sarkac",
+"ticks": 45
+},
+"bo1": {
+"who": "sarkac",
+"ticks": 44
+},
+"bo2": {
+"who": "sarkac",
+"ticks": 57
+},
+"ch1": {
+"who": "sarkac",
+"ticks": 115
+},
+"ch2": {
+"who": "cakir",
+"ticks": 77
+},
+"ch3": {
+"who": "sarkac",
+"ticks": 31
+},
+"ch4": {
+"who": "nil",
+"ticks": 61
+},
+"ta1": {
+"who": "cakir",
+"ticks": 64
+},
+"ta2": {
+"who": "nil",
+"ticks": 47
+},
+"ta3": {
+"who": "lodos",
+"ticks": 70
+},
+"ta4": {
+"who": "anlatici",
+"ticks": 135
+},
+"ta5": {
+"who": "cakir",
+"ticks": 91
+},
+"st1": {
+"who": "cakir",
+"ticks": 66
+},
+"st2": {
+"who": "nil",
+"ticks": 28
+},
+"st3": {
+"who": "anlatici",
+"ticks": 153
+},
+"st4": {
+"who": "anlatici",
+"ticks": 143
+}
+}

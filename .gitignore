@@ -55,3 +55,10 @@ bloodsea2/tools/prev/
 bloodsea2/forge-srv/
 BloodSea2_jars.zip
 out_bs2/
+
+# Tidebell
+tidebell/build/
+tidebell/run/
+tidebell/.gradle/
+tidebell/tools/__pycache__/
+tidebell/tools/raw/

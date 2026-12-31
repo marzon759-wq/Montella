@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="tidebell"
+version="${mod_version}"
+displayName="Gelgit Cani / Tidebell"
+authors="krolasyon"
+description='''
+An original pirate story. The tide has been stolen: a grieving clockmaker admiral stopped the bell that moves the sea.
+Play as Cakir Reis, cross the dry sea bed, fight the wind-up crew and decide what the sea is worth.
+'''
+[[dependencies.tidebell]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.tidebell]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
