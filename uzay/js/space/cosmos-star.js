@@ -169,7 +169,7 @@ export function createStar(ctx, def, id) {
     cw.setFromMatrixPosition(camera.matrixWorld); inv.copy(ball.matrixWorld).invert(); cam.copy(cw).applyMatrix4(inv);
     const d = Math.max(cam.length(), 1.001), k = smooth(1.5, 14, d), far = smooth(12, 50, d);
     gain.value = lerp(.95, 2.2, k) + far * 7; cor.value = lerp(.22, 1.05, smooth(1.02, 3.2, d)) + far * 1.2;
-    surf.uniforms.uPix.value = 2 / (camera.projectionMatrix.elements[5] * renderer.domElement.height);
+    surf.uniforms.uPix.value = 2 / (camera.projectionMatrix.elements[5] * renderer.pxSize.height);
   }
   function occlusion() { // yıldız diskinin gezegenlerce örtülmeyen kesri (açısal daire-daire)
     const L = cw.length(), as = Math.asin(Math.min(R / Math.max(L, R * 1.0001), 1)); dS.copy(cw).multiplyScalar(-1 / Math.max(L, 1)); let f = 1;

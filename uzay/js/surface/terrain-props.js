@@ -38,7 +38,20 @@ function coneRing(r, y0, y1, R, seg, jag, wood = 0, ox = 0, oz = 0, top = 0) {
   for (let i = 0; i < seg; i++) { const a = i * 2, b = (i + 1) % seg * 2; I.push(a, a + 1, b); if (top) I.push(b, a + 1, b + 1); }
   return part(P, N, C, I);
 }
-const conifer = (seed) => { const r = rng(seed), g = [coneRing(r, -.04, .5, .028, 5, .05, 1)]; for (let i = 0; i < 7; i++) { const t = i / 7; g.push(coneRing(r, .1 + t * .74, .1 + t * .74 + .27 - t * .06, .235 * (1 - t * .84), 9 - (i >> 1), .26)); } return mergeGeometries(g); };
+// tek tek sarkan dallardan örülmüş ladin: her dal ortası kabarık, ucu aşağı bakan bir yaprak
+const conifer = (seed) => {
+  const r = rng(seed), P = [], N = [], C = [], I = [], L = 12;
+  for (let l = 0; l < L; l++) {
+    const t = l / (L - 1), y = .1 + t * .8, R = .25 * Math.pow(1 - t, .8) + .022, n = l < 4 ? 8 : l < 8 ? 7 : 5, a0 = r() * 6;
+    for (let k = 0; k < n; k++) {
+      const a = a0 + (k + (r() - .5) * .5) / n * 6.283, q = R * (.75 + r() * .45), x = Math.cos(a), z = Math.sin(a), w = q * .36, dr = q * (.42 + r() * .25), yy = y + (r() - .5) * .03, i = P.length / 3;
+      P.push(0, yy + q * .34, 0, x * q * .55 - z * w, yy - dr * .45, z * q * .55 + x * w, x * q, yy - dr, z * q, x * q * .55 + z * w, yy - dr * .45, z * q * .55 - x * w, x * q * .55, yy + q * .06, z * q * .55);
+      N.push(x * .3, .9, z * .3, x * .5 - z * .7, .5, z * .5 + x * .7, x * .9, .35, z * .9, x * .5 + z * .7, .5, z * .5 - x * .7, x * .45, .85, z * .45);
+      const g = .3 + t * .35; C.push(0, g * .45, yy, 0, g + .3, yy, 0, 1, yy, 0, g + .3, yy, 0, g + .15, yy); I.push(i, i + 1, i + 4, i + 1, i + 2, i + 4, i + 2, i + 3, i + 4, i + 3, i, i + 4);
+    }
+  }
+  return mergeGeometries([coneRing(r, -.04, .7, .02, 5, .05, 1), part(P, N, C, I), coneRing(r, .86, 1.02, .022, 4, .1)]);
+};
 const coniferSet = (seed) => { const r = rng(seed), g = []; for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(), d = i ? .9 + r() * .9 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, h = .7 + r() * .45; g.push(coneRing(r, .05, h * .62, .22, 4, .1, 0, x, z), coneRing(r, h * .38, h, .14, 4, .1, 0, x, z)); } return mergeGeometries(g); };
 const fan = (seed) => { // kırmızı güneş altında geniş, koyu ışık toplayıcı diskler
   const r = rng(seed), g = [coneRing(r, -.05, .95, .035, 5, .05, 1, 0, 0, .012)];
@@ -128,7 +141,7 @@ export function createProps(kit, heightAt) {
   const veg = bio === 'terran' || bio === 'alien';
   if (veg) {
     const al = bio === 'alien', wind = /* glsl */`uniform float uTime;uniform vec2 uWind;vec2 sway(vec2 w,float h){float s=length(uWind)+.4;vec2 d=uWind/s;float g=vnoise(w*.06-d*uTime*(.5+s*.11));float f=vnoise(w*.9+uTime*1.9);return d*(g*g*1.3+.12*(f-.5))*min(s*.13,1.2)*h;}`;
-    const GC = al ? /* glsl */`vec3 leaf(float n,float t,float r){return mix(mix(vec3(.06,.016,.055),vec3(.2,.05,.1),t),vec3(.03,.035,.09),step(.72,r)*.8)*(.7+.6*n);}` : /* glsl */`vec3 leaf(float n,float t,float r){vec3 c=mix(vec3(.04,.082,.012),vec3(.135,.15,.04),smoothstep(.35,.85,n+.3*(r-.5)));return c*mix(.5,1.,t);}`;
+    const GC = al ? /* glsl */`vec3 leaf(float n,float t,float r){return mix(mix(vec3(.06,.016,.055),vec3(.2,.05,.1),t),vec3(.03,.035,.09),step(.72,r)*.8)*(.7+.6*n);}` : /* glsl */`vec3 leaf(float n,float t,float r){vec3 c=mix(vec3(.04,.082,.012),vec3(.135,.15,.04),smoothstep(.35,.85,n+.3*(r-.5)));c=mix(c,c*vec3(1.5,1.3,.9),t*t);c*=mix(.42,1.15,t);float f=fract(r*57.);vec3 fl=f<.35?vec3(.75,.7,.55):f<.65?vec3(.7,.5,.06):f<.85?vec3(.32,.16,.6):vec3(.62,.07,.05);return mix(c,fl,step(.93,r)*smoothstep(.8,.95,t));}`;
     const VF = `${LG}${NOISE}${ENV}${CLIP}${SURF}${SHADE}${SUNP}varying vec3 vW,vN,vC;varying vec3 vQ;
       void main(){vec3 V=cameraPosition-vW;float dist=length(V);V/=max(dist,1e-3);vec3 N=normalize(vN);float sd=vQ.x*casterShadow(vW);if(sd>.01)sd*=sunMap(dist);
        vec3 col=shade(vC,N,V,sd,vQ.y,.75,.02);col+=vC*lampLight(vW,N);float th=pow(max(dot(-V,uSunDir),0.),4.);col+=vC*uSunColor*sd*vQ.z*(.18+1.5*th);gl_FragColor=vec4(applyFog(col,vW,cameraPosition),1.);}`;
@@ -138,8 +151,9 @@ export function createProps(kit, heightAt) {
        if(slope>.2||y<${(level + 1.6).toFixed(2)}||y>380.||cleared(w,0.))sz=0.;sz*=1.-smoothstep(uL.x*.33,uL.x*.49,d);float wd=1.+d*.05,a=aR.w*97.;
        vec3 o=vec3(position.x*cos(a)-position.z*sin(a),position.y,position.x*sin(a)+position.z*cos(a));o.xz*=wd;o*=sz;o.xz+=sway(w,aC.z*sz*1.1)*aC.z;
        vec3 W=vec3(w.x,y,w.y)+o,WN=normalize(vec3(S.x*1.2,1.,S.y*1.2)+vec3(normal.x*cos(a)-normal.z*sin(a),0,normal.x*sin(a)+normal.z*cos(a))*.55);vW=W;vN=WN;vC=leaf(n,aC.y,aR.z);vQ=vec3(Q.x,Q.y*mix(.45,1.,aC.y),aC.y);${END}}`;
-    const T = pick([17, 23, 36]), un = { uL: { value: new THREE.Vector4(T, al ? .12 : .09, al ? .42 : .27, 0) }, uDn: { value: new THREE.Vector3() } };
-    add(inst(own(tuft(4, al ? .05 : .034, seed)), pick([1300, 1550, 5000]), seed + 5).g, mat(GV, VF, { uniforms: un, side: THREE.DoubleSide }));
+    const grass = (T, n, h0, h1, blades, w) => add(inst(own(tuft(blades, w, seed + T)), n, seed + 5 + T).g, mat(GV, VF, { uniforms: { uL: { value: new THREE.Vector4(T, h0, h1, 0) }, uDn: { value: new THREE.Vector3() } }, side: THREE.DoubleSide }));
+    grass(pick([17, 24, 34]), pick([1300, 2000, 5200]), al ? .14 : .12, al ? .5 : .42, 5, al ? .05 : .036);
+    if (det) grass(pick([0, 74, 120]), pick([0, 1500, 4200]), .3, .85, 5, .05);
     const TV = `${HEAD}${wind}attribute vec3 aC;varying vec3 vW,vN,vC;varying vec3 vQ;
       void main(){vec2 w=spot();float k;int l=lodAt(w,k);vec4 S=surfAt(w,l,k),Q=shadAt(w,l,k);float slope=1.-sqrt(max(1.-dot(S.xy,S.xy),0.)),d=length(w-uCtr),y=ground(w),sz=mix(uL.y,uL.z,aR.z);
        if(S.z*uDn.x+uDn.y<aR.w||slope>.3||y<${(level + 2.2).toFixed(2)}||y>390.+60.*aR.z||dot(w,w)<1600.||cleared(w,sz*.25))sz=0.;

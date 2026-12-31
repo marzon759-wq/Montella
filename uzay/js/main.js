@@ -3,6 +3,7 @@ import { createEngine } from './core/engine.js';
 import { createEnv } from './core/env.js';
 import { BODIES, SYSTEMS } from './data/bodies.js';
 import { createBus, clamp, damp, smooth } from './core/util.js';
+import { gradeOf } from './core/grade.js';
 import * as STUB from './core/stubs.js';
 
 // Orkestra: mod makinesi (menu -> space <-> entry <-> surface/atmo) ve modüllerin bağlanması.
@@ -41,6 +42,10 @@ function clearWorld() {
   if (surf) { ['terrain', 'sky', 'events', 'landmarks', 'explorer', 'cloud'].forEach((k) => { surf[k]?.group && surf.scene.remove(surf[k].group); safe(surf[k], 'dispose'); }); surf = null; }
   state.surface = null; engine.renderer.renderLists.dispose();
 }
+function setGrade(id, surface) {
+  const g = gradeOf(id), f = engine.fx; Object.assign(f, { contrast: g.contrast, saturation: g.saturation, rays: g.rays, halo: g.halo }); f.shadow.setRGB(...g.shadow); f.high.setRGB(...g.high);
+  engine.view.ao = surface; engine.sun.on = 1;
+}
 function setCam(near, far, fov) { camera.near = near; camera.far = far; camera.fov = fov; camera.updateProjectionMatrix(); }
 
 function buildSpace(systemId, nearId) {
@@ -52,7 +57,7 @@ function buildSpace(systemId, nearId) {
   // cosmos yıldız/kara deliği, planets diğerlerini verir
   state.bodies = system.bodies.map((id) => planets.bodies.find((b) => b.id === id) || { id, def: BODIES[id], position: new THREE.Vector3(...BODIES[id].pos), radius: BODIES[id].radius });
   space = { scene, planets, cosmos, objects };
-  setCam(.5, 150000, 62);
+  setCam(.5, 150000, 62); setGrade('space', false);
   const b = state.bodies.find((x) => x.id === (nearId || system.start.near)), star = state.bodies[0];
   const dist = b.radius * (b.def.kind === 'blackhole' ? 7 : b.def.kind === 'pulsar' ? 9 : 3.1) + 30;
   let spot = null, room = -1; // gündüz tarafında, uydulara en uzak açı
@@ -88,6 +93,7 @@ function buildSurface(bodyId) {
     ship.setMode('atmo'); ship.place(new THREE.Vector3(0, 600, 0), new THREE.Vector3(0, 560, -1000));
     ctx.input.setMode('atmo');
   }
+  setGrade(bodyId, body.land === 'surface');
   state.surface = surf;
   ctx.bus.emit('surface:enter', { body });
 }
@@ -113,6 +119,7 @@ function updateNear() {
   if (state.near !== best) { state.near = best; ctx.bus.emit('near', best); }
   state.nearDist = bd; state.canLand = !!best?.def.land && bd < best.radius * 1.6 + 60 && !cine;
 }
+const body0 = (u) => state.body.kind === 'star' ? 0 : (1 - .7 * u.uNight.value) * clamp(u.uSunDir.value.y * 8 + .7);
 const menuCam = { a: .6 };
 function step(dt) {
   if (engine.resize()) ctx.bus.emit('resize', engine.size);
@@ -164,6 +171,7 @@ function step(dt) {
   if (pending && trans >= 1) { const f = pending; pending = null; f(); transGoal = 0; safe(hud, 'show', state.mode); }
   if (shake > .001) { const s = shake * (surf?.explorer ? .035 : .02); camera.rotateX((Math.random() - .5) * s); camera.rotateY((Math.random() - .5) * s); shake = damp(shake, 0, 5, dt); }
   if (ctx.input.pressed?.('land')) game.land(); if (ctx.input.pressed?.('launch')) game.launch();
+  if (surf) { const u = surf.env.u; engine.sun.dir.copy(u.uSunDir.value); engine.sun.on = body0(u); } else if (space) { engine.sun.dir.copy(state.bodies[0].position).sub(camera.position).normalize(); engine.sun.on = state.bodies[0].def.kind === 'star' ? 1 : 0; }
   camera.updateMatrixWorld();
   safe(hud, 'update', dt, t);
   safe(ctx.input, 'endFrame');

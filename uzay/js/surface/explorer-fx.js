@@ -40,7 +40,7 @@ export function createDust(ctx, env, body, g) {
     spawn(x, y, z, vx, vy, vz, size, life, kind = 0) { const i = head; head = (head + 1) % N; if (head === 0) wrap = true; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; V[i * 3] = vx; V[i * 3 + 1] = vy; V[i * 3 + 2] = vz; D[i * 4] = u.uNow.value; D[i * 4 + 1] = vac && kind === 0 ? Math.min(5, Math.max(.35, 2 * vy / Math.max(g, .4))) : life; D[i * 4 + 2] = size * (vac && kind === 0 ? .62 : 1); D[i * 4 + 3] = kind; lo = Math.min(lo, i); hi = Math.max(hi, i); },
     // Yönlü öbek
     puff(x, y, z, n, dx, dz, up, spread, size, life = 1.6, kind = 0) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random() * spread; this.spawn(x + Math.cos(a) * .08, y + .03, z + Math.sin(a) * .08, dx + Math.cos(a) * r, up * (.35 + Math.random() * .8), dz + Math.sin(a) * r, size * (.6 + Math.random() * .8), life * (.6 + Math.random() * .7), kind); } },
-    update(dt) { u.uNow.value += dt; u.uPx.value = ctx.renderer.domElement.height * .77; flush(); },
+    update(dt) { u.uNow.value += dt; u.uPx.value = ctx.renderer.pxSize.height * .77; flush(); },
     dispose() { geo.dispose(); mat.dispose(); } };
 }
 

@@ -16,7 +16,7 @@ float fbm(vec3 p,int o){float a=.5,s=0.;for(int i=0;i<8;i++){if(i>=o)break;s+=a*
 `;
 // Yüzey modunda ortak ortam. Uniform nesneleri env.u içinden AYNI referansla paylaşılır.
 export const ENV = /* glsl */`
-uniform vec3 uSunDir,uSunColor,uAmbient,uFogColor;uniform float uFogDensity,uTime,uFlash,uDust,uNight;
+uniform vec3 uSunDir,uSunColor,uAmbient,uFogColor;uniform float uFogDensity,uTime,uFlash,uDust,uNight;uniform vec3 uMist;
 vec3 applyFog(vec3 col,vec3 wp,vec3 cam){
  vec3 v=wp-cam;float d=length(v);v/=max(d,1e-3);
  float dens=uFogDensity*(1.+uDust*14.);
@@ -24,5 +24,9 @@ vec3 applyFog(vec3 col,vec3 wp,vec3 cam){
  float f=1.-exp(-d*dens*h);
  float s=pow(max(dot(v,uSunDir),0.),8.);
  vec3 fc=uFogColor*(1.-uNight*.94)*mix(vec3(1.),max(uSunColor*.35+.4,vec3(1.)),s*.8)+uFlash*uFogColor*1.5;
- return mix(col,fc,f);}
+ col=mix(col,fc,f);
+ if(uMist.x>.001){float n=.5+.5*sin(wp.x*.011+uTime*.05+2.*sin(wp.z*.017-uTime*.03))*sin(wp.z*.013+uTime*.04+1.6*sin(wp.x*.009));
+  float m=uMist.x*exp(-max(wp.y-uMist.z,0.)/uMist.y)*smoothstep(12.,260.,d)*(.35+.65*n);
+  vec3 mc=(uFogColor*(1.-uNight*.94)*.75+uAmbient*.35+uSunColor*(.05+.3*s))*1.05;col=mix(col,mc,clamp(m,0.,.92));}
+ return col;}
 `;

@@ -2,7 +2,7 @@
 # APK derler (Gradle gerekmez). SDK=<build-tools 35 (android-15 klasörü), android-35 ve platform-tools içeren klasör>  bash android/build.sh [çıktı.apk]
 set -euo pipefail
 A=$(cd "$(dirname "$0")" && pwd); U=$(dirname "$A"); BT=${BT:-$SDK/android-15}; JAR=${JAR:-$SDK/android-35/android.jar}
-OUT=${1:-$U/../dist/sonsuz-ufuk-1.0.apk}; KEY=${KEY:-$A/ufuk.keystore}; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+OUT=${1:-$U/../dist/sonsuz-ufuk-1.1.apk}; KEY=${KEY:-$A/ufuk.keystore}; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/assets/www" "$W/cls" "$W/gen"
 cp -r "$U"/{index.html,css,js,lib} "$W/assets/www/"; cp -r "$A/font" "$W/assets/www/"
 # Çevrimdışı yazı tipi: Google bağlantısı yerine gömülü dosya

@@ -229,7 +229,7 @@ export function createStarfield(ctx, { sky = 'milkyway', seed = 7, twinkle = 0, 
   }
   group.add(stars);
   // Piksel ölçeği: çizim hedefinin yüksekliğine göre
-  stars.onBeforeRender = (r) => { mat.uniforms.uPx.value = clamp(Math.max(r.domElement.height, r.domElement.width * .8) / 780, .8, 2.4); mat.uniformsNeedUpdate = true; };
+  stars.onBeforeRender = (r) => { mat.uniforms.uPx.value = clamp(Math.max(r.pxSize.height, r.pxSize.width * .8) / 780, .8, 2.4); mat.uniformsNeedUpdate = true; };
   return {
     group, texture: src?.texture,
     setOpacity(v) { mat.uniforms.uOpacity.value = v; if (mesh) mesh.material.uniforms.uOpacity.value = v; group.visible = v > .002; },

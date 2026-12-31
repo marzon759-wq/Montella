@@ -171,11 +171,11 @@ export function createShip(ctx) {
     const T = plumes.u.uThr; T.value = damp(T.value, thr, 4, dt); plumes.u.uBoost.value = Math.min(1, ship.boostAmount); plumes.u.uAir.value = mode === 'atmo' ? 1 : 0; plumes.u.uGain.value = lerp(1.15, .85, shade); hu.uThr.value = clamp(T.value * .75 + ship.boostAmount * .5, 0, 1.3);
     // RCS: ani dönüşlerde
     rcsT -= dt; if (dt > 0 && rcsT <= 0 && !ck && mode === 'space') { const ax = wx - (w.cinematic ? 0 : input.move.y * .9), ay = wy + (w.cinematic ? 0 : input.move.x * 1.05); if (Math.abs(ax) > .28 || Math.abs(ay) > .28) { rcsT = .055; if (Math.abs(ay) > .28) { const s = Math.sign(ay); points.puff(1.15 * s, -.13, -5, 3 * s, 0, 0); points.puff(-2.9 * s, .44, 3.48, -3 * s, 0, 0); } if (Math.abs(ax) > .28) { const s = Math.sign(ax); points.puff(1.05, .05 * s, -5, 0, 3 * s, 0); points.puff(-1.05, .05 * s, -5, 0, 3 * s, 0); points.puff(2.8, .44 - .2 * s, 3.48, 0, -3 * s, 0); points.puff(-2.8, .44 - .2 * s, 3.48, 0, -3 * s, 0); } } }
-    points.u.uPx.value = ctx.renderer.domElement.height * .5 / Math.tan(camera.fov * Math.PI / 360);
+    points.u.uPx.value = ctx.renderer.pxSize.height * .5 / Math.tan(camera.fov * Math.PI / 360);
     // Toz çizgileri: kutu boyu hızla büyür
     const du = dust.u, v = velocity.length(), at = mode === 'atmo', Lt = at ? 150 : clamp(v * .75, 34, 1500); du.uL.value = snap ? Lt : damp(du.uL.value, Lt, 1.6, dt); const L = du.uL.value, o = du.uOff.value; o.addScaledVector(velocity, dt / L); o.x -= Math.floor(o.x); o.y -= Math.floor(o.y); o.z -= Math.floor(o.z);
     du.uVel.value.copy(velocity).multiplyScalar((at ? .035 : .042) / L).clampLength(0, .16); const vr = clamp(v / (at ? 600 : L * 1.1)); du.uA.value = (w.cinematic || w.warping && warpT > 1.5 ? 0 : 1) * (at ? .05 + vr * .16 : .07 + vr * .9 + ship.boostAmount * .7); if (at) du.uCol.value.copy(hu.uSky.value).multiplyScalar(1.2).addScalar(.25); else du.uCol.value.copy(sun.color).lerp(col.setRGB(.7, .85, 1.2), .45).multiplyScalar(lerp(.35, 1, shade));
-    du.uPx.value.set(2 / ctx.renderer.domElement.width, 2 / ctx.renderer.domElement.height); du.uW.value = Math.max(1.1, ctx.renderer.domElement.height / 700);
+    du.uPx.value.set(2 / ctx.renderer.pxSize.width, 2 / ctx.renderer.pxSize.height); du.uW.value = Math.max(1.1, ctx.renderer.pxSize.height / 700);
     // Warp tüneli
     const W = tunnel.u.uW; W.value = w.warping ? smooth(1.0, 2.6, warpT) : 0; tunnel.mesh.visible = W.value > .002; if (tunnel.mesh.visible) tunnel.u.uRot.value.setFromMatrix4(m4.makeRotationFromQuaternion(q));
     // Plazma

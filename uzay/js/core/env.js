@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gradeOf } from './grade.js';
 // Yüzey/bulut dünyalarının paylaştığı ortam durumu. Uniform'lar referansla paylaşılır: material.uniforms = {...env.u, kendi}
 export function createEnv(body) {
   const s = body.surface || {}, c = (h) => new THREE.Color(h ?? 0);
@@ -8,6 +9,7 @@ export function createEnv(body) {
     uAmbient: { value: c(s.skyHorizon ?? 0x101418).multiplyScalar(.35) },
     uFogColor: { value: c(s.fogColor) }, uFogDensity: { value: s.fogDensity || 0 },
     uTime: { value: 0 }, uFlash: { value: 0 }, uDust: { value: 0 }, uNight: { value: 0 },
+    uMist: { value: new THREE.Vector3(...gradeOf(body.id).mist) }, // alçak sis: yoğunluk, yükseklik, taban y
   };
   return { u, body, wind: new THREE.Vector3(s.wind || 0, 0, (s.wind || 0) * .35), // m/s
     dayTime: .32, // 0..1; .25 doğuş, .5 öğle, .75 batış (gökyüzü modülü ilerletir)

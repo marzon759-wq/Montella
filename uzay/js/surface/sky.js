@@ -59,6 +59,7 @@ export function createSky(ctx, env, body) {
   // Kubbe opak listenin EN SONUNDA, en uzak derinlikte çizilir: arazi örttüğü pikseller bedava
   add(tri, S.DOME_FS, { ...u, ...U }, 1000, { defines: defs });
   // Yıldızlar
+  const hazeTint = body.id === 'earth' ? new THREE.Color(.8, .93, 1.22) : new THREE.Color(1, 1, 1); // uzak dağlar yeşile değil maviye çalsın
   let starU = null;
   if (!thick) {
     const n = [1500, 2600, 4200][det], r = rng(seedOf(ctx.state.systemId || 'sol')), p = new Float32Array(n * 3), a = new Float32Array(n * 4);
@@ -142,7 +143,7 @@ export function createSky(ctx, env, body) {
     else if (W.locked) { lockT += dt; env.dayTime = lockBase + .0035 * Math.sin(lockT * .012); }
     else if (!eclipse) { const e = Math.asin(clamp(sun.y, -1, 1)) / D2R, p = e < -12 ? 2 : lerp(1, .55, 1 - smooth(14, 34, Math.abs(e))); if (e < -8 || e > 20) paceBoost = 1; env.dayTime = (env.dayTime + dt / DAY * p * (W.pace || 1) * paceBoost) % 1; }
     lastDay = env.dayTime; sunAt(env.dayTime, sun).normalize();
-    const cam = camera.position, H = R.domElement.height || 800;
+    const cam = camera.position, H = R.pxSize.height || 800;
     U.uPx.value = 2 / (camera.projectionMatrix.elements[5] * H); U.uG.value = clamp(700 / H, .5, 2); v1.set(sun.x, 0, sun.z); if (v1.lengthSq() > 1e-6) { v1.normalize(); U.uSunH.value.set(v1.x, v1.z); }
     // gök küresi gün açısıyla döner
     qd.setFromAxisAngle(axis, (env.dayTime - .25) * Math.PI * 2); m4.makeRotationFromQuaternion(qd.invert()); U.uStarM.value.setFromMatrix4(m4);
@@ -157,7 +158,7 @@ export function createSky(ctx, env, body) {
     D.sun.lerp(T.sun, k); D.amb.lerp(T.amb, k); D.fog.lerp(T.fog, k); U.uZen.value.lerp(T.zen, k); U.uLCol.value.lerp(T.lcol, k); U.uCirCol.value.lerp(T.cir, k);
     const dim = Math.exp(-dust * 2.6), dk = lerp(lum(D.fog), lum(D.amb), .3);
     u.uNight.value = night; u.uAmbient.value.copy(D.amb).lerp(c1.copy(U.uDustCol.value).multiplyScalar(dk * .75), dust * .8);
-    u.uFogColor.value.copy(D.fog).lerp(c1.copy(U.uDustCol.value).multiplyScalar(dk * .82), dust * .85); c2.copy(u.uFogColor.value); u.uFogColor.value.multiplyScalar(1 / (1 - night * .94));
+    u.uFogColor.value.copy(D.fog).multiply(hazeTint).lerp(c1.copy(U.uDustCol.value).multiplyScalar(dk * .82), dust * .85); c2.copy(u.uFogColor.value); u.uFogColor.value.multiplyScalar(1 / (1 - night * .94));
     // gece: yönlü ışık aya / ev sahibi gezegene geçer
     if (W.lunar) { const a = (env.dayTime - .25) * Math.PI * 2 - 200 * D2R; moonDir.copy(rise).multiplyScalar(Math.cos(a)).addScaledVector(upA, Math.sin(a)).addScaledVector(side, .12).normalize(); bodies[0].aim(moonDir); }
     const ny = W.lunar ? moonDir : main ? main.dir : null, elev = Math.asin(clamp(sun.y, -1, 1)) / D2R, nk = shine && ny && !eclipse ? (1 - smooth(-9, -3, elev)) * smooth(.0, .16, ny.y) : 0;

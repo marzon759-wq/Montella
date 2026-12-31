@@ -96,7 +96,7 @@ export function createBlackHole(ctx, def, sky) {
     depthTest: false, depthWrite: false });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = -100;
-  m.onBeforeRender = (r, s, cam) => { u.uCam.value.setFromMatrixPosition(cam.matrixWorld).multiplyScalar(1 / Rs).applyMatrix3(rot); const l = u.uCam.value.length(); u.uPix.value = 2 / (cam.projectionMatrix.elements[5] * r.domElement.height); u.uGain.value = 2.1 + 2.0 * smooth(3, 22, l) + 4 * smooth(40, 200, l); mat.uniformsNeedUpdate = true; if (l < 1.3) u.uCam.value.multiplyScalar(1.3 / Math.max(l, 1e-3)); };
+  m.onBeforeRender = (r, s, cam) => { u.uCam.value.setFromMatrixPosition(cam.matrixWorld).multiplyScalar(1 / Rs).applyMatrix3(rot); const l = u.uCam.value.length(); u.uPix.value = 2 / (cam.projectionMatrix.elements[5] * r.pxSize.height); u.uGain.value = 2.1 + 2.0 * smooth(3, 22, l) + 4 * smooth(40, 200, l); mat.uniformsNeedUpdate = true; if (l < 1.3) u.uCam.value.multiplyScalar(1.3 / Math.max(l, 1e-3)); };
   // Arkada kalan nesneleri örten görünmez küre
   const occ = new THREE.Mesh(new THREE.SphereGeometry(Rs * 2.4, 32, 20), new THREE.MeshBasicMaterial({ colorWrite: false })); occ.renderOrder = -98;
   group.add(m, occ);
