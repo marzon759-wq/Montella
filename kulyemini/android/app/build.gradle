@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+// İmza bilgileri depoya konmaz: android/imza.properties (dosya, sifre, takma)
+def imza = new Properties(); def f = rootProject.file('imza.properties'); if (f.exists()) f.withInputStream { imza.load(it) }
+android {
+  namespace 'com.marzon.kulyemini'
+  compileSdk 35
+  defaultConfig { applicationId 'com.marzon.kulyemini'; minSdk 24; targetSdk 35; versionCode 1; versionName '1.0' }
+  signingConfigs { if (f.exists()) yayin { storeFile file(imza.dosya); storePassword imza.sifre; keyAlias imza.takma; keyPassword imza.sifre } }
+  buildTypes { release { minifyEnabled false; if (f.exists()) signingConfig signingConfigs.yayin } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets { main { assets.srcDirs = [layout.buildDirectory.dir('oyun').get().asFile] } }
+  androidResources { noCompress += ['ogg', 'glb', 'woff2', 'png'] }
+}
+// ../www klasörü assets/www olarak pakete girer
+def kopya = tasks.register('oyunuKopyala', Sync) { from(rootProject.file('../www')); into(layout.buildDirectory.dir('oyun/www')) }
+tasks.named('preBuild') { dependsOn kopya }
